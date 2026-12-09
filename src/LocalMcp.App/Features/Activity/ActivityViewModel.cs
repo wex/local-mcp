@@ -1,0 +1,293 @@
+using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using LocalMcp.Core.Contracts;
+
+namespace LocalMcp.App.Features.Activity;
+
+/// <summary>A choice in the time range filter. A null span means no lower bound.</summary>
+internal sealed record TimeRangeOption(string Label, TimeSpan? Span)
+{
+    public override string ToString() => Label;
+}
+
+/// <summary>
+/// The Activity page (SPEC 7.3): entries from <see cref="IActivityLog.QueryAsync"/> with
+/// filters, and live updates from <see cref="IActivityLog.Appended"/>.
+/// </summary>
+/// <remarks>
+/// Create it on the UI thread: it captures the current <see cref="SynchronizationContext"/>
+/// and posts appended entries there, because the log raises the event on the appending
+/// thread. Dispose it to stop listening.
+/// </remarks>
+internal sealed partial class ActivityViewModel : ObservableObject, IDisposable
+{
+    internal const int Limit = 500;
+
+    private readonly IActivityLog _log;
+    private readonly TimeProvider _time;
+    private readonly SynchronizationContext? _uiContext;
+    private int _queryVersion;
+    private bool _listening;
+    private bool _loaded;
+
+    public ActivityViewModel(IActivityLog log, TimeProvider time)
+    {
+        _log = log;
+        _time = time;
+        _uiContext = SynchronizationContext.Current;
+        SelectedTimeRange = TimeRanges[1];
+        StartListening();
+    }
+
+    public IReadOnlyList<TimeRangeOption> TimeRanges { get; } =
+    [
+        new("Last hour", TimeSpan.FromHours(1)),
+        new("Last 24 hours", TimeSpan.FromDays(1)),
+        new("Last 7 days", TimeSpan.FromDays(7)),
+        new("Last 30 days", TimeSpan.FromDays(30)),
+        new("All", null),
+    ];
+
+    public ObservableCollection<ActivityRow> Entries { get; } = [];
+
+    /// <summary>Values seen so far, offered in the filter boxes.</summary>
+    public ObservableCollection<string> ClientOptions { get; } = [];
+
+    public ObservableCollection<string> ToolOptions { get; } = [];
+
+    public ObservableCollection<string> ProfileOptions { get; } = [];
+
+    [ObservableProperty]
+    public partial TimeRangeOption SelectedTimeRange { get; set; }
+
+    [ObservableProperty]
+    public partial string? ClientFilter { get; set; }
+
+    [ObservableProperty]
+    public partial string? ToolFilter { get; set; }
+
+    [ObservableProperty]
+    public partial string? ProfileFilter { get; set; }
+
+    [ObservableProperty]
+    public partial bool FailuresOnly { get; set; }
+
+    [ObservableProperty]
+    public partial string? TextFilter { get; set; }
+
+    [ObservableProperty]
+    public partial ActivityRow? SelectedEntry { get; set; }
+
+    [ObservableProperty]
+    public partial string? ErrorMessage { get; private set; }
+
+    [ObservableProperty]
+    public partial string StatusText { get; private set; } = string.Empty;
+
+    /// <summary>The filter the list currently shows, built from the filter fields.</summary>
+    public ActivityFilter CurrentFilter => new()
+    {
+        From = SelectedTimeRange.Span is { } span ? _time.GetUtcNow() - span : null,
+        Client = Normalize(ClientFilter),
+        Tool = Normalize(ToolFilter),
+        Profile = Normalize(ProfileFilter),
+        FailuresOnly = FailuresOnly,
+        Text = Normalize(TextFilter),
+        Limit = Limit,
+    };
+
+    [RelayCommand]
+    public async Task RefreshAsync()
+    {
+        var version = Interlocked.Increment(ref _queryVersion);
+        var filter = CurrentFilter;
+        IReadOnlyList<ActivityEntry> entries;
+        try
+        {
+            entries = await _log.QueryAsync(filter).ConfigureAwait(true);
+        }
+        catch (LocalMcpException ex)
+        {
+            ErrorMessage = $"The activity log could not be read: {ex.Message}";
+            return;
+        }
+
+        // A later refresh started meanwhile; its result wins.
+        if (version != Volatile.Read(ref _queryVersion))
+        {
+            return;
+        }
+
+        ErrorMessage = null;
+        var selectedId = SelectedEntry?.Entry.Id;
+        Entries.Clear();
+        foreach (var entry in entries)
+        {
+            Entries.Add(new ActivityRow(entry));
+            RememberOptions(entry);
+        }
+
+        SelectedEntry = selectedId is { } id ? Entries.FirstOrDefault(r => r.Entry.Id == id) : null;
+        UpdateStatus();
+    }
+
+    /// <summary>Loads the list and fills the filter suggestions from recent entries.</summary>
+    public async Task LoadAsync()
+    {
+        _loaded = true;
+        try
+        {
+            foreach (var entry in await _log.QueryAsync(new ActivityFilter { Limit = Limit }).ConfigureAwait(true))
+            {
+                RememberOptions(entry);
+            }
+        }
+        catch (LocalMcpException)
+        {
+            // RefreshAsync reports the error.
+        }
+
+        await RefreshAsync().ConfigureAwait(true);
+    }
+
+    [RelayCommand]
+    private void ClearFilters()
+    {
+        ClientFilter = null;
+        ToolFilter = null;
+        ProfileFilter = null;
+        TextFilter = null;
+        FailuresOnly = false;
+    }
+
+    partial void OnSelectedTimeRangeChanged(TimeRangeOption value) => FilterChanged();
+
+    partial void OnClientFilterChanged(string? value) => FilterChanged();
+
+    partial void OnToolFilterChanged(string? value) => FilterChanged();
+
+    partial void OnProfileFilterChanged(string? value) => FilterChanged();
+
+    partial void OnFailuresOnlyChanged(bool value) => FilterChanged();
+
+    partial void OnTextFilterChanged(string? value) => FilterChanged();
+
+    private void FilterChanged()
+    {
+        if (_loaded)
+        {
+            _ = RefreshAsync();
+        }
+    }
+
+    private void OnAppended(object? sender, ActivityEntry entry)
+    {
+        if (_uiContext is null)
+        {
+            Append(entry);
+        }
+        else
+        {
+            _uiContext.Post(static state => ((Action)state!)(), (Action)(() => Append(entry)));
+        }
+    }
+
+    /// <summary>Adds a live entry at the top if it passes the current filter. Runs on the UI thread.</summary>
+    internal void Append(ActivityEntry entry)
+    {
+        if (!_listening)
+        {
+            return;
+        }
+
+        RememberOptions(entry);
+        if (!Matches(CurrentFilter, entry) || Entries.Any(r => r.Entry.Id == entry.Id))
+        {
+            return;
+        }
+
+        // Newest first; an entry can arrive slightly out of order.
+        var index = 0;
+        while (index < Entries.Count && Entries[index].Entry.Timestamp > entry.Timestamp)
+        {
+            index++;
+        }
+
+        Entries.Insert(index, new ActivityRow(entry));
+        while (Entries.Count > Limit)
+        {
+            Entries.RemoveAt(Entries.Count - 1);
+        }
+
+        UpdateStatus();
+    }
+
+    internal static bool Matches(ActivityFilter filter, ActivityEntry e) =>
+        (filter.From is not { } from || e.Timestamp >= from)
+        && (filter.To is not { } to || e.Timestamp <= to)
+        && (filter.Client is null || string.Equals(e.Client, filter.Client, StringComparison.OrdinalIgnoreCase))
+        && (filter.Tool is null || string.Equals(e.Tool, filter.Tool, StringComparison.OrdinalIgnoreCase))
+        && (filter.Profile is null || string.Equals(e.Profile, filter.Profile, StringComparison.OrdinalIgnoreCase))
+        && (!filter.FailuresOnly || e.Error is not null)
+        && (filter.Text is null || e.Statement?.Contains(filter.Text, StringComparison.OrdinalIgnoreCase) == true);
+
+    private void RememberOptions(ActivityEntry entry)
+    {
+        AddSorted(ClientOptions, entry.Client);
+        AddSorted(ToolOptions, entry.Tool);
+        AddSorted(ProfileOptions, entry.Profile);
+    }
+
+    private static void AddSorted(ObservableCollection<string> options, string? value)
+    {
+        if (string.IsNullOrEmpty(value) || options.Contains(value, StringComparer.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        var index = 0;
+        while (index < options.Count && string.Compare(options[index], value, StringComparison.OrdinalIgnoreCase) < 0)
+        {
+            index++;
+        }
+
+        options.Insert(index, value);
+    }
+
+    private void UpdateStatus()
+    {
+        var failures = Entries.Count(r => r.IsFailure);
+        StatusText = Entries.Count >= Limit
+            ? $"Showing the newest {Limit} entries ({failures} failed). Narrow the filters to see older ones."
+            : $"{Entries.Count} entries, {failures} failed.";
+    }
+
+    private static string? Normalize(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    /// <summary>Subscribes to live updates. Called by the constructor and when the view is shown again.</summary>
+    public void StartListening()
+    {
+        if (_listening)
+        {
+            return;
+        }
+
+        _listening = true;
+        _log.Appended += OnAppended;
+    }
+
+    /// <summary>Unsubscribes from live updates; the view calls this when it is unloaded.</summary>
+    public void StopListening()
+    {
+        if (!_listening)
+        {
+            return;
+        }
+
+        _listening = false;
+        _log.Appended -= OnAppended;
+    }
+
+    public void Dispose() => StopListening();
+}
