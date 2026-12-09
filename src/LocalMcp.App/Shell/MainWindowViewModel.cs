@@ -1,22 +1,53 @@
 using System.Windows;
+using System.Windows.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
 using LocalMcp.App.Composition;
+using Microsoft.Extensions.Logging;
 
 namespace LocalMcp.App.Shell;
 
-/// <summary>Navigation between discovered features.</summary>
+/// <summary>
+/// The main window: navigation between discovered features (<see cref="IFeatureModule"/>), the
+/// pause switch and the "Start with Windows" switch. Reopens the page shown last.
+/// </summary>
 public sealed partial class MainWindowViewModel : ObservableObject
 {
     private readonly IServiceProvider _services;
+    private readonly ShellSettingsStore _settings;
+    private readonly ILogger<MainWindowViewModel> _logger;
 
-    public MainWindowViewModel(IReadOnlyList<IFeatureModule> features, IServiceProvider services)
+    public MainWindowViewModel(
+        IReadOnlyList<IFeatureModule> features,
+        IServiceProvider services,
+        PauseSwitchViewModel pause,
+        StartWithWindowsViewModel startWithWindows,
+        ShellSettingsStore settings,
+        ILogger<MainWindowViewModel> logger)
     {
+        ArgumentNullException.ThrowIfNull(features);
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(pause);
+        ArgumentNullException.ThrowIfNull(startWithWindows);
+        ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(logger);
+
         Features = features;
         _services = services;
-        SelectedFeature = features.Count > 0 ? features[0] : null;
+        Pause = pause;
+        StartWithWindows = startWithWindows;
+        _settings = settings;
+        _logger = logger;
+
+        var last = settings.Load().LastPage;
+        SelectedFeature = features.FirstOrDefault(f => string.Equals(f.Title, last, StringComparison.Ordinal))
+            ?? (features.Count > 0 ? features[0] : null);
     }
 
     public IReadOnlyList<IFeatureModule> Features { get; }
+
+    public PauseSwitchViewModel Pause { get; }
+
+    public StartWithWindowsViewModel StartWithWindows { get; }
 
     [ObservableProperty]
     public partial IFeatureModule? SelectedFeature { get; set; }
@@ -24,6 +55,49 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [ObservableProperty]
     public partial FrameworkElement? CurrentView { get; private set; }
 
-    partial void OnSelectedFeatureChanged(IFeatureModule? value) =>
-        CurrentView = value?.CreateView(_services);
+    /// <summary>Shows the first feature of type <typeparamref name="TFeature"/>.</summary>
+    /// <returns>False if no such feature was discovered.</returns>
+    public bool NavigateTo<TFeature>()
+        where TFeature : IFeatureModule
+    {
+        var feature = Features.OfType<TFeature>().FirstOrDefault();
+        if (feature is null)
+        {
+            return false;
+        }
+
+        SelectedFeature = feature;
+        return true;
+    }
+
+    partial void OnSelectedFeatureChanged(IFeatureModule? value)
+    {
+        CurrentView = value is null ? null : CreateView(value);
+        if (value is not null)
+        {
+            _settings.Update(s => s with { LastPage = value.Title });
+        }
+    }
+
+    private FrameworkElement CreateView(IFeatureModule feature)
+    {
+        try
+        {
+            return feature.CreateView(_services);
+        }
+#pragma warning disable CA1031 // One broken page must not take the window down; the error is logged and shown.
+        catch (Exception ex)
+#pragma warning restore CA1031
+        {
+            LogViewFailed(feature.Title, ex);
+            return new TextBlock
+            {
+                Text = $"The page \"{feature.Title}\" could not be opened: {ex.Message}",
+                TextWrapping = TextWrapping.Wrap,
+            };
+        }
+    }
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Creating the view of feature {Feature} failed.")]
+    private partial void LogViewFailed(string feature, Exception exception);
 }

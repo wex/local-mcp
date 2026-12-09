@@ -1,39 +1,115 @@
 using System.Windows;
 using LocalMcp.App.Composition;
 using LocalMcp.App.Shell;
+using LocalMcp.App.Shell.Tray;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
 namespace LocalMcp.App;
 
 /// <summary>
-/// Application entry. Wave 0 skeleton: builds the host, starts hosted services and shows
-/// the main window. Single instance, tray and close-to-tray arrive with WP 1I.
+/// Application entry (SPEC 4.2): single instance per user, then the host, the tray icon and
+/// the main window. Closing the window keeps the app in the tray; "Exit" stops the host,
+/// which ends every session.
 /// </summary>
 public partial class App : Application
 {
+    private static readonly TimeSpan StopTimeout = TimeSpan.FromSeconds(5);
+
+    private SingleInstance? _instance;
     private IHost? _host;
+    private ShellHost? _shell;
+    private ShellController? _controller;
+    private bool _hostStopped;
 
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
 
-        _host = AppComposition.BuildHost(e.Args);
-        await _host.StartAsync().ConfigureAwait(true);
+        _instance = SingleInstance.ForCurrentUser();
+        if (!_instance.IsPrimary)
+        {
+            // We are in the foreground (the user just started us): let the first instance take it.
+            NativeMethods.AllowSetForegroundWindow(NativeMethods.AsfwAny);
+            _instance.SignalPrimary();
+            Shutdown();
+            return;
+        }
 
-        var window = _host.Services.GetRequiredService<MainWindow>();
-        window.Closed += (_, _) => Shutdown();
-        window.Show();
+        var options = ShellOptions.Parse(e.Args);
+        try
+        {
+            _host = AppComposition.BuildHost([.. options.HostArguments]);
+            await _host.StartAsync().ConfigureAwait(true);
+
+            _controller = _host.Services.GetRequiredService<ShellController>();
+            _controller.ExitRequested += OnExitRequested;
+
+            _shell = _host.Services.GetRequiredService<ShellHost>();
+            _shell.Start(options.StartMinimized);
+
+            _instance.Listen(() => Dispatcher.BeginInvoke(() => _controller.ShowMainWindow()));
+        }
+#pragma warning disable CA1031 // Start-up failure of any kind: tell the user and end instead of crashing silently.
+        catch (Exception ex)
+#pragma warning restore CA1031
+        {
+            MessageBox.Show($"local-mcp could not start.\n\n{ex.Message}", "local-mcp", MessageBoxButton.OK, MessageBoxImage.Error);
+            Shutdown(1);
+        }
+    }
+
+    protected override void OnSessionEnding(SessionEndingCancelEventArgs e)
+    {
+        // Windows is signing out or shutting down: windows must close instead of hiding.
+        _controller?.MarkExiting();
+        base.OnSessionEnding(e);
     }
 
     protected override void OnExit(ExitEventArgs e)
     {
+        _shell?.Dispose();
+        _shell = null;
+
         if (_host is not null)
         {
-            _host.StopAsync(TimeSpan.FromSeconds(5)).GetAwaiter().GetResult();
+            if (!_hostStopped)
+            {
+                _host.StopAsync(StopTimeout).GetAwaiter().GetResult();
+            }
+
             _host.Dispose();
+            _host = null;
         }
 
+        _instance?.Dispose();
+        _instance = null;
         base.OnExit(e);
+    }
+
+    private async void OnExitRequested(object? sender, EventArgs e)
+    {
+        // Runs on the UI thread (tray menu or window). Remove the icon and window first so the
+        // app looks gone at once, then stop the host without blocking the dispatcher, which
+        // hosted services may still need while they shut down.
+        _shell?.Dispose();
+        _shell = null;
+
+        if (_host is not null)
+        {
+            using var timeout = new CancellationTokenSource(StopTimeout);
+            try
+            {
+                await _host.StopAsync(timeout.Token).ConfigureAwait(true);
+            }
+            catch (OperationCanceledException)
+            {
+                // Services that did not stop in time are abandoned; the process ends anyway.
+            }
+
+            _hostStopped = true;
+        }
+
+        Shutdown();
     }
 }
