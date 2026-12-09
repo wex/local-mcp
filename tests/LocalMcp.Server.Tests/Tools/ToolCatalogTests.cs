@@ -1,0 +1,50 @@
+using System.ComponentModel;
+using LocalMcp.Server.Sessions;
+using LocalMcp.Server.Tools;
+using Microsoft.Extensions.DependencyInjection;
+using ModelContextProtocol.Server;
+
+namespace LocalMcp.Server.Tests.Tools;
+
+public sealed class ToolCatalogTests
+{
+    [Fact]
+    public void Server_assembly_tools_are_discovered_in_name_order()
+    {
+        using var services = new ServiceCollection().BuildServiceProvider();
+        var catalog = new ToolCatalog(services);
+
+        Assert.Equal(["db_describe", "db_exec", "db_query", "db_schema", "db_tables", "list_profiles"], catalog.Names);
+        Assert.All(catalog.Tools, t => Assert.IsType<ToolErrorGuard>(t));
+    }
+
+    [Fact]
+    public void Instance_tool_classes_are_supported_and_injected_parameters_stay_out_of_the_schema()
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton(TimeProvider.System);
+        services.AddScoped<ClientSession>();
+        services.AddSingleton<CatalogTestDependency>();
+        using var provider = services.BuildServiceProvider();
+
+        var catalog = new ToolCatalog(provider, [typeof(ToolCatalogTests).Assembly]);
+
+        var tool = Assert.Single(catalog.Tools);
+        Assert.Equal("catalog_test_tool", tool.ProtocolTool.Name);
+        var properties = tool.ProtocolTool.InputSchema.GetProperty("properties");
+        Assert.True(properties.TryGetProperty("text", out _));
+        Assert.False(properties.TryGetProperty("session", out _));
+        Assert.Single(properties.EnumerateObject());
+    }
+}
+
+internal sealed class CatalogTestDependency;
+
+[McpServerToolType]
+internal sealed class CatalogTestTool(CatalogTestDependency dependency)
+{
+    [McpServerTool(Name = "catalog_test_tool", ReadOnly = true)]
+    [Description("Test tool.")]
+    public string Run(ClientSession session, [Description("Text.")] string text) =>
+        $"{dependency.GetHashCode()} {session.SessionId} {text}";
+}
