@@ -3,7 +3,7 @@
 This plan turns [SPEC.md](SPEC.md) into work packages that several agents can
 build at the same time. Section numbers such as "SPEC 7.2" refer to that file.
 
-Status: plan only, no code yet.
+Status: Wave 0 done (see section 4 for what it settled). Wave 1 not started.
 
 ## 1. How the work is organised
 
@@ -27,10 +27,11 @@ Three things make the parallel waves safe:
    package waits for another one's implementation.
 2. **Owned paths.** Each package owns a set of folders and edits nothing else. No
    two packages in a wave own the same file.
-3. **No shared registration files.** MCP tools are found by attribute scanning, each
-   project exposes one `AddXxx(IServiceCollection)` extension in a file it owns, and
-   app views are found through a module convention. Adding a tool, service or view
-   never means editing a file another agent is editing.
+3. **No shared registration files.** MCP tools are classes marked
+   `[McpServerToolType]` and found by attribute scanning; services are registered by
+   an `IServiceModule` class in each owned folder; app pages are `IFeatureModule`
+   classes under `App/Features/<Feature>/`. All three are discovered by reflection, so
+   adding a tool, service or page never means editing a file another agent is editing.
 
 ## 2. Rules for every agent
 
@@ -38,10 +39,11 @@ Three things make the parallel waves safe:
   example `wp/1b-query-pipeline`.
 - Read the SPEC sections listed for your package before writing code.
 - Edit only your owned paths. Tests go in the matching folder of the test project.
-- **Shared files** are off limits inside a wave: the solution file,
-  `Directory.Build.props`, `Directory.Packages.props`, everything under
-  `src/LocalMcp.Core/Contracts/`, `src/LocalMcp.App/Composition/`, `SPEC.md` and
-  this file.
+- **Shared files** are off limits inside a wave: the solution file, every `.csproj`,
+  `global.json`, `Directory.Build.props`, `Directory.Packages.props`, `.github/`,
+  everything under `src/LocalMcp.Core/Contracts/`, `src/LocalMcp.Core/Runtime/`,
+  `src/LocalMcp.App/Composition/` and `tests/LocalMcp.Testing/`, `SPEC.md` and this
+  file. Every project already references every package the SPEC names.
 - If a contract is wrong or missing, stop and report it. A contract change is its
   own small commit on `main`, made by the coordinating agent, after which the
   affected packages rebase. Do not work around a contract locally.
@@ -56,16 +58,30 @@ Three things make the parallel waves safe:
 
 ```
 src/
-  LocalMcp.Core/         Contracts/ Sql/ Data/ Profiles/ Activity/ Workspace/ Files/
+  LocalMcp.Core/         Contracts/ Runtime/ Sql/ Data/ Profiles/ Activity/ Workspace/ Files/
   LocalMcp.Server/       Transport/ Sessions/ Tools/ Approval/
   LocalMcp.Scripting/    Engine/ Worker/ Ipc/
+  LocalMcp.ScriptWorker/ entry point of the script worker process (logic in Scripting/Worker)
   LocalMcp.App/          Composition/ Shell/ Features/<feature>/
   LocalMcp.Bridge/
 tests/
+  LocalMcp.Testing/      shared fakes of the Core contracts
   LocalMcp.Core.Tests/   same folders as Core
   LocalMcp.Server.Tests/
   LocalMcp.Scripting.Tests/
+  LocalMcp.App.Tests/    view-model tests (Windows only)
   LocalMcp.E2E.Tests/    bridge -> pipe -> tool, against SQLite
+```
+
+A package's tests go in the test project's folder that matches its owned path, for
+example 1A writes `tests/LocalMcp.Core.Tests/Sql/`.
+
+Commands (`dotnet test` uses Microsoft.Testing.Platform, set in `global.json`):
+
+```
+dotnet build LocalMcp.slnx
+dotnet test --solution LocalMcp.slnx
+dotnet test --project tests/LocalMcp.Core.Tests
 ```
 
 ## 4. Wave 0: Foundation (serial, one agent)
@@ -95,6 +111,32 @@ user before Wave 1 starts.
 Done when: the solution builds, the spike test passes, and each later package can
 be started from its "Owned paths" without creating a project or a contract.
 
+**Outcome (done).** What Wave 0 settled, and where it differs from the list above:
+
+- **Transport works.** The spike (`tests/LocalMcp.Server.Tests/Spike/`) serves a tool
+  over a named pipe with SDK 2.4.1: one `McpServer` per pipe connection via
+  `McpServer.Create` and `StreamServerTransport`, tools found by attribute, and a
+  per-connection object (client label, session id) injected into tool methods from
+  the connection's service provider. 1G builds on this pattern.
+- **Bridge handshake.** Before MCP traffic the bridge sends one line,
+  `LOCALMCP/1 client=<label>`, and the app answers `OK` or `ERR <CODE> <message>`
+  (`Core/Contracts/BridgeHandshake.cs`, linked into the bridge).
+- **`TimeProvider` instead of `IClock`.** The built-in abstraction; tests use
+  `FakeTimeProvider`.
+- **`IServiceModule` per owned folder instead of `AddXxx` per project**, because
+  several packages share one project. Modules register defaults with `TryAdd`.
+- **Extra projects:** `LocalMcp.ScriptWorker` (2F's process entry point),
+  `LocalMcp.App.Tests` and `LocalMcp.Testing` (shared fakes), so no package has to
+  add a project.
+- **`Core/Runtime/`** holds `ServiceModules`, `PauseState` and `AppPaths` (where
+  settings and data live; tests use `AppPaths.ForTemp()`).
+- **Bridge AOT.** The bridge builds with AOT analysers on; `PublishAot` is set only
+  when publishing (1H, 3C). With the installed SDK 10.0.202 the implicit ILCompiler
+  package is flagged as vulnerable, which fails the build. A newer .NET 10 SDK fixes
+  that.
+- **Docker is not installed on this machine**, so 1C and 1D integration tests run only
+  in CI (the Linux job).
+
 ## 5. Wave 1: Core and database tools (parallel)
 
 SPEC phase 1. All packages depend only on WP 0.
@@ -109,7 +151,7 @@ SPEC phase 1. All packages depend only on WP 0.
 | 1F | Activity log | `Core/Activity/` | 7.3 |
 | 1G | MCP server and tools | `Server/` | 4.1, 5, 6, 7.2 |
 | 1H | Bridge | `Bridge/` | 4.1 |
-| 1I | App shell | `App/Shell/` | 4.2 |
+| 1I | App shell | `App/Shell/`, `App/App.xaml(.cs)` | 4.2 |
 | 1J | Profiles UI | `App/Features/Profiles/` | 8.1, 8.2 |
 | 1K | Activity, approval and client setup UI | `App/Features/Activity/`, `Approval/`, `Clients/` | 7.2, 7.3, 10 |
 

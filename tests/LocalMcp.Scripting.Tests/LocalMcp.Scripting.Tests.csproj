@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\LocalMcp.Scripting\LocalMcp.Scripting.csproj" />
+    <ProjectReference Include="..\LocalMcp.Testing\LocalMcp.Testing.csproj" />
+  </ItemGroup>
+</Project>

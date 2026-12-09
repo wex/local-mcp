@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- stdio <-> named pipe bridge launched by MCP clients (SPEC 4.1).
+       Deliberately has no reference to Core: it carries no tools, profiles or secrets. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>local-mcp-bridge</AssemblyName>
+    <!-- AOT analyzers on every build. PublishAot itself is set at publish time (WP 1H/3C):
+         with SDK 10.0.202 the implicit ILCompiler package (10.0.6) is flagged vulnerable. -->
+    <IsAotCompatible>true</IsAotCompatible>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\LocalMcp.Core\Contracts\WellKnownNames.cs" Link="Shared\WellKnownNames.cs" />
+    <Compile Include="..\LocalMcp.Core\Contracts\BridgeHandshake.cs" Link="Shared\BridgeHandshake.cs" />
+  </ItemGroup>
+</Project>

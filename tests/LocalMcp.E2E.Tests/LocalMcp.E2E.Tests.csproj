@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\LocalMcp.Server\LocalMcp.Server.csproj" />
+    <ProjectReference Include="..\..\src\LocalMcp.Bridge\LocalMcp.Bridge.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\LocalMcp.Testing\LocalMcp.Testing.csproj" />
+  </ItemGroup>
+</Project>

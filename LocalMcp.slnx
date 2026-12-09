@@ -1,0 +1,18 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/LocalMcp.App/LocalMcp.App.csproj" />
+    <Project Path="src/LocalMcp.Bridge/LocalMcp.Bridge.csproj" />
+    <Project Path="src/LocalMcp.Core/LocalMcp.Core.csproj" />
+    <Project Path="src/LocalMcp.Scripting/LocalMcp.Scripting.csproj" />
+    <Project Path="src/LocalMcp.ScriptWorker/LocalMcp.ScriptWorker.csproj" />
+    <Project Path="src/LocalMcp.Server/LocalMcp.Server.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/LocalMcp.App.Tests/LocalMcp.App.Tests.csproj" />
+    <Project Path="tests/LocalMcp.Core.Tests/LocalMcp.Core.Tests.csproj" />
+    <Project Path="tests/LocalMcp.E2E.Tests/LocalMcp.E2E.Tests.csproj" />
+    <Project Path="tests/LocalMcp.Scripting.Tests/LocalMcp.Scripting.Tests.csproj" />
+    <Project Path="tests/LocalMcp.Server.Tests/LocalMcp.Server.Tests.csproj" />
+    <Project Path="tests/LocalMcp.Testing/LocalMcp.Testing.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,160 @@
+using System.Data.Common;
+using System.Text.Json.Nodes;
+
+namespace LocalMcp.Core.Contracts;
+
+/// <summary>SQL dialects the lexer knows (SPEC 5).</summary>
+public enum SqlDialect
+{
+    /// <summary>Dollar quoting, E'' strings, nested block comments. Placeholders become <c>$1</c>, <c>$2</c>, ...</summary>
+    PostgreSql,
+
+    /// <summary>Backtick identifiers, backslash escapes, <c>#</c> comments. Placeholders become <c>@p1</c>, <c>@p2</c>, ...</summary>
+    MySql,
+
+    /// <summary>Placeholders become <c>@p1</c>, <c>@p2</c>, ...</summary>
+    Sqlite,
+}
+
+/// <summary>Whether a connection and transaction may change data.</summary>
+public enum AccessMode
+{
+    ReadOnly,
+    ReadWrite,
+}
+
+/// <summary>SQL ready to send: placeholders rewritten for the dialect.</summary>
+public sealed record PreparedSql(string Text, int ParameterCount);
+
+/// <summary>
+/// SQL lexer front end (WP 1A). Exists for correctness, not security (SPEC 5).
+/// </summary>
+public interface ISqlPreparer
+{
+    /// <summary>
+    /// Validates and rewrites one statement.
+    /// <list type="bullet">
+    /// <item>Empty input, or more than one statement, throws <see cref="LocalMcpException"/>
+    /// with <see cref="ErrorCode.Usage"/>. One trailing <c>;</c> followed only by whitespace
+    /// and comments is allowed and removed.</item>
+    /// <item>Each <c>?</c> outside literals, quoted identifiers and comments becomes the
+    /// dialect's n-th placeholder (see <see cref="SqlDialect"/>); <c>??</c> becomes a literal
+    /// <c>?</c>.</item>
+    /// </list>
+    /// </summary>
+    PreparedSql Prepare(string sql, SqlDialect dialect);
+}
+
+/// <summary>
+/// One database engine (WP 1B for SQLite, 1C PostgreSQL, 1D MySQL/MariaDB). The query
+/// pipeline (<see cref="IQueryRunner"/>) owns limits, timeouts, transactions' lifetime and
+/// the generic type mapping; a driver supplies only what differs per engine.
+/// </summary>
+/// <remarks>
+/// Every method that can fail with a driver exception may let it escape; the pipeline
+/// calls <see cref="TranslateException"/>. Messages produced there must not contain the
+/// password or the full connection string.
+/// </remarks>
+public interface IDatabaseDriver
+{
+    DatabaseKind Kind { get; }
+
+    SqlDialect Dialect { get; }
+
+    /// <summary>
+    /// Opens a connection for the profile. In <see cref="AccessMode.ReadOnly"/> the
+    /// connection itself is made read-only where the engine supports it (SPEC 7.2):
+    /// PostgreSQL sets <c>default_transaction_read_only = on</c>, SQLite opens with
+    /// <c>Mode=ReadOnly</c>.
+    /// </summary>
+    Task<DbConnection> OpenAsync(Profile profile, string? secret, AccessMode mode, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Begins the transaction a statement runs in. In <see cref="AccessMode.ReadOnly"/>
+    /// this is a <c>READ ONLY</c> transaction (PostgreSQL, MySQL/MariaDB). The pipeline
+    /// always rolls back read-only transactions.
+    /// </summary>
+    Task<DbTransaction> BeginTransactionAsync(DbConnection connection, AccessMode mode, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Adds <paramref name="parameters"/> to the command in order, named to match what
+    /// <see cref="ISqlPreparer"/> produced for <see cref="Dialect"/>. Values are null,
+    /// <see cref="string"/>, <see cref="long"/>, <see cref="double"/>, <see cref="decimal"/>
+    /// or <see cref="bool"/>.
+    /// </summary>
+    void BindParameters(DbCommand command, IReadOnlyList<object?> parameters);
+
+    /// <summary>The engine's type name for a result column, upper case (e.g. INT8, VARCHAR).</summary>
+    string GetColumnTypeName(DbDataReader reader, int ordinal);
+
+    /// <summary>
+    /// Hook for engine-specific values (JSONB, arrays, intervals, ...). Return false to let
+    /// the pipeline map the CLR value with the SPEC 6 rules. Not called for DBNull.
+    /// </summary>
+    bool TryReadValue(DbDataReader reader, int ordinal, out JsonNode? value);
+
+    Task<IReadOnlyList<TableInfo>> ListTablesAsync(DbConnection connection, string? schema, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// <paramref name="table"/> is <c>name</c> or <c>schema.name</c>, each part optionally
+    /// quoted in the dialect's syntax. Returns null when the table does not exist.
+    /// </summary>
+    Task<TableDescription?> DescribeTableAsync(DbConnection connection, string table, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Maps a driver exception to <see cref="ErrorCode.ConnectionFailed"/>,
+    /// <see cref="ErrorCode.QueryError"/>, <see cref="ErrorCode.ReadOnlyViolation"/> or
+    /// <see cref="ErrorCode.Timeout"/> with a redacted message. Returns null for
+    /// exceptions the driver does not recognise.
+    /// </summary>
+    LocalMcpException? TranslateException(Exception exception);
+}
+
+/// <summary>A statement for a profile, as a tool call or script provides it.</summary>
+/// <param name="Profile">Profile name, case-insensitive.</param>
+/// <param name="Sql">One statement with <c>?</c> placeholders.</param>
+/// <param name="Parameters">Values bound in order; see <see cref="IDatabaseDriver.BindParameters"/> for allowed types.</param>
+/// <param name="Limits">Lowers the profile's ceilings for this call; never raises them.</param>
+public sealed record StatementRequest(
+    string Profile,
+    string Sql,
+    IReadOnlyList<object?> Parameters,
+    RequestedLimits? Limits = null);
+
+/// <summary>
+/// The query pipeline (WP 1B): resolves the profile and secret, picks the driver, prepares
+/// SQL, enforces read-only mode and limits, maps types.
+/// </summary>
+/// <remarks>
+/// Every method throws <see cref="LocalMcpException"/> with
+/// <see cref="ErrorCode.UnknownProfile"/> for a missing profile or one with
+/// <see cref="Profile.EnabledForAgents"/> false. Cancellation of the token cancels the
+/// running command and surfaces as <see cref="OperationCanceledException"/>; hitting the
+/// timeout surfaces as <see cref="ErrorCode.Timeout"/>.
+/// </remarks>
+public interface IQueryRunner
+{
+    /// <summary>Runs one statement read-only (SPEC 7.2). The transaction is always rolled back.</summary>
+    Task<QueryResult> QueryAsync(StatementRequest request, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Runs one writing statement and commits. Throws <see cref="ErrorCode.WriteNotAllowed"/>
+    /// when the profile's write mode is <see cref="WriteMode.Never"/>. Does <b>not</b> ask for
+    /// approval: for <see cref="WriteMode.Ask"/> the caller must have obtained it first.
+    /// </summary>
+    Task<ExecResult> ExecAsync(StatementRequest request, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<TableInfo>> ListTablesAsync(string profile, string? schema, CancellationToken cancellationToken);
+
+    /// <summary>Throws <see cref="ErrorCode.Usage"/> when the table does not exist.</summary>
+    Task<TableDescription> DescribeAsync(string profile, string table, CancellationToken cancellationToken);
+
+    /// <summary>Applies <see cref="QueryLimits.MaxBytes"/> by leaving out whole tables (SPEC 5).</summary>
+    Task<SchemaResult> SchemaAsync(string profile, string? schema, RequestedLimits? limits, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Used by the app's "Test connection" button: connects with a profile that may not be
+    /// saved yet. Ignores <see cref="Profile.EnabledForAgents"/>.
+    /// </summary>
+    Task TestConnectionAsync(Profile profile, string? secret, CancellationToken cancellationToken);
+}

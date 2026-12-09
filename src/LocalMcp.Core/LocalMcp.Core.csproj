@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Core: profiles, secrets, guardrails, SQL lexer, DB access, type mapping, workspace.
+       No UI and no MCP. Builds and tests on Linux too (DPAPI sits behind ISecretStore). -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+    <PackageReference Include="Npgsql" />
+    <PackageReference Include="MySqlConnector" />
+    <PackageReference Include="Microsoft.Data.Sqlite" />
+    <PackageReference Include="DuckDB.NET.Data.Full" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="LocalMcp.Core.Tests" />
+  </ItemGroup>
+</Project>

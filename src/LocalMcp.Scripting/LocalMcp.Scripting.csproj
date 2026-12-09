@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Jint host API and the script worker logic (SPEC 9.1). -->
+  <ItemGroup>
+    <ProjectReference Include="..\LocalMcp.Core\LocalMcp.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Jint" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="LocalMcp.Scripting.Tests" />
+  </ItemGroup>
+</Project>

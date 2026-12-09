@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Separate process that runs one JavaScript script (SPEC 9.1). All logic lives in
+       LocalMcp.Scripting/Worker; this project is only the entry point. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>LocalMcp.ScriptWorker</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\LocalMcp.Scripting\LocalMcp.Scripting.csproj" />
+  </ItemGroup>
+</Project>

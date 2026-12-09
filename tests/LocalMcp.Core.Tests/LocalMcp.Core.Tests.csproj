@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\LocalMcp.Core\LocalMcp.Core.csproj" />
+    <ProjectReference Include="..\LocalMcp.Testing\LocalMcp.Testing.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Testcontainers.PostgreSql" />
+    <PackageReference Include="Testcontainers.MySql" />
+  </ItemGroup>
+</Project>

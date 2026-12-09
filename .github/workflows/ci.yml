@@ -1,0 +1,43 @@
+name: ci
+
+on:
+  push:
+    branches: [main, "wp/**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: "1"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+
+jobs:
+  windows:
+    name: Build and test (Windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: dotnet restore LocalMcp.slnx
+      - run: dotnet build LocalMcp.slnx --no-restore -c Release
+      - run: dotnet test --solution LocalMcp.slnx --no-build -c Release
+
+  core-linux:
+    # Core has no Windows dependency apart from DPAPI behind ISecretStore (SPEC 10), so
+    # database integration tests can use Linux containers here (WP 1C, 1D).
+    name: Core tests (Linux)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: dotnet build tests/LocalMcp.Core.Tests -c Release
+      - run: dotnet test --project tests/LocalMcp.Core.Tests --no-build -c Release

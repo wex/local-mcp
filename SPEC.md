@@ -108,7 +108,8 @@ This is expected to work and is tested before it is documented as supported.
 | --- | --- |
 | `LocalMcp.Core` | Profiles, secrets, guardrails, SQL lexer, DB access, type mapping, workspace. No UI, no MCP |
 | `LocalMcp.Server` | MCP tools, pipe listener, sessions, approval and activity interfaces |
-| `LocalMcp.Scripting` | Jint host API and the worker process entry point |
+| `LocalMcp.Scripting` | Jint host API and the worker logic |
+| `LocalMcp.ScriptWorker` | Entry point of the script worker process |
 | `LocalMcp.App` | WPF application, tray, views |
 | `LocalMcp.Bridge` | The stdio bridge, compiled with Native AOT for fast start |
 

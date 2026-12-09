@@ -1,0 +1,96 @@
+namespace LocalMcp.Core.Contracts;
+
+/// <summary>Error codes of SPEC 6. The wire form is SCREAMING_SNAKE_CASE (<see cref="ErrorCodes.ToWire"/>).</summary>
+public enum ErrorCode
+{
+    /// <summary>Bad arguments, multiple statements, unknown table.</summary>
+    Usage,
+
+    /// <summary>No such profile, or it is not enabled for agents.</summary>
+    UnknownProfile,
+
+    /// <summary>The database rejected the statement.</summary>
+    QueryError,
+
+    /// <summary>A write was attempted through a read-only tool.</summary>
+    ReadOnlyViolation,
+
+    /// <summary>The profile's write mode is <see cref="WriteMode.Never"/>.</summary>
+    WriteNotAllowed,
+
+    /// <summary>The user refused.</summary>
+    ApprovalDenied,
+
+    /// <summary>The user did not answer in time.</summary>
+    ApprovalTimeout,
+
+    /// <summary>A workspace or export limit was reached.</summary>
+    LimitExceeded,
+
+    /// <summary>Cannot connect or authenticate.</summary>
+    ConnectionFailed,
+
+    Timeout,
+
+    Cancelled,
+
+    /// <summary>Uncaught exception in a script.</summary>
+    ScriptError,
+
+    /// <summary>The user has paused the server.</summary>
+    Paused,
+
+    /// <summary>A bug in local-mcp itself. Message is generic; details go to the app log only.</summary>
+    Internal,
+}
+
+public static class ErrorCodes
+{
+    public static string ToWire(this ErrorCode code) => code switch
+    {
+        ErrorCode.Usage => "USAGE",
+        ErrorCode.UnknownProfile => "UNKNOWN_PROFILE",
+        ErrorCode.QueryError => "QUERY_ERROR",
+        ErrorCode.ReadOnlyViolation => "READ_ONLY_VIOLATION",
+        ErrorCode.WriteNotAllowed => "WRITE_NOT_ALLOWED",
+        ErrorCode.ApprovalDenied => "APPROVAL_DENIED",
+        ErrorCode.ApprovalTimeout => "APPROVAL_TIMEOUT",
+        ErrorCode.LimitExceeded => "LIMIT_EXCEEDED",
+        ErrorCode.ConnectionFailed => "CONNECTION_FAILED",
+        ErrorCode.Timeout => "TIMEOUT",
+        ErrorCode.Cancelled => "CANCELLED",
+        ErrorCode.ScriptError => "SCRIPT_ERROR",
+        ErrorCode.Paused => "PAUSED",
+        ErrorCode.Internal => "INTERNAL",
+        _ => throw new ArgumentOutOfRangeException(nameof(code), code, null),
+    };
+}
+
+/// <summary>
+/// The one exception type that crosses component boundaries. Everything below the MCP
+/// layer throws this (or lets <see cref="OperationCanceledException"/> through); the
+/// server turns it into an MCP tool error.
+/// </summary>
+/// <remarks>
+/// <see cref="Exception.Message"/> is shown to the agent and written to the activity log,
+/// so it must already be free of passwords and connection strings. Drivers are
+/// responsible for that when they translate their own exceptions.
+/// </remarks>
+public sealed class LocalMcpException : Exception
+{
+    public LocalMcpException(ErrorCode code, string message)
+        : base(message)
+    {
+        Code = code;
+    }
+
+    public LocalMcpException(ErrorCode code, string message, Exception? innerException)
+        : base(message, innerException)
+    {
+        Code = code;
+    }
+
+    public ErrorCode Code { get; }
+
+    public override string ToString() => $"{Code.ToWire()}: {Message}";
+}

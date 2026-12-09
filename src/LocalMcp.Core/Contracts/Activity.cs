@@ -1,0 +1,72 @@
+namespace LocalMcp.Core.Contracts;
+
+/// <summary>
+/// One tool call, as recorded in the activity log (SPEC 7.3). Result data is never stored.
+/// </summary>
+public sealed record ActivityEntry
+{
+    public Guid Id { get; init; } = Guid.NewGuid();
+
+    public required DateTimeOffset Timestamp { get; init; }
+
+    /// <summary>The bridge's client label (display only).</summary>
+    public required string Client { get; init; }
+
+    public required string SessionId { get; init; }
+
+    /// <summary>MCP tool name, e.g. <c>db_query</c>.</summary>
+    public required string Tool { get; init; }
+
+    public string? Profile { get; init; }
+
+    /// <summary>SQL text or script source, if the tool had one.</summary>
+    public string? Statement { get; init; }
+
+    /// <summary>Parameters as a JSON array, if any.</summary>
+    public string? ParametersJson { get; init; }
+
+    public long? RowCount { get; init; }
+
+    public long ElapsedMs { get; init; }
+
+    /// <summary>Null on success; the error code otherwise.</summary>
+    public ErrorCode? Error { get; init; }
+
+    /// <summary>Error message on failure (already redacted).</summary>
+    public string? Message { get; init; }
+}
+
+/// <summary>Filter for <see cref="IActivityLog.QueryAsync"/>. Null fields do not filter. Newest first.</summary>
+public sealed record ActivityFilter
+{
+    public DateTimeOffset? From { get; init; }
+
+    public DateTimeOffset? To { get; init; }
+
+    public string? Client { get; init; }
+
+    public string? Tool { get; init; }
+
+    public string? Profile { get; init; }
+
+    public bool FailuresOnly { get; init; }
+
+    /// <summary>Free text matched against the statement, case-insensitive.</summary>
+    public string? Text { get; init; }
+
+    public int Limit { get; init; } = 500;
+}
+
+/// <summary>Activity log on a local SQLite file (WP 1F). Safe for concurrent use.</summary>
+public interface IActivityLog
+{
+    Task AppendAsync(ActivityEntry entry, CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<ActivityEntry>> QueryAsync(ActivityFilter filter, CancellationToken cancellationToken = default);
+
+    /// <summary>Deletes entries older than <paramref name="olderThan"/>. Returns how many were deleted.</summary>
+    Task<int> PruneAsync(DateTimeOffset olderThan, CancellationToken cancellationToken = default);
+
+    /// <summary>Raised after an entry is appended, on the appending thread.</summary>
+    event EventHandler<ActivityEntry>? Appended;
+}
