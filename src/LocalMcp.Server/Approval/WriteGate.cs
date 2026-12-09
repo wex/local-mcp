@@ -1,3 +1,4 @@
+using System.Text.Json;
 using LocalMcp.Core.Contracts;
 
 namespace LocalMcp.Server.Approval;
@@ -13,12 +14,14 @@ internal sealed class WriteGate
 {
     private readonly IProfileStore _profiles;
     private readonly IApprovalService _approvals;
+    private readonly ISqlPreparer _preparer;
     private readonly TimeProvider _time;
 
-    public WriteGate(IProfileStore profiles, IApprovalService approvals, TimeProvider time)
+    public WriteGate(IProfileStore profiles, IApprovalService approvals, ISqlPreparer preparer, TimeProvider time)
     {
         _profiles = profiles;
         _approvals = approvals;
+        _preparer = preparer;
         _time = time;
     }
 
@@ -47,9 +50,12 @@ internal sealed class WriteGate
         switch (profile.WriteMode)
         {
             case WriteMode.Allow:
+                Validate(profile, request);
                 return;
 
             case WriteMode.Ask:
+                // Never ask the user about a statement that would be rejected anyway.
+                Validate(profile, request);
                 await AskAsync(request with { Profile = profile.Name }, cancellationToken).ConfigureAwait(false);
                 return;
 
@@ -58,6 +64,28 @@ internal sealed class WriteGate
                     ErrorCode.WriteNotAllowed,
                     $"Profile '{profile.Name}' does not allow writes (write mode 'never'). Only the user can change this, in the local-mcp app.");
         }
+    }
+
+    /// <summary>
+    /// Runs the statement through the lexer and checks the parameter count, so a statement
+    /// that would fail with <see cref="ErrorCode.Usage"/> is rejected before any prompt.
+    /// </summary>
+    private void Validate(Profile profile, ApprovalRequest request)
+    {
+        var prepared = _preparer.Prepare(request.Statement, SqlDialects.ForKind(profile.Kind));
+        var given = CountParameters(request.ParametersJson);
+        if (given != prepared.ParameterCount)
+        {
+            throw new LocalMcpException(
+                ErrorCode.Usage,
+                $"The statement has {prepared.ParameterCount} '?' placeholder(s) but {given} value(s) were given in 'params'.");
+        }
+    }
+
+    private static int CountParameters(string parametersJson)
+    {
+        using var doc = JsonDocument.Parse(string.IsNullOrWhiteSpace(parametersJson) ? "[]" : parametersJson);
+        return doc.RootElement.ValueKind == JsonValueKind.Array ? doc.RootElement.GetArrayLength() : 0;
     }
 
     internal static LocalMcpException UnknownProfile(string name) => new(

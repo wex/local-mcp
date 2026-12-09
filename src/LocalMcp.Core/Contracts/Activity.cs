@@ -39,27 +39,39 @@ public sealed record ActivityEntry
 /// <summary>Filter for <see cref="IActivityLog.QueryAsync"/>. Null fields do not filter. Newest first.</summary>
 public sealed record ActivityFilter
 {
+    /// <summary>Inclusive; compared as points in time.</summary>
     public DateTimeOffset? From { get; init; }
 
+    /// <summary>Inclusive; compared as points in time.</summary>
     public DateTimeOffset? To { get; init; }
 
+    /// <summary>Exact match.</summary>
     public string? Client { get; init; }
 
+    /// <summary>Exact match.</summary>
     public string? Tool { get; init; }
 
+    /// <summary>Case-insensitive, like profile names.</summary>
     public string? Profile { get; init; }
 
     public bool FailuresOnly { get; init; }
 
-    /// <summary>Free text matched against the statement, case-insensitive.</summary>
+    /// <summary>Free text matched against the statement, case-insensitive. Null or empty does not filter.</summary>
     public string? Text { get; init; }
 
+    /// <summary>Maximum entries returned; 0 returns none, negative is invalid.</summary>
     public int Limit { get; init; } = 500;
 }
 
 /// <summary>Activity log on a local SQLite file (WP 1F). Safe for concurrent use.</summary>
 public interface IActivityLog
 {
+    /// <summary>Stores the entry and then raises <see cref="Appended"/>.</summary>
+    /// <exception cref="LocalMcpException">
+    /// <see cref="ErrorCode.Internal"/> when the entry cannot be stored (file locked after the
+    /// busy timeout, corrupt, disk full); the entry is not stored and <see cref="Appended"/> is
+    /// not raised. Callers log this and still return their own result.
+    /// </exception>
     Task AppendAsync(ActivityEntry entry, CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<ActivityEntry>> QueryAsync(ActivityFilter filter, CancellationToken cancellationToken = default);
@@ -67,6 +79,9 @@ public interface IActivityLog
     /// <summary>Deletes entries older than <paramref name="olderThan"/>. Returns how many were deleted.</summary>
     Task<int> PruneAsync(DateTimeOffset olderThan, CancellationToken cancellationToken = default);
 
-    /// <summary>Raised after an entry is appended, on the appending thread.</summary>
+    /// <summary>
+    /// Raised after an entry is appended, on the appending thread. Handler exceptions are
+    /// logged and do not fail the append.
+    /// </summary>
     event EventHandler<ActivityEntry>? Appended;
 }

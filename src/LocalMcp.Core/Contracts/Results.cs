@@ -32,6 +32,12 @@ public enum TableKind
 /// <summary>An entry of <c>db_tables</c>. <see cref="Schema"/> is null for SQLite's main database.</summary>
 public sealed record TableInfo(string? Schema, string Name, TableKind Kind);
 
+/// <summary>A column of a table.</summary>
+/// <param name="Type">
+/// The declared type as the engine prints it, with length, precision and scale (e.g.
+/// <c>character varying(100)</c>, <c>numeric(12,2)</c>). It may differ from
+/// <see cref="ColumnInfo.Type"/> for the same column in a query result.
+/// </param>
 public sealed record ColumnDescription(string Name, string Type, bool Nullable, string? Default);
 
 public sealed record ForeignKeyInfo(

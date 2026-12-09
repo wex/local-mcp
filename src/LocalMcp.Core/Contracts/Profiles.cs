@@ -92,4 +92,11 @@ public sealed record Profile
 
     /// <summary>When false, the profile is invisible to agents and tools fail with <see cref="ErrorCode.UnknownProfile"/>.</summary>
     public bool EnabledForAgents { get; init; } = true;
+
+    /// <summary>Leaves <see cref="ConnectionString"/> out of <c>ToString()</c>, so it never reaches a log.</summary>
+    private bool PrintMembers(System.Text.StringBuilder builder)
+    {
+        builder.Append(System.Globalization.CultureInfo.InvariantCulture, $"Id = {Id}, Name = {Name}, Kind = {Kind}, WriteMode = {WriteMode}, EnabledForAgents = {EnabledForAgents}");
+        return true;
+    }
 }

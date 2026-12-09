@@ -15,10 +15,8 @@ internal sealed record ConnectionInputSplit(string ConnectionString, string? Pas
 /// when the connection string field loses focus and before testing or saving.
 /// </summary>
 /// <remarks>
-/// Integration 1 registers an adapter over the Core/Profiles helper (an
-/// <c>IServiceModule</c> or override that registers this interface before
-/// <see cref="ProfilesFeature"/> does; this feature only uses <c>TryAdd</c>). Until then
-/// <see cref="PassThroughConnectionInputSplitter"/> leaves the input as it is.
+/// The app uses <see cref="CoreConnectionInputSplitter"/>; tests may use
+/// <see cref="PassThroughConnectionInputSplitter"/>.
 /// </remarks>
 internal interface IConnectionInputSplitter
 {
@@ -26,7 +24,7 @@ internal interface IConnectionInputSplitter
     ConnectionInputSplit? TrySplit(DatabaseKind kind, string input);
 }
 
-/// <summary>Default until WP 1E's helper is wired: never changes the input.</summary>
+/// <summary>Never changes the input. For tests.</summary>
 internal sealed class PassThroughConnectionInputSplitter : IConnectionInputSplitter
 {
     public ConnectionInputSplit? TrySplit(DatabaseKind kind, string input) => null;

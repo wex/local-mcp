@@ -37,6 +37,8 @@ internal sealed class TestServer : IAsyncDisposable
         services.TryAddSingleton<IActivityLog>(Activity);
         services.TryAddSingleton<IApprovalService>(Approvals);
         services.TryAddSingleton<IPauseState>(Pause);
+        services.TryAddSingleton<ISqlPreparer, LocalMcp.Core.Sql.SqlPreparer>();
+        services.TryAddSingleton<LocalMcp.Core.Activity.ActivityRetention>();
         services.TryAddSingleton(new PipeServerOptions { PipeName = $"local-mcp-test-{Guid.NewGuid():N}" });
         services.AddServiceModules(typeof(ServerAssembly).Assembly);
         _provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });

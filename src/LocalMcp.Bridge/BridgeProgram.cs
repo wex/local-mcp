@@ -120,7 +120,8 @@ internal static class BridgeProgram
         {
             // Shell execute: the app must not inherit this process's stdin/stdout, which belong
             // to the MCP client.
-            using var process = Process.Start(new ProcessStartInfo(app)
+            // StartMinimizedArgument: an agent connecting must not pop up the window.
+            using var process = Process.Start(new ProcessStartInfo(app, WellKnownNames.StartMinimizedArgument)
             {
                 UseShellExecute = true,
                 WorkingDirectory = Path.GetDirectoryName(app) ?? string.Empty,

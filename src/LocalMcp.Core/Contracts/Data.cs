@@ -16,6 +16,18 @@ public enum SqlDialect
     Sqlite,
 }
 
+public static class SqlDialects
+{
+    /// <summary>The dialect the lexer uses for a database kind.</summary>
+    public static SqlDialect ForKind(DatabaseKind kind) => kind switch
+    {
+        DatabaseKind.PostgreSql => SqlDialect.PostgreSql,
+        DatabaseKind.MySql => SqlDialect.MySql,
+        DatabaseKind.Sqlite => SqlDialect.Sqlite,
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
+    };
+}
+
 /// <summary>Whether a connection and transaction may change data.</summary>
 public enum AccessMode
 {
@@ -40,7 +52,12 @@ public interface ISqlPreparer
     /// <item>Each <c>?</c> outside literals, quoted identifiers and comments becomes the
     /// dialect's n-th placeholder (see <see cref="SqlDialect"/>); <c>??</c> becomes a literal
     /// <c>?</c>.</item>
+    /// <item>In <see cref="SqlDialect.MySql"/>, executable comments (<c>/*! ... */</c>,
+    /// <c>/*M! ... */</c>) throw <see cref="ErrorCode.Usage"/>: the server runs their content,
+    /// so the statement would not be what the lexer (and an approval prompt) shows.</item>
     /// </list>
+    /// Also called before an approval prompt, so the user is never asked about a statement
+    /// that would be rejected anyway.
     /// </summary>
     PreparedSql Prepare(string sql, SqlDialect dialect);
 }
@@ -64,8 +81,10 @@ public interface IDatabaseDriver
     /// <summary>
     /// Opens a connection for the profile. In <see cref="AccessMode.ReadOnly"/> the
     /// connection itself is made read-only where the engine supports it (SPEC 7.2):
-    /// PostgreSQL sets <c>default_transaction_read_only = on</c>, SQLite opens with
-    /// <c>Mode=ReadOnly</c>.
+    /// PostgreSQL sets <c>default_transaction_read_only = on</c>, MySQL/MariaDB run
+    /// <c>SET SESSION TRANSACTION READ ONLY</c> (DDL commits implicitly and would otherwise
+    /// escape a read-only transaction), SQLite opens with <c>Mode=ReadOnly</c> and
+    /// <c>PRAGMA query_only</c>.
     /// </summary>
     Task<DbConnection> OpenAsync(Profile profile, string? secret, AccessMode mode, CancellationToken cancellationToken);
 
@@ -81,6 +100,9 @@ public interface IDatabaseDriver
     /// <see cref="ISqlPreparer"/> produced for <see cref="Dialect"/>. Values are null,
     /// <see cref="string"/>, <see cref="long"/>, <see cref="double"/>, <see cref="decimal"/>
     /// or <see cref="bool"/>.
+    /// <para>The pipeline calls this for <b>every</b> statement, also with zero parameters,
+    /// after <see cref="DbCommand.CommandText"/> is set; a driver may use it as the last check
+    /// of the statement (the MySQL driver rejects statements the server would split).</para>
     /// </summary>
     void BindParameters(DbCommand command, IReadOnlyList<object?> parameters);
 
@@ -90,6 +112,8 @@ public interface IDatabaseDriver
     /// <summary>
     /// Hook for engine-specific values (JSONB, arrays, intervals, ...). Return false to let
     /// the pipeline map the CLR value with the SPEC 6 rules. Not called for DBNull.
+    /// May read the column more than once, and the pipeline reads it again when this returns
+    /// false, so readers must not use <see cref="System.Data.CommandBehavior.SequentialAccess"/>.
     /// </summary>
     bool TryReadValue(DbDataReader reader, int ordinal, out JsonNode? value);
 

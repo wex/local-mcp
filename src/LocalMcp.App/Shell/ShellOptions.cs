@@ -5,7 +5,7 @@ namespace LocalMcp.App.Shell;
 /// <param name="HostArguments">The remaining arguments, passed on to the host builder.</param>
 public sealed record ShellOptions(bool StartMinimized, IReadOnlyList<string> HostArguments)
 {
-    public const string MinimizedSwitch = "--minimized";
+    public const string MinimizedSwitch = Core.Contracts.WellKnownNames.StartMinimizedArgument;
 
     public static ShellOptions Parse(IReadOnlyList<string> args)
     {

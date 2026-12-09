@@ -18,8 +18,9 @@ namespace LocalMcp.Core.Sql;
 /// <c>B'...'</c> and <c>X'...'</c> lex like plain strings.</item>
 /// <item>MySQL: <c>'...'</c> and <c>"..."</c> strings with doubled quotes and backslash
 /// escapes; <c>`...`</c> identifiers; <c>#</c> comments; <c>--</c> comments only when followed
-/// by whitespace, a control character or the end; non-nested <c>/* */</c> comments (also
-/// <c>/*! */</c>, whose content MySQL would execute).</item>
+/// by whitespace, a control character or the end; non-nested <c>/* */</c> comments.
+/// Executable comments (<c>/*! */</c>, <c>/*M! */</c>) are rejected, because the server runs
+/// their content and the statement would not be what the lexer sees.</item>
 /// <item>SQLite: <c>'...'</c> strings; <c>"..."</c>, <c>[...]</c> and <c>`...`</c> identifiers;
 /// <c>--</c> and non-nested <c>/* */</c> comments.</item>
 /// </list>
@@ -200,11 +201,23 @@ public sealed class SqlPreparer : ISqlPreparer
 
             if (c == '/' && next == '*')
             {
+                if (dialect == SqlDialect.MySql && IsMySqlExecutableComment(_pos + 2))
+                {
+                    throw Usage(
+                        $"MySQL executable comment ('/*!' or '/*M!') at {Location(_pos)}: the server runs its content as SQL, " +
+                        "so it is not allowed. Write the SQL without the comment.");
+                }
+
                 return BlockCommentLength(nested: dialect == SqlDialect.PostgreSql);
             }
 
             return 0;
         }
+
+        /// <summary><c>/*!</c> (MySQL and MariaDB) or <c>/*M!</c> (MariaDB) starting at <paramref name="index"/> after the <c>/*</c>.</summary>
+        private bool IsMySqlExecutableComment(int index) =>
+            (index < sql.Length && sql[index] == '!') ||
+            (index + 1 < sql.Length && sql[index] == 'M' && sql[index + 1] == '!');
 
         /// <summary>MySQL needs whitespace or a control character after <c>--</c> (the end of input counts).</summary>
         private bool MySqlDashCommentFollows(int index) =>

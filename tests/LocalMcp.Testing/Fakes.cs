@@ -29,8 +29,15 @@ public sealed class RecordingActivityLog : IActivityLog
         if (filter.Tool is { } t) q = q.Where(e => e.Tool == t);
         if (filter.Profile is { } p) q = q.Where(e => string.Equals(e.Profile, p, StringComparison.OrdinalIgnoreCase));
         if (filter.FailuresOnly) q = q.Where(e => e.Error is not null);
-        if (filter.Text is { } text) q = q.Where(e => e.Statement?.Contains(text, StringComparison.OrdinalIgnoreCase) == true);
-        return Task.FromResult<IReadOnlyList<ActivityEntry>>(q.OrderByDescending(e => e.Timestamp).Take(filter.Limit).ToList());
+        if (!string.IsNullOrEmpty(filter.Text)) q = q.Where(e => e.Statement?.Contains(filter.Text, StringComparison.OrdinalIgnoreCase) == true);
+
+        // Newest first; same-time entries list the later append first, like the real log.
+        var ordered = q
+            .Select((entry, index) => (entry, index))
+            .OrderByDescending(x => x.entry.Timestamp)
+            .ThenByDescending(x => x.index)
+            .Select(x => x.entry);
+        return Task.FromResult<IReadOnlyList<ActivityEntry>>(ordered.Take(filter.Limit).ToList());
     }
 
     public Task<int> PruneAsync(DateTimeOffset olderThan, CancellationToken cancellationToken = default) =>

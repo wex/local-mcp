@@ -1,4 +1,5 @@
 using System.IO;
+using LocalMcp.Core.Contracts;
 
 namespace LocalMcp.App.Features.Clients;
 
@@ -24,7 +25,7 @@ internal interface IClientConfigLocations
 internal sealed class DefaultClientConfigLocations : IClientConfigLocations
 {
     /// <summary>Assembly name of LocalMcp.Bridge. Not in WellKnownNames yet (see the WP 1K report).</summary>
-    internal const string BridgeExecutable = "local-mcp-bridge.exe";
+    internal const string BridgeExecutable = WellKnownNames.BridgeExecutable;
 
     public string BridgePath { get; } = Path.Combine(AppContext.BaseDirectory, BridgeExecutable);
 

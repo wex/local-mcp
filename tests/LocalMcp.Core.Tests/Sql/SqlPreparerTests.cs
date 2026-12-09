@@ -191,6 +191,21 @@ public sealed class SqlPreparerTests
     public void Rejects_unterminated_constructs(SqlDialect dialect, string sql, string what) =>
         AssertUsage(dialect, sql, what);
 
+    [Theory]
+    [InlineData("SELECT 1 /*!; SET SESSION TRANSACTION READ WRITE; DROP TABLE t; SELECT */ 1")]
+    [InlineData("SELECT /*!50000 SQL_NO_CACHE */ a FROM t")]
+    [InlineData("SELECT /*M!100100 1 */ 2")]
+    public void Rejects_mysql_executable_comments(string sql) =>
+        AssertUsage(SqlDialect.MySql, sql, "executable comment");
+
+    [Theory]
+    [InlineData(SqlDialect.MySql, "SELECT /* ! not executable */ 1", "SELECT /* ! not executable */ 1")]
+    [InlineData(SqlDialect.MySql, "SELECT '/*!' AS a", "SELECT '/*!' AS a")]
+    [InlineData(SqlDialect.PostgreSql, "SELECT /*! fine in PostgreSQL */ 1", "SELECT /*! fine in PostgreSQL */ 1")]
+    [InlineData(SqlDialect.Sqlite, "SELECT /*M! fine in SQLite */ 1", "SELECT /*M! fine in SQLite */ 1")]
+    public void Allows_comments_that_only_look_executable(SqlDialect dialect, string sql, string expected) =>
+        Assert.Equal(expected, Preparer.Prepare(sql, dialect).Text);
+
     [Fact]
     public void Error_messages_point_at_the_position()
     {

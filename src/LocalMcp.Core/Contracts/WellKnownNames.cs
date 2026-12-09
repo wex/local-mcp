@@ -26,4 +26,13 @@ public static class WellKnownNames
 
     /// <summary>Executable name of the desktop app, used by the bridge to start it.</summary>
     public const string AppExecutable = "LocalMcp.exe";
+
+    /// <summary>Executable name of the bridge that MCP clients launch.</summary>
+    public const string BridgeExecutable = "local-mcp-bridge.exe";
+
+    /// <summary>
+    /// App argument that starts it in the tray without showing the window. The bridge passes
+    /// it when it starts the app, so no window pops up when an agent connects.
+    /// </summary>
+    public const string StartMinimizedArgument = "--minimized";
 }

@@ -16,7 +16,7 @@ internal sealed class ProfilesFeature : IFeatureModule
     public void ConfigureServices(IServiceCollection services)
     {
         services.TryAddTransient<ProfilesViewModel>();
-        services.TryAddSingleton<IConnectionInputSplitter, PassThroughConnectionInputSplitter>();
+        services.TryAddSingleton<IConnectionInputSplitter, CoreConnectionInputSplitter>();
         services.TryAddSingleton<IConfirmationPrompt, MessageBoxConfirmationPrompt>();
     }
 

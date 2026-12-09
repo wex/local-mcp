@@ -15,7 +15,7 @@ public sealed class WriteGateTests
         var approvals = new ScriptedApprovalService();
         var time = new FakeTimeProvider();
         var profiles = new InMemoryProfileStore(TestProfiles.Sqlite("DB", writeMode: mode) with { EnabledForAgents = enabled });
-        return (new WriteGate(profiles, approvals, time), approvals, time);
+        return (new WriteGate(profiles, approvals, new LocalMcp.Core.Sql.SqlPreparer(), time), approvals, time);
     }
 
     [Fact]
@@ -23,6 +23,19 @@ public sealed class WriteGateTests
     {
         var (gate, approvals, _) = Create(WriteMode.Allow);
         await gate.AuthorizeAsync(Request(), TestContext.Current.CancellationToken);
+        Assert.Empty(approvals.Requests);
+    }
+
+    [Theory]
+    [InlineData("update t set a = 1; drop table t", "[]")]
+    [InlineData("update t set a = ?", "[]")]
+    [InlineData("update t set a = ?", "[1, 2]")]
+    public async Task Invalid_statements_are_USAGE_before_any_prompt(string sql, string parametersJson)
+    {
+        var (gate, approvals, _) = Create(WriteMode.Ask);
+        var request = Request() with { Statement = sql, ParametersJson = parametersJson };
+        var ex = await Assert.ThrowsAsync<LocalMcpException>(() => gate.AuthorizeAsync(request, TestContext.Current.CancellationToken));
+        Assert.Equal(ErrorCode.Usage, ex.Code);
         Assert.Empty(approvals.Requests);
     }
 
