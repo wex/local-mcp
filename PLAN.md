@@ -3,7 +3,8 @@
 This plan turns [SPEC.md](SPEC.md) into work packages that several agents can
 build at the same time. Section numbers such as "SPEC 7.2" refer to that file.
 
-Status: Wave 0 done (see section 4 for what it settled). Wave 1 not started.
+Status: Wave 0 and Wave 1 done and merged to main; Integration 1 done except the
+manual check with real clients (section 5). Wave 2 not started.
 
 ## 1. How the work is organised
 
@@ -230,6 +231,30 @@ report includes screenshots, because layout cannot be verified by tests.
 
 Done when: an agent in Claude Code lists profiles and queries a database through
 the installed app. This is the first usable version.
+
+**Outcome.** Wave 1 ran as nine parallel agents (1G+1H and 1J+1K shared one each).
+All nine branches merged without conflicts. Integration 1 then:
+
+- **Contracts:** documented the behaviour the packages settled (BindParameters is
+  called for every statement, no SequentialAccess readers, MySQL session read-only,
+  store and activity-log errors, filter matching); `Profile.ToString()` no longer
+  shows the connection string; `SqlDialects.ForKind`,
+  `WellKnownNames.BridgeExecutable` and `StartMinimizedArgument` added.
+- **Security findings from 1D:** `START TRANSACTION READ ONLY` alone let DDL through
+  on MySQL/MariaDB, and `/*! */` comments let one call run several statements. The
+  driver sets the session read-only and rejects such statements; the lexer now
+  rejects executable comments too, and the write gate validates SQL before asking the
+  user.
+- **Wiring:** the bridge starts the app minimized, activity-log retention runs at
+  start-up and daily, the profiles page splits passwords out of pasted URLs.
+- **End-to-end tests** live in `tests/LocalMcp.App.Tests/Integration/` rather than
+  `LocalMcp.E2E.Tests`, because they compose the real app (a WPF project). They run
+  an MCP client against the composed app over the pipe and through the bridge
+  process: tools and their argument schemas, list_profiles, queries, an approved and
+  a denied write, read-only and single-statement enforcement.
+- **Not yet verified:** the PostgreSQL and MySQL/MariaDB integration tests (no Docker
+  on the development machine; they run in the Linux CI job once the repository is on
+  GitHub), and the manual check with Claude Code and Claude Desktop.
 
 ## 6. Wave 2: Workspace and JavaScript (parallel)
 

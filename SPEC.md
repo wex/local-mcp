@@ -96,8 +96,10 @@ This is expected to work and is tested before it is documented as supported.
 
 ### 4.2 Application lifecycle
 
-- Single instance per user. Closing the window keeps the app in the tray; "Exit"
-  ends it and all sessions.
+- Single instance per user and Windows session (a second launch brings the first
+  window forward). Closing the window keeps the app in the tray; "Exit" ends it and
+  all sessions. Started by the bridge, the app goes straight to the tray
+  (`--minimized`).
 - Optional start with Windows.
 - A **pause** switch in the tray and the main window makes every tool call fail with
   `PAUSED` until the user resumes. Running queries and scripts are cancelled.
@@ -144,6 +146,14 @@ Rules for the database tools:
 - Both rules rely on one small SQL lexer that recognises string literals, quoted
   identifiers, comments and PostgreSQL dollar quoting. The lexer exists for
   correctness and is not a security boundary.
+- MySQL executable comments (`/*! ... */`, `/*M! ... */`) are rejected with `USAGE`:
+  the server runs their content, so one call could otherwise run several statements.
+- Known limitation: statements whose body contains `;` (SQLite `CREATE TRIGGER ...
+  BEGIN ...; END`, PostgreSQL `BEGIN ATOMIC`, MySQL `CREATE PROCEDURE`) are rejected
+  as multiple statements.
+- On PostgreSQL a `?` takes its type from where it is used; where nothing gives it a
+  type (`SELECT ?`, `? IS NULL`) it needs a cast such as `?::text`. The server
+  instructions say so.
 - `db_schema` leaves out whole tables when it reaches the size limit, sets
   `truncated` and lists the omitted table names so the agent can use `db_describe`.
 - Every tool carries MCP annotations (`readOnlyHint`, `destructiveHint`) and
@@ -187,9 +197,13 @@ Type mapping:
 | NULL | `null` |
 | Integers within +/-2^53 | number |
 | Larger integers, DECIMAL/NUMERIC | string (no precision loss) |
-| Timestamps | RFC 3339 string |
+| Floating point | number; NaN and +/-Infinity as strings |
+| Boolean | `true` / `false` |
+| Timestamps | RFC 3339 string; values without a time zone (e.g. MySQL `DATETIME`) have no offset |
+| UUID/GUID, intervals, network types | string |
 | BLOB/BYTEA | base64 string |
-| JSON/JSONB | embedded JSON |
+| JSON/JSONB | embedded JSON (MariaDB JSON columns arrive as strings) |
+| Arrays (PostgreSQL) | JSON array |
 
 Errors are MCP tool errors (`isError`) carrying `{"error": {"code": "...", "message": "..."}}`:
 
@@ -230,10 +244,14 @@ Read-only is enforced by the database, not by parsing SQL.
 | Database | Mechanism |
 | --- | --- |
 | PostgreSQL | `READ ONLY` transaction; session sets `default_transaction_read_only = on` |
-| MySQL/MariaDB | `START TRANSACTION READ ONLY` |
-| SQLite | Connection opened with `Mode=ReadOnly` |
+| MySQL/MariaDB | `START TRANSACTION READ ONLY`; session sets `SET SESSION TRANSACTION READ ONLY` (DDL commits implicitly and would otherwise escape the transaction) |
+| SQLite | Connection opened with `Mode=ReadOnly` and `PRAGMA query_only = ON` (which also blocks TEMP tables) |
 
-The transaction is always rolled back in read-only mode.
+The transaction is always rolled back in read-only mode. What each mechanism does
+and does not block is documented per database in `docs/read-only-postgresql.md` and
+`docs/read-only-mysql.md`. Known gaps (PostgreSQL: dblink, `COPY TO PROGRAM`, session
+advisory locks; MySQL: `GET_LOCK`, `INTO OUTFILE` with the FILE privilege) are covered
+by the threat model: the database account must not hold those rights.
 
 Each profile has a write mode, set by the user:
 
@@ -243,6 +261,8 @@ Each profile has a write mode, set by the user:
 | `ask` | The app shows the profile, statement and parameters; the call waits for Allow or Deny |
 | `allow` | Run without asking |
 
+- The statement is run through the lexer and its parameter count checked before the
+  user is asked, so the user never approves a statement that would be rejected.
 - An unanswered approval is denied after 2 minutes (`APPROVAL_TIMEOUT`).
 - Approval is per call. "Allow for this session" is not part of the baseline.
 - Limits apply to writes as well.
@@ -274,6 +294,12 @@ Created and edited only in the app. A profile has:
 Settings are stored under `%AppData%\local-mcp\`. Profiles apply to every connected
 client; per-client permissions are a later phase.
 
+- A SQLite profile names its database by an absolute file path (or `:memory:`); a
+  relative path or a `file:` URI fails with `USAGE`. A missing file is never
+  created; it fails with `CONNECTION_FAILED`.
+- A profiles file that cannot be read is never overwritten: the app shows the error
+  and the file stays as it is.
+
 ### 8.2 Secrets
 
 - Entered in the app and stored encrypted with Windows DPAPI in the current user's
@@ -281,6 +307,8 @@ client; per-client permissions are a later phase.
   messages.
 - A connection string or URL that contains a password is split on entry: the
   password goes to the secret store.
+- One secret per profile. Connections that need a second one (a password-protected
+  client certificate key) are rejected for now.
 
 ### 8.3 Shared folders
 
@@ -383,6 +411,14 @@ token that is valid for that run.
 - The app has a "Connect a client" view. For each supported client it shows the
   configuration and, on the user's click, writes it: Claude Code and Claude Desktop
   in the baseline. The app never edits a client's configuration without that click.
+  Writing merges into the existing file, keeps every other key and makes a backup
+  first.
+- Claude Desktop installed as an MSIX package keeps its configuration under
+  `%LOCALAPPDATA%\Packages\Claude_<id>\LocalCache\Roaming\Claude\`; the app writes
+  there when that folder exists, otherwise to `%APPDATA%\Claude\`. To verify against
+  Claude's documentation.
+- Claude Code rewrites `%USERPROFILE%\.claude.json` while it runs, so the app also
+  shows the `claude mcp add --scope user` command and recommends it.
 - Installer and automatic updates from GitHub releases (Velopack is the candidate).
 - Binaries are code-signed; unsigned builds trigger SmartScreen warnings.
 - Build and tests run in GitHub Actions. `LocalMcp.Core` has no Windows dependency
@@ -423,3 +459,10 @@ token that is valid for that run.
 - **Product name.** "local-mcp" is a working name; it also fixes folder and pipe
   names.
 - **Code-signing certificate.** Which certificate and who holds it.
+- **One instance per user across Windows sessions.** The app is single-instance per
+  Windows session, but the pipe name is per user, so the same user signed in twice
+  at once (console and remote desktop) would get two instances competing for the
+  pipe.
+- **Activity log arguments.** Tools without SQL (`db_describe`, `db_tables`,
+  `db_schema`) record their table or schema name in the statement field; a separate
+  arguments field would be cleaner.
