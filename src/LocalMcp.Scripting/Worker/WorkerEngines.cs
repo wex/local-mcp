@@ -1,4 +1,5 @@
 using LocalMcp.Core.Contracts;
+using LocalMcp.Scripting.Engine;
 
 namespace LocalMcp.Scripting.Worker;
 
@@ -16,16 +17,18 @@ internal static class WorkerEngines
 
     public static IScriptEngine? Create(string name) => name switch
     {
-        // Integration 2: replace with WP 2E's Jint engine (adapted to IScriptEngine if needed).
-        JavaScript => new UnavailableEngine(),
+        // WP 2E's Jint engine, run on its own thread with the stack it needs.
+        JavaScript => new JintEngine(),
         Probe => new ProbeEngine(),
         _ => null,
     };
 
-    /// <summary>Stands in for the JavaScript engine until WP 2E's engine is merged.</summary>
-    private sealed class UnavailableEngine : IScriptEngine
+    /// <summary>Adapts <see cref="InProcessScriptRunner"/> (a 16 MB-stack thread running <see cref="ScriptEngine"/>) to the worker's seam.</summary>
+    private sealed class JintEngine : IScriptEngine
     {
+        private readonly InProcessScriptRunner _runner = new();
+
         public Task<ScriptResult> RunAsync(ScriptRequest request, IScriptHost host, CancellationToken cancellationToken) =>
-            throw new LocalMcpException(ErrorCode.Internal, "The JavaScript engine is not part of this build.");
+            _runner.RunAsync(request, host, cancellationToken);
     }
 }

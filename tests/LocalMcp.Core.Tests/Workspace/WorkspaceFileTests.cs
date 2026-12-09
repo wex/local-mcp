@@ -114,11 +114,26 @@ public sealed class WorkspaceFileTests
     {
         await using var fx = new WorkspaceFixture();
         var ws = await fx.GetAsync();
-        var target = fx.Resolve("out.csv");
+        var target = fx.Resolve("out.csv", overwrite: true);
         await File.WriteAllTextAsync(target.FullPath, "old content", Ct);
 
         await ws.ExportAsync("SELECT 1 AS x", [], target, FileFormat.Csv, Ct);
         Assert.Equal("x\n1\n", (await File.ReadAllTextAsync(target.FullPath, Ct)).ReplaceLineEndings("\n"));
+        Assert.Single(Directory.GetFiles(fx.FolderPath));
+    }
+
+    [Fact]
+    public async Task Export_does_not_replace_a_file_that_appeared_after_the_path_was_resolved()
+    {
+        await using var fx = new WorkspaceFixture();
+        var ws = await fx.GetAsync();
+        var target = fx.Resolve("out.csv");
+        await File.WriteAllTextAsync(target.FullPath, "someone else's", Ct);
+
+        var ex = await Assert.ThrowsAsync<LocalMcpException>(() => ws.ExportAsync("SELECT 1 AS x", [], target, FileFormat.Csv, Ct));
+
+        Assert.Equal(ErrorCode.Usage, ex.Code);
+        Assert.Equal("someone else's", await File.ReadAllTextAsync(target.FullPath, Ct));
         Assert.Single(Directory.GetFiles(fx.FolderPath));
     }
 

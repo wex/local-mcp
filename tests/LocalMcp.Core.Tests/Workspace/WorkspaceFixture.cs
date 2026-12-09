@@ -41,7 +41,7 @@ internal sealed class WorkspaceFixture : IAsyncDisposable
 
     public Task<IWorkspace> GetAsync(string session = "s1") => Manager.GetAsync(session, Ct);
 
-    public ResolvedPath Resolve(string fileName) => new(Path.Combine(FolderPath, fileName), Folder);
+    public ResolvedPath Resolve(string fileName, bool overwrite = false) => new(Path.Combine(FolderPath, fileName), Folder, overwrite);
 
     public async ValueTask DisposeAsync()
     {

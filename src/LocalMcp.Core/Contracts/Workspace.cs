@@ -24,6 +24,16 @@ public sealed record WorkspaceOptions
 
     /// <summary>Timeout for one import or export.</summary>
     public TimeSpan FileTimeout { get; init; } = TimeSpan.FromMinutes(60);
+
+    /// <summary>
+    /// DuckDB <c>memory_limit</c> of one workspace. DuckDB's own default is 80% of RAM per
+    /// instance, which several sessions could exceed together; above the limit DuckDB spills to
+    /// the workspace's temp directory.
+    /// </summary>
+    public long MemoryLimitBytes { get; init; } = 1L * 1024 * 1024 * 1024;
+
+    /// <summary>DuckDB <c>threads</c> of one workspace.</summary>
+    public int Threads { get; init; } = Math.Clamp(Environment.ProcessorCount / 2, 1, 4);
 }
 
 /// <summary>Workspace table names: <c>[A-Za-z_][A-Za-z0-9_]{0,62}</c>, case-insensitive.</summary>
@@ -153,6 +163,8 @@ public sealed record LoadRequest(
 /// </summary>
 public sealed record LoadResult(WorkspaceTableInfo Table, bool Truncated, long ElapsedMs);
 
+/// <summary>Result of an export.</summary>
+/// <param name="Path">The agent-facing path, <c>&lt;folder name&gt;/&lt;relative path&gt;</c>; never an absolute path.</param>
 public sealed record ExportResult(string Path, FileFormat Format, long RowCount, long Bytes, long ElapsedMs);
 
 /// <summary>

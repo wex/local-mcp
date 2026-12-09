@@ -17,8 +17,9 @@ namespace LocalMcp.Scripting.Engine;
 /// </summary>
 /// <remarks>
 /// Host calls run synchronously on the engine's thread (Jint is synchronous): the
-/// <see cref="IScriptHost"/> task is waited for with a token that fires on the run's timeout
-/// or cancellation, so a slow host call cannot outlive the run.
+/// <see cref="IScriptHost"/> task is waited for with the run's cancellation token. The wait
+/// does not count toward the script's time limit (<see cref="ScriptClock"/>); host calls are
+/// bounded app-side by their own limits (query timeouts, the two-minute approval).
 /// </remarks>
 internal sealed class HostApi
 {
@@ -26,6 +27,7 @@ internal sealed class HostApi
     private readonly IScriptHost _host;
     private readonly ConsoleBuffer _console;
     private readonly ScriptLimits _limits;
+    private readonly ScriptClock _clock;
     private readonly CancellationToken _hostToken;
     private readonly CancellationToken _runToken;
 
@@ -34,6 +36,7 @@ internal sealed class HostApi
         IScriptHost host,
         ConsoleBuffer console,
         ScriptLimits limits,
+        ScriptClock clock,
         CancellationToken hostToken,
         CancellationToken runToken)
     {
@@ -41,6 +44,7 @@ internal sealed class HostApi
         _host = host;
         _console = console;
         _limits = limits;
+        _clock = clock;
         _hostToken = hostToken;
         _runToken = runToken;
     }
@@ -143,18 +147,27 @@ internal sealed class HostApi
     {
         try
         {
-            var task = call(_hostToken);
-            if (!task.IsCompleted)
+            _clock.Pause();
+            Task<T> task;
+            try
             {
-                try
+                task = call(_hostToken);
+                if (!task.IsCompleted)
                 {
-                    // Returns early when the run times out or is cancelled, even if the host ignores the token.
-                    task.Wait(_hostToken);
+                    try
+                    {
+                        // Returns early when the run is cancelled, even if the host ignores the token.
+                        task.Wait(_hostToken);
+                    }
+                    catch (AggregateException)
+                    {
+                        // The task failed; GetResult below rethrows its own exception unwrapped.
+                    }
                 }
-                catch (AggregateException)
-                {
-                    // The task failed; GetResult below rethrows its own exception unwrapped.
-                }
+            }
+            finally
+            {
+                _clock.Resume();
             }
 
             return task.GetAwaiter().GetResult();

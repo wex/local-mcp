@@ -247,15 +247,44 @@ public sealed class WorkerRunTests
     }
 
     [Fact]
-    public async Task The_javascript_engine_is_not_in_this_build_yet()
+    public async Task JavaScript_runs_in_the_worker_with_host_calls_over_the_pipe()
     {
-        // Until WP 2E's engine is merged the worker answers INTERNAL for JavaScript.
+        var ct = TestContext.Current.CancellationToken;
+        var probe = new ProbeRunner(o => o with { Engine = Scripting.Worker.WorkerEngines.JavaScript });
+        var host = new Testing.FakeScriptHost
+        {
+            OnQuery = (profile, sql, parameters, _) => Task.FromResult(new QueryResult(
+                [new ColumnInfo("n", "INT8")],
+                [new System.Text.Json.Nodes.JsonObject { ["n"] = (long)parameters[0]! * 2 }],
+                1,
+                false,
+                1)),
+        };
+
+        var result = await probe.RunAsync(
+            "const rows = open('shop').query('SELECT ? * 2 AS n', [args[0]]); console.log('rows', rows.length); output({ n: rows[0].n });",
+            host,
+            args: [21],
+            cancellationToken: ct);
+
+        Assert.Equal("{\"n\":42}", result.Output!.ToJsonString());
+        Assert.Contains("rows 1", result.Console, StringComparison.Ordinal);
+        Assert.Equal(["query:shop:SELECT ? * 2 AS n"], host.Calls);
+        probe.AssertNoWorkerLeft();
+    }
+
+    [Fact]
+    public async Task JavaScript_errors_from_the_worker_keep_their_codes()
+    {
         var ct = TestContext.Current.CancellationToken;
         var probe = new ProbeRunner(o => o with { Engine = Scripting.Worker.WorkerEngines.JavaScript });
 
-        var ex = await Assert.ThrowsAsync<LocalMcpException>(() => probe.RunAsync("output(1)", cancellationToken: ct));
+        var syntax = await Assert.ThrowsAsync<LocalMcpException>(() => probe.RunAsync("output(", cancellationToken: ct));
+        Assert.Equal(ErrorCode.ScriptError, syntax.Code);
 
-        Assert.Equal(ErrorCode.Internal, ex.Code);
+        var loop = await Assert.ThrowsAsync<LocalMcpException>(
+            () => probe.RunAsync("for (;;) {}", limits: ProbeRunner.SmallLimits with { Timeout = TimeSpan.FromSeconds(1) }, cancellationToken: ct));
+        Assert.Equal(ErrorCode.Timeout, loop.Code);
         probe.AssertNoWorkerLeft();
     }
 

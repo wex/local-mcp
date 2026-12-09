@@ -11,7 +11,10 @@ public sealed record SharedFolder
 {
     public Guid Id { get; init; } = Guid.NewGuid();
 
-    /// <summary>Name agents use in paths: <c>&lt;name&gt;/&lt;relative path&gt;</c>. [A-Za-z0-9._-], 1-64 characters, unique case-insensitively.</summary>
+    /// <summary>
+    /// Name agents use in paths: <c>&lt;name&gt;/&lt;relative path&gt;</c>. [A-Za-z0-9._-],
+    /// 1-64 characters, at least one letter or digit, unique case-insensitively.
+    /// </summary>
     public required string Name { get; init; }
 
     /// <summary>Absolute path of the folder.</summary>
@@ -27,7 +30,13 @@ public enum FileIntent
 }
 
 /// <summary>A path that <see cref="ISharedFolders.ResolveAsync"/> has checked, with links resolved.</summary>
-public sealed record ResolvedPath(string FullPath, SharedFolder Folder);
+/// <param name="FullPath">The final path (links and 8.3 names resolved).</param>
+/// <param name="Folder">The shared folder it is in.</param>
+/// <param name="Overwrite">
+/// True only when the file existed at resolve time and the caller asked to overwrite it. A
+/// writer must not replace a file that appears later unless this is true.
+/// </param>
+public sealed record ResolvedPath(string FullPath, SharedFolder Folder, bool Overwrite = false);
 
 /// <summary>
 /// The user's shared folders and the only way agent-supplied paths become file paths
@@ -37,7 +46,12 @@ public interface ISharedFolders
 {
     Task<IReadOnlyList<SharedFolder>> ListAsync(CancellationToken cancellationToken = default);
 
-    /// <summary>Inserts or updates by Id. Invalid name, duplicate name or a non-absolute or missing folder fails with <see cref="ErrorCode.Usage"/>.</summary>
+    /// <summary>
+    /// Inserts or updates by Id. Fails with <see cref="ErrorCode.Usage"/> for an invalid or
+    /// duplicate name, a non-absolute or missing folder, a folder whose final target is a drive
+    /// or share root, a system or profile folder or local-mcp's own folders, and a read-only
+    /// folder inside a read-write one.
+    /// </summary>
     Task SaveAsync(SharedFolder folder, CancellationToken cancellationToken = default);
 
     Task RemoveAsync(Guid id, CancellationToken cancellationToken = default);
@@ -56,7 +70,8 @@ public interface ISharedFolders
     /// the folder must be <see cref="FolderAccess.ReadWrite"/>, the parent directory must
     /// exist, and an existing file fails unless <paramref name="overwrite"/>.</item>
     /// </list>
-    /// Every failure is <see cref="LocalMcpException"/> with <see cref="ErrorCode.Usage"/>; the
+    /// Files with more than one hard link are refused. Every failure, including an unreadable
+    /// settings file, is <see cref="LocalMcpException"/> with <see cref="ErrorCode.Usage"/>; the
     /// message never reveals anything about paths outside the shared folders.
     /// </summary>
     Task<ResolvedPath> ResolveAsync(string path, FileIntent intent, bool overwrite, CancellationToken cancellationToken = default);

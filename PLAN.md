@@ -3,8 +3,8 @@
 This plan turns [SPEC.md](SPEC.md) into work packages that several agents can
 build at the same time. Section numbers such as "SPEC 7.2" refer to that file.
 
-Status: Wave 0 and Wave 1 done and merged to main; Integration 1 done except the
-manual check with real clients (section 5). Wave 2 not started.
+Status: Waves 0-2 done and merged to main; Integrations 1 and 2 done except the manual
+checks with real clients (sections 5 and 6). Wave 3 not started.
 
 ## 1. How the work is organised
 
@@ -321,6 +321,35 @@ applies guardrails, approval and the activity log to calls coming from a worker.
 
 Merge, wire up, end-to-end tests for load, query, export and a script that uses
 both a profile and the workspace. Manual check with Claude Code.
+
+**Outcome.** Wave 2 ran as five parallel agents; all five branches merged without
+conflicts. Integration 2 then:
+
+- **Plugged the Jint engine into the worker** and gave the engine a clock that counts
+  script time only: the engine had counted time spent waiting in host calls, so a
+  script waiting for an approval prompt would have timed out.
+- **Split the script memory limit:** Jint's constraint counts every byte allocated,
+  garbage included (a `[1,2,3].map` loop used 64 MiB in 0.3 s), so it became
+  `MaxAllocatedBytes` (4 GiB, total work) next to `MaxMemoryBytes` (256 MiB live,
+  enforced by the worker's heap limit and job object).
+- **Workspace:** a DuckDB `memory_limit` and thread count per workspace
+  (`WorkspaceOptions`), orphan clean-up at start-up, and `ResolvedPath.Overwrite` so
+  an export never replaces a file that appeared after the path was checked.
+- **Smaller fixes:** the tool catalog test, `run_js` in the server instructions, the
+  script kept in the activity log when argument binding fails, contract docs (shared
+  folder names, `ExportResult.Path`, `ISharedFolders`).
+- **End-to-end tests** (`tests/LocalMcp.App.Tests/Integration/ComposedWorkspaceTests.cs`)
+  against the composed app with the real DuckDB workspace, shared folders, worker
+  process and Jint: every tool's argument schema; load, query (DECIMAL exact),
+  export to and import from a shared folder; workspace SQL unable to read files; a
+  script using a profile and the workspace in the worker; a script write denied at
+  the approval prompt; the workspace deleted when the session ends.
+- **Not yet verified:** the manual check with Claude Code; the Linux CI run (shared
+  folder parsing, workspace tests on Linux); PostgreSQL and MySQL sources into the
+  workspace (needs Docker).
+- **Open for later:** a failed script loses its `console.log` output (needs a
+  contract change so the error can carry it); workspace settings have no page in
+  the app yet.
 
 ## 7. Wave 3: Script library and release (parallel)
 

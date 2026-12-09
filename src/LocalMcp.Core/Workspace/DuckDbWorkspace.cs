@@ -305,7 +305,18 @@ internal sealed class DuckDbWorkspace : IWorkspace, IAsyncDisposable
                     DropQuietly(connection, staging);
                     CloseConnection();
 
-                    File.Move(temp, target, overwrite: true);
+                    try
+                    {
+                        // Replace an existing file only when the resolver saw it and the agent asked.
+                        File.Move(temp, target, overwrite: file.Overwrite);
+                    }
+                    catch (IOException) when (!file.Overwrite && File.Exists(target))
+                    {
+                        throw new LocalMcpException(
+                            ErrorCode.Usage,
+                            $"'{AgentPath(file, target)}' was created by someone else while the export ran. Ask to overwrite it, or choose another name.");
+                    }
+
                     return new ExportResult(AgentPath(file, target), format, rows, FileLength(target), ElapsedMs(started));
                 }
                 catch

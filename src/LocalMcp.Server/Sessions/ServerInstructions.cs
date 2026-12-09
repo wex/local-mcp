@@ -20,6 +20,11 @@ internal static class ServerInstructions
             sb.AppendLine("- For anything large, load it into the workspace with workspace_load and continue with workspace_query instead of reading many rows into the conversation.");
         }
 
+        if (toolNames.Contains("run_js"))
+        {
+            sb.AppendLine("- run_js runs a short JavaScript script for reshaping or combining small results; prefer SQL, and the workspace for large data.");
+        }
+
         sb.AppendLine("- Pass values as params and write ? in the SQL where each value goes (a literal question mark is ??). Never paste values into the SQL text. One statement per call.");
         sb.AppendLine("- On PostgreSQL a ? takes its type from where it is used; where nothing gives it a type (SELECT ?, ? IS NULL) add a cast such as ?::text.");
         sb.AppendLine("- db_query is read-only; the database itself enforces that. Changes go through db_exec, which the profile may forbid or which may wait for the user to approve each statement.");

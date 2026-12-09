@@ -164,7 +164,7 @@ public sealed class InMemorySharedFolders : ISharedFolders
             throw new LocalMcpException(ErrorCode.Usage, "The file does not exist.");
         }
 
-        return Task.FromResult(new ResolvedPath(full, folder));
+        return Task.FromResult(new ResolvedPath(full, folder, Overwrite: intent == FileIntent.Write && overwrite && File.Exists(full)));
     }
 }
 

@@ -9,8 +9,19 @@ public sealed record ScriptLimits
 
     public TimeSpan Timeout { get; init; } = TimeSpan.FromSeconds(60);
 
-    /// <summary>Jint's memory limit, and the hard cap of the worker's job object (plus runtime overhead).</summary>
+    /// <summary>
+    /// Live memory the script may use: the worker's managed heap limit and, plus runtime
+    /// overhead, the hard cap of its job object. Reaching it fails with
+    /// <see cref="ErrorCode.LimitExceeded"/>.
+    /// </summary>
     public long MaxMemoryBytes { get; init; } = 256L * 1024 * 1024;
+
+    /// <summary>
+    /// Jint's memory constraint. It counts every byte the script's thread allocates during the
+    /// run, garbage included, so it caps total work rather than live memory and is set much
+    /// higher than <see cref="MaxMemoryBytes"/>. Checked between statements.
+    /// </summary>
+    public long MaxAllocatedBytes { get; init; } = 4L * 1024 * 1024 * 1024;
 
     public int MaxRecursionDepth { get; init; } = 256;
 

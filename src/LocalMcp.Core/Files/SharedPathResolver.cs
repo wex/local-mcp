@@ -76,7 +76,7 @@ internal static class SharedPathResolver
                 throw Usage($"'{display}' already exists. Ask to overwrite it, or choose another name.");
             }
 
-            return new ResolvedPath(deepest.FinalPath, folder);
+            return new ResolvedPath(deepest.FinalPath, folder, Overwrite: intent == FileIntent.Write && overwrite);
         }
 
         if (intent == FileIntent.Read)

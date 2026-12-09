@@ -37,13 +37,15 @@ public sealed class LimitTests
     }
 
     [Fact]
-    public async Task Timeout_covers_a_host_call_that_never_returns()
+    public async Task A_host_call_that_never_returns_is_stopped_by_cancellation()
     {
+        // Host calls are bounded app-side; the script's own clock is paused while one waits.
         var host = new FakeScriptHost { OnQuery = (_, _, _, _) => new TaskCompletionSource<QueryResult>().Task };
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        cts.CancelAfter(TimeSpan.FromMilliseconds(500));
 
-        var e = await FailAsync("try { open('p').query('SELECT pg_sleep(1000)') } catch (e) { output('caught') }", host, TimeoutOnly);
-
-        Assert.Equal(ErrorCode.Timeout, e.Code);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => RunWithTokenAsync("open('p').query('SELECT pg_sleep(1000)')", cts.Token, host, TimeoutOnly));
     }
 
     [Fact]
@@ -59,8 +61,9 @@ public sealed class LimitTests
     }
 
     [Fact]
-    public async Task Timeout_is_wall_clock_across_host_calls()
+    public async Task Time_spent_waiting_in_host_calls_does_not_count()
     {
+        // 10 x 300 ms in host calls (e.g. an approval prompt) against a 1 s script limit.
         var host = new FakeScriptHost
         {
             OnQuery = async (_, _, _, ct) =>
@@ -70,9 +73,9 @@ public sealed class LimitTests
             },
         };
 
-        var e = await FailAsync("for (let i = 0; i < 10; i++) open('p').query('SELECT 1');", host, TimeoutOnly);
+        var result = await RunAsync("for (let i = 0; i < 10; i++) open('p').query('SELECT 1'); output('done');", host, TimeoutOnly);
 
-        Assert.Equal(ErrorCode.Timeout, e.Code);
+        Assert.Equal("\"done\"", Json(result.Output));
     }
 
     [Fact]
@@ -140,7 +143,7 @@ public sealed class LimitTests
         var e = await FailAsync(source, limits: limits);
 
         Assert.Equal(ErrorCode.LimitExceeded, e.Code);
-        Assert.Contains("memory limit of 64 MiB", e.Message, StringComparison.Ordinal);
+        Assert.Contains("more than 64 MiB in total", e.Message, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -33,7 +33,7 @@ internal sealed partial class WorkspaceManager : IWorkspaceManager, ISessionObse
         IPauseState pause,
         TimeProvider time,
         ILogger<WorkspaceManager>? logger = null)
-        : this(paths, options, WorkspaceEngineSettings.Default, preparer, pause, time, logger)
+        : this(paths, options, WorkspaceEngineSettings.FromOptions(options), preparer, pause, time, logger)
     {
     }
 

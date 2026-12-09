@@ -70,12 +70,13 @@ public sealed partial class ScriptEngine
         SynchronizationContext.SetSynchronizationContext(null);
         try
         {
-            using var timeout = new CancellationTokenSource(limits.Timeout, _time);
-            using var hostToken = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeout.Token);
-            using var engine = CreateEngine(limits, cancellationToken);
+            // The time limit counts script time only (ScriptClock); host calls are bounded
+            // app-side by their own limits, so only cancellation stops a waiting host call.
+            var clock = new ScriptClock(_time, limits.Timeout);
+            using var engine = CreateEngine(limits, clock, cancellationToken);
 
             var console = new ConsoleBuffer(limits.MaxConsoleBytes);
-            var api = new HostApi(engine, host, console, limits, hostToken.Token, cancellationToken);
+            var api = new HostApi(engine, host, console, limits, clock, cancellationToken, cancellationToken);
             api.Install(request.Args ?? []);
             var rejections = new UnhandledRejections(engine);
 
@@ -104,7 +105,7 @@ public sealed partial class ScriptEngine
     internal static string TimeoutMessage(ScriptLimits limits) =>
         string.Create(CultureInfo.InvariantCulture, $"The script ran longer than its limit of {limits.Timeout.TotalSeconds:0.###} s.");
 
-    private static Jint.Engine CreateEngine(ScriptLimits limits, CancellationToken cancellationToken) =>
+    private static Jint.Engine CreateEngine(ScriptLimits limits, ScriptClock clock, CancellationToken cancellationToken) =>
         new((engine, options) =>
         {
             options.Strict();
@@ -124,8 +125,8 @@ public sealed partial class ScriptEngine
             options.AgentCanSuspend = false;
             options.Culture = CultureInfo.InvariantCulture;
 
-            options.TimeoutInterval(limits.Timeout);
-            options.LimitMemory(limits.MaxMemoryBytes);
+            options.Constraint(clock);
+            options.LimitMemory(limits.MaxAllocatedBytes);
             options.LimitRecursion(limits.MaxRecursionDepth);
             options.MaxStatements((int)Math.Min(limits.MaxStatements, int.MaxValue - 1L));
             options.Constraints.StackOverflowGuard = true;
@@ -150,7 +151,7 @@ public sealed partial class ScriptEngine
             TimeoutException or RegexMatchTimeoutException => new LocalMcpException(ErrorCode.Timeout, TimeoutMessage(limits), e),
             MemoryLimitExceededException or OutOfMemoryException => new LocalMcpException(
                 ErrorCode.LimitExceeded,
-                string.Create(CultureInfo.InvariantCulture, $"The script allocated more than its memory limit of {limits.MaxMemoryBytes / (1024 * 1024)} MiB."),
+                string.Create(CultureInfo.InvariantCulture, $"The script allocated more than {limits.MaxAllocatedBytes / (1024 * 1024)} MiB in total (garbage included) and was stopped."),
                 e),
             RecursionDepthOverflowException or InsufficientExecutionStackException => new LocalMcpException(
                 ErrorCode.LimitExceeded,
@@ -204,6 +205,7 @@ public sealed partial class ScriptEngine
         ArgumentNullException.ThrowIfNull(limits);
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(limits.Timeout, TimeSpan.Zero, nameof(limits));
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(limits.MaxMemoryBytes, 0, nameof(limits));
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(limits.MaxAllocatedBytes, 0, nameof(limits));
         ArgumentOutOfRangeException.ThrowIfNegative(limits.MaxRecursionDepth, nameof(limits));
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(limits.MaxStatements, 0, nameof(limits));
         ArgumentOutOfRangeException.ThrowIfNegative(limits.MaxConsoleBytes, nameof(limits));

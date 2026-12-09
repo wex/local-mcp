@@ -230,7 +230,7 @@ public sealed class HostApiTests
     [Fact]
     public async Task Native_recursion_on_deep_structures_is_a_script_error_not_a_crash()
     {
-        var limits = FastLimits with { MaxMemoryBytes = 512L * 1024 * 1024 };
+        var limits = FastLimits with { MaxAllocatedBytes = 512L * 1024 * 1024 };
 
         foreach (var source in new[]
         {

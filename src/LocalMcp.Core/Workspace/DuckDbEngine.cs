@@ -10,6 +10,17 @@ internal sealed record WorkspaceEngineSettings
 {
     public static WorkspaceEngineSettings Default { get; } = new();
 
+    /// <summary>The app's settings: memory and threads from <see cref="WorkspaceOptions"/>.</summary>
+    public static WorkspaceEngineSettings FromOptions(Contracts.WorkspaceOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        return new WorkspaceEngineSettings
+        {
+            MemoryLimit = DuckDbSql.Memory(options.MemoryLimitBytes),
+            Threads = options.Threads,
+        };
+    }
+
     /// <summary>DuckDB <c>memory_limit</c> per workspace, e.g. <c>32MB</c>. Null keeps DuckDB's default (80% of RAM).</summary>
     public string? MemoryLimit { get; init; }
 

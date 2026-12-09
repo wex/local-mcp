@@ -15,6 +15,7 @@ internal static class EngineTestKit
     {
         Timeout = TimeSpan.FromSeconds(5),
         MaxMemoryBytes = 64L * 1024 * 1024,
+        MaxAllocatedBytes = 64L * 1024 * 1024,
         MaxRecursionDepth = 64,
         MaxStatements = 5_000_000,
         MaxConsoleBytes = 1024,

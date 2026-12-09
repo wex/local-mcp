@@ -59,6 +59,7 @@ internal static class IpcValues
         {
             ["timeout_ms"] = (long)limits.Timeout.TotalMilliseconds,
             ["max_memory_bytes"] = limits.MaxMemoryBytes,
+            ["max_allocated_bytes"] = limits.MaxAllocatedBytes,
             ["max_recursion_depth"] = limits.MaxRecursionDepth,
             ["max_statements"] = limits.MaxStatements,
             ["max_console_bytes"] = limits.MaxConsoleBytes,
@@ -68,11 +69,12 @@ internal static class IpcValues
 
     public static ScriptLimits DecodeLimits(JsonObject limits)
     {
-        IpcMessage.AllowOnly(limits, "timeout_ms", "max_memory_bytes", "max_recursion_depth", "max_statements", "max_console_bytes", "max_output_bytes");
+        IpcMessage.AllowOnly(limits, "timeout_ms", "max_memory_bytes", "max_allocated_bytes", "max_recursion_depth", "max_statements", "max_console_bytes", "max_output_bytes");
         return new ScriptLimits
         {
             Timeout = TimeSpan.FromMilliseconds(Positive(limits, "timeout_ms")),
             MaxMemoryBytes = Positive(limits, "max_memory_bytes"),
+            MaxAllocatedBytes = Positive(limits, "max_allocated_bytes"),
             MaxRecursionDepth = checked((int)Positive(limits, "max_recursion_depth")),
             MaxStatements = Positive(limits, "max_statements"),
             MaxConsoleBytes = checked((int)Positive(limits, "max_console_bytes")),
