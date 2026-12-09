@@ -1,0 +1,22 @@
+# Salaisuudet ja paikalliset asetukset
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+
+# Riippuvuudet ja käännökset
+node_modules/
+dist/
+build/
+__pycache__/
+*.pyc
+.venv/
+
+# Lokit ja käyttöjärjestelmän tiedostot
+*.log
+Thumbs.db
+.DS_Store
+
+# Editorit
+.vscode/
+.idea/
