@@ -1,6 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <ProjectReference Include="..\..\src\LocalMcp.Scripting\LocalMcp.Scripting.csproj" />
+    <!-- The worker executable, copied next to the tests so WP 2F can start it. -->
+    <ProjectReference Include="..\..\src\LocalMcp.ScriptWorker\LocalMcp.ScriptWorker.csproj" />
     <ProjectReference Include="..\LocalMcp.Testing\LocalMcp.Testing.csproj" />
   </ItemGroup>
 </Project>

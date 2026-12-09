@@ -92,6 +92,13 @@ public sealed class FakeQueryRunner : IQueryRunner
 
     public Func<Profile, string?, CancellationToken, Task>? OnTestConnection { get; set; }
 
+    /// <summary>Supplies the reader context for <see cref="StreamAsync"/>; the fake then calls the consumer with it.</summary>
+    public Func<StreamRequest, CancellationToken, Task<StreamContext>>? OnStream { get; set; }
+
+    public IReadOnlyList<StreamRequest> StreamRequests => _streamRequests.ToArray();
+
+    private readonly ConcurrentQueue<StreamRequest> _streamRequests = new();
+
     public Task<QueryResult> QueryAsync(StatementRequest request, CancellationToken cancellationToken)
     {
         _requests.Enqueue(request);
@@ -115,6 +122,14 @@ public sealed class FakeQueryRunner : IQueryRunner
 
     public Task TestConnectionAsync(Profile profile, string? secret, CancellationToken cancellationToken) =>
         Require(OnTestConnection)(profile, secret, cancellationToken);
+
+    public async Task<T> StreamAsync<T>(StreamRequest request, Func<StreamContext, CancellationToken, Task<T>> consume, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(consume);
+        _streamRequests.Enqueue(request);
+        var context = await Require(OnStream)(request, cancellationToken).ConfigureAwait(false);
+        return await consume(context, cancellationToken).ConfigureAwait(false);
+    }
 
     private static T Require<T>(T? handler)
         where T : class =>

@@ -47,3 +47,29 @@ public sealed class LimitsAndErrorsTests
         Assert.NotEqual(Guid.Empty, p.Id);
     }
 }
+
+public sealed class LoadLimitsTests
+{
+    private static readonly LoadLimits Ceiling = new(1000, 1 << 20, TimeSpan.FromMinutes(5));
+
+    [Fact]
+    public void Requests_can_only_lower_load_limits()
+    {
+        Assert.Equal(new LoadLimits(10, 100, TimeSpan.FromSeconds(1)), Ceiling.LowerTo(new RequestedLoadLimits(10, 100, TimeSpan.FromSeconds(1))));
+        Assert.Equal(Ceiling, Ceiling.LowerTo(new RequestedLoadLimits(10_000, long.MaxValue, TimeSpan.FromHours(1))));
+        Assert.Equal(Ceiling, Ceiling.LowerTo(null));
+    }
+
+    [Fact]
+    public void Unlimited_rows_can_be_limited_by_a_request() =>
+        Assert.Equal(5, LoadLimits.Default.LowerTo(new RequestedLoadLimits(MaxRows: 5)).MaxRows);
+
+    [Theory]
+    [InlineData("orders", true)]
+    [InlineData("_tmp1", true)]
+    [InlineData("1orders", false)]
+    [InlineData("order-items", false)]
+    [InlineData("", false)]
+    public void Workspace_table_names(string name, bool valid) =>
+        Assert.Equal(valid, WorkspaceNames.IsValidTable(name));
+}

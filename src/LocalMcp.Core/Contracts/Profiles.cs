@@ -55,6 +55,21 @@ public sealed record RequestedLimits(int? MaxRows = null, long? MaxBytes = null,
 public sealed record LoadLimits(long? MaxRows, long MaxBytes, TimeSpan Timeout)
 {
     public static LoadLimits Default { get; } = new(null, 10L * 1024 * 1024 * 1024, TimeSpan.FromMinutes(60));
+
+    /// <summary>Same rule as <see cref="QueryLimits.LowerTo"/>: a request can only lower a limit.</summary>
+    public LoadLimits LowerTo(RequestedLoadLimits? requested)
+    {
+        if (requested is null)
+        {
+            return this;
+        }
+
+        long? rows = requested.MaxRows is > 0 and var r && (MaxRows is null || r < MaxRows) ? r : MaxRows;
+        return new LoadLimits(
+            rows,
+            requested.MaxBytes is > 0 and var b && b < MaxBytes ? b : MaxBytes,
+            requested.Timeout is { } t && t > TimeSpan.Zero && t < Timeout ? t : Timeout);
+    }
 }
 
 /// <summary>

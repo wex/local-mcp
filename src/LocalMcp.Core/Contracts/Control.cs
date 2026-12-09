@@ -32,6 +32,16 @@ public interface IApprovalService
 }
 
 /// <summary>
+/// Told when an MCP session ends, e.g. so the session's workspace can be deleted. Register
+/// with <c>TryAddEnumerable</c>; the server calls every observer after the session's
+/// connection closes. Implementations must not throw.
+/// </summary>
+public interface ISessionObserver
+{
+    ValueTask SessionEndedAsync(string sessionId);
+}
+
+/// <summary>
 /// The pause switch (SPEC 4.2). While paused every tool call fails with
 /// <see cref="ErrorCode.Paused"/>; pausing cancels <see cref="RunningToken"/>, which every
 /// running query and script links to.

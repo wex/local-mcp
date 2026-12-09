@@ -7,6 +7,9 @@
     <!-- AOT analyzers on every build. PublishAot itself is set at publish time (WP 1H/3C):
          with SDK 10.0.202 the implicit ILCompiler package (10.0.6) is flagged vulnerable. -->
     <IsAotCompatible>true</IsAotCompatible>
+    <!-- The linked Core files below become internal here, so projects that reference both
+         Core and the bridge (the app ships the bridge next to itself) see one copy. -->
+    <DefineConstants>$(DefineConstants);LOCALMCP_BRIDGE</DefineConstants>
     <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>
   <ItemGroup>

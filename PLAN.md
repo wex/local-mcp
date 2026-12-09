@@ -265,15 +265,26 @@ and can be started early if agents are free.
 
 | WP | Name | Owned paths | Depends on | SPEC |
 | --- | --- | --- | --- | --- |
-| 2A | Workspace engine | `Core/Workspace/` | contracts | 9.2 |
+| 2A | Workspace engine | `Core/Workspace/` (except `Loading/`) | contracts | 9.2 |
 | 2B | Shared folders | `Core/Files/`, `App/Features/Folders/` | contracts | 8.3 |
 | 2C | Workspace loader | `Core/Workspace/Loading/` | contracts, 1B | 9.2 |
 | 2D | Workspace tools | `Server/Tools/Workspace/` | contracts | 5, 9.2 |
 | 2E | JavaScript engine | `Scripting/Engine/` | contracts | 9.1 |
-| 2F | Script worker | `Scripting/Worker/`, `Scripting/Ipc/` | contracts | 9.1 |
+| 2F | Script worker | `Scripting/Worker/`, `Scripting/Ipc/`, `ScriptWorker/Program.cs` | contracts | 9.1 |
 | 2G | `run_js` tool and host | `Server/Tools/Scripting/` | contracts | 5, 9.1 |
 
-2D can share an agent with 2C, and 2G with 2F, which gives five or six agents.
+Five agents: **2A+2C** (the loader's tests need the real DuckDB engine), **2B**,
+**2D**, **2E**, **2F+2G**.
+
+**Serial step (done).** Contracts in `Core/Contracts/Workspace.cs`, `Files.cs` and
+`Scripting.cs`; `ISessionObserver`, which the server now calls when a session ends
+(the workspace manager registers as one to delete the session's workspace);
+`IQueryRunner.StreamAsync`, which hands the loader an open read-only reader;
+`LoadLimits.LowerTo`; fakes for all of it in `tests/LocalMcp.Testing/Wave2Fakes.cs`;
+the app and the Scripting tests now get `LocalMcp.ScriptWorker.exe` (and the app
+`local-mcp-bridge.exe`) copied next to them. Agents refer to files as
+`<shared folder name>/<relative path>`, and 2D adds a `list_shared_folders` tool so
+they can find the names.
 
 **2A Workspace engine.** One DuckDB file per session, deletion at session end,
 clean-up of files left by a crash, size cap, query with the `db_query` limits,
@@ -292,7 +303,7 @@ Done when: tests show DECIMAL and timestamp values survive unchanged, and a load
 larger than memory completes.
 
 **2D Workspace tools.** `workspace_load`, `workspace_query`, `workspace_import`,
-`workspace_export` against fakes.
+`workspace_export`, `workspace_tables` and `list_shared_folders` against fakes.
 
 **2E JavaScript engine.** Jint with the timeout, memory, recursion and statement
 limits, the host API of SPEC 9.1 implemented over `IScriptHost`, console capture.

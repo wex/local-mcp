@@ -1,0 +1,70 @@
+using System.Text.Json.Nodes;
+
+namespace LocalMcp.Core.Contracts;
+
+/// <summary>Limits for one script run (SPEC 9.1).</summary>
+public sealed record ScriptLimits
+{
+    public static ScriptLimits Default { get; } = new();
+
+    public TimeSpan Timeout { get; init; } = TimeSpan.FromSeconds(60);
+
+    /// <summary>Jint's memory limit, and the hard cap of the worker's job object (plus runtime overhead).</summary>
+    public long MaxMemoryBytes { get; init; } = 256L * 1024 * 1024;
+
+    public int MaxRecursionDepth { get; init; } = 256;
+
+    public long MaxStatements { get; init; } = 50_000_000;
+
+    /// <summary>Captured <c>console.log</c> output beyond this is cut and marked truncated.</summary>
+    public int MaxConsoleBytes { get; init; } = 16 * 1024;
+
+    /// <summary>The serialised <c>output(...)</c> value beyond this fails with <see cref="ErrorCode.LimitExceeded"/>.</summary>
+    public int MaxOutputBytes { get; init; } = 32 * 1024;
+}
+
+/// <summary>A script to run: source text, the <c>args</c> array, and limits.</summary>
+public sealed record ScriptRequest(string Source, IReadOnlyList<JsonNode?> Args, ScriptLimits Limits);
+
+/// <summary>
+/// Result of a script. <see cref="Output"/> is the value passed to <c>output(...)</c> (null if
+/// it was never called); <see cref="Console"/> is the captured <c>console.log</c> text.
+/// </summary>
+public sealed record ScriptResult(JsonNode? Output, string Console, bool ConsoleTruncated, long ElapsedMs);
+
+/// <summary>
+/// What a script may do outside itself (SPEC 9.1 host API), implemented app-side (WP 2G) with
+/// the same guardrails as the tools: profile lookup, read-only queries, the write gate and
+/// approval for <see cref="ExecAsync"/>, the session's workspace, and the activity log.
+/// Errors are <see cref="LocalMcpException"/>; the engine turns them into JavaScript errors
+/// whose <c>code</c> property is the wire code, which a script may catch.
+/// </summary>
+public interface IScriptHost
+{
+    Task<QueryResult> QueryAsync(string profile, string sql, IReadOnlyList<object?> parameters, CancellationToken cancellationToken);
+
+    Task<ExecResult> ExecAsync(string profile, string sql, IReadOnlyList<object?> parameters, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<TableInfo>> TablesAsync(string profile, string? schema, CancellationToken cancellationToken);
+
+    Task<TableDescription> DescribeAsync(string profile, string table, CancellationToken cancellationToken);
+
+    Task<QueryResult> WorkspaceQueryAsync(string sql, IReadOnlyList<object?> parameters, CancellationToken cancellationToken);
+}
+
+/// <summary>
+/// Runs a script (WP 2F: in a worker process, using WP 2E's engine). Failure modes:
+/// <list type="bullet">
+/// <item>Uncaught exception in the script, or a syntax error: <see cref="ErrorCode.ScriptError"/>
+/// with the message and line/column. An uncaught host error keeps its code in the message
+/// (e.g. "APPROVAL_DENIED: ...").</item>
+/// <item><see cref="ScriptLimits.Timeout"/>: <see cref="ErrorCode.Timeout"/>.</item>
+/// <item>Memory, recursion, statement or output limit: <see cref="ErrorCode.LimitExceeded"/>.</item>
+/// <item>The worker crashing or failing to start: <see cref="ErrorCode.Internal"/>.</item>
+/// <item>Cancellation: <see cref="OperationCanceledException"/>; the worker is killed.</item>
+/// </list>
+/// </summary>
+public interface IScriptRunner
+{
+    Task<ScriptResult> RunAsync(ScriptRequest request, IScriptHost host, CancellationToken cancellationToken);
+}

@@ -84,6 +84,48 @@ internal sealed class QueryRunner : IQueryRunner
         return new QueryResult(columns, rows, rows.Count, truncated, ElapsedMs(started));
     }
 
+    public async Task<T> StreamAsync<T>(StreamRequest request, Func<StreamContext, CancellationToken, Task<T>> consume, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(consume);
+        var profile = await ResolveProfileAsync(request.Profile, cancellationToken).ConfigureAwait(false);
+        var driver = ResolveDriver(profile.Kind);
+        var statement = new StatementRequest(request.Profile, request.Sql, request.Parameters);
+        var prepared = Prepare(driver, statement);
+        var timeout = profile.LoadCeiling.LowerTo(new RequestedLoadLimits(Timeout: request.Timeout)).Timeout;
+        var secret = await _secrets.GetAsync(profile.Id, cancellationToken).ConfigureAwait(false);
+
+        return await RunAsync(
+            driver,
+            profile,
+            secret,
+            AccessMode.ReadOnly,
+            timeout,
+            linkPause: true,
+            async (connection, token) =>
+            {
+                var transaction = await driver.BeginTransactionAsync(connection, AccessMode.ReadOnly, token).ConfigureAwait(false);
+                await using (transaction.ConfigureAwait(false))
+                {
+                    var command = CreateCommand(driver, connection, transaction, prepared, request.Parameters, timeout);
+                    await using (command.ConfigureAwait(false))
+                    {
+                        T result;
+                        var reader = await command.ExecuteReaderAsync(token).ConfigureAwait(false);
+                        await using (reader.ConfigureAwait(false))
+                        {
+                            result = await consume(new StreamContext(profile, driver, reader), token).ConfigureAwait(false);
+                        }
+
+                        // Read-only work is never committed (SPEC 7.2).
+                        await transaction.RollbackAsync(token).ConfigureAwait(false);
+                        return result;
+                    }
+                }
+            },
+            cancellationToken).ConfigureAwait(false);
+    }
+
     public async Task<ExecResult> ExecAsync(StatementRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);

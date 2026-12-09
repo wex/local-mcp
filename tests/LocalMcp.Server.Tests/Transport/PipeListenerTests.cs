@@ -101,6 +101,23 @@ public sealed class PipeListenerTests
     }
 
     [Fact]
+    public async Task Session_observers_are_told_when_a_session_ends()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var observer = new FakeWorkspaceManager();
+        await using var server = await TestServer.StartAsync(configure: s => s.AddSingleton<ISessionObserver>(observer));
+        var registry = server.Services.GetRequiredService<SessionRegistry>();
+
+        var pipe = await server.ConnectPipeAsync("observed", ct);
+        await WaitUntilAsync(() => registry.Current.Count == 1, ct);
+        var sessionId = registry.Current.Single().SessionId;
+
+        await pipe.DisposeAsync();
+        await WaitUntilAsync(() => observer.Closed.Count == 1, ct);
+        Assert.Equal(sessionId, observer.Closed.Single());
+    }
+
+    [Fact]
     public async Task Session_knows_the_mcp_client_name_after_initialize()
     {
         var ct = TestContext.Current.CancellationToken;

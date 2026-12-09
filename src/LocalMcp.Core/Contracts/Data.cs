@@ -145,6 +145,17 @@ public sealed record StatementRequest(
     IReadOnlyList<object?> Parameters,
     RequestedLimits? Limits = null);
 
+/// <summary>A read-only statement whose rows are streamed to a consumer (see <see cref="IQueryRunner.StreamAsync"/>).</summary>
+/// <param name="Timeout">Lowers the profile's <see cref="LoadLimits.Timeout"/>; never raises it.</param>
+public sealed record StreamRequest(
+    string Profile,
+    string Sql,
+    IReadOnlyList<object?> Parameters,
+    TimeSpan? Timeout = null);
+
+/// <summary>What a stream consumer gets: the resolved profile, its driver and the open reader.</summary>
+public sealed record StreamContext(Profile Profile, IDatabaseDriver Driver, System.Data.Common.DbDataReader Reader);
+
 /// <summary>
 /// The query pipeline (WP 1B): resolves the profile and secret, picks the driver, prepares
 /// SQL, enforces read-only mode and limits, maps types.
@@ -175,6 +186,15 @@ public interface IQueryRunner
 
     /// <summary>Applies <see cref="QueryLimits.MaxBytes"/> by leaving out whole tables (SPEC 5).</summary>
     Task<SchemaResult> SchemaAsync(string profile, string? schema, RequestedLimits? limits, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Runs one statement read-only like <see cref="QueryAsync"/> (same profile, preparation,
+    /// pause and error rules, always rolled back) but hands the open reader to
+    /// <paramref name="consume"/> instead of collecting rows; the workspace loader uses it.
+    /// The timeout is the profile's <see cref="Profile.LoadCeiling"/> timeout, lowered by the
+    /// request; row and byte limits are the consumer's job.
+    /// </summary>
+    Task<T> StreamAsync<T>(StreamRequest request, Func<StreamContext, CancellationToken, Task<T>> consume, CancellationToken cancellationToken);
 
     /// <summary>
     /// Used by the app's "Test connection" button: connects with a profile that may not be

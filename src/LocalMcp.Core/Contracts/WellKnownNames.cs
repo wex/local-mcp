@@ -1,10 +1,14 @@
-// This file is also compiled into LocalMcp.Bridge (linked), so it must stay free of
+// This file is also compiled into LocalMcp.Bridge (linked, as an internal type there), so it must stay free of
 // dependencies beyond the base class library.
 
 namespace LocalMcp.Core.Contracts;
 
 /// <summary>Names shared by the app and the bridge. "local-mcp" is a working name (SPEC 13).</summary>
+#if LOCALMCP_BRIDGE
+internal static class WellKnownNames
+#else
 public static class WellKnownNames
+#endif
 {
     /// <summary>Folder name under %AppData% (settings) and %LocalAppData% (workspaces, logs).</summary>
     public const string AppFolder = "local-mcp";

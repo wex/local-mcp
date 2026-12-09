@@ -20,14 +20,21 @@ internal sealed partial class McpSessionRunner
     private readonly IServiceScopeFactory _scopes;
     private readonly ToolCatalog _catalog;
     private readonly SessionRegistry _registry;
+    private readonly IEnumerable<ISessionObserver> _observers;
     private readonly ILoggerFactory _loggerFactory;
     private readonly ILogger<McpSessionRunner> _logger;
 
-    public McpSessionRunner(IServiceScopeFactory scopes, ToolCatalog catalog, SessionRegistry registry, ILoggerFactory loggerFactory)
+    public McpSessionRunner(
+        IServiceScopeFactory scopes,
+        ToolCatalog catalog,
+        SessionRegistry registry,
+        IEnumerable<ISessionObserver> observers,
+        ILoggerFactory loggerFactory)
     {
         _scopes = scopes;
         _catalog = catalog;
         _registry = registry;
+        _observers = observers;
         _loggerFactory = loggerFactory;
         _logger = loggerFactory.CreateLogger<McpSessionRunner>();
     }
@@ -73,12 +80,33 @@ internal sealed partial class McpSessionRunner
                     finally
                     {
                         _registry.Remove(session);
+                        await NotifyEndedAsync(session.SessionId).ConfigureAwait(false);
                         LogSessionEnded(session.SessionId);
                     }
                 }
             }
         }
     }
+
+    private async Task NotifyEndedAsync(string sessionId)
+    {
+        foreach (var observer in _observers)
+        {
+            try
+            {
+                await observer.SessionEndedAsync(sessionId).ConfigureAwait(false);
+            }
+#pragma warning disable CA1031 // An observer failing must not affect other observers or the listener.
+            catch (Exception ex)
+#pragma warning restore CA1031
+            {
+                LogObserverFailed(ex, sessionId, observer.GetType().Name);
+            }
+        }
+    }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Session observer {Observer} failed for session {SessionId}.")]
+    private partial void LogObserverFailed(Exception exception, string sessionId, string observer);
 
     private static string GetServerVersion()
     {

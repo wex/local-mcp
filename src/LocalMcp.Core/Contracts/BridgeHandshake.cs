@@ -1,4 +1,4 @@
-// This file is also compiled into LocalMcp.Bridge (linked), so it must stay free of
+// This file is also compiled into LocalMcp.Bridge (linked, as an internal type there), so it must stay free of
 // dependencies beyond the base class library, and must stay trimming/AOT safe
 // (no reflection-based JSON serialisation).
 
@@ -17,7 +17,11 @@ namespace LocalMcp.Core.Contracts;
 /// The label is restricted to [A-Za-z0-9._-], at most 64 characters; anything else is
 /// replaced with '_' by <see cref="SanitizeLabel"/>.
 /// </remarks>
+#if LOCALMCP_BRIDGE
+internal static class BridgeHandshake
+#else
 public static class BridgeHandshake
+#endif
 {
     public const string Magic = "LOCALMCP/1";
     public const string Ok = "OK";

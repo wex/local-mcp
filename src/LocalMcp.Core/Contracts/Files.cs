@@ -1,0 +1,63 @@
+namespace LocalMcp.Core.Contracts;
+
+public enum FolderAccess
+{
+    ReadOnly,
+    ReadWrite,
+}
+
+/// <summary>A folder the user has shared with agents (SPEC 8.3).</summary>
+public sealed record SharedFolder
+{
+    public Guid Id { get; init; } = Guid.NewGuid();
+
+    /// <summary>Name agents use in paths: <c>&lt;name&gt;/&lt;relative path&gt;</c>. [A-Za-z0-9._-], 1-64 characters, unique case-insensitively.</summary>
+    public required string Name { get; init; }
+
+    /// <summary>Absolute path of the folder.</summary>
+    public required string Path { get; init; }
+
+    public FolderAccess Access { get; init; } = FolderAccess.ReadOnly;
+}
+
+public enum FileIntent
+{
+    Read,
+    Write,
+}
+
+/// <summary>A path that <see cref="ISharedFolders.ResolveAsync"/> has checked, with links resolved.</summary>
+public sealed record ResolvedPath(string FullPath, SharedFolder Folder);
+
+/// <summary>
+/// The user's shared folders and the only way agent-supplied paths become file paths
+/// (WP 2B). Stored under <c>AppPaths.SettingsDirectory</c>.
+/// </summary>
+public interface ISharedFolders
+{
+    Task<IReadOnlyList<SharedFolder>> ListAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Inserts or updates by Id. Invalid name, duplicate name or a non-absolute or missing folder fails with <see cref="ErrorCode.Usage"/>.</summary>
+    Task SaveAsync(SharedFolder folder, CancellationToken cancellationToken = default);
+
+    Task RemoveAsync(Guid id, CancellationToken cancellationToken = default);
+
+    event EventHandler? Changed;
+
+    /// <summary>
+    /// Turns a path from an agent into a checked file path.
+    /// <list type="bullet">
+    /// <item><paramref name="path"/> is <c>&lt;folder name&gt;/&lt;relative path&gt;</c> (either
+    /// slash). Absolute paths, drive letters, UNC paths, <c>..</c> that leaves the folder and
+    /// alternate data streams fail.</item>
+    /// <item>Symbolic links and junctions are resolved; the final target must still be inside
+    /// the shared folder.</item>
+    /// <item><see cref="FileIntent.Read"/>: the file must exist. <see cref="FileIntent.Write"/>:
+    /// the folder must be <see cref="FolderAccess.ReadWrite"/>, the parent directory must
+    /// exist, and an existing file fails unless <paramref name="overwrite"/>.</item>
+    /// </list>
+    /// Every failure is <see cref="LocalMcpException"/> with <see cref="ErrorCode.Usage"/>; the
+    /// message never reveals anything about paths outside the shared folders.
+    /// </summary>
+    Task<ResolvedPath> ResolveAsync(string path, FileIntent intent, bool overwrite, CancellationToken cancellationToken = default);
+}

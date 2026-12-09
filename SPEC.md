@@ -129,6 +129,8 @@ Tool names are stable; an agent sees nothing else.
 | `db_tables` | List tables and views, optionally in one schema | Yes |
 | `db_describe` | Columns, keys and indexes of one table | Yes |
 | `db_schema` | Tables, columns, keys and indexes of a schema | Yes |
+| `list_shared_folders` | Names and access of the folders the user shared (8.3) | Yes |
+| `workspace_tables` | Tables in the session's workspace, with columns and row counts | Yes |
 | `workspace_load` | Run a read-only statement and store the result as a workspace table | Yes (source) |
 | `workspace_query` | Run SQL against the workspace | Yes (source) |
 | `workspace_import` | Load a CSV or Parquet file from a shared folder into a workspace table | Yes (source) |
@@ -313,7 +315,8 @@ client; per-client permissions are a later phase.
 ### 8.3 Shared folders
 
 `workspace_import` and `workspace_export` work only inside folders the user has
-added in the app, each marked read-only or read-write. Paths are resolved and
+added in the app, each marked read-only or read-write. Agents name files as
+`<folder name>/<relative path>`; absolute paths are refused. Paths are resolved and
 checked after following links. Export refuses to overwrite an existing file unless
 the tool call asks for it. There is no other file access through MCP.
 
