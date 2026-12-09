@@ -27,3 +27,6 @@ obj/
 .vs/
 *.user
 TestResults/
+
+# Claude Code (agenttien työpuut, paikalliset asetukset)
+.claude/
