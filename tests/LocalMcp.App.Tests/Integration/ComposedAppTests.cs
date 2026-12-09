@@ -96,7 +96,8 @@ public sealed class ComposedAppTests : IAsyncLifetime
         var ct = TestContext.Current.CancellationToken;
         await using var client = await ConnectAsync(ct);
 
-        var tools = await client.ListToolsAsync(cancellationToken: ct);
+        // Wave 2 adds more tools; Integration 2 extends this test to them.
+        var tools = (await client.ListToolsAsync(cancellationToken: ct)).Where(t => DatabaseTools.Contains(t.Name)).ToList();
         Assert.Equal(DatabaseTools, tools.Select(t => t.Name).Order(StringComparer.Ordinal));
 
         // A service the composition failed to register would show up as a tool argument.

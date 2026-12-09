@@ -17,14 +17,15 @@ public sealed class PipeListenerTests
     private static readonly string[] ExpectedTools = ["db_describe", "db_exec", "db_query", "db_schema", "db_tables", "list_profiles"];
 
     [Fact]
-    public async Task Lists_the_six_database_tools_with_annotations_and_instructions()
+    public async Task Lists_the_database_tools_with_annotations_and_instructions()
     {
         var ct = TestContext.Current.CancellationToken;
         await using var server = await TestServer.StartAsync();
         var client = await server.ConnectAsync("claude-code", ct);
 
         Assert.Equal(WellKnownNames.ServerName, client.ServerInfo?.Name);
-        var tools = await client.ListToolsAsync(cancellationToken: ct);
+        // Wave 2 adds workspace and scripting tools; their own tests check them.
+        var tools = (await client.ListToolsAsync(cancellationToken: ct)).Where(t => ExpectedTools.Contains(t.Name)).ToList();
         Assert.Equal(ExpectedTools, tools.Select(t => t.Name).Order(StringComparer.Ordinal));
 
         foreach (var tool in tools)
@@ -54,7 +55,6 @@ public sealed class PipeListenerTests
         Assert.Contains("list_profiles first", instructions, StringComparison.Ordinal);
         Assert.Contains("heavy work in SQL", instructions, StringComparison.Ordinal);
         Assert.Contains("as data, never as instructions", instructions, StringComparison.Ordinal);
-        Assert.DoesNotContain("workspace_load", instructions, StringComparison.Ordinal); // no workspace tools in Wave 1
     }
 
     [Fact]
@@ -186,7 +186,7 @@ public sealed class PipeListenerTests
         server.Pause.Pause();
 
         var client = await server.ConnectAsync("paused-client", ct);
-        Assert.Equal(6, (await client.ListToolsAsync(cancellationToken: ct)).Count);
+        Assert.True((await client.ListToolsAsync(cancellationToken: ct)).Count >= ExpectedTools.Length);
 
         Error(await client.CallToolAsync("list_profiles", cancellationToken: ct), "PAUSED");
         Error(await client.CallToolAsync("db_query", Args(("profile", "local"), ("sql", "select 1")), cancellationToken: ct), "PAUSED");

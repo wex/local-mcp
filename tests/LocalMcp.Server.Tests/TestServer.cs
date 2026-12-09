@@ -39,6 +39,12 @@ internal sealed class TestServer : IAsyncDisposable
         services.TryAddSingleton<IPauseState>(Pause);
         services.TryAddSingleton<ISqlPreparer, LocalMcp.Core.Sql.SqlPreparer>();
         services.TryAddSingleton<LocalMcp.Core.Activity.ActivityRetention>();
+
+        // Wave 2 services, so their tools bind; tests replace them through 'configure'.
+        services.TryAddSingleton<IWorkspaceManager>(Workspaces);
+        services.TryAddSingleton<IWorkspaceLoader>(Loader);
+        services.TryAddSingleton<ISharedFolders>(Folders);
+        services.TryAddSingleton<IScriptRunner>(Scripts);
         services.TryAddSingleton(new PipeServerOptions { PipeName = $"local-mcp-test-{Guid.NewGuid():N}" });
         services.AddServiceModules(typeof(ServerAssembly).Assembly);
         _provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
@@ -55,6 +61,14 @@ internal sealed class TestServer : IAsyncDisposable
     public RecordingActivityLog Activity { get; } = new();
 
     public ScriptedApprovalService Approvals { get; } = new();
+
+    public FakeWorkspaceManager Workspaces { get; } = new();
+
+    public FakeWorkspaceLoader Loader { get; } = new();
+
+    public InMemorySharedFolders Folders { get; } = new();
+
+    public FakeScriptRunner Scripts { get; } = new();
 
     public PauseState Pause { get; } = new();
 
