@@ -19,14 +19,15 @@ internal static class WorkspaceExportTool
 
     [McpServerTool(Name = Name, Title = "Export a workspace query to a file", ReadOnly = false, Destructive = true, Idempotent = true, OpenWorld = false)]
     [Description("""
-        Runs one DuckDB SQL statement in this session's workspace and writes its whole result to a CSV or Parquet
-        file in a folder the user has shared. There is no row limit and the rows do not pass through you, so this
-        is how a large result reaches the user. Call list_shared_folders first: the folder must be read_write,
-        'path' is <folder name>/<relative path> (for example 'exports/sales_2026.parquet') and its parent
-        directory must exist. A file that already exists fails with USAGE unless 'overwrite' is true, which
-        replaces it. The format comes from the file extension (.csv, .parquet) unless 'format' is given. To export
-        data from a profile, workspace_load it first. Pass values in 'params' with ? placeholders. Returns path,
-        format, row_count, bytes and elapsed_ms.
+        Runs one DuckDB SQL statement in this session's workspace and writes its whole result to a CSV, Parquet,
+        JSON or NDJSON file in a folder the user has shared. There is no row limit and the rows do not pass
+        through you, so this is how a large result reaches the user. Call list_shared_folders first: the folder
+        must be read_write, 'path' is <folder name>/<relative path> (for example 'exports/sales_2026.parquet') and
+        its parent directory must exist. A file that already exists fails with USAGE unless 'overwrite' is true,
+        which replaces it. The format comes from the file extension (.csv, .parquet, .json, .ndjson or .jsonl)
+        unless 'format' is given. JSON is one array of row objects, NDJSON one row object per line. Excel files
+        cannot be written yet; csv opens in Excel. To export data from a profile, workspace_load it first. Pass
+        values in 'params' with ? placeholders. Returns path, format, row_count, bytes and elapsed_ms.
         """)]
     public static Task<CallToolResult> Export(
         ToolExecutor executor,
@@ -37,7 +38,7 @@ internal static class WorkspaceExportTool
         [Description("One DuckDB SQL query over the workspace tables, with ? placeholders for values.")] string sql,
         [Description("The file to write, as <folder name>/<relative path> in a read_write folder from list_shared_folders.")] string path,
         [Description("Values for the ? placeholders, in order. Each is a string, number, boolean or null.")] JsonElement[]? @params = null,
-        [Description("'csv' or 'parquet'. Leave out to take it from the file extension.")] string? format = null,
+        [Description("'csv', 'parquet', 'json' or 'ndjson'. Leave out to take it from the file extension.")] string? format = null,
         [Description("Replace the file if it already exists. Default false.")] bool overwrite = false,
         CancellationToken cancellationToken = default)
     {
@@ -56,7 +57,7 @@ internal static class WorkspaceExportTool
                 var statement = ToolArguments.Required(sql, nameof(sql));
                 var target = ToolArguments.Required(path, nameof(path));
                 var parameters = ToolArguments.ConvertParameters(@params);
-                var fileFormat = WorkspaceArguments.Format(format, target);
+                var fileFormat = WorkspaceArguments.ExportFormat(format, target);
 
                 var file = await folders.ResolveAsync(target, FileIntent.Write, overwrite, ct).ConfigureAwait(false);
                 var workspace = await workspaces.GetAsync(session.SessionId, ct).ConfigureAwait(false);

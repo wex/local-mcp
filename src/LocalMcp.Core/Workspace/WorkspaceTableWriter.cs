@@ -8,7 +8,9 @@ namespace LocalMcp.Core.Workspace;
 /// <summary>
 /// Streams rows into a staging table with DuckDB's appender (WP 2A). The target table appears
 /// (or replaces the old one) only in <see cref="CompleteAsync"/>; disposing without completing
-/// drops the staging table. Holds the workspace's gate for its whole life.
+/// drops the staging table. Holds the workspace's gate for its whole life: released when it
+/// completes or is disposed, unless it was started by a call that already holds the gate
+/// (an Excel import), which releases it itself.
 /// </summary>
 internal sealed class WorkspaceTableWriter : IWorkspaceTableWriter
 {
@@ -21,11 +23,13 @@ internal sealed class WorkspaceTableWriter : IWorkspaceTableWriter
     private readonly TableOrigin _origin;
     private readonly SizeGuard _guard;
     private readonly object?[] _converted;
+    private readonly bool _ownsGate;
     private DuckDBAppender? _appender;
     private bool _finished;
 
-    private WorkspaceTableWriter(DuckDbWorkspace workspace, DuckDBConnection connection, string table, string staging, IReadOnlyList<AppendColumn> columns, bool replace, TableOrigin origin, SizeGuard guard)
+    private WorkspaceTableWriter(DuckDbWorkspace workspace, DuckDBConnection connection, string table, string staging, IReadOnlyList<AppendColumn> columns, bool replace, TableOrigin origin, SizeGuard guard, bool ownsGate)
     {
+        _ownsGate = ownsGate;
         _workspace = workspace;
         _connection = connection;
         _table = table;
@@ -42,13 +46,15 @@ internal sealed class WorkspaceTableWriter : IWorkspaceTableWriter
     /// <summary>
     /// Creates the staging table and its appender. The caller holds the gate and has checked the
     /// replace rule. The table is recorded with <paramref name="origin"/> when it is published.
+    /// With <paramref name="ownsGate"/> the writer releases the gate when it finishes; without, the
+    /// caller does.
     /// </summary>
-    public static WorkspaceTableWriter Start(DuckDbWorkspace workspace, DuckDBConnection connection, string table, IReadOnlyList<AppendColumn> columns, bool replace, TableOrigin origin)
+    public static WorkspaceTableWriter Start(DuckDbWorkspace workspace, DuckDBConnection connection, string table, IReadOnlyList<AppendColumn> columns, bool replace, TableOrigin origin, bool ownsGate = true)
     {
         var staging = DuckDbSql.NewStagingName("load");
         var definition = string.Join(", ", columns.Select(c => DuckDbSql.Identifier(c.Name) + " " + c.StagingType));
         DuckDbSql.Execute(connection, $"CREATE TABLE {DuckDbSql.MainTable(staging)} ({definition})");
-        var writer = new WorkspaceTableWriter(workspace, connection, table, staging, columns, replace, origin, workspace.CreateSizeGuard(connection));
+        var writer = new WorkspaceTableWriter(workspace, connection, table, staging, columns, replace, origin, workspace.CreateSizeGuard(connection), ownsGate);
         try
         {
             writer._appender = connection.CreateAppender(DuckDbSql.Catalog, "main", staging);
@@ -147,6 +153,27 @@ internal sealed class WorkspaceTableWriter : IWorkspaceTableWriter
         return ValueTask.CompletedTask;
     }
 
+    /// <summary>
+    /// <see cref="CompleteAsync"/> on the calling thread, for a caller that already runs on the
+    /// thread pool under the gate (an Excel import).
+    /// </summary>
+    public WorkspaceTableInfo CompleteOnThisThread(CancellationToken cancellationToken)
+    {
+        if (_finished || _appender is null)
+        {
+            throw new InvalidOperationException("The table writer has already completed or failed.");
+        }
+
+        try
+        {
+            return Complete(cancellationToken);
+        }
+        finally
+        {
+            Finish(dropStaging: true);
+        }
+    }
+
     private WorkspaceTableInfo Complete(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -221,7 +248,10 @@ internal sealed class WorkspaceTableWriter : IWorkspaceTableWriter
         }
         finally
         {
-            _workspace.ReleaseWriter();
+            if (_ownsGate)
+            {
+                _workspace.ReleaseWriter();
+            }
         }
     }
 

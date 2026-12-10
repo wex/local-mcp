@@ -40,10 +40,66 @@ internal static class WorkspaceArguments
     }
 
     /// <summary>
-    /// The file format: the <c>format</c> argument when given (csv or parquet, any case),
-    /// otherwise the extension of <paramref name="path"/> (.csv, .parquet or .pq).
+    /// The format of a file to import: the <c>format</c> argument when given (csv, parquet, xlsx,
+    /// json or ndjson, any case), otherwise the extension of <paramref name="path"/> (.csv,
+    /// .parquet or .pq, .xlsx, .json, .ndjson or .jsonl). Excel files that are macro-enabled,
+    /// binary or in the old format (.xlsm, .xlsb, .xls, ...) are refused whatever the argument says.
     /// </summary>
-    public static FileFormat Format(string? format, string path)
+    public static FileFormat ImportFormat(string? format, string path)
+    {
+        var extension = Extension(path);
+        if (extension is ".XLSM" or ".XLSB" or ".XLS" or ".XLTM" or ".XLAM" or ".XLA" or ".XLT")
+        {
+            throw new LocalMcpException(
+                ErrorCode.Usage,
+                $"{extension.ToLowerInvariant()} files cannot be imported: macro-enabled (.xlsm), binary (.xlsb) and old (.xls) Excel files are refused. Save the sheet in Excel as .xlsx (Excel Workbook) or .csv and import that.");
+        }
+
+        return Format(format, path, "'csv', 'parquet', 'xlsx', 'json' or 'ndjson'", ".csv, .parquet, .xlsx, .json or .ndjson");
+    }
+
+    /// <summary>
+    /// The format of a file to export: as <see cref="ImportFormat"/>, but Excel cannot be written
+    /// yet and is refused, also by file name.
+    /// </summary>
+    public static FileFormat ExportFormat(string? format, string path)
+    {
+        if (Extension(path) is ".XLSX" or ".XLSM" or ".XLSB" or ".XLS"
+            || ToolArguments.Optional(format)?.Trim().Equals("xlsx", StringComparison.OrdinalIgnoreCase) == true)
+        {
+            throw new LocalMcpException(
+                ErrorCode.Usage,
+                "Export to Excel is not available yet. Export as csv, parquet, json or ndjson; Excel opens a .csv file.");
+        }
+
+        return Format(format, path, "'csv', 'parquet', 'json' or 'ndjson'", ".csv, .parquet, .json or .ndjson");
+    }
+
+    /// <summary>
+    /// The <c>sheet</c> argument of <c>workspace_import</c>: only for Excel, at most 255 characters
+    /// (Excel's own sheet names have at most 31). Null when not given.
+    /// </summary>
+    public static string? Sheet(string? sheet, FileFormat format)
+    {
+        if (ToolArguments.Optional(sheet) is not { } given)
+        {
+            return null;
+        }
+
+        if (format != FileFormat.Xlsx)
+        {
+            throw new LocalMcpException(ErrorCode.Usage, "The argument 'sheet' applies only to Excel (.xlsx) files.");
+        }
+
+        if (given.Length > 255)
+        {
+            throw new LocalMcpException(ErrorCode.Usage, "The argument 'sheet' is longer than a sheet name can be.");
+        }
+
+        return given;
+    }
+
+    private static FileFormat Format(string? format, string path, string formats, string extensions)
     {
         if (ToolArguments.Optional(format) is { } given)
         {
@@ -51,20 +107,27 @@ internal static class WorkspaceArguments
             {
                 "CSV" => FileFormat.Csv,
                 "PARQUET" => FileFormat.Parquet,
-                _ => throw new LocalMcpException(ErrorCode.Usage, $"The argument 'format' must be 'csv' or 'parquet', not '{Shorten(given)}'."),
+                "XLSX" => FileFormat.Xlsx,
+                "JSON" => FileFormat.Json,
+                "NDJSON" => FileFormat.Ndjson,
+                _ => throw new LocalMcpException(ErrorCode.Usage, $"The argument 'format' must be {formats}, not '{Shorten(given)}'."),
             };
         }
 
-        var extension = Path.GetExtension(path.Replace('\\', '/').TrimEnd()).ToUpperInvariant();
-        return extension switch
+        return Extension(path) switch
         {
             ".CSV" => FileFormat.Csv,
             ".PARQUET" or ".PQ" => FileFormat.Parquet,
+            ".XLSX" => FileFormat.Xlsx,
+            ".JSON" => FileFormat.Json,
+            ".NDJSON" or ".JSONL" => FileFormat.Ndjson,
             _ => throw new LocalMcpException(
                 ErrorCode.Usage,
-                "The format cannot be told from the file name. Name the file .csv or .parquet, or pass format 'csv' or 'parquet'."),
+                $"The format cannot be told from the file name. Name the file {extensions}, or pass format {formats}."),
         };
     }
+
+    private static string Extension(string path) => Path.GetExtension(path.Replace('\\', '/').TrimEnd()).ToUpperInvariant();
 
     /// <summary>
     /// The path as an agent writes it, <c>&lt;folder name&gt;/&lt;relative path&gt;</c>: built from

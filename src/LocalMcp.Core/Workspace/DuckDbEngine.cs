@@ -32,6 +32,9 @@ internal sealed record WorkspaceEngineSettings
 
     /// <summary>A table writer checks the size every this many rows.</summary>
     public int SizeCheckRows { get; init; } = 2048;
+
+    /// <summary>Caps on JSON, NDJSON and Excel files that are imported.</summary>
+    public FileImportLimits FileLimits { get; init; } = FileImportLimits.Default;
 }
 
 /// <summary>
