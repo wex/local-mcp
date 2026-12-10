@@ -22,17 +22,22 @@ internal static class RunJsTool
         processes or environment):
         - open(profile): a connection to a profile from list_profiles.
         - conn.query(sql, params): array of row objects; read-only and capped like db_query (rows, bytes, time).
+          The array also has two properties that JSON.stringify and for...of skip: 'columns' ([{name, type}]) and
+          'truncated'. When truncated is true the rows stop at the cap (500 rows or 32 KiB by default) and are not
+          the whole result: check it, aggregate in SQL instead, or load the data with workspace_load and use
+          workspace.query.
         - conn.exec(sql, params): a writing statement; follows the profile's write mode like db_exec: 'never' throws
           WRITE_NOT_ALLOWED, 'ask' shows the statement to the user and waits up to two minutes for approval,
           'allow' runs it.
         - conn.tables(), conn.describe(table): introspection like db_tables and db_describe.
-        - workspace.query(sql, params): SQL against this session's workspace.
+        - workspace.query(sql, params): SQL against this session's workspace; same row shape, columns and truncated.
         - args: the 'args' array of this call. output(value): sets the result. console.log(...): captured.
         Write ? placeholders and pass values in params; never paste values into the SQL. A failed host call throws
         an Error whose 'code' property is the error code (e.g. QUERY_ERROR), which the script may catch. Limits:
         a timeout (60 s by default; time spent waiting for database calls and approval prompts does not count),
         memory, call depth and statement count. The output value is capped at 32 KiB and console text at 16 KiB.
-        Returns output (null if output() was never called), console, console_truncated and elapsed_ms. An uncaught
+        Returns output (null if output() was never called), console, console_truncated and elapsed_ms, plus a
+        'warning' when any query result in the run was truncated, so a partial result is never silent. An uncaught
         exception or syntax error fails with SCRIPT_ERROR (an uncaught host error keeps its code in the message);
         limits fail with TIMEOUT or LIMIT_EXCEEDED. Console output is returned on failure too: the error's
         'details' holds console and console_truncated with what the script logged before it failed (absent when

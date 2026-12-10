@@ -220,6 +220,68 @@ public sealed class RunJsToolTests
         Assert.Equal(250, entry.ElapsedMs);
     }
 
+    [Theory]
+    [InlineData(1, "1 query result in this script was cut")]
+    [InlineData(2, "2 query results in this script were cut")]
+    public async Task A_truncated_query_result_adds_a_warning_to_the_run(int truncatedQueries, string expected)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var server = await TestServer.StartAsync();
+        server.Runner.OnQuery = (_, _) => Task.FromResult(new QueryResult([new ColumnInfo("n", "INTEGER")], [new JsonObject { ["n"] = 1 }], 1, true, 3));
+        server.Scripts.OnRun = async (_, host, token) =>
+        {
+            for (var i = 0; i < truncatedQueries; i++)
+            {
+                await host.QueryAsync("local", "select n from t", [], token);
+            }
+
+            return Ok(new JsonObject { ["sum"] = 1 });
+        };
+        var client = await server.ConnectAsync("x", ct);
+
+        var json = Success(await client.CallToolAsync("run_js", Script(), cancellationToken: ct));
+
+        var warning = json.GetProperty("warning").GetString();
+        Assert.StartsWith(expected, warning, StringComparison.Ordinal);
+        Assert.Contains("workspace_load", warning, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_complete_query_result_adds_no_warning()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var server = await TestServer.StartAsync();
+        server.Runner.OnQuery = (_, _) => Task.FromResult(new QueryResult([new ColumnInfo("n", "INTEGER")], [new JsonObject { ["n"] = 1 }], 1, false, 3));
+        server.Scripts.OnRun = async (_, host, token) =>
+        {
+            await host.QueryAsync("local", "select n from t", [], token);
+            return Ok();
+        };
+        var client = await server.ConnectAsync("x", ct);
+
+        var json = Success(await client.CallToolAsync("run_js", Script(), cancellationToken: ct));
+
+        Assert.False(json.TryGetProperty("warning", out _));
+    }
+
+    [Fact]
+    public async Task The_description_tells_the_agent_about_truncated_and_columns()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var server = await TestServer.StartAsync();
+        var client = await server.ConnectAsync("x", ct);
+
+        var tools = await client.ListToolsAsync(cancellationToken: ct);
+        foreach (var name in new[] { "run_js", "run_saved_script" })
+        {
+            var description = tools.Single(t => t.Name == name).Description;
+            Assert.Contains("truncated", description, StringComparison.Ordinal);
+            Assert.Contains("warning", description, StringComparison.Ordinal);
+        }
+
+        Assert.Contains("'columns'", tools.Single(t => t.Name == "run_js").Description, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task Host_queries_and_introspection_go_through_the_query_runner_and_are_logged()
     {

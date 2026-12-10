@@ -90,8 +90,20 @@ internal sealed class ScriptRunService
 
         var request = new ScriptRequest(source, ConvertArgs(args), limits);
         var result = await _runner.RunAsync(request, host, cancellationToken).ConfigureAwait(false);
-        return new RunJsOutput(result.Output, result.Console ?? string.Empty, result.ConsoleTruncated, result.ElapsedMs);
+        var truncated = (host as SessionScriptHost)?.TruncatedResults ?? 0;
+        return new RunJsOutput(result.Output, result.Console ?? string.Empty, result.ConsoleTruncated, result.ElapsedMs, TruncationWarning(truncated));
     }
+
+    /// <summary>
+    /// Said in the result, not only in the rows' <c>truncated</c> property, so a script that did
+    /// not check it cannot quietly report a partial result as complete.
+    /// </summary>
+    internal static string? TruncationWarning(int truncated) => truncated switch
+    {
+        0 => null,
+        1 => "1 query result in this script was cut at its row or size limit (its truncated property was true), so the output may be based on partial data. Aggregate in SQL, or load the data with workspace_load and use workspace.query.",
+        _ => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{truncated} query results in this script were cut at their row or size limits (their truncated property was true), so the output may be based on partial data. Aggregate in SQL, or load the data with workspace_load and use workspace.query."),
+    };
 
     private static List<JsonNode?> ConvertArgs(IReadOnlyList<JsonElement>? args) =>
         args is null ? [] : args.Select(a => a.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined ? null : JsonNode.Parse(a.GetRawText())).ToList();
@@ -102,4 +114,5 @@ internal sealed record RunJsOutput(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.Never)] JsonNode? Output,
     string Console,
     bool ConsoleTruncated,
-    long ElapsedMs);
+    long ElapsedMs,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Warning = null);

@@ -396,8 +396,11 @@ Host API (everything else is absent):
 | `output(value)` | Sets the tool result; the last call wins |
 | `console.log(...)` | Captured and returned alongside the result, size-capped; on failure it is returned in the error's `details` |
 
-- `conn.query` returns an array of row objects that also carries non-enumerable
-  `columns` and `truncated` properties.
+- `conn.query` and `workspace.query` return an array of row objects that also carries
+  non-enumerable `columns` and `truncated` properties; the tool descriptions say so.
+  Because a script may not check `truncated`, the run's result also carries a `warning`
+  whenever any query result in it was cut at its row or size cap, so partial data is
+  never reported silently.
 - A failing host call throws a JavaScript `Error` whose `code` property is the wire
   code (`APPROVAL_DENIED`, `QUERY_ERROR`, ...); scripts may catch it. An uncaught one
   ends the run with `SCRIPT_ERROR` and keeps the code in the message.

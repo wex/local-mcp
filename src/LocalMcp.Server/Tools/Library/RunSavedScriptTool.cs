@@ -24,7 +24,8 @@ internal static class RunSavedScriptTool
         writes follow each profile's write mode ('never' refuses them; 'ask' shows each statement to the user for
         approval), except that a script the user marked allow_writes_without_asking writes on 'ask' profiles without
         a prompt. Returns output (the value the script passed to output(), null if none), console,
-        console_truncated and elapsed_ms. An unknown name or missing required arguments fail with USAGE; script
+        console_truncated and elapsed_ms, plus a 'warning' when a query result inside the script was truncated at
+        its row or size cap (the output may then rest on partial data). An unknown name or missing required arguments fail with USAGE; script
         failures are SCRIPT_ERROR, TIMEOUT or LIMIT_EXCEEDED as for run_js, and like run_js a failure still returns
         the console output logged before it, in the error's 'details' (console, console_truncated).
         """)]

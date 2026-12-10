@@ -39,6 +39,8 @@ internal sealed partial class SessionScriptHost : IScriptHost
         NumberHandling = JsonNumberHandling.AllowNamedFloatingPointLiterals,
     };
 
+    private int _truncatedResults;
+
     private readonly ClientSession _session;
     private readonly string _tool;
     private readonly string? _scriptName;
@@ -85,15 +87,28 @@ internal sealed partial class SessionScriptHost : IScriptHost
         return found is { EnabledForAgents: true } ? found.Name : throw WriteGate.UnknownProfile(profile);
     }
 
-    public Task<QueryResult> QueryAsync(string profile, string sql, IReadOnlyList<object?> parameters, CancellationToken cancellationToken) =>
-        RecordAsync(
+    /// <summary>How many query results this run got cut at a row or byte limit (truncated: true).</summary>
+    public int TruncatedResults => Volatile.Read(ref _truncatedResults);
+
+    public async Task<QueryResult> QueryAsync(string profile, string sql, IReadOnlyList<object?> parameters, CancellationToken cancellationToken) =>
+        Count(await RecordAsync(
             QueryMethod,
             profile,
             sql,
             parameters,
             ct => _queries.QueryAsync(new StatementRequest(Required(profile, "profile"), Required(sql, "sql"), parameters ?? []), ct),
             r => r.RowCount,
-            cancellationToken);
+            cancellationToken).ConfigureAwait(false));
+
+    private QueryResult Count(QueryResult result)
+    {
+        if (result.Truncated)
+        {
+            Interlocked.Increment(ref _truncatedResults);
+        }
+
+        return result;
+    }
 
     /// <summary>What the approval prompt shows as the tool: the saved script's name is part of it.</summary>
     private string PromptTool => _scriptName is null ? _tool : $"{_tool}: {_scriptName}";
@@ -147,8 +162,8 @@ internal sealed partial class SessionScriptHost : IScriptHost
             cancellationToken,
             argumentsJson: ToolArguments.ArgumentsJson(("table", table)));
 
-    public Task<QueryResult> WorkspaceQueryAsync(string sql, IReadOnlyList<object?> parameters, CancellationToken cancellationToken) =>
-        RecordAsync(
+    public async Task<QueryResult> WorkspaceQueryAsync(string sql, IReadOnlyList<object?> parameters, CancellationToken cancellationToken) =>
+        Count(await RecordAsync(
             WorkspaceQueryMethod,
             null,
             sql,
@@ -164,7 +179,7 @@ internal sealed partial class SessionScriptHost : IScriptHost
                 return await workspace.QueryAsync(sql, parameters ?? [], limits: null, ct).ConfigureAwait(false);
             },
             r => r.RowCount,
-            cancellationToken);
+            cancellationToken).ConfigureAwait(false));
 
     /// <summary>
     /// Runs one host call with the pause rule and records it in the activity log as
