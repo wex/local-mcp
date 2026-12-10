@@ -4,8 +4,8 @@ using static LocalMcp.Server.Tests.ToolResultAssert;
 namespace LocalMcp.Server.Tests.Tools.Library;
 
 /// <summary>
-/// WP 6B: a script imported from a project package arrives disabled for agents and without
-/// pre-approval, so agents can neither see nor run it until the user reviews and enables it.
+/// WP 6B and 7C: a script imported from a project package arrives unreviewed, disabled for agents
+/// and without pre-approval, so agents can neither see nor run it until the user reviews and enables it.
 /// </summary>
 public sealed class ImportedScriptTests
 {
@@ -16,7 +16,7 @@ public sealed class ImportedScriptTests
         await using var server = await TestServer.StartAsync();
 
         // As ProjectPackageService.ImportAsync saves it.
-        var imported = new SavedScript { Name = "from_package", Source = "output(1)", EnabledForAgents = false, AllowWritesWithoutAsking = false };
+        var imported = new SavedScript { Name = "from_package", Source = "output(1)", EnabledForAgents = false, AllowWritesWithoutAsking = false, NeedsReview = true };
         await server.Library.SaveAsync(imported, ct);
         var client = await server.ConnectAsync("x", ct);
 
@@ -27,8 +27,8 @@ public sealed class ImportedScriptTests
         Assert.Equal(missing.Replace("nosuch", "from_package", StringComparison.Ordinal), refused);
         Assert.Empty(server.Scripts.Requests);
 
-        // The user reviews it on the Scripts page and turns it on.
-        await server.Library.SaveAsync(imported with { EnabledForAgents = true }, ct);
+        // The user approves and enables it on the Scripts page.
+        await server.Library.SaveAsync(imported with { EnabledForAgents = true, NeedsReview = false }, ct);
         listed = Success(await client.CallToolAsync("list_saved_scripts", cancellationToken: ct));
         Assert.Equal("from_package", listed.GetProperty("scripts")[0].GetProperty("name").GetString());
     }

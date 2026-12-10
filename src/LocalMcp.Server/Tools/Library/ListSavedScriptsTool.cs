@@ -41,7 +41,7 @@ internal static class ListSavedScriptsTool
                 var filter = await SavedScriptFilter.ForAsync(policy, profiles, ct).ConfigureAwait(false);
                 var all = await library.ListAsync(ct).ConfigureAwait(false);
                 var visible = all
-                    .Where(s => s.EnabledForAgents && filter.Allows(s))
+                    .Where(s => SavedScriptAvailability.IsAvailableToAgents(s) && filter.Allows(s))
                     .OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCase)
                     .Select(s => SavedScriptSummary.From(policy.IsRemote ? s with { AllowWritesWithoutAsking = false } : s))
                     .ToList();

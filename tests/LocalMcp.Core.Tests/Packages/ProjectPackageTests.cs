@@ -136,6 +136,7 @@ public sealed class ProjectPackageTests
         // Scripts arrive unreviewed: hidden from agents and without any pre-approval.
         foreach (var script in await recipient.Scripts.ListAsync(Ct))
         {
+            Assert.True(script.NeedsReview);
             Assert.False(script.EnabledForAgents);
             Assert.False(script.AllowWritesWithoutAsking);
         }

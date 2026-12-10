@@ -69,7 +69,7 @@ internal sealed class JsonScriptLibrary : IScriptLibrary, IDisposable
     public async Task SaveAsync(SavedScript script, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(script);
-        ScriptValidator.Validate(script);
+        ScriptValidator.ValidateForSave(script);
         script = Normalize(script);
 
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);

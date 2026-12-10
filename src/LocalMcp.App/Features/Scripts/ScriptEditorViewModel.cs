@@ -56,6 +56,13 @@ internal sealed partial class ScriptEditorViewModel : ObservableObject
 
         // Set after Source: the stored flag was given for the stored source.
         AllowWritesWithoutAsking = existing?.AllowWritesWithoutAsking ?? false;
+
+        // Saving from the editor counts as review (PLAN 7e): the saved script never needs
+        // review, and whether it is enabled stays the user's choice in the form.
+        if (existing is { NeedsReview: true })
+        {
+            Notice = T.Get("Scripts.EditUnreviewedNotice");
+        }
     }
 
     /// <summary>Raised after a successful save, with the script as sent to the store.</summary>
@@ -165,6 +172,7 @@ internal sealed partial class ScriptEditorViewModel : ObservableObject
             Parameters = Parameters.Select(p => new ScriptParameter(p.Name.Trim(), p.Description.Trim(), p.Required)).ToList(),
             EnabledForAgents = EnabledForAgents,
             AllowWritesWithoutAsking = AllowWritesWithoutAsking,
+            NeedsReview = false,
         };
 
         try

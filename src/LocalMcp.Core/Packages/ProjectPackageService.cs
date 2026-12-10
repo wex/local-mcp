@@ -317,7 +317,8 @@ internal sealed class ProjectPackageService : IProjectPackageService
         var createdScripts = new List<string>();
         foreach (var (template, newName) in scripts)
         {
-            // Unreviewed: hidden from agents and without any pre-approval until the user enables it.
+            // Unreviewed: hidden from agents and without any pre-approval until the user reviews
+            // it on the Scripts page, which is the only way to enable it (PLAN 7e).
             await _scripts.SaveAsync(
                 new SavedScript
                 {
@@ -327,6 +328,7 @@ internal sealed class ProjectPackageService : IProjectPackageService
                     Parameters = template.Parameters,
                     AllowWritesWithoutAsking = false,
                     EnabledForAgents = false,
+                    NeedsReview = true,
                 },
                 cancellationToken).ConfigureAwait(false);
             createdScripts.Add(newName);

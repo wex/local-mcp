@@ -45,6 +45,13 @@
             <TextBlock DockPanel.Dock="Top" Text="{l:T Scripts.Title}" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,4" />
             <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}" Margin="0,0,0,8"
                        Text="{l:T Scripts.Intro}" />
+            <Border DockPanel.Dock="Top" BorderBrush="DarkOrange" BorderThickness="1" Background="#FFFFF6E8" Padding="6" Margin="0,0,0,8"
+                    Tag="{Binding NeedsReviewText}" Style="{StaticResource ShownWhenSet}">
+                <StackPanel>
+                    <TextBlock Text="{Binding NeedsReviewText}" TextWrapping="Wrap" FontWeight="SemiBold" />
+                    <CheckBox Content="{l:T Scripts.ShowOnlyNeedsReview}" IsChecked="{Binding ShowOnlyNeedsReview}" Margin="0,4,0,0" />
+                </StackPanel>
+            </Border>
             <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,8,0,0">
                 <Button Content="{l:T Scripts.AddScript}" Command="{Binding AddCommand}" Padding="10,3" />
                 <Button Content="{l:T Scripts.Remove}" Command="{Binding RemoveCommand}" Padding="10,3" Margin="8,0,0,0" />
@@ -66,18 +73,14 @@
                                 <TextBlock Text="{l:T Scripts.WritesWithoutAsking}" Foreground="Firebrick"
                                            ToolTip="{l:T Scripts.WritesWithoutAskingTip}"
                                            Visibility="{Binding AllowWritesWithoutAsking, Converter={StaticResource BoolToVisibility}}" />
-                                <TextBlock Text="{l:T Scripts.DisabledForAgents}" Foreground="DarkOrange">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock">
-                                            <Setter Property="Visibility" Value="Collapsed" />
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding EnabledForAgents}" Value="False">
-                                                    <Setter Property="Visibility" Value="Visible" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
+                                <TextBlock Text="{l:T Scripts.DisabledForAgents}" Foreground="DarkOrange"
+                                           Visibility="{Binding ShowDisabled, Converter={StaticResource BoolToVisibility}}" />
+                                <Border Background="#FFFFF6E8" BorderBrush="DarkOrange" BorderThickness="1" CornerRadius="2"
+                                        Padding="4,0" Margin="0,2,0,0" HorizontalAlignment="Left"
+                                        ToolTip="{l:T Scripts.NeedsReviewTip}"
+                                        Visibility="{Binding NeedsReview, Converter={StaticResource BoolToVisibility}}">
+                                    <TextBlock Text="{l:T Scripts.NeedsReview}" FontWeight="SemiBold" Foreground="#FFB35900" />
+                                </Border>
                             </StackPanel>
                         </DataTemplate>
                     </ListBox.ItemTemplate>
@@ -106,7 +109,7 @@
                 <Style TargetType="TextBlock">
                     <Setter Property="Visibility" Value="Collapsed" />
                     <Style.Triggers>
-                        <DataTrigger Binding="{Binding Editor}" Value="{x:Null}">
+                        <DataTrigger Binding="{Binding HasDetail}" Value="False">
                             <Setter Property="Visibility" Value="Visible" />
                         </DataTrigger>
                     </Style.Triggers>
@@ -224,6 +227,90 @@
 
                 <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
                     <Button Content="{l:T Common.Save}" Command="{Binding SaveCommand}" Padding="18,4" />
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Review of a script that needs it (PLAN 7e) -->
+        <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto" Tag="{Binding Review}" Style="{StaticResource ShownWhenSet}">
+            <StackPanel DataContext="{Binding Review}" Margin="0,0,12,12" MaxWidth="760" HorizontalAlignment="Stretch">
+                <TextBlock Text="{l:T Scripts.ReviewHeading}" FontSize="20" FontWeight="SemiBold" />
+                <TextBlock Text="{Binding Name}" FontFamily="Consolas" FontSize="14" Margin="0,4,0,0" />
+                <Border BorderBrush="DarkOrange" BorderThickness="1" Background="#FFFFF6E8" Padding="8" Margin="0,8,0,0">
+                    <TextBlock Text="{l:T Scripts.ReviewIntro}" TextWrapping="Wrap" />
+                </Border>
+
+                <TextBlock Style="{StaticResource Label}" Text="{l:T Scripts.Description}" />
+                <TextBlock Text="{Binding Description}" TextWrapping="Wrap" />
+
+                <TextBlock Style="{StaticResource Section}" Text="{l:T Scripts.Parameters}" />
+                <TextBlock Text="{l:T Scripts.NoParameters}" Margin="0,6,0,0" Foreground="{x:Static SystemColors.GrayTextBrush}" FontStyle="Italic">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding HasParameters}" Value="True">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+                <ItemsControl ItemsSource="{Binding Parameters}" Focusable="False" Margin="0,6,0,0">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Margin="0,2">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="150" />
+                                    <ColumnDefinition Width="6" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="6" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="{Binding Name}" FontFamily="Consolas" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Grid.Column="2" Text="{Binding Description}" TextWrapping="Wrap" />
+                                <TextBlock Grid.Column="4" Text="{l:T Scripts.Required}" Foreground="{x:Static SystemColors.GrayTextBrush}"
+                                           Visibility="{Binding Required, Converter={StaticResource BoolToVisibility}}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <TextBlock Style="{StaticResource Section}" Text="{l:T Scripts.ReviewProfiles}" />
+                <TextBlock Text="{Binding OpenedProfilesText}" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,6,0,0" />
+                <TextBlock Text="{l:T Scripts.ReviewComputedProfile}" TextWrapping="Wrap" Foreground="Firebrick" Margin="0,4,0,0"
+                           Visibility="{Binding OpensComputedName, Converter={StaticResource BoolToVisibility}}" />
+                <TextBlock Style="{StaticResource Hint}" Text="{l:T Scripts.ReviewProfilesHint}" />
+
+                <TextBlock Style="{StaticResource Section}" Text="{l:T Scripts.ReviewWrites}" />
+                <TextBlock Text="{Binding WritesText}" TextWrapping="Wrap" Margin="0,6,0,0">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding CallsExec}" Value="True">
+                                    <Setter Property="Foreground" Value="Firebrick" />
+                                    <Setter Property="FontWeight" Value="SemiBold" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+
+                <TextBlock Style="{StaticResource Section}" Text="{l:T Scripts.Source}" />
+                <TextBox Text="{Binding Source, Mode=OneWay}" IsReadOnly="True" FontFamily="Consolas"
+                         TextWrapping="NoWrap" Margin="0,6,0,0" MinHeight="160" MaxHeight="460"
+                         VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                         AutomationProperties.Name="{l:T Scripts.Source}" />
+
+                <Border BorderBrush="Firebrick" BorderThickness="1" Background="#FFFDF0F0" Padding="8" Margin="0,16,0,0"
+                        Tag="{Binding ErrorMessage}" Style="{StaticResource ShownWhenSet}">
+                    <TextBlock Text="{Binding ErrorMessage}" Foreground="Firebrick" TextWrapping="Wrap" />
+                </Border>
+
+                <TextBlock Style="{StaticResource Hint}" Text="{l:T Scripts.ReviewApproveHint}" Margin="0,16,0,0" />
+                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                    <Button Content="{l:T Scripts.ReviewApprove}" Command="{Binding ApproveCommand}" Padding="18,4" />
+                    <Button Content="{l:T Scripts.ReviewEdit}" Command="{Binding EditCommand}" Padding="12,4" Margin="8,0,0,0" />
+                    <Button Content="{l:T Common.Close}" Command="{Binding CloseCommand}" Padding="12,4" Margin="8,0,0,0" />
                 </StackPanel>
             </StackPanel>
         </ScrollViewer>

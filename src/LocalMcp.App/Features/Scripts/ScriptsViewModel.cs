@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LocalMcp.App.Features.Profiles;
@@ -29,6 +30,11 @@ internal sealed record ScriptListItem(SavedScript Script)
 
     public bool AllowWritesWithoutAsking => Script.AllowWritesWithoutAsking;
 
+    public bool NeedsReview => Script.NeedsReview;
+
+    /// <summary>"Disabled for agents" is shown only for a reviewed script: "Needs review" says more.</summary>
+    public bool ShowDisabled => !Script.EnabledForAgents && !Script.NeedsReview;
+
     public string UpdatedText => Script.Updated == default
         ? string.Empty
         : T.Format("Scripts.Updated", Script.Updated.ToLocalTime());
@@ -37,6 +43,7 @@ internal sealed record ScriptListItem(SavedScript Script)
 /// <summary>
 /// The Scripts page (SPEC 9.5): saved scripts on the left, an editor on the right. Agents can
 /// list and run these scripts but never change them; this page is the only place that does.
+/// A script that needs review (PLAN 7e) opens in a read-only review instead of the editor.
 /// </summary>
 internal sealed partial class ScriptsViewModel : ObservableObject
 {
@@ -44,6 +51,7 @@ internal sealed partial class ScriptsViewModel : ObservableObject
 
     private readonly IScriptLibrary _library;
     private readonly IConfirmationPrompt _confirm;
+    private IReadOnlyList<SavedScript> _all = [];
     private bool _suppressOpen;
 
     public ScriptsViewModel(IScriptLibrary library, IConfirmationPrompt confirm)
@@ -52,6 +60,7 @@ internal sealed partial class ScriptsViewModel : ObservableObject
         _confirm = confirm;
     }
 
+    /// <summary>The scripts the list shows: all of them, or only those that need review.</summary>
     public ObservableCollection<ScriptListItem> Scripts { get; } = [];
 
     [ObservableProperty]
@@ -59,7 +68,34 @@ internal sealed partial class ScriptsViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(RemoveCommand))]
+    [NotifyPropertyChangedFor(nameof(HasDetail))]
     public partial ScriptEditorViewModel? Editor { get; private set; }
+
+    /// <summary>The review of the selected script, while it needs review; null otherwise.</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(RemoveCommand))]
+    [NotifyPropertyChangedFor(nameof(HasDetail))]
+    public partial ScriptReviewViewModel? Review { get; private set; }
+
+    /// <summary>The right-hand side shows an editor or a review.</summary>
+    public bool HasDetail => Editor is not null || Review is not null;
+
+    /// <summary>How many saved scripts need review, whatever the filter shows.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(NeedsReviewText))]
+    public partial int NeedsReviewCount { get; private set; }
+
+    /// <summary>"2 scripts need review.", or null when none does.</summary>
+    public string? NeedsReviewText => NeedsReviewCount switch
+    {
+        0 => null,
+        1 => T.Get("Scripts.NeedsReviewOne"),
+        var n => T.Format("Scripts.NeedsReviewCount", n.ToString(CultureInfo.CurrentCulture)),
+    };
+
+    /// <summary>When on, the list shows only the scripts that need review.</summary>
+    [ObservableProperty]
+    public partial bool ShowOnlyNeedsReview { get; set; }
 
     /// <summary>Errors of the list itself: loading or removing.</summary>
     [ObservableProperty]
@@ -80,12 +116,31 @@ internal sealed partial class ScriptsViewModel : ObservableObject
             list = [];
         }
 
-        var keep = Editor is { IsNew: false } editor ? editor.Id : (Guid?)null;
+        _all = list;
+        NeedsReviewCount = list.Count(s => s.NeedsReview);
+        if (NeedsReviewCount == 0 && ShowOnlyNeedsReview)
+        {
+            // Nothing left to review: show the whole list again (the change rebuilds it).
+            ShowOnlyNeedsReview = false;
+            return;
+        }
+
+        Rebuild();
+    }
+
+    partial void OnShowOnlyNeedsReviewChanged(bool value) => Rebuild();
+
+    /// <summary>Fills the list from the last load and keeps the open script selected while it is shown.</summary>
+    private void Rebuild()
+    {
+        var keep = Editor is { IsNew: false } editor ? editor.Id
+            : Review is { } review ? review.Id
+            : (Guid?)null;
         _suppressOpen = true;
         try
         {
             Scripts.Clear();
-            foreach (var script in list)
+            foreach (var script in _all.Where(s => !ShowOnlyNeedsReview || s.NeedsReview))
             {
                 Scripts.Add(new ScriptListItem(script));
             }
@@ -114,13 +169,21 @@ internal sealed partial class ScriptsViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanRemove))]
     private async Task RemoveAsync()
     {
-        var editor = Editor;
-        if (editor is null || editor.IsNew)
+        Guid id;
+        string name;
+        if (Review is { } review)
+        {
+            (id, name) = (review.Id, review.Name);
+        }
+        else if (Editor is { IsNew: false } editor)
+        {
+            (id, name) = (editor.Id, SelectedScript?.Name ?? editor.Name);
+        }
+        else
         {
             return;
         }
 
-        var name = SelectedScript?.Name ?? editor.Name;
         if (!_confirm.Confirm(
             T.Get("Scripts.RemoveTitle"),
             T.Format("Scripts.RemoveQuestion", name)))
@@ -131,7 +194,7 @@ internal sealed partial class ScriptsViewModel : ObservableObject
         ErrorMessage = null;
         try
         {
-            await _library.RemoveAsync(editor.Id).ConfigureAwait(true);
+            await _library.RemoveAsync(id).ConfigureAwait(true);
         }
         catch (LocalMcpException ex)
         {
@@ -139,11 +202,11 @@ internal sealed partial class ScriptsViewModel : ObservableObject
             return;
         }
 
-        SetEditor(null);
+        SetDetail(null, null);
         await LoadAsync().ConfigureAwait(true);
     }
 
-    private bool CanRemove() => Editor is { IsNew: false };
+    private bool CanRemove() => Editor is { IsNew: false } || Review is not null;
 
     partial void OnSelectedScriptChanged(ScriptListItem? value)
     {
@@ -153,7 +216,18 @@ internal sealed partial class ScriptsViewModel : ObservableObject
         }
 
         ErrorMessage = null;
-        SetEditor(value is null ? null : new ScriptEditorViewModel(value.Script, _library, _confirm));
+        if (value is null)
+        {
+            SetDetail(null, null);
+        }
+        else if (value.Script.NeedsReview)
+        {
+            SetDetail(null, new ScriptReviewViewModel(value.Script, _library));
+        }
+        else
+        {
+            SetDetail(new ScriptEditorViewModel(value.Script, _library, _confirm), null);
+        }
     }
 
     private void OpenNew(ScriptEditorViewModel editor)
@@ -169,22 +243,38 @@ internal sealed partial class ScriptsViewModel : ObservableObject
             _suppressOpen = false;
         }
 
-        SetEditor(editor);
+        SetDetail(editor, null);
     }
 
-    private void SetEditor(ScriptEditorViewModel? editor)
+    /// <summary>Shows an editor, a review or nothing on the right (at most one of the two is set).</summary>
+    private void SetDetail(ScriptEditorViewModel? editor, ScriptReviewViewModel? review)
     {
-        if (Editor is { } old)
+        if (Editor is { } oldEditor)
         {
-            old.Saved -= OnEditorSaved;
-            old.PropertyChanged -= OnEditorPropertyChanged;
+            oldEditor.Saved -= OnEditorSaved;
+            oldEditor.PropertyChanged -= OnEditorPropertyChanged;
+        }
+
+        if (Review is { } oldReview)
+        {
+            oldReview.Approved -= OnReviewApproved;
+            oldReview.EditRequested -= OnReviewEditRequested;
+            oldReview.Closed -= OnReviewClosed;
         }
 
         Editor = editor;
+        Review = review;
         if (editor is not null)
         {
             editor.Saved += OnEditorSaved;
             editor.PropertyChanged += OnEditorPropertyChanged;
+        }
+
+        if (review is not null)
+        {
+            review.Approved += OnReviewApproved;
+            review.EditRequested += OnReviewEditRequested;
+            review.Closed += OnReviewClosed;
         }
     }
 
@@ -198,4 +288,22 @@ internal sealed partial class ScriptsViewModel : ObservableObject
 
     // LoadAsync reports store errors itself.
     private async void OnEditorSaved(object? sender, SavedScript e) => await LoadAsync().ConfigureAwait(true);
+
+    /// <summary>The approved script opens in the editor, which says that it is now enabled.</summary>
+    private async void OnReviewApproved(object? sender, SavedScript approved)
+    {
+        SetDetail(new ScriptEditorViewModel(approved, _library, _confirm) { Notice = T.Get("Scripts.ApprovedNotice") }, null);
+        await LoadAsync().ConfigureAwait(true);
+    }
+
+    /// <summary>Editing instead of approving: saving from the editor counts as review.</summary>
+    private void OnReviewEditRequested(object? sender, EventArgs e)
+    {
+        if (sender is ScriptReviewViewModel review)
+        {
+            SetDetail(new ScriptEditorViewModel(review.Script, _library, _confirm), null);
+        }
+    }
+
+    private void OnReviewClosed(object? sender, EventArgs e) => SelectedScript = null;
 }

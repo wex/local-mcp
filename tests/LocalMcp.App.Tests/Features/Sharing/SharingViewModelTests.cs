@@ -197,8 +197,36 @@ public sealed class SharingViewModelTests
         Assert.Equal([preview.Id], _packages.Closed);
         Assert.False(vm.HasPreview);
         Assert.Empty(vm.Scripts);
-        Assert.Equal("Imported. Saved workspace: sales_2026_2; 1 scripts; 1 profiles.", vm.InfoMessage);
+        Assert.Equal("Imported. Saved workspace: sales_2026_2; 1 scripts; 1 profiles. 1 imported script waits for review on the Scripts page.", vm.InfoMessage);
         Assert.Equal(1, imported);
+    }
+
+    [Theory]
+    [InlineData(true, true, "en-US", "Imported. Saved workspace: none; 2 scripts; 0 profiles. 2 imported scripts wait for review on the Scripts page.")]
+    [InlineData(false, false, "en-US", "Imported. Saved workspace: none; 0 scripts; 1 profiles.")]
+    [InlineData(true, true, "fi-FI", "Tuotu. Tallennettu työtila: ei mitään; 2 skriptiä; 0 profiilia. 2 tuotua skriptiä odottaa tarkistusta Skriptit-sivulla.")]
+    public async Task The_import_summary_says_how_many_scripts_wait_for_review(bool scripts, bool noProfiles, string culture, string expected)
+    {
+        using var scope = new CultureScope(culture);
+        var vm = Import();
+        _packages.NextPreview = Preview(withWorkspace: false);
+        _dialogs.OpenPath = @"C:\in\sales.lmcp";
+        await vm.OpenCommand.ExecuteAsync(null);
+        foreach (var row in vm.Scripts)
+        {
+            row.IsSelected = scripts;
+        }
+
+        vm.Profiles[0].IsSelected = !noProfiles;
+        if (!noProfiles)
+        {
+            vm.Profiles[0].NewName = "crm_2";
+        }
+
+        await vm.ImportCommand.ExecuteAsync(null);
+
+        Assert.Null(vm.ErrorMessage);
+        Assert.Equal(expected, vm.InfoMessage);
     }
 
     [Fact]

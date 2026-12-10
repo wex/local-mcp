@@ -124,5 +124,20 @@ internal static class ScriptValidator
         }
     }
 
+    /// <summary>
+    /// What <see cref="IScriptLibrary.SaveAsync"/> adds to <see cref="Validate"/>: a script that
+    /// needs review cannot be stored enabled for agents, so enabling goes through the review
+    /// (PLAN 7e). Not checked when the file is read: a hand-edited file with both flags still
+    /// loads, and agents never see such a script anyway.
+    /// </summary>
+    public static void ValidateForSave(SavedScript script)
+    {
+        Validate(script);
+        if (script.NeedsReview && script.EnabledForAgents)
+        {
+            throw Usage($"Script '{script.Name}' needs review before it can be enabled for agents. Review it on the Scripts page.");
+        }
+    }
+
     internal static LocalMcpException Usage(string message) => new(ErrorCode.Usage, message);
 }
