@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using LocalMcp.Core.Contracts;
@@ -8,7 +9,9 @@ namespace LocalMcp.App.Features.Activity;
 /// <summary>One activity entry, formatted for the list and the details pane.</summary>
 internal sealed class ActivityRow
 {
-    private static readonly JsonSerializerOptions Indented = new() { WriteIndented = true };
+    // Shown as text, never embedded in HTML: non-ASCII letters and quotes stay readable.
+    private static readonly JsonSerializerOptions Indented = new() { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+    private static readonly JsonSerializerOptions Compact = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
     public ActivityRow(ActivityEntry entry)
     {
@@ -39,42 +42,47 @@ internal sealed class ActivityRow
 
     public string Duration => string.Create(CultureInfo.CurrentCulture, $"{Entry.ElapsedMs} ms");
 
-    /// <summary>First line of the statement, shortened for the list.</summary>
-    public string StatementPreview
-    {
-        get
-        {
-            var text = Entry.Statement;
-            if (string.IsNullOrEmpty(text))
-            {
-                return string.Empty;
-            }
-
-            var oneLine = string.Join(' ', text.Split(['\r', '\n', '\t'], StringSplitOptions.RemoveEmptyEntries).Select(s => s.Trim()));
-            return oneLine.Length <= 160 ? oneLine : string.Concat(oneLine.AsSpan(0, 157), "...");
-        }
-    }
+    /// <summary>
+    /// The statement on one line, shortened for the list. A call without a statement (a table
+    /// name, a path, a saved script's name) shows its arguments briefly instead:
+    /// <c>table: orders, replace: true</c>.
+    /// </summary>
+    public string StatementPreview => Shorten(OneLine(string.IsNullOrEmpty(Entry.Statement) ? ArgumentsPreview : Entry.Statement));
 
     public string Statement => Entry.Statement ?? string.Empty;
 
     /// <summary>The parameters as indented JSON, or the raw text if it does not parse.</summary>
-    public string Parameters
+    public string Parameters => Pretty(Entry.ParametersJson);
+
+    /// <summary>The call's other arguments (table, schema, path, script name) as indented JSON, or the raw text if it does not parse.</summary>
+    public string Arguments => Pretty(Entry.ArgumentsJson);
+
+    public bool HasArguments => !string.IsNullOrWhiteSpace(Entry.ArgumentsJson);
+
+    /// <summary>The arguments as <c>name: value</c> pairs on one line (strings without quotes); the raw text if it is not a JSON object.</summary>
+    public string ArgumentsPreview
     {
         get
         {
-            if (string.IsNullOrWhiteSpace(Entry.ParametersJson))
+            var json = Entry.ArgumentsJson;
+            if (string.IsNullOrWhiteSpace(json))
             {
                 return string.Empty;
             }
 
             try
             {
-                return JsonNode.Parse(Entry.ParametersJson)?.ToJsonString(Indented) ?? Entry.ParametersJson;
+                if (JsonNode.Parse(json) is JsonObject arguments)
+                {
+                    return string.Join(", ", arguments.Select(a => $"{a.Key}: {ValueText(a.Value)}"));
+                }
             }
             catch (JsonException)
             {
-                return Entry.ParametersJson;
+                // Shown as stored.
             }
+
+            return json;
         }
     }
 
@@ -89,4 +97,32 @@ internal sealed class ActivityRow
 
     /// <summary>The MCP tool name of <c>run_js</c> (the tool class is internal to the server).</summary>
     internal const string RunJsTool = "run_js";
+
+    private const int MaxPreviewChars = 160;
+
+    private static string OneLine(string text) =>
+        string.Join(' ', text.Split(['\r', '\n', '\t'], StringSplitOptions.RemoveEmptyEntries).Select(s => s.Trim()));
+
+    private static string Shorten(string text) =>
+        text.Length <= MaxPreviewChars ? text : string.Concat(text.AsSpan(0, MaxPreviewChars - 3), "...");
+
+    private static string ValueText(JsonNode? value) =>
+        value is JsonValue v && v.GetValueKind() == JsonValueKind.String ? v.GetValue<string>() : value?.ToJsonString(Compact) ?? "null";
+
+    private static string Pretty(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json))
+        {
+            return string.Empty;
+        }
+
+        try
+        {
+            return JsonNode.Parse(json)?.ToJsonString(Indented) ?? json;
+        }
+        catch (JsonException)
+        {
+            return json;
+        }
+    }
 }

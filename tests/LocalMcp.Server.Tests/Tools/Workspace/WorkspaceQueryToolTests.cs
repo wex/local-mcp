@@ -123,6 +123,7 @@ public sealed class WorkspaceQueryToolTests
         Assert.Equal("workspace_query", entry.Tool);
         Assert.Null(entry.Profile);
         Assert.Equal("select * from orders where id = ?", entry.Statement);
+        Assert.Null(entry.ArgumentsJson);
         Assert.Equal("[\"a\"]", entry.ParametersJson);
         Assert.Equal(2, entry.RowCount);
     }

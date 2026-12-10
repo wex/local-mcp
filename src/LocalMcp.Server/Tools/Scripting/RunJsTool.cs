@@ -34,7 +34,9 @@ internal static class RunJsTool
         memory, call depth and statement count. The output value is capped at 32 KiB and console text at 16 KiB.
         Returns output (null if output() was never called), console, console_truncated and elapsed_ms. An uncaught
         exception or syntax error fails with SCRIPT_ERROR (an uncaught host error keeps its code in the message);
-        limits fail with TIMEOUT or LIMIT_EXCEEDED.
+        limits fail with TIMEOUT or LIMIT_EXCEEDED. Console output is returned on failure too: the error's
+        'details' holds console and console_truncated with what the script logged before it failed (absent when
+        nothing was logged, or when the script had to be killed for its time or memory).
         The user may also have saved reviewed scripts for recurring tasks: list_saved_scripts shows them, and
         run_saved_script runs one by name with args. Prefer a saved script that fits over writing a new one.
         """)]

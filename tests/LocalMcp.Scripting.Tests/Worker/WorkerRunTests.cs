@@ -219,6 +219,88 @@ public sealed class WorkerRunTests
         probe.AssertNoWorkerLeft();
     }
 
+    [Theory]
+    [InlineData(ErrorCode.ScriptError)]
+    [InlineData(ErrorCode.LimitExceeded)]
+    [InlineData(ErrorCode.Timeout)]
+    public async Task An_engine_failure_brings_its_console_through_the_worker(ErrorCode code)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var probe = new ProbeRunner();
+
+        var ex = await Assert.ThrowsAsync<LocalMcpException>(() =>
+            probe.RunAsync(Steps(Op("log", ("text", "wörld")), Op("log", ("text", "two")), Op("throw", ("code", code.ToString()), ("message", "failed"))), cancellationToken: ct));
+
+        Assert.Equal(code, ex.Code);
+        Assert.Equal("failed", ex.Message);
+        Assert.Equal("""{"console":"wörld\ntwo\n","console_truncated":false}""", ex.Details!.ToJsonString(new System.Text.Json.JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }));
+        probe.AssertNoWorkerLeft();
+    }
+
+    [Fact]
+    public async Task A_failure_console_beyond_the_cap_is_cut_by_the_worker()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var probe = new ProbeRunner();
+
+        var ex = await Assert.ThrowsAsync<LocalMcpException>(() => probe.RunAsync(
+            Steps(Op("log", ("text", "0123456789abcdef")), Op("throw", ("code", nameof(ErrorCode.ScriptError)), ("message", "failed"))),
+            limits: SmallLimits with { MaxConsoleBytes = 10 },
+            cancellationToken: ct));
+
+        Assert.Equal("""{"console":"0123456789","console_truncated":true}""", ex.Details!.ToJsonString());
+    }
+
+    [Fact]
+    public async Task An_internal_engine_error_keeps_its_console_but_not_its_detail()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var probe = new ProbeRunner();
+
+        var ex = await Assert.ThrowsAsync<LocalMcpException>(() =>
+            probe.RunAsync(Steps(Op("log", ("text", "so far")), Op("throw", ("code", nameof(ErrorCode.Internal)), ("message", "stack trace with C:\\secret"))), cancellationToken: ct));
+
+        Assert.Equal(ErrorCode.Internal, ex.Code);
+        Assert.DoesNotContain("secret", ex.Message, StringComparison.Ordinal);
+        Assert.Equal("""{"console":"so far\n","console_truncated":false}""", ex.Details!.ToJsonString());
+    }
+
+    [Fact]
+    public async Task JavaScript_failures_in_the_worker_keep_their_console()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        // A long grace, so the engine reports its own timeout (with the console) before the app would kill the worker.
+        var probe = new ProbeRunner(o => o with { Engine = Scripting.Worker.WorkerEngines.JavaScript, TimeoutGrace = TimeSpan.FromSeconds(20) });
+        var host = new FakeScriptHost { OnExec = (_, _, _, _) => throw new LocalMcpException(ErrorCode.ApprovalDenied, "The user denied the statement.") };
+        const string before = "console.log('rows', 3);\n";
+
+        var thrown = await Assert.ThrowsAsync<LocalMcpException>(() => probe.RunAsync(before + "throw new Error('boom');", cancellationToken: ct));
+        var hostError = await Assert.ThrowsAsync<LocalMcpException>(() => probe.RunAsync(before + "open('p').exec('DELETE FROM t');", host, cancellationToken: ct));
+        var timeout = await Assert.ThrowsAsync<LocalMcpException>(() => probe.RunAsync(
+            before + "for (;;) {}",
+            limits: SmallLimits with { Timeout = TimeSpan.FromSeconds(1), MaxStatements = long.MaxValue },
+            cancellationToken: ct));
+        var statements = await Assert.ThrowsAsync<LocalMcpException>(() => probe.RunAsync(
+            before + "for (;;) {}",
+            limits: SmallLimits with { MaxStatements = 10_000 },
+            cancellationToken: ct));
+        var output = await Assert.ThrowsAsync<LocalMcpException>(() => probe.RunAsync(
+            before + "output('x'.repeat(100));",
+            limits: SmallLimits with { MaxOutputBytes = 50 },
+            cancellationToken: ct));
+        var syntax = await Assert.ThrowsAsync<LocalMcpException>(() => probe.RunAsync("output(", cancellationToken: ct));
+
+        Assert.Equal(
+            [ErrorCode.ScriptError, ErrorCode.ScriptError, ErrorCode.Timeout, ErrorCode.LimitExceeded, ErrorCode.LimitExceeded],
+            new[] { thrown, hostError, timeout, statements, output }.Select(e => e.Code));
+        Assert.StartsWith("APPROVAL_DENIED:", hostError.Message, StringComparison.Ordinal);
+        Assert.All(
+            new[] { thrown, hostError, timeout, statements, output },
+            e => Assert.Equal("""{"console":"rows 3","console_truncated":false}""", e.Details!.ToJsonString()));
+        Assert.Null(syntax.Details);
+        probe.AssertNoWorkerLeft();
+    }
+
     [Fact]
     public async Task An_internal_engine_error_is_INTERNAL_with_a_generic_message()
     {

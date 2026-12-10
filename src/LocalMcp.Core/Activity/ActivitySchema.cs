@@ -44,6 +44,12 @@ internal static class ActivitySchema
         CREATE INDEX ix_activity_profile_ts ON activity (profile_key, ts);
         CREATE INDEX ix_activity_failures_ts ON activity (ts) WHERE error IS NOT NULL;
         """,
+
+        // Version 2: the call's non-SQL arguments (table, schema, path, script name, ...) as a
+        // JSON object. Older rows keep NULL; their arguments, if any, are in the statement.
+        """
+        ALTER TABLE activity ADD COLUMN arguments_json TEXT;
+        """,
     ];
 
     public static int CurrentVersion => Migrations.Length;

@@ -256,7 +256,9 @@ internal sealed partial class ActivityViewModel : ObservableObject, IDisposable
         && (filter.Tool is null || string.Equals(e.Tool, filter.Tool, StringComparison.OrdinalIgnoreCase))
         && (filter.Profile is null || string.Equals(e.Profile, filter.Profile, StringComparison.OrdinalIgnoreCase))
         && (!filter.FailuresOnly || e.Error is not null)
-        && (filter.Text is null || e.Statement?.Contains(filter.Text, StringComparison.OrdinalIgnoreCase) == true);
+        && (filter.Text is null
+            || e.Statement?.Contains(filter.Text, StringComparison.OrdinalIgnoreCase) == true
+            || e.ArgumentsJson?.Contains(filter.Text, StringComparison.OrdinalIgnoreCase) == true);
 
     private void RememberOptions(ActivityEntry entry)
     {

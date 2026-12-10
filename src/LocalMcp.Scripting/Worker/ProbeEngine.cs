@@ -30,13 +30,15 @@ namespace LocalMcp.Scripting.Worker;
 /// otherwise it ends the script with <c>SCRIPT_ERROR</c> and the code in the message. In
 /// <c>params</c>, integral numbers are long, other numbers double, and
 /// <c>{"decimal": "1.5"}</c> is decimal.</item>
-/// <item><c>throw</c> (<c>code</c>, <c>message</c>): fails with that error.</item>
+/// <item><c>throw</c> (<c>code</c>, <c>message</c>): fails with that error, carrying the console
+/// logged so far.</item>
 /// <item><c>spin</c>: a busy loop that never ends. <c>sleep</c> (<c>ms</c>).</item>
 /// <item><c>alloc</c> (<c>mb</c> or forever, <c>native</c>): allocates and touches memory in
 /// 1 MiB blocks, managed or native, and keeps it.</item>
 /// <item><c>stack</c>: recurses until the stack check fails.</item>
-/// <item><c>garbage</c> (<c>kind</c>: json, length, type, version, extra): writes a bad frame
-/// straight to the protocol stream, then hangs.</item>
+/// <item><c>garbage</c> (<c>kind</c>: json, length, type, version, extra, call, params,
+/// failed_console_*): writes a bad (or, for failed_console_big, oversized) frame straight to the
+/// protocol stream, then hangs.</item>
 /// <item><c>exit</c> (<c>code</c>): ends the process without a final message.</item>
 /// <item><c>spawn</c>: tries to start <c>cmd.exe</c>; adds <c>"spawned"</c> or <c>"blocked"</c>.</item>
 /// <item><c>env</c>: adds the names of the environment variables.</item>
@@ -103,7 +105,11 @@ internal sealed class ProbeEngine : IScriptEngine
                     results.Add(CallHost(host, op, step));
                     break;
                 case "throw":
-                    throw new LocalMcpException(Enum.Parse<ErrorCode>((string)step["code"]!), (string)step["message"]!);
+                    // Like the JavaScript engine, the failure keeps the console so far (uncapped: the worker caps it).
+                    throw Engine.ScriptFailure.WithConsole(
+                        new LocalMcpException(Enum.Parse<ErrorCode>((string)step["code"]!), (string)step["message"]!),
+                        console.ToString(),
+                        truncated: false);
                 case "spin":
                     Spin();
                     break;
@@ -252,6 +258,10 @@ internal sealed class ProbeEngine : IScriptEngine
             "extra" => Frame("""{"v":1,"type":"done","output":1,"console":"","console_truncated":false,"also":1}"""u8.ToArray()),
             "call" => Frame("""{"v":1,"type":"call","id":1,"method":"drop_database","profile":"p"}"""u8.ToArray()),
             "params" => Frame("""{"v":1,"type":"call","id":1,"method":"query","profile":"p","sql":"select ?","params":[1]}"""u8.ToArray()),
+            "failed_console_type" => Frame("""{"v":1,"type":"failed","code":"SCRIPT_ERROR","message":"x","console":5,"console_truncated":false}"""u8.ToArray()),
+            "failed_console_flag_only" => Frame("""{"v":1,"type":"failed","code":"SCRIPT_ERROR","message":"x","console_truncated":true}"""u8.ToArray()),
+            "failed_console_flag_missing" => Frame("""{"v":1,"type":"failed","code":"SCRIPT_ERROR","message":"x","console":"a"}"""u8.ToArray()),
+            "failed_console_big" => Frame("""{"v":1,"type":"failed","code":"SCRIPT_ERROR","message":"x","console":"0123456789abcdef","console_truncated":false}"""u8.ToArray()),
             _ => throw new LocalMcpException(ErrorCode.ScriptError, $"Unknown garbage kind '{kind}'."),
         };
 

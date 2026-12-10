@@ -100,6 +100,7 @@ public sealed class ListSharedFoldersToolTests
         Assert.Null(entry.Profile);
         Assert.Null(entry.Statement);
         Assert.Null(entry.ParametersJson);
+        Assert.Null(entry.ArgumentsJson);
         Assert.Null(entry.Error);
     }
 }

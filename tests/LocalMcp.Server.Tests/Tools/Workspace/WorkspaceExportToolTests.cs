@@ -175,8 +175,43 @@ public sealed class WorkspaceExportToolTests : IDisposable
         var entry = Assert.Single(server.Activity.Entries);
         Assert.Equal("workspace_export", entry.Tool);
         Assert.Null(entry.Profile);
-        Assert.Equal("select * from orders where id > ?\n-- to file out/orders.parquet", entry.Statement);
+        Assert.Equal("select * from orders where id > ?", entry.Statement);
+        Assert.Equal("""{"path":"out/orders.parquet"}""", entry.ArgumentsJson);
         Assert.Equal("[1]", entry.ParametersJson);
         Assert.Equal(1234, entry.RowCount);
+    }
+
+    [Fact]
+    public async Task A_call_whose_arguments_cannot_be_bound_still_logs_them()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var (server, _) = await StartAsync();
+        await using var __ = server;
+        var client = await server.ConnectAsync("claude-code", ct);
+
+        Error(await client.CallToolAsync("workspace_export", Args(("sql", "select 1"), ("path", "out/a.csv"), ("overwrite", "true")), cancellationToken: ct), "USAGE");
+
+        var entry = Assert.Single(server.Activity.Entries);
+        Assert.Equal(ErrorCode.Usage, entry.Error);
+        Assert.Equal("select 1", entry.Statement);
+        Assert.Equal("""{"path":"out/a.csv","overwrite":"true"}""", entry.ArgumentsJson);
+    }
+
+    [Fact]
+    public async Task Activity_entry_records_format_and_overwrite_when_given()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var (server, _) = await StartAsync();
+        await using var __ = server;
+        var client = await server.ConnectAsync("claude-code", ct);
+
+        await client.CallToolAsync(
+            "workspace_export",
+            Args(("sql", "select 1"), ("path", "out/data.txt"), ("format", "csv"), ("overwrite", true)),
+            cancellationToken: ct);
+
+        var entry = Assert.Single(server.Activity.Entries);
+        Assert.Equal("select 1", entry.Statement);
+        Assert.Equal("""{"path":"out/data.txt","format":"csv","overwrite":true}""", entry.ArgumentsJson);
     }
 }

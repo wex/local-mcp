@@ -54,8 +54,9 @@ internal static class WorkspaceLoadTool
         var call = new ToolCall(session, Name)
         {
             Profile = profile,
-            Statement = WorkspaceActivity.WithTarget(sql, "into workspace table", table),
+            Statement = sql,
             ParametersJson = ToolArguments.ParametersJson(@params),
+            ArgumentsJson = ToolArguments.ArgumentsJson(("table", table), ("replace", replace)),
         };
 
         return executor.RunAsync(

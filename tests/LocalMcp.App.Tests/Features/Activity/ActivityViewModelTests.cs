@@ -215,6 +215,48 @@ public sealed class ActivityViewModelTests
         // The selection survives a refresh.
         await vm.RefreshAsync();
         Assert.Equal(vm.Entries[0], vm.SelectedEntry);
+        Assert.False(vm.SelectedEntry!.HasArguments);
+        Assert.Equal(string.Empty, vm.SelectedEntry.Arguments);
+    }
+
+    [Fact]
+    public async Task Details_show_the_arguments_as_indented_json()
+    {
+        await SeedAsync(
+            Entry(TimeSpan.FromMinutes(1), tool: "workspace_load", statement: "SELECT * FROM orders", parameters: "[5]")
+                with { ArgumentsJson = """{"table":"tilaukset_ä","replace":true}""" });
+        using var vm = new ActivityViewModel(_log, _time);
+        await vm.LoadAsync();
+
+        vm.SelectedEntry = vm.Entries[0];
+
+        Assert.True(vm.SelectedEntry.HasArguments);
+        Assert.Equal("{\n  \"table\": \"tilaukset_ä\",\n  \"replace\": true\n}", vm.SelectedEntry.Arguments.ReplaceLineEndings("\n"));
+        Assert.Equal("table: tilaukset_ä, replace: true", vm.SelectedEntry.ArgumentsPreview);
+
+        // A statement is what the list shows; the arguments stay in the details.
+        Assert.Equal("SELECT * FROM orders", vm.SelectedEntry.StatementPreview);
+        Assert.Equal("[\n  5\n]", vm.SelectedEntry.Parameters.ReplaceLineEndings("\n"));
+    }
+
+    [Fact]
+    public void The_list_shows_the_arguments_briefly_when_there_is_no_statement()
+    {
+        var describe = new ActivityRow(Entry(TimeSpan.Zero, tool: "db_describe", statement: null) with { ArgumentsJson = """{"table":"orders"}""" });
+        var import = new ActivityRow(Entry(TimeSpan.Zero, tool: "workspace_import", statement: null)
+            with { ArgumentsJson = """{"path":"inbox/a.csv","table":"orders","max_entries":5,"nested":{"a":[1,"b"]}}""" });
+        var broken = new ActivityRow(Entry(TimeSpan.Zero, statement: "") with { ArgumentsJson = "not json" });
+        var longPath = new ActivityRow(Entry(TimeSpan.Zero, statement: null) with { ArgumentsJson = $$"""{"path":"{{new string('p', 300)}}"}""" });
+        var none = new ActivityRow(Entry(TimeSpan.Zero, tool: "list_profiles", statement: null));
+
+        Assert.Equal("table: orders", describe.StatementPreview);
+        Assert.Equal("""path: inbox/a.csv, table: orders, max_entries: 5, nested: {"a":[1,"b"]}""", import.StatementPreview);
+        Assert.Equal("not json", broken.StatementPreview);
+        Assert.Equal("not json", broken.Arguments);
+        Assert.Equal(160, longPath.StatementPreview.Length);
+        Assert.EndsWith("...", longPath.StatementPreview, StringComparison.Ordinal);
+        Assert.Equal(string.Empty, none.StatementPreview);
+        Assert.False(none.HasArguments);
     }
 
     [Fact]
@@ -227,6 +269,15 @@ public sealed class ActivityViewModelTests
         Assert.False(ActivityViewModel.Matches(new ActivityFilter { To = Now - TimeSpan.FromHours(1) }, e));
         Assert.False(ActivityViewModel.Matches(new ActivityFilter { FailuresOnly = true }, e));
         Assert.False(ActivityViewModel.Matches(new ActivityFilter { Profile = "crm" }, e));
+    }
+
+    [Fact]
+    public void The_text_filter_of_live_entries_matches_the_arguments_too()
+    {
+        var describe = Entry(TimeSpan.FromMinutes(1), tool: "db_describe", statement: null) with { ArgumentsJson = """{"table":"Tilaukset"}""" };
+
+        Assert.True(ActivityViewModel.Matches(new ActivityFilter { Text = "tilaukset" }, describe));
+        Assert.False(ActivityViewModel.Matches(new ActivityFilter { Text = "orders" }, describe));
     }
 
     [Fact]

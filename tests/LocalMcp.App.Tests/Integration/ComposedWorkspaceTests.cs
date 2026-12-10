@@ -263,7 +263,7 @@ public sealed class ComposedWorkspaceTests : IAsyncLifetime
         Assert.Equal("USAGE", ErrorCodeOf(missing));
 
         var log = await Services.GetRequiredService<IActivityLog>().QueryAsync(new ActivityFilter { Tool = "run_saved_script" }, ct);
-        Assert.Contains(log, e => e.Error is null && e.Statement!.Contains("orders-above", StringComparison.Ordinal));
+        Assert.Contains(log, e => e.Error is null && e.ArgumentsJson == """{"name":"orders-above"}""" && e.Statement!.StartsWith("const r = open('shop')", StringComparison.Ordinal));
     }
 
     [Fact]

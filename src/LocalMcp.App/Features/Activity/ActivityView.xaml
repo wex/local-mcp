@@ -60,7 +60,7 @@
             <StackPanel Orientation="Horizontal" Margin="0,0,14,6">
                 <TextBlock Style="{StaticResource FilterLabel}" Text="Text" />
                 <TextBox Text="{Binding TextFilter, UpdateSourceTrigger=PropertyChanged, Delay=400}" Width="150" Padding="3,2"
-                         ToolTip="Matches the statement text, case-insensitive" />
+                         ToolTip="Matches the statement text and the arguments (table, path, script name), case-insensitive" />
             </StackPanel>
             <CheckBox Content="Failures only" IsChecked="{Binding FailuresOnly}" VerticalAlignment="Center" Margin="0,0,14,6" />
             <Button Content="Clear filters" Command="{Binding ClearFiltersCommand}" Padding="8,2" Margin="0,0,0,6" />
@@ -102,7 +102,7 @@
         <!-- Details -->
         <Border Grid.Row="4" BorderBrush="#FFD0D0D0" BorderThickness="0,1,0,0" Margin="0,5,0,0" Padding="0,4,0,0">
             <Grid>
-                <TextBlock Text="Select an entry to see the full statement and its parameters." Foreground="{x:Static SystemColors.GrayTextBrush}" Margin="0,8,0,0">
+                <TextBlock Text="Select an entry to see the full statement, its arguments and its parameters." Foreground="{x:Static SystemColors.GrayTextBrush}" Margin="0,8,0,0">
                     <TextBlock.Style>
                         <Style TargetType="TextBlock">
                             <Setter Property="Visibility" Value="Collapsed" />
@@ -150,8 +150,21 @@
                     </DockPanel>
                     <TextBlock Grid.Row="1" Grid.Column="0" Style="{StaticResource DetailLabel}" Text="Statement" />
                     <TextBox Grid.Row="2" Grid.Column="0" Style="{StaticResource Code}" Text="{Binding Statement, Mode=OneWay}" />
-                    <TextBlock Grid.Row="1" Grid.Column="2" Style="{StaticResource DetailLabel}" Text="Parameters" />
-                    <TextBox Grid.Row="2" Grid.Column="2" Style="{StaticResource Code}" Text="{Binding Parameters, Mode=OneWay}" />
+                    <!-- Arguments (table, schema, path, script name) above the parameters, when the call has any. -->
+                    <Grid Grid.Row="1" Grid.RowSpan="2" Grid.Column="2">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <TextBlock Grid.Row="0" Style="{StaticResource DetailLabel}" Text="Arguments"
+                                   Visibility="{Binding HasArguments, Converter={StaticResource BoolToVisibility}}" />
+                        <TextBox Grid.Row="1" Style="{StaticResource Code}" Text="{Binding Arguments, Mode=OneWay}" MaxHeight="90"
+                                 Visibility="{Binding HasArguments, Converter={StaticResource BoolToVisibility}}" />
+                        <TextBlock Grid.Row="2" Style="{StaticResource DetailLabel}" Text="Parameters" />
+                        <TextBox Grid.Row="3" Style="{StaticResource Code}" Text="{Binding Parameters, Mode=OneWay}" />
+                    </Grid>
                 </Grid>
             </Grid>
         </Border>

@@ -38,9 +38,7 @@ internal static class WorkspaceImportTool
     {
         var call = new ToolCall(session, Name)
         {
-            Statement = string.IsNullOrWhiteSpace(path) ? null
-                : string.IsNullOrWhiteSpace(table) ? $"import {path}"
-                : $"import {path} into workspace table {table}",
+            ArgumentsJson = ToolArguments.ArgumentsJson(("path", path), ("table", table), ("format", format), ("replace", replace)),
         };
 
         return executor.RunAsync(

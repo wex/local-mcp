@@ -23,6 +23,7 @@ public sealed class SqliteActivityLogTests : ActivityLogFixture
             Profile = "Myynti",
             Statement = "UPDATE t SET nimi = ? WHERE id = ?",
             ParametersJson = """["Äänekoski", 42]""",
+            ArgumentsJson = """{"table":"tilaukset","replace":true}""",
             RowCount = 1_234_567_890_123,
             ElapsedMs = 9_876_543_210,
             Error = ErrorCode.ApprovalDenied,
@@ -145,6 +146,21 @@ public sealed class SqliteActivityLogTests : ActivityLogFixture
         var read = await log.QueryAsync(new ActivityFilter { Text = text }, Ct);
 
         Assert.Equal(expected, read.Select(e => e.Statement));
+    }
+
+    [Fact]
+    public async Task Text_filter_also_matches_the_arguments()
+    {
+        var log = OpenLog();
+        await log.AppendAsync(Entry(T0, tool: "db_describe", statement: null) with { ArgumentsJson = """{"table":"Tilaukset"}""" }, Ct);
+        await log.AppendAsync(Entry(T0.AddSeconds(-1), tool: "workspace_load", statement: "select * from orders") with { ArgumentsJson = """{"table":"orders_copy"}""" }, Ct);
+        await log.AppendAsync(Entry(T0.AddSeconds(-2), tool: "db_query", statement: "select * from tilaukset"), Ct);
+        await log.AppendAsync(Entry(T0.AddSeconds(-3), tool: "list_profiles", statement: null), Ct);
+
+        Assert.Equal(["db_describe", "db_query"], (await log.QueryAsync(new ActivityFilter { Text = "TILAUKSET" }, Ct)).Select(e => e.Tool));
+        Assert.Equal(["workspace_load"], (await log.QueryAsync(new ActivityFilter { Text = "orders_copy" }, Ct)).Select(e => e.Tool));
+        Assert.Equal(["workspace_load"], (await log.QueryAsync(new ActivityFilter { Text = "orders" }, Ct)).Select(e => e.Tool));
+        Assert.Empty(await log.QueryAsync(new ActivityFilter { Text = "rs%copy" }, Ct)); // '%' is literal in the arguments too
     }
 
     [Fact]
@@ -315,6 +331,72 @@ public sealed class SqliteActivityLogTests : ActivityLogFixture
         Assert.Equal("wal", command.ExecuteScalar());
         command.CommandText = "SELECT count(*) FROM sqlite_master WHERE type = 'index' AND name LIKE 'ix_activity_%';";
         Assert.Equal(5L, command.ExecuteScalar());
+    }
+
+    [Fact]
+    public async Task A_version_1_file_is_migrated_in_place_and_keeps_its_entries()
+    {
+        // The schema and an entry exactly as version 1 (WP 1F) wrote them.
+        Directory.CreateDirectory(Paths.DataDirectory);
+        var oldId = Guid.NewGuid();
+        using (var raw = OpenRaw())
+        {
+            using var command = raw.CreateCommand();
+            command.CommandText = """
+                PRAGMA journal_mode = WAL;
+                CREATE TABLE activity (
+                    seq             INTEGER PRIMARY KEY,
+                    id              TEXT    NOT NULL UNIQUE,
+                    ts              INTEGER NOT NULL,
+                    offset_min      INTEGER NOT NULL,
+                    client          TEXT    NOT NULL,
+                    session_id      TEXT    NOT NULL,
+                    tool            TEXT    NOT NULL,
+                    profile         TEXT,
+                    profile_key     TEXT,
+                    statement       TEXT,
+                    parameters_json TEXT,
+                    row_count       INTEGER,
+                    elapsed_ms      INTEGER NOT NULL,
+                    error           TEXT,
+                    message         TEXT
+                );
+                CREATE INDEX ix_activity_ts ON activity (ts);
+                CREATE INDEX ix_activity_client_ts ON activity (client, ts);
+                CREATE INDEX ix_activity_tool_ts ON activity (tool, ts);
+                CREATE INDEX ix_activity_profile_ts ON activity (profile_key, ts);
+                CREATE INDEX ix_activity_failures_ts ON activity (ts) WHERE error IS NOT NULL;
+                INSERT INTO activity (id, ts, offset_min, client, session_id, tool, profile, profile_key, statement, parameters_json, row_count, elapsed_ms, error, message)
+                VALUES ($id, $ts, 120, 'claude-code', 's1', 'db_describe', 'Myynti', 'MYYNTI', 'orders', NULL, NULL, 7, NULL, NULL);
+                PRAGMA user_version = 1;
+                """;
+            command.Parameters.AddWithValue("$id", oldId.ToString("D"));
+            command.Parameters.AddWithValue("$ts", T0.UtcTicks);
+            command.ExecuteNonQuery();
+        }
+
+        var log = OpenLog();
+        var old = Assert.Single(await log.QueryAsync(All, Ct));
+        Assert.Equal(oldId, old.Id);
+        Assert.Equal("orders", old.Statement);
+        Assert.Null(old.ArgumentsJson);
+        Assert.Equal(T0.ToOffset(TimeSpan.FromHours(2)), old.Timestamp);
+
+        var added = Entry(T0.AddSeconds(1), tool: "db_describe", statement: null) with { ArgumentsJson = """{"table":"orders"}""" };
+        await log.AppendAsync(added, Ct);
+        Assert.Equal([added, old], await log.QueryAsync(All, Ct));
+        Assert.Equal([added, old], await log.QueryAsync(new ActivityFilter { Text = "ORDERS" }, Ct));
+        log.Dispose();
+
+        using var check = OpenRaw();
+        using var query = check.CreateCommand();
+        query.CommandText = "PRAGMA user_version;";
+        Assert.Equal(2, Convert.ToInt32(query.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture));
+        Assert.Equal(2, ActivitySchema.CurrentVersion);
+        query.CommandText = "SELECT count(*) FROM pragma_table_info('activity') WHERE name = 'arguments_json';";
+        Assert.Equal(1L, query.ExecuteScalar());
+        query.CommandText = "SELECT count(*) FROM sqlite_master WHERE type = 'index' AND name LIKE 'ix_activity_%';";
+        Assert.Equal(5L, query.ExecuteScalar());
     }
 
     [Fact]

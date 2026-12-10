@@ -26,7 +26,7 @@ internal static class DbTablesTool
         [Description("Only list tables in this schema (PostgreSQL schema, MySQL database). Leave out for all schemas the account can see.")] string? schema = null,
         CancellationToken cancellationToken = default)
     {
-        var call = new ToolCall(session, Name) { Profile = profile, Statement = ToolArguments.Optional(schema) };
+        var call = new ToolCall(session, Name) { Profile = profile, ArgumentsJson = ToolArguments.ArgumentsJson(("schema", schema)) };
         return executor.RunAsync(
             call,
             server,
