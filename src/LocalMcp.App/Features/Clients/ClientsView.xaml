@@ -1,8 +1,10 @@
 <UserControl x:Class="LocalMcp.App.Features.Clients.ClientsView"
              x:ClassModifier="internal"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:LocalMcp.App.Features.Clients">
     <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
         <Style x:Key="Hint" TargetType="TextBlock">
             <Setter Property="Foreground" Value="{x:Static SystemColors.GrayTextBrush}" />
             <Setter Property="TextWrapping" Value="Wrap" />
@@ -13,6 +15,18 @@
             <Setter Property="TextWrapping" Value="Wrap" />
             <Setter Property="Background" Value="{x:Static SystemColors.ControlLightLightBrush}" />
             <Setter Property="Padding" Value="4" />
+        </Style>
+        <Style x:Key="Card" TargetType="Border">
+            <Setter Property="BorderBrush" Value="#FFD0D0D0" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="3" />
+            <Setter Property="Padding" Value="12" />
+            <Setter Property="Margin" Value="0,10,0,0" />
+        </Style>
+        <Style x:Key="Result" TargetType="TextBlock">
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Margin" Value="0,8,0,0" />
+            <Setter Property="Foreground" Value="ForestGreen" />
         </Style>
     </UserControl.Resources>
 
@@ -44,7 +58,7 @@
             <ItemsControl ItemsSource="{Binding Clients}" Margin="0,6,0,0">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <Border BorderBrush="#FFD0D0D0" BorderThickness="1" CornerRadius="3" Padding="12" Margin="0,10,0,0">
+                        <Border Style="{StaticResource Card}">
                             <StackPanel>
                                 <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="SemiBold" />
                                 <TextBlock Style="{StaticResource Hint}" Text="{Binding Notes}" Margin="0,2,0,0" />
@@ -73,16 +87,7 @@
                                 <TextBlock Text="Configuration" FontWeight="SemiBold" Margin="0,10,0,3" />
                                 <TextBox Style="{StaticResource Code}" Text="{Binding Snippet, Mode=OneWay}" />
 
-                                <StackPanel Margin="0,10,0,0">
-                                    <StackPanel.Style>
-                                        <Style TargetType="StackPanel">
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding HasCommand}" Value="False">
-                                                    <Setter Property="Visibility" Value="Collapsed" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </StackPanel.Style>
+                                <StackPanel Margin="0,10,0,0" Visibility="{Binding HasCommand, Converter={StaticResource BoolToVisibility}}">
                                     <TextBlock Text="Or run this in a terminal" FontWeight="SemiBold" Margin="0,0,0,3" />
                                     <TextBox Style="{StaticResource Code}" Text="{Binding Command, Mode=OneWay}" />
                                 </StackPanel>
@@ -90,22 +95,20 @@
                                 <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
                                     <Button Content="Write configuration" Command="{Binding WriteCommand}" Padding="10,3" />
                                     <Button Content="Copy configuration" Command="{Binding CopySnippetCommand}" Padding="10,3" Margin="8,0,0,0" />
-                                    <Button Content="Copy command" Command="{Binding CopyCommandCommand}" Padding="10,3" Margin="8,0,0,0">
-                                        <Button.Style>
-                                            <Style TargetType="Button">
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding HasCommand}" Value="False">
-                                                        <Setter Property="Visibility" Value="Collapsed" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </Button.Style>
-                                    </Button>
+                                    <Button Content="Copy command" Command="{Binding CopyCommandCommand}" Padding="10,3" Margin="8,0,0,0"
+                                            Visibility="{Binding HasCommand, Converter={StaticResource BoolToVisibility}}" />
                                 </StackPanel>
-                                <TextBlock Text="{Binding ResultMessage}" TextWrapping="Wrap" Margin="0,8,0,0">
+
+                                <StackPanel Margin="0,12,0,0" Visibility="{Binding HasAlternate, Converter={StaticResource BoolToVisibility}}">
+                                    <TextBlock Text="{Binding Alternate.Title}" FontWeight="SemiBold" />
+                                    <TextBlock Style="{StaticResource Hint}" Text="{Binding Alternate.Notes}" Margin="0,2,0,3" />
+                                    <TextBox Style="{StaticResource Code}" Text="{Binding Alternate.Snippet, Mode=OneWay}" />
+                                    <Button Content="Copy this configuration" Command="{Binding CopyAlternateCommand}" Padding="10,3" Margin="0,8,0,0" HorizontalAlignment="Left" />
+                                </StackPanel>
+
+                                <TextBlock Text="{Binding ResultMessage}">
                                     <TextBlock.Style>
-                                        <Style TargetType="TextBlock">
-                                            <Setter Property="Foreground" Value="ForestGreen" />
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource Result}">
                                             <Style.Triggers>
                                                 <DataTrigger Binding="{Binding ResultIsError}" Value="True">
                                                     <Setter Property="Foreground" Value="Firebrick" />
@@ -122,6 +125,163 @@
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
+
+            <!-- HTTP: DataContext is the HttpClientsViewModel (set in code-behind). -->
+            <StackPanel x:Name="HttpSection" Margin="0,24,0,0">
+                <TextBlock Text="HTTP" FontSize="20" FontWeight="SemiBold" />
+                <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0"
+                           Text="For clients that cannot start a program. Off by default. When on, the app listens on this computer's loopback addresses only, and every request needs a client token." />
+
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <CheckBox Content="Listen for HTTP clients" IsChecked="{Binding IsEnabled}" FontWeight="SemiBold" />
+                        <Grid Margin="0,8,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="90" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="70" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="Port" VerticalAlignment="Center" Margin="0,0,8,0" />
+                            <TextBox Grid.Column="1" Text="{Binding PortText, UpdateSourceTrigger=PropertyChanged}" Padding="2" />
+                            <TextBlock Grid.Column="2" Text="End idle sessions after (minutes)" VerticalAlignment="Center" Margin="16,0,8,0" />
+                            <TextBox Grid.Column="3" Text="{Binding IdleMinutesText, UpdateSourceTrigger=PropertyChanged}" Padding="2" />
+                        </Grid>
+                        <TextBlock Style="{StaticResource Hint}" Text="{x:Static local:HttpClientsViewModel.PortHint}" Margin="0,4,0,0" />
+                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                            <Button Content="Save" Command="{Binding SaveCommand}" Padding="16,3" />
+                        </StackPanel>
+                        <TextBlock Text="{Binding ErrorMessage}" Foreground="Firebrick" TextWrapping="Wrap" Margin="0,6,0,0">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding ErrorMessage}" Value="{x:Null}">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <TextBlock Text="{Binding InfoMessage}" Foreground="ForestGreen" TextWrapping="Wrap" Margin="0,6,0,0">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding InfoMessage}" Value="{x:Null}">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <TextBlock Margin="0,8,0,0" TextWrapping="Wrap">
+                            <Run Text="Status:" FontWeight="SemiBold" />
+                            <Run Text="{Binding StatusText, Mode=OneWay}">
+                                <Run.Style>
+                                    <Style TargetType="Run">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding State}" Value="Listening">
+                                                <Setter Property="Foreground" Value="ForestGreen" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding State}" Value="Failed">
+                                                <Setter Property="Foreground" Value="Firebrick" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Run.Style>
+                            </Run>
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="Client tokens" FontSize="16" FontWeight="SemiBold" />
+                        <TextBlock Style="{StaticResource Hint}" Text="{x:Static local:HttpClientsViewModel.TokenHint}" Margin="0,2,0,0" />
+
+                        <DockPanel Margin="0,10,0,0">
+                            <Button DockPanel.Dock="Right" Content="Create token" Command="{Binding CreateTokenCommand}" Padding="10,3" Margin="8,0,0,0" />
+                            <TextBlock Text="Client name" VerticalAlignment="Center" Margin="0,0,8,0" />
+                            <TextBox Text="{Binding NewTokenLabel, UpdateSourceTrigger=PropertyChanged}" Padding="2" />
+                        </DockPanel>
+
+                        <Border Background="#FFFFF8E1" BorderBrush="#FFE0C060" BorderThickness="1" Padding="8" Margin="0,10,0,0"
+                                Visibility="{Binding HasNewToken, Converter={StaticResource BoolToVisibility}}">
+                            <StackPanel>
+                                <TextBlock TextWrapping="Wrap">
+                                    <Run Text="New token for" /> <Run Text="{Binding NewTokenFor, Mode=OneWay}" FontWeight="SemiBold" /><Run Text=". It is shown only now." />
+                                </TextBlock>
+                                <TextBox Style="{StaticResource Code}" Text="{Binding NewTokenValue, Mode=OneWay}" Margin="0,4,0,0" />
+                                <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                                    <Button Content="Copy token" Command="{Binding CopyNewTokenCommand}" Padding="10,3" />
+                                    <Button Content="Done, hide it" Command="{Binding HideNewTokenCommand}" Padding="10,3" Margin="8,0,0,0" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <TextBlock Text="{Binding TokenMessage}">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource Result}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding TokenMessageIsError}" Value="True">
+                                            <Setter Property="Foreground" Value="Firebrick" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding TokenMessage}" Value="{x:Null}">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+
+                        <TextBlock Text="No tokens yet." Margin="0,10,0,0">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource Hint}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding HasTokens}" Value="True">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <ItemsControl x:Name="TokenList" ItemsSource="{Binding Tokens}" Margin="0,10,0,0"
+                                      Visibility="{Binding HasTokens, Converter={StaticResource BoolToVisibility}}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel Margin="0,0,0,6">
+                                        <Button DockPanel.Dock="Right" Content="Revoke" Padding="10,2" VerticalAlignment="Center"
+                                                Command="{Binding DataContext.RevokeCommand, ElementName=TokenList}" CommandParameter="{Binding}" />
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Label}" FontWeight="SemiBold" />
+                                            <TextBlock Style="{StaticResource Hint}">
+                                                <Run Text="Created" /> <Run Text="{Binding Created, Mode=OneWay}" /><Run Text=", last used:" /> <Run Text="{Binding LastUsed, Mode=OneWay}" />
+                                            </TextBlock>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="HTTP client" FontSize="16" FontWeight="SemiBold" />
+                        <TextBlock Style="{StaticResource Hint}" Text="{x:Static local:HttpClientsViewModel.GenericHint}" Margin="0,2,0,0" />
+                        <TextBlock Text="URL" FontWeight="SemiBold" Margin="0,10,0,3" />
+                        <TextBox Style="{StaticResource Code}" Text="{Binding EndpointUrl, Mode=OneWay}" />
+                        <TextBlock Text="Header" FontWeight="SemiBold" Margin="0,8,0,3" />
+                        <TextBox Style="{StaticResource Code}" Text="{x:Static local:HttpClientsViewModel.HeaderLine}" />
+                        <TextBlock Text="Configuration, for clients that take a URL and headers" FontWeight="SemiBold" Margin="0,8,0,3" />
+                        <TextBox Style="{StaticResource Code}" Text="{Binding GenericSnippet, Mode=OneWay}" />
+                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                            <Button Content="Copy URL" Command="{Binding CopyUrlCommand}" Padding="10,3" />
+                            <Button Content="Copy configuration" Command="{Binding CopyGenericSnippetCommand}" Padding="10,3" Margin="8,0,0,0" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

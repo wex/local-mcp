@@ -9,9 +9,11 @@ using ModelContextProtocol.Server;
 namespace LocalMcp.Server.Sessions;
 
 /// <summary>
-/// Runs one MCP session over a duplex stream whose handshake is already done: a DI scope and
-/// a <see cref="ClientSession"/> for the connection, and an <see cref="McpServer"/> serving the
-/// discovered tools until the stream closes or <c>cancellationToken</c> is cancelled.
+/// Runs MCP sessions: a DI scope and a <see cref="ClientSession"/> per session, and an
+/// <see cref="McpServer"/> serving the discovered tools until the session ends.
+/// <see cref="RunAsync"/> does all of it for a pipe connection whose handshake is done; the
+/// HTTP transport uses the parts (<see cref="OpenSession"/>, <see cref="ConfigureServerOptions"/>,
+/// <see cref="ServeAsync"/>) because the MCP SDK creates its servers itself.
 /// </summary>
 internal sealed partial class McpSessionRunner
 {
@@ -43,48 +45,80 @@ internal sealed partial class McpSessionRunner
     {
         ArgumentNullException.ThrowIfNull(stream);
 
-        var scope = _scopes.CreateAsyncScope();
-        await using (scope.ConfigureAwait(false))
+        var session = OpenSession(clientLabel, authenticated: false);
+        await using (session.ConfigureAwait(false))
         {
-            var session = scope.ServiceProvider.GetRequiredService<ClientSession>();
-            session.Initialize(clientLabel);
-
-            var options = new McpServerOptions
-            {
-                ServerInfo = new Implementation { Name = WellKnownNames.ServerName, Version = ServerVersion },
-                ServerInstructions = ServerInstructions.Build(_catalog.Names),
-                ToolCollection = _catalog.CreateCollection(),
-
-                // Requests resolve services from the connection's scope, so scoped services
-                // (the session first of all) are per connection, not per request.
-                ScopeRequests = false,
-            };
+            var options = new McpServerOptions();
+            ConfigureServerOptions(options);
 
             var transport = new StreamServerTransport(stream, stream, WellKnownNames.ServerName, _loggerFactory);
             await using (transport.ConfigureAwait(false))
             {
-                var server = McpServer.Create(transport, options, _loggerFactory, scope.ServiceProvider);
+                var server = McpServer.Create(transport, options, _loggerFactory, session.Services);
                 await using (server.ConfigureAwait(false))
                 {
-                    session.Attach(server);
-                    _registry.Add(session);
-                    LogSessionStarted(session.SessionId, session.ClientLabel);
-                    try
-                    {
-                        await server.RunAsync(cancellationToken).ConfigureAwait(false);
-                    }
-                    catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-                    {
-                        // Server shutting down.
-                    }
-                    finally
-                    {
-                        _registry.Remove(session);
-                        await NotifyEndedAsync(session.SessionId).ConfigureAwait(false);
-                        LogSessionEnded(session.SessionId);
-                    }
+                    await ServeAsync(session, server, cancellationToken).ConfigureAwait(false);
                 }
             }
+        }
+    }
+
+    /// <summary>
+    /// Opens a session's DI scope and its <see cref="ClientSession"/>. The caller runs the
+    /// session's server with <see cref="ServeAsync"/> and disposes the result afterwards.
+    /// </summary>
+    /// <param name="clientLabel">The bridge's self-declared label, or the label of the client token that authenticated the session.</param>
+    /// <param name="authenticated">Whether <paramref name="clientLabel"/> comes from a verified client token (HTTP).</param>
+    public SessionScope OpenSession(string clientLabel, bool authenticated)
+    {
+        var scope = _scopes.CreateAsyncScope();
+        var session = scope.ServiceProvider.GetRequiredService<ClientSession>();
+        session.Initialize(clientLabel, authenticated);
+        return new SessionScope(scope, session);
+    }
+
+    /// <summary>
+    /// Fills the per-session server options every transport uses: server info, instructions
+    /// and the discovered tools. Requests resolve services from the session's scope, so
+    /// scoped services (the session first of all) are per session, not per request.
+    /// </summary>
+    public void ConfigureServerOptions(McpServerOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        options.ServerInfo = new Implementation { Name = WellKnownNames.ServerName, Version = ServerVersion };
+        options.ServerInstructions = ServerInstructions.Build(_catalog.Names);
+        options.ToolCollection = _catalog.CreateCollection();
+        options.ScopeRequests = false;
+    }
+
+    /// <summary>
+    /// Runs <paramref name="server"/> for <paramref name="session"/> until it ends or
+    /// <paramref name="cancellationToken"/> is cancelled: the session is in the
+    /// <see cref="SessionRegistry"/> meanwhile, and every <see cref="ISessionObserver"/> is told
+    /// when it ends.
+    /// </summary>
+    public async Task ServeAsync(SessionScope session, McpServer server, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(server);
+
+        var client = session.Session;
+        client.Attach(server);
+        _registry.Add(client);
+        LogSessionStarted(client.SessionId, client.ClientLabel);
+        try
+        {
+            await server.RunAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // Server shutting down, or the session was ended (HTTP: idle, deleted, token revoked).
+        }
+        finally
+        {
+            _registry.Remove(client);
+            await NotifyEndedAsync(client.SessionId).ConfigureAwait(false);
+            LogSessionEnded(client.SessionId);
         }
     }
 

@@ -20,7 +20,9 @@ public sealed class ClientConfigTests : IDisposable
         _locations = new TempLocations(
             Path.Combine(_dir, "app", "local-mcp-bridge.exe"),
             Path.Combine(_dir, "Claude", "claude_desktop_config.json"),
-            Path.Combine(_dir, ".claude.json"));
+            Path.Combine(_dir, ".claude.json"),
+            Path.Combine(_dir, ".copilot", "mcp-config.json"),
+            Path.Combine(_dir, "Code", "User", "mcp.json"));
     }
 
     public void Dispose()
@@ -284,10 +286,15 @@ public sealed class ClientConfigTests : IDisposable
         Assert.Equal(packaged, DefaultClientConfigLocations.FindClaudeDesktopConfig(appData, localAppData));
     }
 
-    private sealed record TempLocations(string BridgePath, string ClaudeDesktopConfigPath, string ClaudeCodeConfigPath)
+    internal sealed record TempLocations(
+        string BridgePath,
+        string ClaudeDesktopConfigPath,
+        string ClaudeCodeConfigPath,
+        string CopilotConfigPath,
+        string VsCodeUserConfigPath)
         : IClientConfigLocations;
 
-    private sealed class FakeClipboard : IClipboardService
+    internal sealed class FakeClipboard : IClipboardService
     {
         public string? Text { get; private set; }
 

@@ -14,6 +14,8 @@ internal sealed partial class ClientsViewModel : ObservableObject
 {
     public const string ClaudeCodeLabel = "claude-code";
     public const string ClaudeDesktopLabel = "claude-desktop";
+    public const string CopilotLabel = "copilot";
+    public const string VsCodeLabel = "vscode";
 
     public ClientsViewModel(IClientConfigLocations locations, IClipboardService clipboard, TimeProvider time)
     {
@@ -24,6 +26,7 @@ internal sealed partial class ClientsViewModel : ObservableObject
         [
             new ClientSetupViewModel(ClaudeCode(locations), clipboard, time),
             new ClientSetupViewModel(ClaudeDesktop(locations), clipboard, time),
+            new ClientSetupViewModel(Copilot(locations), clipboard, time),
         ];
     }
 
@@ -68,4 +71,41 @@ internal sealed partial class ClientsViewModel : ObservableObject
         },
         null,
         "Quit Claude Desktop (also from the tray) before writing, then start it again. Other servers in the file are kept.");
+
+    /// <summary>
+    /// VS Code and the GitHub Copilot CLI (December 2026). VS Code's docs (MCP configuration
+    /// reference) name two formats: the portable <c>mcpServers</c> file of GitHub Copilot,
+    /// <c>~/.copilot/mcp-config.json</c> (or <c>$COPILOT_HOME/mcp-config.json</c>), which VS Code's
+    /// Copilot harness and the Copilot CLI read directly; and VS Code's own <c>servers</c> format
+    /// in <c>.vscode/mcp.json</c> or the profile's <c>mcp.json</c>, used by the Local harness,
+    /// which is deprecated and to be removed in February 2027. The app writes the first and
+    /// shows the second for copying.
+    /// </summary>
+    internal static ClientDefinition Copilot(IClientConfigLocations locations) => new(
+        "VS Code / GitHub Copilot",
+        CopilotLabel,
+        locations.CopilotConfigPath,
+        new JsonObject
+        {
+            ["type"] = "stdio",
+            ["command"] = locations.BridgePath,
+            ["args"] = new JsonArray(WellKnownNames.ClientArgument, CopilotLabel),
+            ["tools"] = new JsonArray("*"),
+        },
+        $"copilot mcp add {WellKnownNames.ServerName} -- \"{locations.BridgePath}\" {WellKnownNames.ClientArgument} {CopilotLabel}",
+        "GitHub Copilot's user file, read by VS Code's Copilot harness and by the Copilot CLI. "
+        + "Other servers in the file are kept. Start a new Copilot session in VS Code (or restart the CLI) after writing.",
+        new AlternateFormat(
+            "VS Code's own mcp.json (Local harness)",
+            "For VS Code's Local harness, which VS Code has deprecated (removal planned for February 2027). Run \"MCP: Open User Configuration\" "
+            + $"in VS Code ({locations.VsCodeUserConfigPath}) and merge this into it.",
+            McpConfigFile.FormatSnippet(
+                WellKnownNames.ServerName,
+                new JsonObject
+                {
+                    ["type"] = "stdio",
+                    ["command"] = locations.BridgePath,
+                    ["args"] = new JsonArray(WellKnownNames.ClientArgument, VsCodeLabel),
+                },
+                McpConfigFile.VsCodeServersKey)));
 }

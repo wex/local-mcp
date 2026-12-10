@@ -13,13 +13,21 @@ namespace LocalMcp.App.Features.Clients;
 /// <param name="Entry">The <c>mcpServers</c> entry that launches the bridge.</param>
 /// <param name="Command">A shell command that adds the same entry, or null when the client has none.</param>
 /// <param name="Notes">Shown under the title.</param>
+/// <param name="Alternate">Another configuration format the client reads, shown for copying only.</param>
 internal sealed record ClientDefinition(
     string Name,
     string ClientLabel,
     string ConfigPath,
     JsonObject Entry,
     string? Command,
-    string Notes);
+    string Notes,
+    AlternateFormat? Alternate = null);
+
+/// <summary>A configuration the app shows but does not write.</summary>
+/// <param name="Title">Heading, e.g. "VS Code's own mcp.json".</param>
+/// <param name="Notes">Where it goes and when to use it.</param>
+/// <param name="Snippet">The text to copy.</param>
+internal sealed record AlternateFormat(string Title, string Notes, string Snippet);
 
 /// <summary>One client card on the "Connect a client" page (SPEC 10).</summary>
 internal sealed partial class ClientSetupViewModel : ObservableObject
@@ -48,6 +56,10 @@ internal sealed partial class ClientSetupViewModel : ObservableObject
     public string? Command => _client.Command;
 
     public bool HasCommand => _client.Command is not null;
+
+    public AlternateFormat? Alternate => _client.Alternate;
+
+    public bool HasAlternate => _client.Alternate is not null;
 
     [ObservableProperty]
     public partial ConfigState State { get; private set; }
@@ -102,6 +114,15 @@ internal sealed partial class ClientSetupViewModel : ObservableObject
 
     [RelayCommand]
     private void CopySnippet() => Copy(Snippet, "Configuration copied.");
+
+    [RelayCommand]
+    private void CopyAlternate()
+    {
+        if (Alternate is not null)
+        {
+            Copy(Alternate.Snippet, "Configuration copied.");
+        }
+    }
 
     [RelayCommand]
     private void CopyCommand()

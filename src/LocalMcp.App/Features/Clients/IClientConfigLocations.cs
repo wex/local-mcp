@@ -20,6 +20,16 @@ internal interface IClientConfigLocations
 
     /// <summary>Claude Code user scope: <c>%USERPROFILE%\.claude.json</c>.</summary>
     string ClaudeCodeConfigPath { get; }
+
+    /// <summary>
+    /// GitHub Copilot's user MCP file in the portable <c>mcpServers</c> format, read by VS Code's
+    /// Copilot harness and the Copilot CLI: <c>%COPILOT_HOME%\mcp-config.json</c>, or
+    /// <c>%USERPROFILE%\.copilot\mcp-config.json</c> when <c>COPILOT_HOME</c> is not set.
+    /// </summary>
+    string CopilotConfigPath { get; }
+
+    /// <summary>VS Code's own user MCP file (<c>servers</c> format, the deprecated Local harness): <c>%APPDATA%\Code\User\mcp.json</c>.</summary>
+    string VsCodeUserConfigPath { get; }
 }
 
 internal sealed class DefaultClientConfigLocations : IClientConfigLocations
@@ -37,6 +47,19 @@ internal sealed class DefaultClientConfigLocations : IClientConfigLocations
 
     public string ClaudeCodeConfigPath { get; } = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".claude.json");
+
+    public string CopilotConfigPath { get; } = FindCopilotConfig(
+        Environment.GetEnvironmentVariable("COPILOT_HOME"),
+        Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
+
+    public string VsCodeUserConfigPath { get; } = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Code", "User", "mcp.json");
+
+    /// <summary><c>&lt;COPILOT_HOME&gt;\mcp-config.json</c>, or <c>~\.copilot\mcp-config.json</c> when the variable is not set.</summary>
+    internal static string FindCopilotConfig(string? copilotHome, string userProfile) =>
+        Path.Combine(
+            string.IsNullOrWhiteSpace(copilotHome) ? Path.Combine(userProfile, ".copilot") : copilotHome.Trim(),
+            "mcp-config.json");
 
     /// <summary>
     /// The file Claude Desktop reads. The Windows build ships as an MSIX package, and for a

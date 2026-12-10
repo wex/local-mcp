@@ -32,7 +32,8 @@ internal sealed record ConfigWriteResult(bool Changed, string? BackupPath);
 
 /// <summary>
 /// Reads and merges the <c>mcpServers</c> object of a client's JSON configuration (Claude
-/// Desktop and Claude Code use the same shape). Every other key in the file is kept.
+/// Desktop, Claude Code and GitHub Copilot's portable file use the same shape). Every other
+/// key in the file is kept.
 /// </summary>
 internal static class McpConfigFile
 {
@@ -53,9 +54,12 @@ internal static class McpConfigFile
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
     };
 
-    /// <summary>The snippet shown to the user: <c>{"mcpServers": {name: entry}}</c>.</summary>
-    public static string FormatSnippet(string serverName, JsonObject entry) =>
-        new JsonObject { [ServersKey] = new JsonObject { [serverName] = entry.DeepClone() } }.ToJsonString(WriteOptions);
+    /// <summary>The key of VS Code's own <c>mcp.json</c> (<c>.vscode/mcp.json</c>, the user profile's <c>mcp.json</c>).</summary>
+    public const string VsCodeServersKey = "servers";
+
+    /// <summary>The snippet shown to the user: <c>{"mcpServers": {name: entry}}</c>, or another top-level key.</summary>
+    public static string FormatSnippet(string serverName, JsonObject entry, string serversKey = ServersKey) =>
+        new JsonObject { [serversKey] = new JsonObject { [serverName] = entry.DeepClone() } }.ToJsonString(WriteOptions);
 
     public static (ConfigState State, string? Error) Inspect(string path, string serverName, JsonObject entry)
     {
