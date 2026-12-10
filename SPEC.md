@@ -462,6 +462,8 @@ arguments instead of sending new code each time.
   that exact source. Profiles in `never` mode still refuse writes. Changing the source
   in the app keeps the marking only if the user confirms it again.
 - Agents cannot create or change saved scripts.
+- An approval prompt for a saved script's write names the script
+  (`run_saved_script: <name>`).
 
 ### 9.3 Python (later phase)
 

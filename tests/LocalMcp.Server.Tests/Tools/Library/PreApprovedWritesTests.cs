@@ -91,7 +91,7 @@ public sealed class PreApprovedWritesTests
 
         Assert.Equal("4", json.GetProperty("output").GetRawText());
         var approval = Assert.Single(server.Approvals.Requests);
-        Assert.Equal("run_saved_script", approval.Tool);
+        Assert.Equal("run_saved_script: fix-orders", approval.Tool);
         Assert.Equal("claude-desktop", approval.Client);
         Assert.Equal("Main", approval.Profile);
         Assert.Equal("update t set a = ? where id = ?", approval.Statement);
@@ -195,7 +195,7 @@ public sealed class PreApprovedWritesTests
         await client.CallToolAsync("run_saved_script", args, cancellationToken: ct);
         await client.CallToolAsync("run_js", Args(("script", Source), ("allow_writes_without_asking", true)), cancellationToken: ct);
 
-        Assert.Equal(["run_saved_script", "run_js"], server.Approvals.Requests.Select(r => r.Tool));
+        Assert.Equal(["run_saved_script: fix-orders", "run_js"], server.Approvals.Requests.Select(r => r.Tool));
         Assert.DoesNotContain(server.Activity.Entries, e => e.Message?.Contains("Pre-approved", StringComparison.Ordinal) == true);
     }
 

@@ -41,6 +41,7 @@ internal sealed partial class SessionScriptHost : IScriptHost
 
     private readonly ClientSession _session;
     private readonly string _tool;
+    private readonly string? _scriptName;
     private readonly WritePreApproval? _preApproval;
     private readonly IQueryRunner _queries;
     private readonly WriteGate _gate;
@@ -53,6 +54,7 @@ internal sealed partial class SessionScriptHost : IScriptHost
     public SessionScriptHost(
         ClientSession session,
         string tool,
+        string? scriptName,
         WritePreApproval? preApproval,
         IQueryRunner queries,
         WriteGate gate,
@@ -64,6 +66,7 @@ internal sealed partial class SessionScriptHost : IScriptHost
     {
         _session = session;
         _tool = tool;
+        _scriptName = scriptName;
         _preApproval = preApproval;
         _queries = queries;
         _gate = gate;
@@ -92,6 +95,9 @@ internal sealed partial class SessionScriptHost : IScriptHost
             r => r.RowCount,
             cancellationToken);
 
+    /// <summary>What the approval prompt shows as the tool: the saved script's name is part of it.</summary>
+    private string PromptTool => _scriptName is null ? _tool : $"{_tool}: {_scriptName}";
+
     public Task<ExecResult> ExecAsync(string profile, string sql, IReadOnlyList<object?> parameters, CancellationToken cancellationToken)
     {
         string? note = null;
@@ -104,7 +110,7 @@ internal sealed partial class SessionScriptHost : IScriptHost
             {
                 var request = new StatementRequest(Required(profile, "profile"), Required(sql, "sql"), parameters ?? []);
                 var authorization = await _gate.AuthorizeAsync(
-                    new ApprovalRequest(_session.DisplayName, _session.SessionId, _tool, request.Profile, request.Sql, ParametersJson(parameters) ?? "[]"),
+                    new ApprovalRequest(_session.DisplayName, _session.SessionId, PromptTool, request.Profile, request.Sql, ParametersJson(parameters) ?? "[]"),
                     _preApproval,
                     ct).ConfigureAwait(false);
                 if (authorization == WriteAuthorization.PreApproved)

@@ -48,7 +48,7 @@ internal sealed class ScriptRunService
     }
 
     /// <summary>The host a <c>run_js</c> run for <paramref name="session"/> uses. It never carries a write pre-approval.</summary>
-    public IScriptHost CreateHost(ClientSession session) => CreateHost(session, RunJsTool.Name, preApproval: null);
+    public IScriptHost CreateHost(ClientSession session) => CreateHost(session, RunJsTool.Name, scriptName: null, preApproval: null);
 
     /// <summary>Runs a <c>run_js</c> script. Its writes always follow the profile's write mode, prompt included.</summary>
     public Task<RunJsOutput> RunAsync(ClientSession session, string? script, IReadOnlyList<JsonElement>? args, int? timeoutSeconds, CancellationToken cancellationToken)
@@ -73,12 +73,12 @@ internal sealed class ScriptRunService
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(script);
-        var host = CreateHost(session, Library.RunSavedScriptTool.Name, WritePreApproval.For(script));
+        var host = CreateHost(session, Library.RunSavedScriptTool.Name, script.Name, WritePreApproval.For(script));
         return RunCoreAsync(script.Source, args, timeoutSeconds, host, cancellationToken);
     }
 
-    private SessionScriptHost CreateHost(ClientSession session, string tool, WritePreApproval? preApproval) =>
-        new(session, tool, preApproval, _queries, _gate, _activity, _pause, _time, _services, _hostLogger);
+    private SessionScriptHost CreateHost(ClientSession session, string tool, string? scriptName, WritePreApproval? preApproval) =>
+        new(session, tool, scriptName, preApproval, _queries, _gate, _activity, _pause, _time, _services, _hostLogger);
 
     private async Task<RunJsOutput> RunCoreAsync(string source, IReadOnlyList<JsonElement>? args, int? timeoutSeconds, IScriptHost host, CancellationToken cancellationToken)
     {

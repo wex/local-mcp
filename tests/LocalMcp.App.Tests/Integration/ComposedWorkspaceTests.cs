@@ -25,14 +25,14 @@ public sealed class ComposedWorkspaceTests : IAsyncLifetime
 {
     private static readonly string[] AllTools =
     [
-        "db_describe", "db_exec", "db_query", "db_schema", "db_tables", "list_profiles", "list_shared_files", "list_shared_folders", "run_js",
+        "db_describe", "db_exec", "db_query", "db_schema", "db_tables", "list_profiles", "list_saved_scripts", "list_shared_files", "list_shared_folders", "run_js", "run_saved_script",
         "workspace_export", "workspace_import", "workspace_load", "workspace_query", "workspace_tables",
     ];
 
     private static readonly HashSet<string> KnownArguments =
     [
         "profile", "sql", "params", "max_rows", "max_bytes", "timeout_seconds", "schema", "table",
-        "replace", "path", "format", "overwrite", "script", "args", "max_entries",
+        "replace", "path", "format", "overwrite", "script", "args", "max_entries", "name",
     ];
 
     private readonly AppPaths _paths = AppPaths.ForTemp();
@@ -237,6 +237,77 @@ public sealed class ComposedWorkspaceTests : IAsyncLifetime
 
         Assert.Equal("APPROVAL_DENIED", run.GetProperty("output").GetString());
         Assert.Equal("run_js", Assert.Single(_approvals.Requests).Tool);
+    }
+
+    [Fact]
+    public async Task A_saved_script_is_listed_and_runs_with_args_in_the_worker()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await Services.GetRequiredService<IScriptLibrary>().SaveAsync(new SavedScript
+        {
+            Name = "orders-above",
+            Description = "Counts orders above an id.",
+            Source = "const r = open('shop').query('SELECT count(*) AS n FROM orders WHERE id > ?', [args[0]]); output({ n: r[0].n });",
+            Parameters = [new ScriptParameter("min_id", "Lowest id to skip.")],
+        }, ct);
+        await using var client = await ConnectAsync(ct);
+
+        var list = await CallAsync(client, "list_saved_scripts", ct);
+        var saved = Assert.Single(list.GetProperty("scripts").EnumerateArray());
+        Assert.Equal("orders-above", saved.GetProperty("name").GetString());
+
+        var run = await CallAsync(client, "run_saved_script", ct, ("name", "orders-above"), ("args", new object[] { 1 }));
+        Assert.Equal(2, run.GetProperty("output").GetProperty("n").GetInt64());
+
+        var missing = await client.CallToolAsync("run_saved_script", Args(("name", "orders-above")), cancellationToken: ct);
+        Assert.Equal("USAGE", ErrorCodeOf(missing));
+
+        var log = await Services.GetRequiredService<IActivityLog>().QueryAsync(new ActivityFilter { Tool = "run_saved_script" }, ct);
+        Assert.Contains(log, e => e.Error is null && e.Statement!.Contains("orders-above", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Only_a_saved_script_marked_by_the_user_writes_without_asking()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var profiles = Services.GetRequiredService<IProfileStore>();
+        var shop = (await profiles.FindAsync("shop", ct))!;
+        await profiles.SaveAsync(shop with { WriteMode = WriteMode.Ask }, ct);
+        const string Source = "open('shop').exec('UPDATE orders SET total = 0 WHERE id = ?', [args[0]]); output('done');";
+        var library = Services.GetRequiredService<IScriptLibrary>();
+        await library.SaveAsync(new SavedScript { Name = "zero-trusted", Source = Source, AllowWritesWithoutAsking = true }, ct);
+        await library.SaveAsync(new SavedScript { Name = "zero-asking", Source = Source }, ct);
+        await using var client = await ConnectAsync(ct);
+        _approvals.Decision = ApprovalDecision.Deny;
+        var before = await TotalsAsync(client, ct);
+
+        // Marked: no prompt, the write runs.
+        var trusted = await CallAsync(client, "run_saved_script", ct, ("name", "zero-trusted"), ("args", new object[] { 1 }));
+        Assert.Equal("done", trusted.GetProperty("output").GetString());
+        Assert.Empty(_approvals.Requests);
+
+        // Not marked: the prompt names the script, and the user's Deny stops the write.
+        var asking = await client.CallToolAsync("run_saved_script", Args(("name", "zero-asking"), ("args", new object[] { 2 })), cancellationToken: ct);
+        Assert.Equal("SCRIPT_ERROR", ErrorCodeOf(asking));
+        Assert.Equal("run_saved_script: zero-asking", Assert.Single(_approvals.Requests).Tool);
+
+        // The same source through run_js still asks.
+        var adhoc = await client.CallToolAsync("run_js", Args(("script", Source), ("args", new object[] { 3 })), cancellationToken: ct);
+        Assert.Equal("SCRIPT_ERROR", ErrorCodeOf(adhoc));
+        Assert.Equal(2, _approvals.Requests.Count);
+        Assert.Equal("run_js", _approvals.Requests[1].Tool);
+
+        // Only the marked script's write (order 1) happened.
+        var after = await TotalsAsync(client, ct);
+        Assert.NotEqual(before[0], after[0]);
+        Assert.Equal(0m, decimal.Parse(after[0]!, System.Globalization.CultureInfo.InvariantCulture));
+        Assert.Equal(before.Skip(1), after.Skip(1));
+    }
+
+    private static async Task<List<string?>> TotalsAsync(McpClient client, CancellationToken ct)
+    {
+        var result = await CallAsync(client, "db_query", ct, ("profile", "shop"), ("sql", "SELECT total FROM orders ORDER BY id"));
+        return result.GetProperty("rows").EnumerateArray().Select(r => r.GetProperty("total").GetString()).ToList();
     }
 
     [Fact]

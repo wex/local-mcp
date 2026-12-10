@@ -3,8 +3,8 @@
 This plan turns [SPEC.md](SPEC.md) into work packages that several agents can
 build at the same time. Section numbers such as "SPEC 7.2" refer to that file.
 
-Status: Waves 0-2 done and merged to main; Integrations 1 and 2 done except the manual
-checks with real clients (sections 5 and 6). Wave 3 not started.
+Status: Waves 0-2 and 3A (script library) done and merged to main. 3B (installer) and
+3C (signing, release) wait for the product name and the certificate.
 
 ## 1. How the work is organised
 
@@ -371,6 +371,13 @@ test fakes and its registration on the test server, and SPEC 9.5. Then two agent
   approval prompt.
 - **3A-2 app:** `App/Features/Scripts/` (the Scripts page) and "Save as script" in
   `App/Features/Activity/`.
+
+**3A outcome (done).** Both branches merged without conflicts. Pre-approval exists only
+as a `WritePreApproval` built from a saved script the library returned, so `run_js` and
+agent arguments cannot reach it. Integration added the server-instructions line, the
+script's name in the approval prompt (`run_saved_script: <name>`), and composed-app
+tests: a saved script listed and run with args in the worker, a marked script writing
+without a prompt while an unmarked one and the same source through `run_js` both ask.
 
 ## 8. Risks that can change the plan
 

@@ -7,7 +7,7 @@ namespace LocalMcp.Core.Contracts;
 public sealed record ScriptParameter(string Name, string Description, bool Required = true);
 
 /// <summary>
-/// A script the user saved and approved (SPEC 11 phase 3, SPEC 9.4). Created and edited only
+/// A script the user saved and approved (SPEC 11 phase 3, SPEC 9.5). Created and edited only
 /// in the app; agents can list and run saved scripts but never change them.
 /// </summary>
 public sealed record SavedScript
