@@ -29,13 +29,17 @@ internal sealed partial class ProfileChoice : ObservableObject
 
 /// <summary>
 /// Edits one remote client's <see cref="ClientPolicy"/> (decision 0001, 4.6): allowed
-/// profiles, reading shared folders and the result caps. Writes are not offered in v1: the
-/// policy it builds is always read-only. Used on the Clients page and in the consent dialog.
+/// profiles, writes, reading shared folders and the result caps. Writes are off by default;
+/// when on, each write asks the user at the desktop (PLAN 7e), which <see cref="WritesWarning"/>
+/// says. Used on the Clients page and in the consent dialog.
 /// </summary>
 internal sealed partial class ClientPolicyEditorViewModel : ObservableObject
 {
     /// <summary>Shown where a remote client is set up: what a cloud client means for the data.</summary>
     public static string DataLeavesNotice => T.Get("Clients.DataLeavesNotice");
+
+    /// <summary>Shown while <see cref="AllowWrites"/> is on: the user must approve at the desktop, and the change is made from the vendor's cloud.</summary>
+    public static string WritesWarning => T.Get("Clients.PolicyWritesOnWarning");
 
     public ClientPolicyEditorViewModel(ClientPolicy policy, IEnumerable<string> profileNames)
     {
@@ -54,6 +58,7 @@ internal sealed partial class ClientPolicyEditorViewModel : ObservableObject
             Profiles.Add(new ProfileChoice(missing, isAllowed: true, exists: false));
         }
 
+        AllowWrites = policy.AllowWrites;
         ReadSharedFolders = policy.ReadSharedFolders;
         MaxRowsText = policy.MaxRows?.ToString(CultureInfo.CurrentCulture) ?? string.Empty;
         MaxBytesText = policy.MaxBytes?.ToString(CultureInfo.CurrentCulture) ?? string.Empty;
@@ -63,6 +68,10 @@ internal sealed partial class ClientPolicyEditorViewModel : ObservableObject
     public ObservableCollection<ProfileChoice> Profiles { get; } = [];
 
     public bool HasProfiles => Profiles.Count > 0;
+
+    /// <summary>"Allow writes (each one asks)": <c>db_exec</c> and writing scripts, each write approved by the user.</summary>
+    [ObservableProperty]
+    public partial bool AllowWrites { get; set; }
 
     [ObservableProperty]
     public partial bool ReadSharedFolders { get; set; }
@@ -90,7 +99,7 @@ internal sealed partial class ClientPolicyEditorViewModel : ObservableObject
         return new ClientPolicy
         {
             AllowedProfiles = [.. Profiles.Where(p => p.IsAllowed).Select(p => p.Name)],
-            AllowWrites = false,
+            AllowWrites = AllowWrites,
             ReadSharedFolders = ReadSharedFolders,
             MaxRows = rows is { } r ? (int)r : null,
             MaxBytes = bytes,

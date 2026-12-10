@@ -19,9 +19,13 @@ internal static class DbExecTool
         Runs one SQL statement that changes data or schema (INSERT, UPDATE, DELETE, CREATE, ...) against a profile
         and commits it. What happens depends on the profile's write mode from list_profiles: 'never' fails with
         WRITE_NOT_ALLOWED, 'ask' shows the statement and parameters to the user and waits up to two minutes for
-        Allow or Deny (APPROVAL_DENIED, APPROVAL_TIMEOUT), 'allow' runs it directly. Pass values in 'params' and
-        write ? where each goes (?? for a literal question mark); never paste values into the SQL. One statement
-        per call. Use db_query for reading. Returns rows_affected and elapsed_ms.
+        Allow or Deny (APPROVAL_DENIED, APPROVAL_TIMEOUT), 'allow' runs it directly. For a remote (cloud) client
+        every write asks, and the call waits only about 20 seconds: if the user has not answered by then it fails
+        with APPROVAL_PENDING and the prompt stays open for 10 minutes. Then ask the user to approve it in the
+        local-mcp app and call db_exec again with exactly the same profile, sql and params; the approval lets that
+        one identical call run once. Pass values in 'params' and write ? where each goes (?? for a literal question
+        mark); never paste values into the SQL. One statement per call. Use db_query for reading. Returns
+        rows_affected and elapsed_ms.
         """)]
     public static Task<CallToolResult> Exec(
         ToolExecutor executor,
@@ -29,6 +33,7 @@ internal static class DbExecTool
         ClientSession session,
         IQueryRunner runner,
         ClientPolicies policies,
+        TimeProvider time,
         McpServer server,
         [Description("Profile name from list_profiles.")] string profile,
         [Description("One SQL statement in the profile's dialect, with ? placeholders for values.")] string sql,
@@ -50,6 +55,8 @@ internal static class DbExecTool
             server,
             async ct =>
             {
+                // The executor's time cap started just before this body.
+                var startedAt = time.GetUtcNow();
                 var request = new StatementRequest(
                     ToolArguments.Required(profile, nameof(profile)),
                     ToolArguments.Required(sql, nameof(sql)),
@@ -63,9 +70,20 @@ internal static class DbExecTool
                 policy.CheckWrites();
                 policy.CheckProfileAsGate(request.Profile);
 
-                await gate.AuthorizeAsync(
+                // A remote client's write waits for the user within its time cap, then is pending
+                // for an identical retry (PLAN 7e).
+                var remoteWait = policy.IsRemote
+                    ? RemoteWriteWait.ForRetry(session.PrincipalId ?? Guid.Empty, RemoteWriteWait.EndOf(startedAt, policy.CallTimeout))
+                    : null;
+                var authorization = await gate.AuthorizeAsync(
                     new ApprovalRequest(session.DisplayName, session.SessionId, Name, request.Profile, request.Sql, parametersJson ?? "[]", session.Origin),
+                    preApproval: null,
+                    remoteWait,
                     ct).ConfigureAwait(false);
+                if (policy.IsRemote)
+                {
+                    call.Note = RemoteApprovalNotes.For(authorization);
+                }
 
                 var result = await policies.Queries(session, runner).ExecAsync(request, ct).ConfigureAwait(false);
                 call.RowCount = result.RowsAffected;

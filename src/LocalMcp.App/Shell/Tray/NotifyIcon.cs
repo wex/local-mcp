@@ -19,6 +19,7 @@ internal sealed class NotifyIcon : IDisposable
     private string _toolTip = string.Empty;
     private bool _added;
     private bool _disposed;
+    private Action? _notificationClick;
 
     public NotifyIcon()
     {
@@ -32,6 +33,7 @@ internal sealed class NotifyIcon : IDisposable
             Height = 0,
         });
         _window.AddHook(WndProc);
+        TrayNotifications.Attach(this);
     }
 
     /// <summary>Left click on the icon.</summary>
@@ -64,7 +66,11 @@ internal sealed class NotifyIcon : IDisposable
     }
 
     /// <summary>Shows a notification (a toast on Windows 10 and 11) from the icon.</summary>
-    public void ShowNotification(string title, string text)
+    /// <param name="title">At most 63 characters are shown.</param>
+    /// <param name="text">At most 255 characters are shown.</param>
+    /// <param name="onClick">Run when the user clicks this notification; replaced by the next notification.</param>
+    /// <param name="warning">Show the warning icon instead of the information icon.</param>
+    public void ShowNotification(string title, string text, Action? onClick = null, bool warning = false)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         if (!_added)
@@ -75,7 +81,8 @@ internal sealed class NotifyIcon : IDisposable
         var data = NewData(NativeMethods.NifInfo);
         data.InfoTitle = title.Length > 63 ? title[..63] : title;
         data.Info = text.Length > 255 ? text[..255] : text;
-        data.InfoFlags = NativeMethods.NiifInfo;
+        data.InfoFlags = warning ? NativeMethods.NiifWarning : NativeMethods.NiifInfo;
+        _notificationClick = onClick;
         NativeMethods.ShellNotifyIcon(NativeMethods.NimModify, ref data);
     }
 
@@ -87,6 +94,8 @@ internal sealed class NotifyIcon : IDisposable
         }
 
         _disposed = true;
+        TrayNotifications.Detach(this);
+        _notificationClick = null;
         if (_added)
         {
             var data = NewData(0);
@@ -121,6 +130,11 @@ internal sealed class NotifyIcon : IDisposable
                 case NativeMethods.WmRButtonUp:
                 case NativeMethods.WmContextMenu:
                     ShowMenu();
+                    break;
+                case NativeMethods.NinBalloonUserClick:
+                    // Also sent for a click in the notification centre after the toast timed out,
+                    // so the action stays until the next notification replaces it.
+                    _notificationClick?.Invoke();
                     break;
             }
 

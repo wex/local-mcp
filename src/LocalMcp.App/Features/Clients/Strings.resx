@@ -255,4 +255,7 @@ Click "Connect a client" here first: ChatGPT can register and sign in only while
   <data name="RedirectHostsDuplicate" xml:space="preserve"><value>{0} is already on the list.</value></data>
   <data name="RedirectHostsTooMany" xml:space="preserve"><value>At most {0} extra hosts can be allowed.</value></data>
   <data name="RedirectHostsConsentNotice" xml:space="preserve"><value>{0} is not one of the hosts built into local-mcp: it was added on the Clients page. Approve only if you are connecting a client that signs in through {0}.</value></data>
+  <data name="PolicyWritesAllow" xml:space="preserve"><value>Allow writes (each one asks)</value></data>
+  <data name="PolicyWritesOffHint" xml:space="preserve"><value>Off: db_exec and writing scripts are hidden from this client; it can only read.</value></data>
+  <data name="PolicyWritesOnWarning" xml:space="preserve"><value>Every write opens an approval prompt on this computer, so you must be at the desktop to approve it, and an approved change is made by an agent running in the vendor's cloud. db_exec waits for your answer for up to 10 minutes while the agent calls again; a write from a script waits only about 20 seconds and is then denied.</value></data>
 </root>

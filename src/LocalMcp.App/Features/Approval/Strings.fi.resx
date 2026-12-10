@@ -25,4 +25,10 @@
   <data name="TimeoutNote" xml:space="preserve"><value>Jos et vastaa, pyyntö hylätään 2 minuutin kuluttua. Ikkunan sulkeminen hylkää sen.</value></data>
   <data name="Allow" xml:space="preserve"><value>Hyväksy</value></data>
   <data name="Deny" xml:space="preserve"><value>Hylkää</value></data>
+  <data name="TimeLeft" xml:space="preserve"><value>Aikaa jäljellä: {0}</value></data>
+  <data name="RunsOnRetryNote" xml:space="preserve"><value>Agentille kerrotaan, että sen pitää kutsua uudelleen täsmälleen samalla lauseella, kun olet vastannut. Hyväksyminen ei suorita lausetta heti (ellei agentti vielä odota), vaan sallii agentin seuraavan täsmälleen samanlaisen kutsun yhden kerran.</value></data>
+  <data name="TimeoutNoteRetry" xml:space="preserve"><value>Jos et vastaa ennen kuin aika loppuu, pyyntö hylätään. Ikkunan sulkeminen hylkää sen.</value></data>
+  <data name="TimeoutNoteShort" xml:space="preserve"><value>Skripti odottaa vain tämän ajan: jos et vastaa ajoissa, kirjoitus hylätään. Ikkunan sulkeminen hylkää sen.</value></data>
+  <data name="NotifyTitle" xml:space="preserve"><value>Etäasiakas haluaa kirjoittaa</value></data>
+  <data name="NotifyText" xml:space="preserve"><value>{0} haluaa muuttaa tietoja profiilissa ”{1}”. Avaa hyväksyntäkysely ja hyväksy tai hylkää kirjoitus.</value></data>
 </root>

@@ -3,7 +3,10 @@ using LocalMcp.Core.Contracts;
 
 namespace LocalMcp.App.Features.Approval;
 
-/// <summary>Shows each prompt in its own modeless, topmost <see cref="ApprovalWindow"/>.</summary>
+/// <summary>
+/// Shows each prompt in its own modeless, topmost <see cref="ApprovalWindow"/>. A remote
+/// client's prompt also flashes on the taskbar until the user comes to it (PLAN 7e).
+/// </summary>
 internal sealed class WindowApprovalPresenter : IApprovalPresenter
 {
     private const double CascadeStep = 28;
@@ -42,6 +45,36 @@ internal sealed class WindowApprovalPresenter : IApprovalPresenter
         }).Task;
     }
 
+    public Task ActivateAsync(ApprovalPromptViewModel prompt)
+    {
+        ArgumentNullException.ThrowIfNull(prompt);
+        var dispatcher = Application.Current?.Dispatcher;
+        if (dispatcher is null || dispatcher.HasShutdownStarted)
+        {
+            return Task.CompletedTask;
+        }
+
+        return dispatcher.InvokeAsync(() =>
+        {
+            if (prompt.IsClosed || !_windows.TryGetValue(prompt, out var window))
+            {
+                return;
+            }
+
+            if (window.WindowState == WindowState.Minimized)
+            {
+                window.WindowState = WindowState.Normal;
+            }
+
+            window.Activate();
+
+            // Activate alone may only flash the taskbar button when another process had the focus.
+            window.Topmost = false;
+            window.Topmost = true;
+            window.Focus();
+        }).Task;
+    }
+
     private void Show(ApprovalPromptViewModel prompt)
     {
         if (prompt.IsClosed)
@@ -66,5 +99,9 @@ internal sealed class WindowApprovalPresenter : IApprovalPresenter
         _windows[prompt] = window;
         window.Show();
         window.Activate();
+        if (prompt.IsRemote)
+        {
+            WindowFlash.UntilForeground(window);
+        }
     }
 }

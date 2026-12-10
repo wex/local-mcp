@@ -39,6 +39,9 @@ internal sealed partial class ClientPolicies
         return For(identity.Origin, identity.PrincipalId);
     }
 
+    /// <summary>What a remote client with <paramref name="principalId"/> may do now, in any of its sessions.</summary>
+    public SessionPolicy ForRemote(Guid principalId) => For(ClientOrigin.Remote, principalId);
+
     /// <summary>
     /// <paramref name="inner"/> for a local session; for a remote one, a view of it that refuses
     /// profiles outside the policy as unknown, applies the caps and refuses writes, reading the

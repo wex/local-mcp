@@ -50,8 +50,23 @@ internal static class ShellTestSupport
     public static StartWithWindowsViewModel NewStartWithWindows(FakeRunKey runKey) =>
         new(new StartupRegistration(runKey, ExePath, _ => true), NullLogger<StartWithWindowsViewModel>.Instance);
 
-    /// <summary>Runs <paramref name="action"/> on a fresh STA thread, as WPF elements require.</summary>
+    // WPF set up on several STA threads at once can deadlock (seen as a hung full test run with
+    // the page-rendering and app-host tests stuck), so these actions run one at a time.
+    private static readonly Lock StaGate = new();
+
+    /// <summary>
+    /// Runs <paramref name="action"/> on a fresh STA thread, as WPF elements require. Only one
+    /// such action runs at a time across the test assembly.
+    /// </summary>
     public static void RunOnSta(Action action)
+    {
+        lock (StaGate)
+        {
+            RunOnStaCore(action);
+        }
+    }
+
+    private static void RunOnStaCore(Action action)
     {
         Exception? failure = null;
         var thread = new Thread(() =>

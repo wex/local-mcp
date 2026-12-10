@@ -24,7 +24,8 @@ namespace LocalMcp.Server.Tools.Scripting;
 /// its <see cref="WritePreApproval"/>: its writes on profiles in <see cref="WriteMode.Ask"/>
 /// skip the prompt, and their activity entries say so in <see cref="ActivityEntry.Message"/>.
 /// Only <see cref="ScriptRunService"/> creates hosts, and only its saved-script path passes a
-/// pre-approval.
+/// pre-approval. A remote session's writes always ask, in the short window of
+/// <see cref="RemoteWriteWait"/>, and an approved one's entry says the user approved it.
 /// </remarks>
 internal sealed partial class SessionScriptHost : IScriptHost
 {
@@ -93,6 +94,13 @@ internal sealed partial class SessionScriptHost : IScriptHost
         return found is { EnabledForAgents: true } ? found.Name : throw WriteGate.UnknownProfile(profile);
     }
 
+    /// <summary>
+    /// When this run is stopped by its time limit (for a remote session, the client's cap is
+    /// part of it), or null when not known. A remote client's write waits for the user only
+    /// within it (PLAN 7e, the short window). Set by <see cref="ScriptRunService"/> before the run.
+    /// </summary>
+    public DateTimeOffset? RunEndsAt { get; set; }
+
     /// <summary>How many query results this run got cut at a row or byte limit (truncated: true).</summary>
     public int TruncatedResults => Volatile.Read(ref _truncatedResults);
 
@@ -137,13 +145,21 @@ internal sealed partial class SessionScriptHost : IScriptHost
                 policy.CheckWrites();
                 policy.CheckProfileAsGate(request.Profile);
 
+                // A remote client's write gets the short window only: a script cannot be
+                // resumed, so an unanswered prompt closes and the write fails (PLAN 7e).
+                var remoteWait = policy.IsRemote ? RemoteWriteWait.ShortWindow(_session.PrincipalId ?? Guid.Empty, RunEndsAt) : null;
                 var authorization = await _gate.AuthorizeAsync(
                     new ApprovalRequest(_session.DisplayName, _session.SessionId, PromptTool, request.Profile, request.Sql, ParametersJson(parameters) ?? "[]", _session.Origin),
                     _preApproval,
+                    remoteWait,
                     ct).ConfigureAwait(false);
                 if (authorization == WriteAuthorization.PreApproved)
                 {
                     note = _preApproval!.ActivityNote;
+                }
+                else if (policy.IsRemote)
+                {
+                    note = RemoteApprovalNotes.For(authorization);
                 }
 
                 return await _queries.ExecAsync(request, ct).ConfigureAwait(false);
