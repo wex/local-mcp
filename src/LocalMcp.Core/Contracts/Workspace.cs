@@ -121,13 +121,51 @@ public static class SavedWorkspaceNames
         $"Use 1-{MaxLength} letters, digits, dots, underscores or hyphens, starting with a letter or digit and not ending with a dot (for example 'sales_2026').";
 }
 
+/// <summary>
+/// A profile that rows of a workspace table came from: its <see cref="Profile.Id"/>, which stays
+/// when the profile is renamed, and its name when the rows were loaded.
+/// </summary>
+public sealed record SourceProfile(Guid Id, string Name);
+
+/// <summary>
+/// Where the rows of one table came from (SPEC 9.2). <paramref name="Profiles"/> are the profiles
+/// its rows may have come from through the workspace. <paramref name="UnknownOrigin"/> is true
+/// when some rows may have come from anywhere else: a file (<c>workspace_import</c>, a DuckDB file
+/// from a shared folder, a project package), a table an agent created with SQL, or a saved
+/// workspace that has no record of its sources.
+/// </summary>
+/// <param name="Table">The table, <c>schema.table</c> outside <c>main</c>.</param>
+public sealed record TableSource(string Table, IReadOnlyList<SourceProfile> Profiles, bool UnknownOrigin)
+{
+    /// <summary>A table of unknown origin.</summary>
+    public static TableSource Unknown(string table) => new(table, [], true);
+}
+
 /// <summary>A saved workspace as listed for the user and agents.</summary>
 /// <param name="Name">The name, in the case it was saved with.</param>
 /// <param name="SizeBytes">Size of the file.</param>
 /// <param name="Tables">Its tables (<c>schema.table</c> outside <c>main</c>), empty when <paramref name="Problem"/> is set.</param>
 /// <param name="Modified">When it was last saved.</param>
 /// <param name="Problem">Why the file could not be read, or null.</param>
-public sealed record SavedWorkspaceInfo(string Name, long SizeBytes, IReadOnlyList<string> Tables, DateTimeOffset Modified, string? Problem = null);
+public sealed record SavedWorkspaceInfo(string Name, long SizeBytes, IReadOnlyList<string> Tables, DateTimeOffset Modified, string? Problem = null)
+{
+    /// <summary>
+    /// Where each table's rows came from, recorded when the workspace was saved (a sidecar file
+    /// next to it). A table without an entry is of unknown origin.
+    /// </summary>
+    public IReadOnlyList<TableSource> Sources { get; init; } = [];
+
+    /// <summary>The recorded source of <paramref name="table"/>; unknown origin when none was recorded.</summary>
+    public TableSource SourceOf(string table) =>
+        Sources.FirstOrDefault(s => string.Equals(s.Table, table, StringComparison.OrdinalIgnoreCase)) ?? TableSource.Unknown(table);
+
+    /// <summary>Every profile a table's rows came from, once each (by id).</summary>
+    public IReadOnlyList<SourceProfile> SourceProfiles =>
+        Tables.SelectMany(t => SourceOf(t).Profiles).DistinctBy(p => p.Id).OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase).ToList();
+
+    /// <summary>True when the file could not be read or a table has rows of unknown origin.</summary>
+    public bool HasUnknownOrigin => Problem is not null || Tables.Any(t => SourceOf(t).UnknownOrigin);
+}
 
 /// <summary>
 /// Where <c>workspace_save</c> writes or <c>workspace_open</c> reads: a saved workspace by
@@ -231,6 +269,66 @@ public interface IWorkspaceManager
     /// <see cref="ErrorCode.Usage"/>.
     /// </summary>
     Task<WorkspaceOpenResult> OpenAsync(string sessionId, SavedWorkspaceLocation source, bool replace, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// <see cref="SaveAsync(string, SavedWorkspaceLocation, bool, CancellationToken)"/> for a
+    /// caller that may replace only some saved workspaces (a remote client, SPEC 7.4): when the
+    /// target is an existing saved workspace, <paramref name="mayReplace"/> decides, under the
+    /// name's lock in the real store, whether it may be replaced; when it may not, the call fails
+    /// with <see cref="ErrorCode.NotAllowedForClient"/> and nothing changes. Null allows all.
+    /// </summary>
+    /// <remarks>The default checks the listing first, without the lock; the real manager checks under it.</remarks>
+    async Task<WorkspaceSaveResult> SaveAsync(string sessionId, SavedWorkspaceLocation target, bool overwrite, Func<SavedWorkspaceInfo, bool>? mayReplace, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        if (mayReplace is not null && overwrite && target.Name is { } name)
+        {
+            var existing = (await Saved.ListAsync(cancellationToken).ConfigureAwait(false))
+                .FirstOrDefault(s => string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase));
+            if (existing is not null && !mayReplace(existing))
+            {
+                throw SavedWorkspaceRefusals.MayNotReplace(existing.Name);
+            }
+        }
+
+        return await SaveAsync(sessionId, target, overwrite, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// <see cref="OpenAsync(string, SavedWorkspaceLocation, bool, CancellationToken)"/> for a
+    /// caller that may open only some saved workspaces (a remote client, SPEC 7.4):
+    /// <paramref name="mayOpen"/> decides, under the name's lock in the real store, from the
+    /// saved workspace's recorded sources; one it may not open fails exactly as a missing one.
+    /// Null allows all. Files in shared folders are not affected.
+    /// </summary>
+    /// <remarks>The default checks the listing first, without the lock; the real manager checks under it.</remarks>
+    async Task<WorkspaceOpenResult> OpenAsync(string sessionId, SavedWorkspaceLocation source, bool replace, Func<SavedWorkspaceInfo, bool>? mayOpen, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        if (mayOpen is not null && source.Name is { } name)
+        {
+            var existing = (await Saved.ListAsync(cancellationToken).ConfigureAwait(false))
+                .FirstOrDefault(s => string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase));
+            if (existing is null || !mayOpen(existing))
+            {
+                throw SavedWorkspaceRefusals.NotFound(name);
+            }
+        }
+
+        return await OpenAsync(sessionId, source, replace, cancellationToken).ConfigureAwait(false);
+    }
+}
+
+/// <summary>The errors a saved workspace that a caller may not use gives (<see cref="IWorkspaceManager"/>).</summary>
+public static class SavedWorkspaceRefusals
+{
+    /// <summary>The same error a missing saved workspace gives, so a hidden one is not revealed.</summary>
+    public static LocalMcpException NotFound(string name) =>
+        new(ErrorCode.Usage, $"There is no saved workspace named '{name}'. list_saved_workspaces shows the saved workspaces.");
+
+    /// <summary>A remote client tried to replace a saved workspace it may not open.</summary>
+    public static LocalMcpException MayNotReplace(string name) =>
+        new(ErrorCode.NotAllowedForClient, $"This client is connected remotely and may not replace the saved workspace '{name}'. Choose another name.");
 }
 
 /// <summary>
@@ -263,6 +361,15 @@ public interface IWorkspace
     /// <paramref name="replace"/>; the old table is replaced only when the writer completes.
     /// </summary>
     Task<IWorkspaceTableWriter> CreateTableAsync(string table, IReadOnlyList<WorkspaceColumn> columns, bool replace, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// <see cref="CreateTableAsync(string, IReadOnlyList{WorkspaceColumn}, bool, CancellationToken)"/>
+    /// for rows loaded from <paramref name="source"/>: the workspace records it as the table's
+    /// source (<see cref="TableSource"/>), and <c>workspace_save</c> keeps it with the saved
+    /// workspace. A table created without a source is of unknown origin.
+    /// </summary>
+    Task<IWorkspaceTableWriter> CreateTableAsync(string table, IReadOnlyList<WorkspaceColumn> columns, bool replace, SourceProfile source, CancellationToken cancellationToken) =>
+        CreateTableAsync(table, columns, replace, cancellationToken);
 
     /// <summary>Loads a CSV or Parquet file into a new table (same <paramref name="replace"/> rule).</summary>
     Task<WorkspaceTableInfo> ImportAsync(string table, ResolvedPath file, FileFormat format, bool replace, CancellationToken cancellationToken);

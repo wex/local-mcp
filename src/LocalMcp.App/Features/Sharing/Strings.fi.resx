@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve"><value>Jakaminen</value></data>
+  <data name="Intro" xml:space="preserve"><value>Jaa projekti toiselle local-mcp:n käyttäjälle: tallennettu työtila, tallennetut skriptit ja profiilipohjat yhdessä pakettitiedostossa (.lmcp). Agentit eivät voi viedä eivätkä tuoda paketteja, vain sinä voit, tällä sivulla.</value></data>
+  <data name="ExportHeading" xml:space="preserve"><value>Vie paketti</value></data>
+  <data name="LeavesComputerTitle" xml:space="preserve"><value>Paketin tiedot lähtevät tältä tietokoneelta tiedoston mukana.</value></data>
+  <data name="LeavesComputer" xml:space="preserve"><value>Jokainen, joka saa tiedoston, voi lukea valitsemasi tallennetun työtilan taulujen kaikki rivit sekä valitsemasi skriptit ja yhteystiedot (palvelin, portti, tietokanta). Salasanat, avainten salasanat ja muut salaisuudet eivät koskaan päädy pakettiin, eivätkä myöskään skriptien hyväksynnät.</value></data>
+  <data name="SavedWorkspaceLabel" xml:space="preserve"><value>Tallennettu työtila</value></data>
+  <data name="NoWorkspace" xml:space="preserve"><value>(Ei tauluja)</value></data>
+  <data name="WorkspaceNotice" xml:space="preserve"><value>Työtilan '{0}' kaikkien taulujen kaikki rivit menevät pakettiin.</value></data>
+  <data name="ScriptsLabel" xml:space="preserve"><value>Tallennetut skriptit</value></data>
+  <data name="ScriptsHint" xml:space="preserve"><value>Lähdekoodi, kuvaus ja parametrit siirtyvät. Vastaanottajan on tarkistettava jokainen skripti ennen kuin agentit voivat ajaa sen.</value></data>
+  <data name="ProfilesLabel" xml:space="preserve"><value>Profiilit</value></data>
+  <data name="ProfilesHint" xml:space="preserve"><value>Pohjina: tietokannan tyyppi, palvelin, portti, tietokanta ja muutama vaaraton asetus. Vastaanottaja syöttää omat tunnuksensa.</value></data>
+  <data name="IncludeUsernames" xml:space="preserve"><value>Ota käyttäjänimet mukaan profiilipohjiin</value></data>
+  <data name="CreatedByLabel" xml:space="preserve"><value>Tekijä</value></data>
+  <data name="CreatedByHint" xml:space="preserve"><value>Näytetään vastaanottajalle, esimerkiksi nimesi tai tiimisi. Vapaaehtoinen.</value></data>
+  <data name="NoteLabel" xml:space="preserve"><value>Huomautus</value></data>
+  <data name="ExportButton" xml:space="preserve"><value>Vie...</value></data>
+  <data name="SaveDialogTitle" xml:space="preserve"><value>Tallenna paketti</value></data>
+  <data name="OpenDialogTitle" xml:space="preserve"><value>Avaa paketti</value></data>
+  <data name="FileFilter" xml:space="preserve"><value>local-mcp-paketit ({0})|{0}</value></data>
+  <data name="DefaultFileName" xml:space="preserve"><value>projekti</value></data>
+  <data name="Exported" xml:space="preserve"><value>Tallennettu {0} ({1}): {2} taulua, {3} skriptiä, {4} profiilia.</value></data>
+  <data name="LoadFailed" xml:space="preserve"><value>Tallennettuja työtiloja, skriptejä tai profiileja ei voitu lukea: {0}</value></data>
+  <data name="ImportHeading" xml:space="preserve"><value>Tuo paketti</value></data>
+  <data name="ImportIntro" xml:space="preserve"><value>Avaa sinulle lähetetty paketti nähdäksesi, mitä siinä on. Mitään ei tuoda ennen kuin valitset, mitä tuodaan. Avaa vain luotettavilta henkilöiltä saatuja paketteja.</value></data>
+  <data name="OpenButton" xml:space="preserve"><value>Avaa paketti...</value></data>
+  <data name="PackageSummary" xml:space="preserve"><value>{0}, tekijä {1}, {2}, local-mcp {3} ({4})</value></data>
+  <data name="UnknownCreator" xml:space="preserve"><value>nimetön lähettäjä</value></data>
+  <data name="TablesLabel" xml:space="preserve"><value>Taulut</value></data>
+  <data name="TablesHint" xml:space="preserve"><value>Tuodaan uutena tallennettuna työtilana. Sen rivit ovat peräisin jonkun muun tietokannoista, joten etäasiakkaat eivät voi avata sitä.</value></data>
+  <data name="OneTable" xml:space="preserve"><value>1 taulu</value></data>
+  <data name="Tables" xml:space="preserve"><value>{0} taulua</value></data>
+  <data name="OneRow" xml:space="preserve"><value>1 rivi</value></data>
+  <data name="Rows" xml:space="preserve"><value>{0} riviä</value></data>
+  <data name="Sources" xml:space="preserve"><value>lähde {0}</value></data>
+  <data name="SourcesPartlyKnown" xml:space="preserve"><value>lähde {0} ja muualta</value></data>
+  <data name="SourcesUnknown" xml:space="preserve"><value>alkuperä tuntematon</value></data>
+  <data name="ImportScriptsHint" xml:space="preserve"><value>Tuodut skriptit ovat pois päältä agenteilta, eikä niillä ole hyväksyntöjä. Tarkista jokainen Skriptit-sivulla ja ota se siellä käyttöön.</value></data>
+  <data name="ImportProfilesHint" xml:space="preserve"><value>Tuodut profiilit ovat pois päältä agenteilta, kirjoitustilana Ei koskaan ja ilman salasanaa. Syötä tunnukset Profiilit-sivulla ja ota profiilit siellä käyttöön.</value></data>
+  <data name="NameHere" xml:space="preserve"><value>Nimi täällä</value></data>
+  <data name="NameTakenNote" xml:space="preserve"><value>Täällä on jo jotain tällä nimellä: valitse toinen.</value></data>
+  <data name="NameInUse" xml:space="preserve"><value>Tämä nimi on jo käytössä täällä.</value></data>
+  <data name="NameTwice" xml:space="preserve"><value>Sama nimi on valittu kahdesti.</value></data>
+  <data name="InvalidName" xml:space="preserve"><value>Käytä 1-64 kirjainta, numeroa, pistettä, alaviivaa tai yhdysmerkkiä.</value></data>
+  <data name="InvalidWorkspaceName" xml:space="preserve"><value>Käytä 1-64 kirjainta, numeroa, pistettä, alaviivaa tai yhdysmerkkiä; ensimmäisen on oltava kirjain tai numero.</value></data>
+  <data name="DatabaseDetail" xml:space="preserve"><value>tietokanta {0}</value></data>
+  <data name="UserDetail" xml:space="preserve"><value>käyttäjä {0}</value></data>
+  <data name="ImportButton" xml:space="preserve"><value>Tuo</value></data>
+  <data name="Imported" xml:space="preserve"><value>Tuotu. Tallennettu työtila: {0}; {1} skriptiä; {2} profiilia.</value></data>
+  <data name="NoWorkspaceImported" xml:space="preserve"><value>ei mitään</value></data>
+  <data name="PageUnavailable" xml:space="preserve"><value>Jakaminen-sivu ei ole käytettävissä: {0}</value></data>
+</root>

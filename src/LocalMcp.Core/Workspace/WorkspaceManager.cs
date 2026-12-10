@@ -118,7 +118,10 @@ internal sealed partial class WorkspaceManager : IWorkspaceManager, ISessionObse
 
     public ISavedWorkspaces Saved => _saved;
 
-    public async Task<WorkspaceSaveResult> SaveAsync(string sessionId, SavedWorkspaceLocation target, bool overwrite, CancellationToken cancellationToken)
+    public Task<WorkspaceSaveResult> SaveAsync(string sessionId, SavedWorkspaceLocation target, bool overwrite, CancellationToken cancellationToken) =>
+        SaveAsync(sessionId, target, overwrite, mayReplace: null, cancellationToken);
+
+    public async Task<WorkspaceSaveResult> SaveAsync(string sessionId, SavedWorkspaceLocation target, bool overwrite, Func<SavedWorkspaceInfo, bool>? mayReplace, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(target);
         var started = _time.GetTimestamp();
@@ -137,6 +140,11 @@ internal sealed partial class WorkspaceManager : IWorkspaceManager, ISessionObse
                     $"A saved workspace named '{_saved.ActualName(final)}' already exists. Pass overwrite true to replace it, or choose another name (list_saved_workspaces shows the names).");
             }
 
+            if (exists && mayReplace is not null && !mayReplace(await _saved.DescribeHeldAsync(final, cancellationToken).ConfigureAwait(false)))
+            {
+                throw SavedWorkspaceRefusals.MayNotReplace(_saved.ActualName(final));
+            }
+
             var cap = _saved.MaxTotalBytes;
             var others = _saved.TotalBytes(except: name);
             LocalMcpException Full(Exception? inner) => new(
@@ -151,9 +159,12 @@ internal sealed partial class WorkspaceManager : IWorkspaceManager, ISessionObse
             var temp = _saved.NewTempPath(name);
             try
             {
-                var tables = await workspace.SaveToFileAsync(temp, name, cap - others, Full, cancellationToken).ConfigureAwait(false);
+                var saved = await workspace.SaveToFileAsync(temp, name, cap - others, Full, cancellationToken).ConfigureAwait(false);
                 try
                 {
+                    // The old record goes first: a crash before the new one is written leaves the
+                    // tables of unknown origin, never attributed to the old file's profiles.
+                    SavedWorkspaceSources.Delete(SavedWorkspaceSources.PathFor(final));
                     File.Move(temp, final, overwrite: exists);
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -161,8 +172,9 @@ internal sealed partial class WorkspaceManager : IWorkspaceManager, ISessionObse
                     throw new LocalMcpException(ErrorCode.Internal, $"The saved workspace '{name}' could not be written; see the app log.", ex);
                 }
 
+                SavedWorkspaceStore.WriteSources(final, saved.Sources);
                 _saved.Saved(name);
-                return new WorkspaceSaveResult(tables, DuckDbWorkspace.FileSize(final), ElapsedMs(started));
+                return new WorkspaceSaveResult(saved.Tables, DuckDbWorkspace.FileSize(final), ElapsedMs(started));
             }
             finally
             {
@@ -177,7 +189,7 @@ internal sealed partial class WorkspaceManager : IWorkspaceManager, ISessionObse
         var tempFile = Path.Combine(Path.GetDirectoryName(path)!, "." + Path.GetFileName(path) + "." + Guid.NewGuid().ToString("N") + ".tmp");
         try
         {
-            var tables = await workspaceForFile.SaveToFileAsync(
+            var savedToFile = await workspaceForFile.SaveToFileAsync(
                 tempFile,
                 display,
                 maxBytes: null,
@@ -200,7 +212,7 @@ internal sealed partial class WorkspaceManager : IWorkspaceManager, ISessionObse
                 throw new LocalMcpException(ErrorCode.Usage, $"'{display}' could not be written.", ex);
             }
 
-            return new WorkspaceSaveResult(tables, DuckDbWorkspace.FileSize(path), ElapsedMs(started));
+            return new WorkspaceSaveResult(savedToFile.Tables, DuckDbWorkspace.FileSize(path), ElapsedMs(started));
         }
         finally
         {
@@ -211,7 +223,10 @@ internal sealed partial class WorkspaceManager : IWorkspaceManager, ISessionObse
         }
     }
 
-    public async Task<WorkspaceOpenResult> OpenAsync(string sessionId, SavedWorkspaceLocation source, bool replace, CancellationToken cancellationToken)
+    public Task<WorkspaceOpenResult> OpenAsync(string sessionId, SavedWorkspaceLocation source, bool replace, CancellationToken cancellationToken) =>
+        OpenAsync(sessionId, source, replace, mayOpen: null, cancellationToken);
+
+    public async Task<WorkspaceOpenResult> OpenAsync(string sessionId, SavedWorkspaceLocation source, bool replace, Func<SavedWorkspaceInfo, bool>? mayOpen, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(source);
         var started = _time.GetTimestamp();
@@ -220,15 +235,18 @@ internal sealed partial class WorkspaceManager : IWorkspaceManager, ISessionObse
             SavedWorkspaceStore.RequireName(name);
             var workspace = await GetWorkspaceAsync(sessionId, cancellationToken).ConfigureAwait(false);
             using var lease = await _saved.AcquireAsync(name, workspace.Options.FileTimeout, cancellationToken).ConfigureAwait(false);
-            var path = _saved.ExistingPath(name);
-            if (path is null)
+            var path = _saved.ExistingPath(name) ?? throw SavedWorkspaceRefusals.NotFound(name);
+
+            // Read under the lock: the sources checked are those of the file that is opened.
+            var info = await _saved.DescribeHeldAsync(path, cancellationToken).ConfigureAwait(false);
+            if (mayOpen is not null && !mayOpen(info))
             {
-                throw new LocalMcpException(ErrorCode.Usage, $"There is no saved workspace named '{name}'. list_saved_workspaces shows the saved workspaces.");
+                throw SavedWorkspaceRefusals.NotFound(name);
             }
 
             RequireFits(DuckDbWorkspace.FileSize(path), name, workspace);
             DuckDbFile.CheckHeader(path, name);
-            var tables = await workspace.OpenFromFileAsync(path, name, replace, cancellationToken).ConfigureAwait(false);
+            var tables = await workspace.OpenFromFileAsync(path, name, replace, table => TableOrigin.From(info.SourceOf(table)), cancellationToken).ConfigureAwait(false);
             return new WorkspaceOpenResult(tables, ElapsedMs(started));
         }
 
@@ -243,7 +261,7 @@ internal sealed partial class WorkspaceManager : IWorkspaceManager, ISessionObse
         {
             await CopyBoundedAsync(file.FullPath, copy, display, target, cancellationToken).ConfigureAwait(false);
             DuckDbFile.CheckHeader(copy, display);
-            var tables = await target.OpenFromFileAsync(copy, display, replace, cancellationToken).ConfigureAwait(false);
+            var tables = await target.OpenFromFileAsync(copy, display, replace, _ => TableOrigin.Unknown, cancellationToken).ConfigureAwait(false);
             return new WorkspaceOpenResult(tables, ElapsedMs(started));
         }
         finally

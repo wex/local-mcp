@@ -18,12 +18,13 @@ internal sealed class WorkspaceTableWriter : IWorkspaceTableWriter
     private readonly string _staging;
     private readonly IReadOnlyList<AppendColumn> _columns;
     private readonly bool _replace;
+    private readonly TableOrigin _origin;
     private readonly SizeGuard _guard;
     private readonly object?[] _converted;
     private DuckDBAppender? _appender;
     private bool _finished;
 
-    private WorkspaceTableWriter(DuckDbWorkspace workspace, DuckDBConnection connection, string table, string staging, IReadOnlyList<AppendColumn> columns, bool replace, SizeGuard guard)
+    private WorkspaceTableWriter(DuckDbWorkspace workspace, DuckDBConnection connection, string table, string staging, IReadOnlyList<AppendColumn> columns, bool replace, TableOrigin origin, SizeGuard guard)
     {
         _workspace = workspace;
         _connection = connection;
@@ -31,19 +32,23 @@ internal sealed class WorkspaceTableWriter : IWorkspaceTableWriter
         _staging = staging;
         _columns = columns;
         _replace = replace;
+        _origin = origin;
         _guard = guard;
         _converted = new object?[columns.Count];
     }
 
     public long RowCount { get; private set; }
 
-    /// <summary>Creates the staging table and its appender. The caller holds the gate and has checked the replace rule.</summary>
-    public static WorkspaceTableWriter Start(DuckDbWorkspace workspace, DuckDBConnection connection, string table, IReadOnlyList<AppendColumn> columns, bool replace)
+    /// <summary>
+    /// Creates the staging table and its appender. The caller holds the gate and has checked the
+    /// replace rule. The table is recorded with <paramref name="origin"/> when it is published.
+    /// </summary>
+    public static WorkspaceTableWriter Start(DuckDbWorkspace workspace, DuckDBConnection connection, string table, IReadOnlyList<AppendColumn> columns, bool replace, TableOrigin origin)
     {
         var staging = DuckDbSql.NewStagingName("load");
         var definition = string.Join(", ", columns.Select(c => DuckDbSql.Identifier(c.Name) + " " + c.StagingType));
         DuckDbSql.Execute(connection, $"CREATE TABLE {DuckDbSql.MainTable(staging)} ({definition})");
-        var writer = new WorkspaceTableWriter(workspace, connection, table, staging, columns, replace, workspace.CreateSizeGuard(connection));
+        var writer = new WorkspaceTableWriter(workspace, connection, table, staging, columns, replace, origin, workspace.CreateSizeGuard(connection));
         try
         {
             writer._appender = connection.CreateAppender(DuckDbSql.Catalog, "main", staging);
@@ -173,6 +178,7 @@ internal sealed class WorkspaceTableWriter : IWorkspaceTableWriter
 
         cancellationToken.ThrowIfCancellationRequested();
         DuckDbWorkspace.Publish(_connection, _staging, _table, _replace);
+        _workspace.RecordOrigin("main", _table, _origin);
         return DuckDbWorkspace.DescribeTable(_connection, "main", _table, cancellationToken);
     }
 

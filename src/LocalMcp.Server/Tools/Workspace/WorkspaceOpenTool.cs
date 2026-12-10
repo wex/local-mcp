@@ -34,6 +34,7 @@ internal static class WorkspaceOpenTool
         ClientSession session,
         IWorkspaceManager workspaces,
         ISharedFolders folders,
+        IProfileStore profiles,
         ClientPolicies policies,
         McpServer server,
         [Description("Name of a saved workspace from list_saved_workspaces. Leave out when giving 'path'.")] string? name = null,
@@ -59,7 +60,11 @@ internal static class WorkspaceOpenTool
                 }
 
                 var source = await WorkspaceArguments.SavedLocationAsync(name, path, folders, FileIntent.Read, overwrite: false, ct).ConfigureAwait(false);
-                var result = await workspaces.OpenAsync(session.SessionId, source, replace, ct).ConfigureAwait(false);
+
+                // A remote client opens only a saved workspace whose sources are all on its
+                // allowlist; any other is unknown to it, as a missing one (SPEC 7.4).
+                var access = await SavedWorkspaceAccess.ForAsync(policies.For(session), profiles, ct).ConfigureAwait(false);
+                var result = await workspaces.OpenAsync(session.SessionId, source, replace, access.Filter, ct).ConfigureAwait(false);
                 call.RowCount = result.Tables.Sum(t => t.RowCount);
                 return new OpenOutput(
                     source.Name,

@@ -71,7 +71,9 @@ internal sealed class WorkspaceLoader : IWorkspaceLoader
     {
         var reader = context.Reader;
         var columns = await ResolveDeclaredTypesAsync(context.Profile.Name, SourceColumns.Map(context.Driver, reader), token).ConfigureAwait(false);
-        var writer = await workspace.CreateTableAsync(request.Table, columns.Select(c => c.Column).ToList(), request.Replace, token).ConfigureAwait(false);
+        // The table records the profile its rows come from (kept by workspace_save, SPEC 7.4).
+        var source = new SourceProfile(context.Profile.Id, context.Profile.Name);
+        var writer = await workspace.CreateTableAsync(request.Table, columns.Select(c => c.Column).ToList(), request.Replace, source, token).ConfigureAwait(false);
         await using (writer.ConfigureAwait(false))
         {
             var values = new object?[columns.Count];

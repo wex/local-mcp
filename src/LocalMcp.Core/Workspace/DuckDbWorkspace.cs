@@ -115,6 +115,7 @@ internal sealed partial class DuckDbWorkspace : IWorkspace, IAsyncDisposable
         parameters ??= [];
         var prepared = Prepare(sql, parameters);
         var effective = _options.QueryLimits.LowerTo(limits);
+        var effect = StatementEffects.Classify(prepared.Text);
         var started = _time.GetTimestamp();
 
         return RunAsync(
@@ -123,20 +124,37 @@ internal sealed partial class DuckDbWorkspace : IWorkspace, IAsyncDisposable
             ctx =>
             {
                 var connection = AgentConnection();
-                return InAgentTransaction(connection, ctx, () =>
+                var before = BeforeAgentStatement(connection, effect);
+                try
                 {
-                    using var command = CreateCommand(connection, prepared.Text, parameters);
-                    command.UseStreamingMode = true;
-                    using var registration = ctx.Token.Register(command.Cancel);
-                    using var reader = command.ExecuteReader();
-                    var (columns, rows, truncated) = ReadRows(reader, effective);
-                    return new QueryResult(columns, rows, rows.Count, truncated, ElapsedMs(started));
-                });
+                    return InAgentTransaction(connection, ctx, () =>
+                    {
+                        using var command = CreateCommand(connection, prepared.Text, parameters);
+                        command.UseStreamingMode = true;
+                        using var registration = ctx.Token.Register(command.Cancel);
+                        using var reader = command.ExecuteReader();
+                        var (columns, rows, truncated) = ReadRows(reader, effective);
+                        return new QueryResult(columns, rows, rows.Count, truncated, ElapsedMs(started));
+                    });
+                }
+                finally
+                {
+                    AfterAgentStatement(before, effect);
+                }
             },
             cancellationToken);
     }
 
-    public async Task<IWorkspaceTableWriter> CreateTableAsync(string table, IReadOnlyList<WorkspaceColumn> columns, bool replace, CancellationToken cancellationToken)
+    public Task<IWorkspaceTableWriter> CreateTableAsync(string table, IReadOnlyList<WorkspaceColumn> columns, bool replace, CancellationToken cancellationToken) =>
+        CreateTableAsync(table, columns, replace, TableOrigin.Unknown, cancellationToken);
+
+    public Task<IWorkspaceTableWriter> CreateTableAsync(string table, IReadOnlyList<WorkspaceColumn> columns, bool replace, SourceProfile source, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        return CreateTableAsync(table, columns, replace, TableOrigin.From(source), cancellationToken);
+    }
+
+    private async Task<IWorkspaceTableWriter> CreateTableAsync(string table, IReadOnlyList<WorkspaceColumn> columns, bool replace, TableOrigin origin, CancellationToken cancellationToken)
     {
         RequireTableName(table);
         ArgumentNullException.ThrowIfNull(columns);
@@ -176,7 +194,7 @@ internal sealed partial class DuckDbWorkspace : IWorkspace, IAsyncDisposable
                     {
                         var connection = AgentConnection();
                         CheckReplace(connection, table, replace);
-                        return (IWorkspaceTableWriter)WorkspaceTableWriter.Start(this, connection, table, specs, replace);
+                        return (IWorkspaceTableWriter)WorkspaceTableWriter.Start(this, connection, table, specs, replace, origin);
                     }
                     catch (DuckDBException e)
                     {
@@ -239,6 +257,7 @@ internal sealed partial class DuckDbWorkspace : IWorkspace, IAsyncDisposable
                     }
 
                     Publish(agent, staging, table, replace);
+                    RecordOrigin("main", table, TableOrigin.Unknown);
                     return DescribeTable(agent, "main", table, ctx.Token);
                 }
                 catch
