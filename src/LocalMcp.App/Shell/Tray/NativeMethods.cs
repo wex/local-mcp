@@ -26,6 +26,7 @@ internal static class NativeMethods
     public const int WmApp = 0x8000;
 
     public const uint MfString = 0x0000;
+    public const uint MfGrayed = 0x0001;
     public const uint MfChecked = 0x0008;
     public const uint MfSeparator = 0x0800;
 

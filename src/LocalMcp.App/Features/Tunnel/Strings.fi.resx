@@ -4,8 +4,6 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
-  <data name="PageTitle" xml:space="preserve"><value>Tunneli</value></data>
-  <data name="NotAvailable" xml:space="preserve"><value>Tunnelin automaatio ei ole käytettävissä tässä versiossa.</value></data>
   <data name="Title" xml:space="preserve"><value>Tunneli</value></data>
   <data name="Intro" xml:space="preserve"><value>Pilviasiakkaat tavoittavat sovelluksen tunnelin kautta, jolla on pysyvä julkinen osoite. local-mcp voi ajaa tunnelin puolestasi: se käynnistää tunneliohjelman vain etäyhteyden ollessa päällä, tarkistaa sen allekirjoituksen ennen jokaista käynnistystä ja säilyttää tunnuksesi salattuna Windows-käyttäjätilillesi.</value></data>
   <data name="ProviderLabel" xml:space="preserve"><value>Tunneli:</value></data>

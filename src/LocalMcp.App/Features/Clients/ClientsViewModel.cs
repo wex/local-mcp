@@ -2,6 +2,7 @@ using System.IO;
 using System.Text.Json.Nodes;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using LocalMcp.App.Localization;
 using LocalMcp.Core.Contracts;
 
 namespace LocalMcp.App.Features.Clients;
@@ -57,8 +58,7 @@ internal sealed partial class ClientsViewModel : ObservableObject
             ["env"] = new JsonObject(),
         },
         $"claude mcp add --transport stdio --scope user {WellKnownNames.ServerName} -- \"{locations.BridgePath}\" {WellKnownNames.ClientArgument} {ClaudeCodeLabel}",
-        "Added in user scope, so every project sees it. Claude Code rewrites this file while it runs: "
-        + "quit every Claude Code session before writing, or run the command below instead (the safer way).");
+        T.Get("Clients.ClaudeCodeNotes"));
 
     internal static ClientDefinition ClaudeDesktop(IClientConfigLocations locations) => new(
         "Claude Desktop",
@@ -70,7 +70,7 @@ internal sealed partial class ClientsViewModel : ObservableObject
             ["args"] = new JsonArray(WellKnownNames.ClientArgument, ClaudeDesktopLabel),
         },
         null,
-        "Quit Claude Desktop (also from the tray) before writing, then start it again. Other servers in the file are kept.");
+        T.Get("Clients.ClaudeDesktopNotes"));
 
     /// <summary>
     /// VS Code and the GitHub Copilot CLI (December 2026). VS Code's docs (MCP configuration
@@ -93,12 +93,10 @@ internal sealed partial class ClientsViewModel : ObservableObject
             ["tools"] = new JsonArray("*"),
         },
         $"copilot mcp add {WellKnownNames.ServerName} -- \"{locations.BridgePath}\" {WellKnownNames.ClientArgument} {CopilotLabel}",
-        "GitHub Copilot's user file, read by VS Code's Copilot harness and by the Copilot CLI. "
-        + "Other servers in the file are kept. Start a new Copilot session in VS Code (or restart the CLI) after writing.",
+        T.Get("Clients.CopilotNotes"),
         new AlternateFormat(
-            "VS Code's own mcp.json (Local harness)",
-            "For VS Code's Local harness, which VS Code has deprecated (removal planned for February 2027). Run \"MCP: Open User Configuration\" "
-            + $"in VS Code ({locations.VsCodeUserConfigPath}) and merge this into it.",
+            T.Get("Clients.VsCodeAlternateTitle"),
+            T.Format("Clients.VsCodeAlternateNotes", locations.VsCodeUserConfigPath),
             McpConfigFile.FormatSnippet(
                 WellKnownNames.ServerName,
                 new JsonObject

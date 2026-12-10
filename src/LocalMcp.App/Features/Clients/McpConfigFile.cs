@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using LocalMcp.App.Localization;
 
 namespace LocalMcp.App.Features.Clients;
 
@@ -110,7 +111,7 @@ internal static class McpConfigFile
                 servers = existing;
                 break;
             default:
-                throw new InvalidDataException($"'{ServersKey}' in {path} is not a JSON object, so it was left unchanged.");
+                throw new InvalidDataException(T.Format("Clients.ConfigServersNotObject", ServersKey, path));
         }
 
         if (servers[serverName] is { } current && JsonNode.DeepEquals(current, entry))
@@ -140,7 +141,7 @@ internal static class McpConfigFile
             var now2 = File.Exists(path) ? File.ReadAllText(path) : null;
             if (!string.Equals(now2, original, StringComparison.Ordinal))
             {
-                throw new IOException($"{path} changed while it was being updated. Nothing was written; try again.");
+                throw new IOException(T.Format("Clients.ConfigChanged", path));
             }
 
             File.Move(temp, path, overwrite: true);
@@ -170,11 +171,11 @@ internal static class McpConfigFile
         }
         catch (JsonException ex)
         {
-            throw new InvalidDataException($"The file is not valid JSON ({ex.Message}), so it was left unchanged.", ex);
+            throw new InvalidDataException(T.Format("Clients.ConfigNotJson", ex.Message), ex);
         }
 
         return node as JsonObject
-            ?? throw new InvalidDataException("The file does not contain a JSON object, so it was left unchanged.");
+            ?? throw new InvalidDataException(T.Get("Clients.ConfigNotObject"));
     }
 
     private static string NewBackupPath(string path, DateTimeOffset now)

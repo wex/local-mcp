@@ -1,4 +1,5 @@
 using System.Globalization;
+using LocalMcp.App.Localization;
 using LocalMcp.Core.Contracts;
 
 namespace LocalMcp.App.Features.Clients;
@@ -12,10 +13,10 @@ internal sealed class RemoteClientRow
         Id = token.Id;
         Label = token.Label;
         IsOAuth = false;
-        KindText = "Remote token";
-        Detail = "Sends the token in the Authorization or X-Api-Key header.";
+        KindText = T.Get("Clients.RemoteTokenKind");
+        Detail = T.Get("Clients.RemoteTokenDetail");
         Created = Format(token.CreatedAt);
-        LastUsed = token.LastUsedAt is { } used ? Format(used) : "Never";
+        LastUsed = token.LastUsedAt is { } used ? Format(used) : T.Get("Clients.Never");
         PolicySummary = Summarize(policy);
     }
 
@@ -25,10 +26,10 @@ internal sealed class RemoteClientRow
         Id = client.Id;
         Label = client.Label;
         IsOAuth = true;
-        KindText = "OAuth";
-        Detail = $"Registered as \"{client.ClientName}\", signs in through {client.RedirectHost}.";
+        KindText = T.Get("Clients.OAuthKind");
+        Detail = T.Format("Clients.OAuthDetail", client.ClientName, client.RedirectHost);
         Created = Format(client.CreatedAt);
-        LastUsed = client.LastUsedAt is { } used ? Format(used) : "Never";
+        LastUsed = client.LastUsedAt is { } used ? Format(used) : T.Get("Clients.Never");
         PolicySummary = Summarize(policy);
     }
 
@@ -57,9 +58,11 @@ internal sealed class RemoteClientRow
             return string.Empty;
         }
 
-        var profiles = policy.AllowedProfiles.Count == 0 ? "no profiles" : "profiles: " + string.Join(", ", policy.AllowedProfiles);
-        var folders = policy.ReadSharedFolders ? "reads shared folders" : "no shared folders";
-        return $"Read-only, {profiles}, {folders}.";
+        var profiles = policy.AllowedProfiles.Count == 0
+            ? T.Get("Clients.PolicyNoProfiles")
+            : T.Format("Clients.PolicyProfiles", string.Join(", ", policy.AllowedProfiles));
+        var folders = policy.ReadSharedFolders ? T.Get("Clients.PolicyReadsFolders") : T.Get("Clients.PolicyNoFolders");
+        return T.Format("Clients.PolicySummary", profiles, folders);
     }
 
     private static string Format(DateTimeOffset time) => time.ToLocalTime().ToString("g", CultureInfo.CurrentCulture);

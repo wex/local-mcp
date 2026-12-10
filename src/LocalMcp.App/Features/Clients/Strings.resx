@@ -1,0 +1,221 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve"><value>Clients</value></data>
+  <data name="CheckAgain" xml:space="preserve"><value>Check again</value></data>
+  <data name="Heading" xml:space="preserve"><value>Connect a client</value></data>
+  <data name="Intro" xml:space="preserve"><value>A client starts the bridge, which connects it to this app. Nothing is written to a client&apos;s settings until you click its Write button.</value></data>
+  <data name="BridgeLabel" xml:space="preserve"><value>Bridge:</value></data>
+  <data name="BridgeMissing" xml:space="preserve"><value>The bridge executable was not found at this path. The configuration below will not work until it is installed there.</value></data>
+  <data name="FileLabel" xml:space="preserve"><value>File:</value></data>
+  <data name="Configuration" xml:space="preserve"><value>Configuration</value></data>
+  <data name="OrRunInTerminal" xml:space="preserve"><value>Or run this in a terminal</value></data>
+  <data name="WriteConfiguration" xml:space="preserve"><value>Write configuration</value></data>
+  <data name="CopyConfiguration" xml:space="preserve"><value>Copy configuration</value></data>
+  <data name="CopyCommand" xml:space="preserve"><value>Copy command</value></data>
+  <data name="CopyThisConfiguration" xml:space="preserve"><value>Copy this configuration</value></data>
+  <data name="ClaudeCodeNotes" xml:space="preserve"><value>Added in user scope, so every project sees it. Claude Code rewrites this file while it runs: quit every Claude Code session before writing, or run the command below instead (the safer way).</value></data>
+  <data name="ClaudeDesktopNotes" xml:space="preserve"><value>Quit Claude Desktop (also from the tray) before writing, then start it again. Other servers in the file are kept.</value></data>
+  <data name="CopilotNotes" xml:space="preserve"><value>GitHub Copilot&apos;s user file, read by VS Code&apos;s Copilot harness and by the Copilot CLI. Other servers in the file are kept. Start a new Copilot session in VS Code (or restart the CLI) after writing.</value></data>
+  <data name="VsCodeAlternateTitle" xml:space="preserve"><value>VS Code&apos;s own mcp.json (Local harness)</value></data>
+  <data name="VsCodeAlternateNotes" xml:space="preserve"><value>For VS Code&apos;s Local harness, which VS Code has deprecated (removal planned for February 2027). Run "MCP: Open User Configuration" in VS Code ({0}) and merge this into it.</value></data>
+  <data name="StatusNoFile" xml:space="preserve"><value>Not configured. The file does not exist yet; writing creates it.</value></data>
+  <data name="StatusNotConfigured" xml:space="preserve"><value>Not configured.</value></data>
+  <data name="StatusConfigured" xml:space="preserve"><value>Configured. Restart the client if it was running when the entry was added.</value></data>
+  <data name="StatusDifferent" xml:space="preserve"><value>An entry named &apos;{0}&apos; exists but launches something else. Writing replaces it.</value></data>
+  <data name="StatusUnreadable" xml:space="preserve"><value>The file could not be read: {0}</value></data>
+  <data name="AlreadyConfigured" xml:space="preserve"><value>Already configured; the file was not changed.</value></data>
+  <data name="CreatedFile" xml:space="preserve"><value>Created {0}. Restart {1} to connect.</value></data>
+  <data name="UpdatedFile" xml:space="preserve"><value>Updated {0}. The previous file was saved as {1}. Restart {2} to connect.</value></data>
+  <data name="NothingWritten" xml:space="preserve"><value>Nothing was written: {0}</value></data>
+  <data name="ConfigurationCopied" xml:space="preserve"><value>Configuration copied.</value></data>
+  <data name="CommandCopied" xml:space="preserve"><value>Command copied.</value></data>
+  <data name="ClipboardBusy" xml:space="preserve"><value>The clipboard is busy: {0}</value></data>
+  <data name="ConfigServersNotObject" xml:space="preserve"><value>&apos;{0}&apos; in {1} is not a JSON object, so it was left unchanged.</value></data>
+  <data name="ConfigChanged" xml:space="preserve"><value>{0} changed while it was being updated. Nothing was written; try again.</value></data>
+  <data name="ConfigNotJson" xml:space="preserve"><value>The file is not valid JSON ({0}), so it was left unchanged.</value></data>
+  <data name="ConfigNotObject" xml:space="preserve"><value>The file does not contain a JSON object, so it was left unchanged.</value></data>
+  <data name="HttpTitle" xml:space="preserve"><value>HTTP</value></data>
+  <data name="HttpIntro" xml:space="preserve"><value>For clients that cannot start a program. Off by default. When on, the app listens on this computer&apos;s loopback addresses only, and every request needs a client token.</value></data>
+  <data name="ListenForHttp" xml:space="preserve"><value>Listen for HTTP clients</value></data>
+  <data name="Port" xml:space="preserve"><value>Port</value></data>
+  <data name="IdleMinutes" xml:space="preserve"><value>End idle sessions after (minutes)</value></data>
+  <data name="HttpPortHint" xml:space="preserve"><value>1024 to 65535. The listener binds 127.0.0.1 and [::1] only: other computers cannot reach it.</value></data>
+  <data name="StatusLabel" xml:space="preserve"><value>Status:</value></data>
+  <data name="ClientTokens" xml:space="preserve"><value>Client tokens</value></data>
+  <data name="HttpTokenHint" xml:space="preserve"><value>Each HTTP client needs its own token. Its name appears in the activity log and in approval prompts. The token is shown once; only a hash is kept. Anyone who has it can use your databases through local-mcp, so treat it like a password.</value></data>
+  <data name="CreateToken" xml:space="preserve"><value>Create token</value></data>
+  <data name="ClientName" xml:space="preserve"><value>Client name</value></data>
+  <data name="NewTokenFor" xml:space="preserve"><value>New token for</value></data>
+  <data name="ShownOnlyNow" xml:space="preserve"><value>. It is shown only now.</value></data>
+  <data name="CopyToken" xml:space="preserve"><value>Copy token</value></data>
+  <data name="DoneHideIt" xml:space="preserve"><value>Done, hide it</value></data>
+  <data name="NoTokensYet" xml:space="preserve"><value>No tokens yet.</value></data>
+  <data name="Revoke" xml:space="preserve"><value>Revoke</value></data>
+  <data name="Created" xml:space="preserve"><value>Created</value></data>
+  <data name="LastUsed" xml:space="preserve"><value>, last used:</value></data>
+  <data name="Never" xml:space="preserve"><value>Never</value></data>
+  <data name="HttpClient" xml:space="preserve"><value>HTTP client</value></data>
+  <data name="GenericHint" xml:space="preserve"><value>For clients that cannot start a program and connect over HTTP instead (Streamable HTTP). Send the token in the Authorization header with every request. Clients that can start a program are better served by the bridge above: no token, no open port.</value></data>
+  <data name="Url" xml:space="preserve"><value>URL</value></data>
+  <data name="Header" xml:space="preserve"><value>Header</value></data>
+  <data name="GenericConfiguration" xml:space="preserve"><value>Configuration, for clients that take a URL and headers</value></data>
+  <data name="CopyUrl" xml:space="preserve"><value>Copy URL</value></data>
+  <data name="PortError" xml:space="preserve"><value>The port must be a whole number between {0} and {1}.</value></data>
+  <data name="IdleError" xml:space="preserve"><value>The idle timeout must be a whole number of minutes.</value></data>
+  <data name="HttpSavedOn" xml:space="preserve"><value>Saved. Open HTTP sessions end if the port changed.</value></data>
+  <data name="HttpSavedOff" xml:space="preserve"><value>Saved. HTTP is off and its sessions have ended.</value></data>
+  <data name="TokenCreated" xml:space="preserve"><value>Token for &apos;{0}&apos; created. Copy it now: it is not shown again.</value></data>
+  <data name="TokenCopied" xml:space="preserve"><value>Token copied. Paste it into the client&apos;s settings.</value></data>
+  <data name="RevokeTokenTitle" xml:space="preserve"><value>Revoke token</value></data>
+  <data name="RevokeTokenQuestion" xml:space="preserve"><value>Revoke the token of &apos;{0}&apos;? That client can no longer connect, and its open sessions end.</value></data>
+  <data name="TokenRevoked" xml:space="preserve"><value>Token of &apos;{0}&apos; revoked.</value></data>
+  <data name="UrlCopied" xml:space="preserve"><value>URL copied.</value></data>
+  <data name="GenericCopied" xml:space="preserve"><value>Configuration copied. Replace &lt;token&gt; with a token from the list above.</value></data>
+  <data name="HttpOff" xml:space="preserve"><value>HTTP is off. Clients that start a process (through the bridge) are not affected.</value></data>
+  <data name="HttpListening" xml:space="preserve"><value>Listening at {0} (this computer only).</value></data>
+  <data name="HttpFailed" xml:space="preserve"><value>HTTP could not start on port {0}: the port may be in use by another program. Choose another port.</value></data>
+  <data name="RemoteUnavailable" xml:space="preserve"><value>Remote access (cloud clients) is not available in this build.</value></data>
+  <data name="RemoteTitle" xml:space="preserve"><value>Remote access (cloud clients)</value></data>
+  <data name="RemoteIntro" xml:space="preserve"><value>For Claude.ai, ChatGPT and other clients that run in a vendor&apos;s cloud. They reach this app through a tunnel, on a port of its own. Off by default.</value></data>
+  <data name="DataLeavesNotice" xml:space="preserve"><value>Query results go to the vendor&apos;s cloud (Anthropic, OpenAI or Microsoft) and leave this computer. Allow only the profiles this client needs; the cloud agent may also browse, send mail or use other connectors.</value></data>
+  <data name="RemoteAccessLabel" xml:space="preserve"><value>Remote access:</value></data>
+  <data name="KillSwitchHint" xml:space="preserve"><value>Turning it off is the kill switch: the remote listener stops and every remote session ends at once. The tray menu has the same switch.</value></data>
+  <data name="PublicUrlLabel" xml:space="preserve"><value>Public URL of the tunnel</value></data>
+  <data name="PublicUrlHint" xml:space="preserve"><value>The https:// address the tunnel gives, without a path, e.g. https://abc123-47822.euw.devtunnels.ms. When local-mcp runs the tunnel, it fills this in.</value></data>
+  <data name="RemotePort" xml:space="preserve"><value>Remote port</value></data>
+  <data name="RemotePortHint" xml:space="preserve"><value>The tunnel points here. Like the HTTP port, it listens on 127.0.0.1 and [::1] only, and accepts only remote tokens and OAuth sign-ins.</value></data>
+  <data name="HostRewrites" xml:space="preserve"><value>Host rewrites</value></data>
+  <data name="HostRewritesHint" xml:space="preserve"><value>Extra Host values to accept, for tunnels that rewrite the header, e.g. localhost:47822 for Dev Tunnels. Separate them with commas or spaces.</value></data>
+  <data name="CheckThroughTunnel" xml:space="preserve"><value>Check through the tunnel</value></data>
+  <data name="CheckThroughTunnelTip" xml:space="preserve"><value>Requests the public URL&apos;s /mcp without a token and reports what answered</value></data>
+  <data name="ToggleOff" xml:space="preserve"><value>Turn remote access off</value></data>
+  <data name="ToggleOn" xml:space="preserve"><value>Turn remote access on...</value></data>
+  <data name="TurnOnTitle" xml:space="preserve"><value>Turn on remote access</value></data>
+  <data name="TurnOnQuestion" xml:space="preserve"><value>Cloud clients will reach this app through your tunnel, using the profiles you allow each of them. Turn remote access on?</value></data>
+  <data name="StaysOff" xml:space="preserve"><value>Remote access stays off.</value></data>
+  <data name="NowOn" xml:space="preserve"><value>Remote access is on. Start the tunnel if it is not running, then check it below.</value></data>
+  <data name="StartingTunnelForUrl" xml:space="preserve"><value>The tunnel is starting to learn its public URL. Turn remote access on again when the URL appears.</value></data>
+  <data name="RemoteSavedOn" xml:space="preserve"><value>Saved. Remote sessions end if the port changed.</value></data>
+  <data name="RemoteSavedOff" xml:space="preserve"><value>Saved. Remote access is still off.</value></data>
+  <data name="EnterUrlFirst" xml:space="preserve"><value>Enter the tunnel&apos;s public URL first.</value></data>
+  <data name="Checking" xml:space="preserve"><value>Checking {0} ...</value></data>
+  <data name="RemoteOffSuffix" xml:space="preserve"><value>{0} Remote access is off, so the tunnel cannot reach the app yet.</value></data>
+  <data name="TurnedOff" xml:space="preserve"><value>Remote access is off: the listener stopped and remote sessions ended.</value></data>
+  <data name="HostRewriteError" xml:space="preserve"><value>&apos;{0}&apos; is not a host name with an optional port, such as localhost:47822.</value></data>
+  <data name="LocalPortClash" xml:space="preserve"><value>Port {0} is the local HTTP port. Use another one for remote access, e.g. {1}.</value></data>
+  <data name="PortRange" xml:space="preserve"><value>The port must be between {0} and {1}.</value></data>
+  <data name="IdleRange" xml:space="preserve"><value>The idle timeout must be between 1 minute and 24 hours.</value></data>
+  <data name="PublicUrlInvalid" xml:space="preserve"><value>The public URL must be an https:// address without a path, for example https://my-tunnel.example.com.</value></data>
+  <data name="EnterUrlBeforeOn" xml:space="preserve"><value>Enter the tunnel&apos;s public URL before turning remote access on.</value></data>
+  <data name="RemoteLocked" xml:space="preserve"><value>{0} Locked for a few minutes after repeated failed sign-ins.</value></data>
+  <data name="StatusOn" xml:space="preserve"><value>On. The remote listener on 127.0.0.1:{0} and [::1]:{0} accepts cloud clients arriving at {1}.</value></data>
+  <data name="StatusOffNoUrl" xml:space="preserve"><value>Off. Set up a tunnel and enter its public URL to start.</value></data>
+  <data name="StatusOff" xml:space="preserve"><value>Off. Cloud clients cannot connect.</value></data>
+  <data name="ListenerOn" xml:space="preserve"><value>Remote access is on at {0}. Point the tunnel at {1} (this computer only).</value></data>
+  <data name="ListenerFailed" xml:space="preserve"><value>Remote access could not start on port {0}: the port may be in use by another program. Choose another port.</value></data>
+  <data name="ListenerOff" xml:space="preserve"><value>Remote access is off. Cloud clients cannot reach this computer; local clients are not affected.</value></data>
+  <data name="ProfilesUnreadable" xml:space="preserve"><value>The profiles could not be read: {0}</value></data>
+  <data name="RunATunnel" xml:space="preserve"><value>Run a tunnel yourself</value></data>
+  <data name="TunnelIntro" xml:space="preserve"><value>With the manual choice, local-mcp does not run a tunnel and never listens on a public address. You run the tunnel yourself, pointing it at the remote port on this computer, and enter the public https:// URL it gives above. Keep the tunnel&apos;s own sign-in off (anonymous access): local-mcp checks every request&apos;s token itself.</value></data>
+  <data name="CopyCommands" xml:space="preserve"><value>Copy commands</value></data>
+  <data name="CommandsCopied" xml:space="preserve"><value>{0}: commands copied.</value></data>
+  <data name="NotRecommended" xml:space="preserve"><value>Not recommended: Tailscale Funnel (non-commercial use only on the free plan) and Cloudflare quick tunnels (trycloudflare.com: a new URL on every start and no streaming).</value></data>
+  <data name="DevTunnelsName" xml:space="preserve"><value>Microsoft Dev Tunnels (recommended)</value></data>
+  <data name="DevTunnelsSummary" xml:space="preserve"><value>Free, no domain needed, and the URL stays the same. Needs a Microsoft, Entra or GitHub sign-in to host.</value></data>
+  <data name="DevTunnelsNotes" xml:space="preserve"><value>Enter the https:// address &apos;devtunnel host&apos; prints for port {0} as the public URL (without a path). Dev Tunnels sends the app &apos;localhost&apos; as the host: add localhost:{0} and localhost to the host rewrites. A tunnel unused for 30 days is deleted.</value></data>
+  <data name="NgrokName" xml:space="preserve"><value>ngrok</value></data>
+  <data name="NgrokSummary" xml:space="preserve"><value>One free static domain per account. Create the domain in the ngrok dashboard first.</value></data>
+  <data name="NgrokNotes" xml:space="preserve"><value>Enter https://&lt;your-static-domain&gt; as the public URL. ngrok passes the public host on, so no host rewrite is needed; if you rewrite it (--host-header=rewrite), add localhost:{0} to the host rewrites.</value></data>
+  <data name="CloudflareName" xml:space="preserve"><value>Cloudflare Tunnel</value></data>
+  <data name="CloudflareSummary" xml:space="preserve"><value>For a domain you already have on Cloudflare. Cloudflare gives up on a request after 125 seconds.</value></data>
+  <data name="CloudflareNotes" xml:space="preserve"><value>Replace mcp.example.com with a name in your domain, and enter https://mcp.example.com as the public URL. The public host reaches the app unchanged; if you set httpHostHeader (or --http-host-header), add that value to the host rewrites.</value></data>
+  <data name="RemoteClients" xml:space="preserve"><value>Remote clients</value></data>
+  <data name="RemoteTokenHint" xml:space="preserve"><value>A remote token works only on the remote port, and local tokens never work there. It is shown once; only a hash is kept. The vendor stores it: revoke it here when you stop using the client.</value></data>
+  <data name="CreateRemoteToken" xml:space="preserve"><value>Create remote token</value></data>
+  <data name="NewRemoteTokenFor" xml:space="preserve"><value>New remote token for</value></data>
+  <data name="NoRemoteClients" xml:space="preserve"><value>No remote clients yet.</value></data>
+  <data name="EditPolicy" xml:space="preserve"><value>Edit policy</value></data>
+  <data name="NoPolicyStore" xml:space="preserve"><value>Client policies are not available in this build: remote clients get no profiles.</value></data>
+  <data name="PolicyProblem" xml:space="preserve"><value>The client policies file cannot be used, so remote clients get no profiles: {0}</value></data>
+  <data name="WhatPrefix" xml:space="preserve"><value>What</value></data>
+  <data name="MayUse" xml:space="preserve"><value>may use</value></data>
+  <data name="SavePolicy" xml:space="preserve"><value>Save policy</value></data>
+  <data name="RemoteTokenCreatedPolicy" xml:space="preserve"><value>Remote token for &apos;{0}&apos; created. Copy it now: it is not shown again. Then choose below what it may use: it has no profiles yet.</value></data>
+  <data name="RemoteTokenCreated" xml:space="preserve"><value>Remote token for &apos;{0}&apos; created. Copy it now: it is not shown again.</value></data>
+  <data name="RemoteTokenCopied" xml:space="preserve"><value>Token copied. Paste it into the client&apos;s connector settings.</value></data>
+  <data name="RevokeRemoteTitle" xml:space="preserve"><value>Revoke remote client</value></data>
+  <data name="RevokeRemoteQuestion" xml:space="preserve"><value>Revoke &apos;{0}&apos;? It can no longer connect, and its session ends at once.</value></data>
+  <data name="Revoked" xml:space="preserve"><value>&apos;{0}&apos; revoked.</value></data>
+  <data name="TheClient" xml:space="preserve"><value>the client</value></data>
+  <data name="PolicySaved" xml:space="preserve"><value>Saved. &apos;{0}&apos; gets this from its next call.</value></data>
+  <data name="HeaderCopied" xml:space="preserve"><value>Header copied. Replace &lt;remote token&gt; with the token.</value></data>
+  <data name="RemoteTokenKind" xml:space="preserve"><value>Remote token</value></data>
+  <data name="RemoteTokenDetail" xml:space="preserve"><value>Sends the token in the Authorization or X-Api-Key header.</value></data>
+  <data name="OAuthKind" xml:space="preserve"><value>OAuth</value></data>
+  <data name="OAuthDetail" xml:space="preserve"><value>Registered as "{0}", signs in through {1}.</value></data>
+  <data name="PolicyNoProfiles" xml:space="preserve"><value>no profiles</value></data>
+  <data name="PolicyProfiles" xml:space="preserve"><value>profiles: {0}</value></data>
+  <data name="PolicyReadsFolders" xml:space="preserve"><value>reads shared folders</value></data>
+  <data name="PolicyNoFolders" xml:space="preserve"><value>no shared folders</value></data>
+  <data name="PolicySummary" xml:space="preserve"><value>Read-only, {0}, {1}.</value></data>
+  <data name="OAuthTitle" xml:space="preserve"><value>Connect a client with OAuth</value></data>
+  <data name="PairingHint" xml:space="preserve"><value>OAuth clients (ChatGPT, or Claude.ai without a token) can register and sign in only while this window is open. local-mcp then shows a dialog to approve the client and choose what it may use.</value></data>
+  <data name="ConnectAClient" xml:space="preserve"><value>Connect a client...</value></data>
+  <data name="WaitingForClient" xml:space="preserve"><value>Waiting for a client to connect:</value></data>
+  <data name="PairingLeft" xml:space="preserve"><value>left. Add or connect the connector in the client now.</value></data>
+  <data name="SetUpTheClient" xml:space="preserve"><value>Set up the client</value></data>
+  <data name="RemoteHeaderLabel" xml:space="preserve"><value>Header, for clients that take a remote token</value></data>
+  <data name="CopyHeader" xml:space="preserve"><value>Copy header</value></data>
+  <data name="SharedSessionNote" xml:space="preserve"><value>Each remote client gets one session and one workspace, kept until it has been idle for the idle timeout. Two conversations of the same client at the same time share that workspace.</value></data>
+  <data name="ClaudeAiSteps" xml:space="preserve"><value>In Claude.ai, add a custom connector (Settings, Connectors) with the URL {0}.
+With a remote token: create one under Remote clients above and give it to the connector as the authorization header: Authorization: Bearer &lt;token&gt;.
+With OAuth: leave the connector&apos;s credentials empty, click "Connect a client" here, then Connect in Claude.ai, and approve the request in the window local-mcp shows. Check that the code matches the one in the browser.</value></data>
+  <data name="ChatGptSteps" xml:space="preserve"><value>In ChatGPT, turn on developer mode and create a connector (Settings, Apps and connectors) with the MCP server URL {0} and OAuth authentication.
+Click "Connect a client" here first: ChatGPT can register and sign in only while that window is open (10 minutes). Approve the request in the window local-mcp shows, after checking that the code matches the one in the browser.</value></data>
+  <data name="CopilotStudioName" xml:space="preserve"><value>Microsoft Copilot Studio (untested)</value></data>
+  <data name="CopilotStudioSteps" xml:space="preserve"><value>Not tried yet. Add an MCP server tool with the URL {0} and API key authentication in a header: the header name X-Api-Key (or Authorization with Bearer &lt;token&gt;) and a remote token as the value. Never put the token in the URL&apos;s query string.</value></data>
+  <data name="ProbeTimeout" xml:space="preserve"><value>No answer from {0} within {1} seconds. Is the tunnel running?</value></data>
+  <data name="ProbeUnreachable" xml:space="preserve"><value>{0} could not be reached ({1}). Check the URL and that the tunnel is running.</value></data>
+  <data name="ProbeReachedOAuth" xml:space="preserve"><value>Reached local-mcp through the tunnel. It asks for a token and offers OAuth sign-in, as it should.</value></data>
+  <data name="ProbeReached" xml:space="preserve"><value>Reached local-mcp through the tunnel. It asks for a token, as it should.</value></data>
+  <data name="ProbeForbidden" xml:space="preserve"><value>The tunnel answered {0} (refused). If it is local-mcp, the tunnel changes the Host header: add the host it sends (for Dev Tunnels: localhost:&lt;port&gt;) to the host rewrites.</value></data>
+  <data name="ProbeGateway" xml:space="preserve"><value>The tunnel answered {0}: it runs, but could not reach the app. Is remote access on, and does the tunnel point at the remote port?</value></data>
+  <data name="ProbeRedirect" xml:space="preserve"><value>Something answered {0} with a redirect to {1}, probably the tunnel&apos;s sign-in page. Allow anonymous access on the tunnel: local-mcp checks the tokens itself.</value></data>
+  <data name="ProbeRedirectElsewhere" xml:space="preserve"><value>Something answered {0} with a redirect to another page, probably the tunnel&apos;s sign-in page. Allow anonymous access on the tunnel: local-mcp checks the tokens itself.</value></data>
+  <data name="ProbeOther" xml:space="preserve"><value>Something answered {0}, but not local-mcp. Check that the tunnel points at the remote port, not at another server or the local HTTP port.</value></data>
+  <data name="ProbeNameDoesNotResolve" xml:space="preserve"><value>the name does not resolve</value></data>
+  <data name="ProbeConnectionFailed" xml:space="preserve"><value>the connection failed</value></data>
+  <data name="ProbeTlsFailed" xml:space="preserve"><value>the TLS handshake failed</value></data>
+  <data name="ProfilesItMayUse" xml:space="preserve"><value>Profiles it may use</value></data>
+  <data name="OtherProfilesHidden" xml:space="preserve"><value>Other profiles are hidden from it, as if they did not exist.</value></data>
+  <data name="NoProfilesYet" xml:space="preserve"><value>There are no profiles yet. Add one on the Profiles page.</value></data>
+  <data name="MayReadSharedFolders" xml:space="preserve"><value>May read shared folders (list them, import files, open DuckDB files). What it reads goes to the cloud too.</value></data>
+  <data name="WritesLabel" xml:space="preserve"><value>Writes:</value></data>
+  <data name="ReadOnlyText" xml:space="preserve"><value>Read-only. Remote clients cannot write in this version: db_exec and writing scripts are hidden from them.</value></data>
+  <data name="Caps" xml:space="preserve"><value>Caps</value></data>
+  <data name="Rows" xml:space="preserve"><value>Rows</value></data>
+  <data name="Bytes" xml:space="preserve"><value>Bytes</value></data>
+  <data name="Seconds" xml:space="preserve"><value>Seconds</value></data>
+  <data name="CapsHint" xml:space="preserve"><value>Empty keeps the profile&apos;s own cap. The stricter value wins. Keep the time under 30 seconds: cloud clients and tunnels give up sooner than local ones.</value></data>
+  <data name="NoSuchProfileNow" xml:space="preserve"><value>{0} (no such profile now)</value></data>
+  <data name="CapRowsError" xml:space="preserve"><value>The cap on rows must be a whole number from 1 to {0}, or empty.</value></data>
+  <data name="CapBytesError" xml:space="preserve"><value>The cap on bytes must be a whole number from 1 to {0}, or empty.</value></data>
+  <data name="CapSecondsError" xml:space="preserve"><value>The cap on seconds must be a whole number from 1 to {0}, or empty.</value></data>
+  <data name="ConsentWindowTitle" xml:space="preserve"><value>local-mcp: connect a cloud client</value></data>
+  <data name="ConsentTitle" xml:space="preserve"><value>Connect "{0}" to local-mcp?</value></data>
+  <data name="ConsentIntro" xml:space="preserve"><value>A cloud client is signing in through your tunnel. Approve only if you started this yourself and the code below matches the one in the browser.</value></data>
+  <data name="ConsentClosingDenies" xml:space="preserve"><value>Closing this window denies the request. You can change the profiles and caps later on the Clients page, or revoke the client there.</value></data>
+  <data name="Deny" xml:space="preserve"><value>Deny</value></data>
+  <data name="Approve" xml:space="preserve"><value>Approve</value></data>
+  <data name="Code" xml:space="preserve"><value>Code</value></data>
+  <data name="ClientNameTip" xml:space="preserve"><value>As the client registered itself; not verified.</value></data>
+  <data name="SignInReturnsTo" xml:space="preserve"><value>Sign-in returns to</value></data>
+  <data name="ClientId" xml:space="preserve"><value>Client id</value></data>
+  <data name="RequestedAt" xml:space="preserve"><value>Requested at</value></data>
+  <data name="NameInLocalMcp" xml:space="preserve"><value>Name in local-mcp</value></data>
+  <data name="NameHint" xml:space="preserve"><value>Shown in the activity log and approval prompts. Letters A-Z, digits, &apos;.&apos;, &apos;_&apos; and &apos;-&apos;.</value></data>
+</root>

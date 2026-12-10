@@ -4,8 +4,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:l="clr-namespace:LocalMcp.App.Localization"
              xmlns:local="clr-namespace:LocalMcp.App.Features.Tunnel">
-    <!-- The tunnel panel (WP 6A). DataContext: TunnelViewModel. Placed on its own page now and
-         inside the remote access section of the Clients page by 6E. -->
+    <!-- The tunnel panel (WP 6A). DataContext: TunnelViewModel. Shown in the remote access section
+         of the Clients page (WP 6E, ClientsView.TunnelHost). -->
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
         <Style x:Key="Hint" TargetType="TextBlock">

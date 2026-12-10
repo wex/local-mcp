@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.IO;
 using LocalMcp.App.Features.Workspace;
+using LocalMcp.App.Localization;
 using LocalMcp.Core.Contracts;
 using LocalMcp.Core.Runtime;
 using LocalMcp.Core.Workspace;
@@ -78,7 +79,7 @@ public sealed class WorkspaceSettingsViewModelTests : IDisposable
         Assert.Null(vm.ErrorMessage);
         Assert.Contains("16 GiB", vm.MemoryLimitHint, StringComparison.Ordinal);
         Assert.Contains("1 to 8", vm.ThreadsHint, StringComparison.Ordinal);
-        Assert.Contains("keep", WorkspaceSettingsViewModel.OpenSessionsNote, StringComparison.Ordinal);
+        Assert.Contains("keep", T.Get("Workspace.OpenSessionsNote"), StringComparison.Ordinal);
         Assert.Equal("Empty (no workspaces).", vm.FolderUsage);
     }
 

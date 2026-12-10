@@ -14,4 +14,5 @@
   <data name="IconFailed" xml:space="preserve"><value>Ilmoitusalueen kuvaketta ei voitu luoda.</value></data>
   <data name="StillRunningTitle" xml:space="preserve"><value>local-mcp on edelleen käynnissä</value></data>
   <data name="StillRunningText" xml:space="preserve"><value>Agentit voivat käyttää sitä edelleen. Avaa tai lopeta se ilmoitusalueen kuvakkeesta.</value></data>
+  <data name="TunnelLine" xml:space="preserve"><value>Tunneli: {0}</value></data>
 </root>

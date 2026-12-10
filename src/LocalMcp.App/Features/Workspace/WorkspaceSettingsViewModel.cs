@@ -2,6 +2,7 @@ using System.Globalization;
 using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using LocalMcp.App.Localization;
 using LocalMcp.Core.Contracts;
 using LocalMcp.Core.Runtime;
 using LocalMcp.Core.Workspace;
@@ -17,9 +18,6 @@ namespace LocalMcp.App.Features.Workspace;
 /// </summary>
 internal sealed partial class WorkspaceSettingsViewModel : ObservableObject
 {
-    public const string OpenSessionsNote =
-        "Changes apply to workspaces created after you save. Sessions that already have a workspace keep its settings until they end.";
-
     private const long KiB = 1024;
     private const long MiB = 1024 * KiB;
 
@@ -85,27 +83,18 @@ internal sealed partial class WorkspaceSettingsViewModel : ObservableObject
 
     /// <summary>Disk space the workspaces use now, e.g. "1.2 GiB in 2 workspaces".</summary>
     [ObservableProperty]
-    public partial string FolderUsage { get; private set; } = "Calculating...";
+    public partial string FolderUsage { get; private set; } = T.Get("Workspace.Calculating");
 
     public string WorkspacesFolder => _paths.WorkspacesDirectory;
 
     public string MemoryLimitHint =>
-        $"Between {WorkspaceSettingsRules.FormatBytes(WorkspaceSettingsRules.MinMemoryLimitBytes)} and this computer's memory ({WorkspaceSettingsRules.FormatBytes(_rules.PhysicalMemoryBytes)}). The limit is per workspace, so several sessions together can use a multiple of it. Above it DuckDB spills to disk in the workspaces folder.";
+        T.Format("Workspace.MemoryLimitHint", ByteSize.Format(WorkspaceSettingsRules.MinMemoryLimitBytes), ByteSize.Format(_rules.PhysicalMemoryBytes));
 
-    public string ThreadsHint =>
-        $"1 to {_rules.ProcessorCount.ToString(CultureInfo.CurrentCulture)} (this computer's logical processors). More threads make large queries faster but leave less for other programs.";
+    public string ThreadsHint => T.Format("Workspace.ThreadsHint", _rules.ProcessorCount);
 
-    public static string MaxSizeHint =>
-        $"At least {WorkspaceSettingsRules.FormatBytes(WorkspaceSettingsRules.MinMaxBytesPerWorkspace)}. A load, import or query that would make one workspace file larger fails with LIMIT_EXCEEDED.";
+    public static string MaxSizeHint => T.Format("Workspace.MaxSizeHint", ByteSize.Format(WorkspaceSettingsRules.MinMaxBytesPerWorkspace));
 
-    public const string QueryLimitsHint =
-        "workspace_query results go into the agent's context, like db_query results, so they are kept small. Agents can ask for less, never more. Large results belong in a table or an export.";
-
-    public const string FileTimeoutHint =
-        "How long one workspace_import, workspace_export, workspace_save or workspace_open may take.";
-
-    public static string SavedMaxSizeHint =>
-        $"At least {WorkspaceSettingsRules.FormatBytes(WorkspaceSettingsRules.MinMaxBytesSavedWorkspaces)}, for all saved workspaces together. A workspace_save that would go above it fails with LIMIT_EXCEEDED, and the agent is told to ask you to delete some.";
+    public static string SavedMaxSizeHint => T.Format("Workspace.SavedMaxSizeHint", ByteSize.Format(WorkspaceSettingsRules.MinMaxBytesSavedWorkspaces));
 
     public string SavedMaxSizeDisplay => Describe(SavedMaxSizeMiBText, MiB);
 
@@ -152,7 +141,7 @@ internal sealed partial class WorkspaceSettingsViewModel : ObservableObject
 
         Fill(_settings.Current);
         ReadFileStatus();
-        InfoMessage = "Saved. New workspaces use these settings; open sessions keep theirs until they end.";
+        InfoMessage = T.Get("Workspace.Saved");
     }
 
     [RelayCommand]
@@ -160,7 +149,7 @@ internal sealed partial class WorkspaceSettingsViewModel : ObservableObject
     {
         Fill(_rules.Defaults());
         ErrorMessage = null;
-        InfoMessage = "The defaults are filled in. Click Save to use them.";
+        InfoMessage = T.Get("Workspace.DefaultsFilled");
     }
 
     /// <summary>Recomputes <see cref="FolderUsage"/>.</summary>
@@ -177,7 +166,7 @@ internal sealed partial class WorkspaceSettingsViewModel : ObservableObject
         {
             if (!Directory.Exists(directory))
             {
-                return "Empty (no workspaces).";
+                return T.Get("Workspace.Empty");
             }
 
             var options = new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true, AttributesToSkip = FileAttributes.ReparsePoint };
@@ -197,14 +186,14 @@ internal sealed partial class WorkspaceSettingsViewModel : ObservableObject
             var workspaces = Directory.GetDirectories(directory).Length;
             return workspaces switch
             {
-                0 when bytes == 0 => "Empty (no workspaces).",
-                1 => $"{WorkspaceSettingsRules.FormatBytes(bytes)} in 1 workspace.",
-                _ => $"{WorkspaceSettingsRules.FormatBytes(bytes)} in {workspaces.ToString(CultureInfo.CurrentCulture)} workspaces.",
+                0 when bytes == 0 => T.Get("Workspace.Empty"),
+                1 => T.Format("Workspace.InOneWorkspace", ByteSize.Format(bytes)),
+                _ => T.Format("Workspace.InWorkspaces", ByteSize.Format(bytes), workspaces),
             };
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return $"Unknown ({ex.Message})";
+            return T.Format("Workspace.UnknownWithReason", ex.Message);
         }
     }
 
@@ -231,14 +220,14 @@ internal sealed partial class WorkspaceSettingsViewModel : ObservableObject
     internal bool TryBuild(out WorkspaceOptions options, out string? error)
     {
         var errors = new List<string>();
-        var memoryMiB = ParsePositive(MemoryLimitMiBText, "Memory limit (MiB)", errors, long.MaxValue / MiB);
-        var threads = ParsePositive(ThreadsText, "Threads", errors, int.MaxValue);
-        var maxSizeMiB = ParsePositive(MaxSizeMiBText, "Size cap (MiB)", errors, long.MaxValue / MiB);
-        var rows = ParsePositive(QueryMaxRowsText, "Max rows", errors, int.MaxValue);
-        var kib = ParsePositive(QueryMaxKiBText, "Max result size (KiB)", errors, long.MaxValue / KiB);
-        var seconds = ParsePositive(QueryTimeoutSecondsText, "Query timeout (seconds)", errors, MaxTimeoutSeconds);
-        var minutes = ParsePositive(FileTimeoutMinutesText, "Import and export timeout (minutes)", errors, MaxTimeoutSeconds / 60);
-        var savedMiB = ParsePositive(SavedMaxSizeMiBText, "Saved workspaces size cap (MiB)", errors, long.MaxValue / MiB);
+        var memoryMiB = ParsePositive(MemoryLimitMiBText, T.Get("Workspace.MemoryLimitField"), errors, long.MaxValue / MiB);
+        var threads = ParsePositive(ThreadsText, T.Get("Workspace.ThreadsField"), errors, int.MaxValue);
+        var maxSizeMiB = ParsePositive(MaxSizeMiBText, T.Get("Workspace.SizeCapField"), errors, long.MaxValue / MiB);
+        var rows = ParsePositive(QueryMaxRowsText, T.Get("Workspace.MaxRowsField"), errors, int.MaxValue);
+        var kib = ParsePositive(QueryMaxKiBText, T.Get("Workspace.MaxResultSizeField"), errors, long.MaxValue / KiB);
+        var seconds = ParsePositive(QueryTimeoutSecondsText, T.Get("Workspace.QueryTimeoutField"), errors, MaxTimeoutSeconds);
+        var minutes = ParsePositive(FileTimeoutMinutesText, T.Get("Workspace.FileTimeoutField"), errors, MaxTimeoutSeconds / 60);
+        var savedMiB = ParsePositive(SavedMaxSizeMiBText, T.Get("Workspace.SavedSizeCapField"), errors, long.MaxValue / MiB);
 
         if (errors.Count > 0)
         {
@@ -264,13 +253,13 @@ internal sealed partial class WorkspaceSettingsViewModel : ObservableObject
     {
         if (!long.TryParse(text.Trim(), NumberStyles.Integer, CultureInfo.CurrentCulture, out var value) || value <= 0)
         {
-            errors.Add($"{label} must be a whole number greater than 0.");
+            errors.Add(T.Format("Workspace.NotPositive", label));
             return 0;
         }
 
         if (value > max)
         {
-            errors.Add($"{label} can be at most {max.ToString("N0", CultureInfo.CurrentCulture)}.");
+            errors.Add(T.Format("Workspace.TooLarge", label, max.ToString("N0", CultureInfo.CurrentCulture)));
             return 0;
         }
 
@@ -280,7 +269,7 @@ internal sealed partial class WorkspaceSettingsViewModel : ObservableObject
     /// <summary>"= 10 GiB" for a value in <paramref name="unit"/>s, or empty when the text is not a number.</summary>
     private static string Describe(string text, long unit) =>
         long.TryParse(text.Trim(), NumberStyles.Integer, CultureInfo.CurrentCulture, out var value) && value > 0 && value <= long.MaxValue / unit
-            ? $"= {WorkspaceSettingsRules.FormatBytes(value * unit)}"
+            ? "= " + ByteSize.Format(value * unit)
             : string.Empty;
 
     private static long DivideRoundingUp(long value, long unit) => (value + unit - 1) / unit;

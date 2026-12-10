@@ -2,6 +2,7 @@
              x:ClassModifier="internal"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:LocalMcp.App.Localization"
              xmlns:local="clr-namespace:LocalMcp.App.Features.Clients">
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
@@ -34,16 +35,16 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="0,0,12,12" MaxWidth="760" HorizontalAlignment="Left">
             <DockPanel>
-                <Button DockPanel.Dock="Right" Content="Check again" Command="{Binding RefreshStatusCommand}" Padding="10,3" VerticalAlignment="Center" />
-                <TextBlock Text="Connect a client" FontSize="20" FontWeight="SemiBold" />
+                <Button DockPanel.Dock="Right" Content="{l:T Clients.CheckAgain}" Command="{Binding RefreshStatusCommand}" Padding="10,3" VerticalAlignment="Center" />
+                <TextBlock Text="{l:T Clients.Heading}" FontSize="20" FontWeight="SemiBold" />
             </DockPanel>
             <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0"
-                       Text="A client starts the bridge, which connects it to this app. Nothing is written to a client's settings until you click its Write button." />
+                       Text="{l:T Clients.Intro}" />
 
             <TextBlock Margin="0,10,0,0" TextWrapping="Wrap">
-                <Run Text="Bridge:" FontWeight="SemiBold" /> <Run Text="{Binding BridgePath, Mode=OneWay}" FontFamily="Consolas" />
+                <Run Text="{l:T Clients.BridgeLabel}" FontWeight="SemiBold" /> <Run Text="{Binding BridgePath, Mode=OneWay}" FontFamily="Consolas" />
             </TextBlock>
-            <TextBlock Text="The bridge executable was not found at this path. The configuration below will not work until it is installed there."
+            <TextBlock Text="{l:T Clients.BridgeMissing}"
                        Foreground="DarkOrange" TextWrapping="Wrap" Margin="0,2,0,0">
                 <TextBlock.Style>
                     <Style TargetType="TextBlock">
@@ -65,7 +66,7 @@
                                 <TextBlock Style="{StaticResource Hint}" Text="{Binding Notes}" Margin="0,2,0,0" />
 
                                 <TextBlock Margin="0,8,0,0" TextWrapping="Wrap">
-                                    <Run Text="File:" FontWeight="SemiBold" /> <Run Text="{Binding ConfigPath, Mode=OneWay}" FontFamily="Consolas" />
+                                    <Run Text="{l:T Clients.FileLabel}" FontWeight="SemiBold" /> <Run Text="{Binding ConfigPath, Mode=OneWay}" FontFamily="Consolas" />
                                 </TextBlock>
                                 <TextBlock Text="{Binding StatusText}" TextWrapping="Wrap" Margin="0,2,0,0">
                                     <TextBlock.Style>
@@ -85,18 +86,18 @@
                                     </TextBlock.Style>
                                 </TextBlock>
 
-                                <TextBlock Text="Configuration" FontWeight="SemiBold" Margin="0,10,0,3" />
+                                <TextBlock Text="{l:T Clients.Configuration}" FontWeight="SemiBold" Margin="0,10,0,3" />
                                 <TextBox Style="{StaticResource Code}" Text="{Binding Snippet, Mode=OneWay}" />
 
                                 <StackPanel Margin="0,10,0,0" Visibility="{Binding HasCommand, Converter={StaticResource BoolToVisibility}}">
-                                    <TextBlock Text="Or run this in a terminal" FontWeight="SemiBold" Margin="0,0,0,3" />
+                                    <TextBlock Text="{l:T Clients.OrRunInTerminal}" FontWeight="SemiBold" Margin="0,0,0,3" />
                                     <TextBox Style="{StaticResource Code}" Text="{Binding Command, Mode=OneWay}" />
                                 </StackPanel>
 
                                 <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                                    <Button Content="Write configuration" Command="{Binding WriteCommand}" Padding="10,3" />
-                                    <Button Content="Copy configuration" Command="{Binding CopySnippetCommand}" Padding="10,3" Margin="8,0,0,0" />
-                                    <Button Content="Copy command" Command="{Binding CopyCommandCommand}" Padding="10,3" Margin="8,0,0,0"
+                                    <Button Content="{l:T Clients.WriteConfiguration}" Command="{Binding WriteCommand}" Padding="10,3" />
+                                    <Button Content="{l:T Clients.CopyConfiguration}" Command="{Binding CopySnippetCommand}" Padding="10,3" Margin="8,0,0,0" />
+                                    <Button Content="{l:T Clients.CopyCommand}" Command="{Binding CopyCommandCommand}" Padding="10,3" Margin="8,0,0,0"
                                             Visibility="{Binding HasCommand, Converter={StaticResource BoolToVisibility}}" />
                                 </StackPanel>
 
@@ -104,7 +105,7 @@
                                     <TextBlock Text="{Binding Alternate.Title}" FontWeight="SemiBold" />
                                     <TextBlock Style="{StaticResource Hint}" Text="{Binding Alternate.Notes}" Margin="0,2,0,3" />
                                     <TextBox Style="{StaticResource Code}" Text="{Binding Alternate.Snippet, Mode=OneWay}" />
-                                    <Button Content="Copy this configuration" Command="{Binding CopyAlternateCommand}" Padding="10,3" Margin="0,8,0,0" HorizontalAlignment="Left" />
+                                    <Button Content="{l:T Clients.CopyThisConfiguration}" Command="{Binding CopyAlternateCommand}" Padding="10,3" Margin="0,8,0,0" HorizontalAlignment="Left" />
                                 </StackPanel>
 
                                 <TextBlock Text="{Binding ResultMessage}">
@@ -129,13 +130,13 @@
 
             <!-- HTTP: DataContext is the HttpClientsViewModel (set in code-behind). -->
             <StackPanel x:Name="HttpSection" Margin="0,24,0,0">
-                <TextBlock Text="HTTP" FontSize="20" FontWeight="SemiBold" />
+                <TextBlock Text="{l:T Clients.HttpTitle}" FontSize="20" FontWeight="SemiBold" />
                 <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0"
-                           Text="For clients that cannot start a program. Off by default. When on, the app listens on this computer's loopback addresses only, and every request needs a client token." />
+                           Text="{l:T Clients.HttpIntro}" />
 
                 <Border Style="{StaticResource Card}">
                     <StackPanel>
-                        <CheckBox Content="Listen for HTTP clients" IsChecked="{Binding IsEnabled}" FontWeight="SemiBold" />
+                        <CheckBox Content="{l:T Clients.ListenForHttp}" IsChecked="{Binding IsEnabled}" FontWeight="SemiBold" />
                         <Grid Margin="0,8,0,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
@@ -144,14 +145,14 @@
                                 <ColumnDefinition Width="70" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="Port" VerticalAlignment="Center" Margin="0,0,8,0" />
+                            <TextBlock Grid.Column="0" Text="{l:T Clients.Port}" VerticalAlignment="Center" Margin="0,0,8,0" />
                             <TextBox Grid.Column="1" Text="{Binding PortText, UpdateSourceTrigger=PropertyChanged}" Padding="2" />
-                            <TextBlock Grid.Column="2" Text="End idle sessions after (minutes)" VerticalAlignment="Center" Margin="16,0,8,0" />
+                            <TextBlock Grid.Column="2" Text="{l:T Clients.IdleMinutes}" VerticalAlignment="Center" Margin="16,0,8,0" />
                             <TextBox Grid.Column="3" Text="{Binding IdleMinutesText, UpdateSourceTrigger=PropertyChanged}" Padding="2" />
                         </Grid>
-                        <TextBlock Style="{StaticResource Hint}" Text="{x:Static local:HttpClientsViewModel.PortHint}" Margin="0,4,0,0" />
+                        <TextBlock Style="{StaticResource Hint}" Text="{l:T Clients.HttpPortHint}" Margin="0,4,0,0" />
                         <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                            <Button Content="Save" Command="{Binding SaveCommand}" Padding="16,3" />
+                            <Button Content="{l:T Common.Save}" Command="{Binding SaveCommand}" Padding="16,3" />
                         </StackPanel>
                         <TextBlock Text="{Binding ErrorMessage}" Foreground="Firebrick" TextWrapping="Wrap" Margin="0,6,0,0">
                             <TextBlock.Style>
@@ -176,7 +177,7 @@
                             </TextBlock.Style>
                         </TextBlock>
                         <TextBlock Margin="0,8,0,0" TextWrapping="Wrap">
-                            <Run Text="Status:" FontWeight="SemiBold" />
+                            <Run Text="{l:T Clients.StatusLabel}" FontWeight="SemiBold" />
                             <Run Text="{Binding StatusText, Mode=OneWay}">
                                 <Run.Style>
                                     <Style TargetType="Run">
@@ -197,12 +198,12 @@
 
                 <Border Style="{StaticResource Card}">
                     <StackPanel>
-                        <TextBlock Text="Client tokens" FontSize="16" FontWeight="SemiBold" />
-                        <TextBlock Style="{StaticResource Hint}" Text="{x:Static local:HttpClientsViewModel.TokenHint}" Margin="0,2,0,0" />
+                        <TextBlock Text="{l:T Clients.ClientTokens}" FontSize="16" FontWeight="SemiBold" />
+                        <TextBlock Style="{StaticResource Hint}" Text="{l:T Clients.HttpTokenHint}" Margin="0,2,0,0" />
 
                         <DockPanel Margin="0,10,0,0">
-                            <Button DockPanel.Dock="Right" Content="Create token" Command="{Binding CreateTokenCommand}" Padding="10,3" Margin="8,0,0,0" />
-                            <TextBlock Text="Client name" VerticalAlignment="Center" Margin="0,0,8,0" />
+                            <Button DockPanel.Dock="Right" Content="{l:T Clients.CreateToken}" Command="{Binding CreateTokenCommand}" Padding="10,3" Margin="8,0,0,0" />
+                            <TextBlock Text="{l:T Clients.ClientName}" VerticalAlignment="Center" Margin="0,0,8,0" />
                             <TextBox Text="{Binding NewTokenLabel, UpdateSourceTrigger=PropertyChanged}" Padding="2" />
                         </DockPanel>
 
@@ -210,12 +211,12 @@
                                 Visibility="{Binding HasNewToken, Converter={StaticResource BoolToVisibility}}">
                             <StackPanel>
                                 <TextBlock TextWrapping="Wrap">
-                                    <Run Text="New token for" /> <Run Text="{Binding NewTokenFor, Mode=OneWay}" FontWeight="SemiBold" /><Run Text=". It is shown only now." />
+                                    <Run Text="{l:T Clients.NewTokenFor}" /> <Run Text="{Binding NewTokenFor, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="{l:T Clients.ShownOnlyNow}" />
                                 </TextBlock>
                                 <TextBox Style="{StaticResource Code}" Text="{Binding NewTokenValue, Mode=OneWay}" Margin="0,4,0,0" />
                                 <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                                    <Button Content="Copy token" Command="{Binding CopyNewTokenCommand}" Padding="10,3" />
-                                    <Button Content="Done, hide it" Command="{Binding HideNewTokenCommand}" Padding="10,3" Margin="8,0,0,0" />
+                                    <Button Content="{l:T Clients.CopyToken}" Command="{Binding CopyNewTokenCommand}" Padding="10,3" />
+                                    <Button Content="{l:T Clients.DoneHideIt}" Command="{Binding HideNewTokenCommand}" Padding="10,3" Margin="8,0,0,0" />
                                 </StackPanel>
                             </StackPanel>
                         </Border>
@@ -235,7 +236,7 @@
                             </TextBlock.Style>
                         </TextBlock>
 
-                        <TextBlock Text="No tokens yet." Margin="0,10,0,0">
+                        <TextBlock Text="{l:T Clients.NoTokensYet}" Margin="0,10,0,0">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock" BasedOn="{StaticResource Hint}">
                                     <Style.Triggers>
@@ -251,12 +252,12 @@
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <DockPanel Margin="0,0,0,6">
-                                        <Button DockPanel.Dock="Right" Content="Revoke" Padding="10,2" VerticalAlignment="Center"
+                                        <Button DockPanel.Dock="Right" Content="{l:T Clients.Revoke}" Padding="10,2" VerticalAlignment="Center"
                                                 Command="{Binding DataContext.RevokeCommand, ElementName=TokenList}" CommandParameter="{Binding}" />
                                         <StackPanel>
                                             <TextBlock Text="{Binding Label}" FontWeight="SemiBold" />
                                             <TextBlock Style="{StaticResource Hint}">
-                                                <Run Text="Created" /> <Run Text="{Binding Created, Mode=OneWay}" /><Run Text=", last used:" /> <Run Text="{Binding LastUsed, Mode=OneWay}" />
+                                                <Run Text="{l:T Clients.Created}" /> <Run Text="{Binding Created, Mode=OneWay}" /><Run Text="{l:T Clients.LastUsed}" /> <Run Text="{Binding LastUsed, Mode=OneWay}" />
                                             </TextBlock>
                                         </StackPanel>
                                     </DockPanel>
@@ -268,17 +269,17 @@
 
                 <Border Style="{StaticResource Card}">
                     <StackPanel>
-                        <TextBlock Text="HTTP client" FontSize="16" FontWeight="SemiBold" />
-                        <TextBlock Style="{StaticResource Hint}" Text="{x:Static local:HttpClientsViewModel.GenericHint}" Margin="0,2,0,0" />
-                        <TextBlock Text="URL" FontWeight="SemiBold" Margin="0,10,0,3" />
+                        <TextBlock Text="{l:T Clients.HttpClient}" FontSize="16" FontWeight="SemiBold" />
+                        <TextBlock Style="{StaticResource Hint}" Text="{l:T Clients.GenericHint}" Margin="0,2,0,0" />
+                        <TextBlock Text="{l:T Clients.Url}" FontWeight="SemiBold" Margin="0,10,0,3" />
                         <TextBox Style="{StaticResource Code}" Text="{Binding EndpointUrl, Mode=OneWay}" />
-                        <TextBlock Text="Header" FontWeight="SemiBold" Margin="0,8,0,3" />
+                        <TextBlock Text="{l:T Clients.Header}" FontWeight="SemiBold" Margin="0,8,0,3" />
                         <TextBox Style="{StaticResource Code}" Text="{x:Static local:HttpClientsViewModel.HeaderLine}" />
-                        <TextBlock Text="Configuration, for clients that take a URL and headers" FontWeight="SemiBold" Margin="0,8,0,3" />
+                        <TextBlock Text="{l:T Clients.GenericConfiguration}" FontWeight="SemiBold" Margin="0,8,0,3" />
                         <TextBox Style="{StaticResource Code}" Text="{Binding GenericSnippet, Mode=OneWay}" />
                         <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                            <Button Content="Copy URL" Command="{Binding CopyUrlCommand}" Padding="10,3" />
-                            <Button Content="Copy configuration" Command="{Binding CopyGenericSnippetCommand}" Padding="10,3" Margin="8,0,0,0" />
+                            <Button Content="{l:T Clients.CopyUrl}" Command="{Binding CopyUrlCommand}" Padding="10,3" />
+                            <Button Content="{l:T Clients.CopyConfiguration}" Command="{Binding CopyGenericSnippetCommand}" Padding="10,3" Margin="8,0,0,0" />
                         </StackPanel>
                     </StackPanel>
                 </Border>
@@ -286,13 +287,13 @@
 
             <!-- Remote access: DataContext is the RemoteAccessViewModel (set in code-behind), or none in a build without it. -->
             <TextBlock x:Name="RemoteUnavailable" Visibility="Collapsed" Margin="0,24,0,0" Style="{StaticResource Hint}"
-                       Text="Remote access (cloud clients) is not available in this build." />
+                       Text="{l:T Clients.RemoteUnavailable}" />
             <StackPanel x:Name="RemoteSection" Margin="0,24,0,0">
-                <TextBlock Text="Remote access (cloud clients)" FontSize="20" FontWeight="SemiBold" />
+                <TextBlock Text="{l:T Clients.RemoteTitle}" FontSize="20" FontWeight="SemiBold" />
                 <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0"
-                           Text="For Claude.ai, ChatGPT and other clients that run in a vendor's cloud. They reach this app through a tunnel you run, on a port of its own. Off by default." />
+                           Text="{l:T Clients.RemoteIntro}" />
                 <Border Background="#FFFFF8E1" BorderBrush="#FFE0C060" BorderThickness="1" Padding="8" Margin="0,10,0,0">
-                    <TextBlock TextWrapping="Wrap" Text="{x:Static local:ClientPolicyEditorViewModel.DataLeavesNotice}" />
+                    <TextBlock TextWrapping="Wrap" Text="{l:T Clients.DataLeavesNotice}" />
                 </Border>
 
                 <!-- Switch and settings -->
@@ -301,7 +302,7 @@
                         <DockPanel>
                             <Button DockPanel.Dock="Right" Content="{Binding ToggleText}" Command="{Binding ToggleCommand}" Padding="12,4" FontWeight="SemiBold" VerticalAlignment="Center" Margin="12,0,0,0" />
                             <TextBlock TextWrapping="Wrap" VerticalAlignment="Center">
-                                <Run Text="Remote access:" FontWeight="SemiBold" />
+                                <Run Text="{l:T Clients.RemoteAccessLabel}" FontWeight="SemiBold" />
                                 <Run Text="{Binding StatusText, Mode=OneWay}">
                                     <Run.Style>
                                         <Style TargetType="Run">
@@ -316,9 +317,9 @@
                             </TextBlock>
                         </DockPanel>
                         <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,0"
-                                   Text="Turning it off is the kill switch: the remote listener stops and every remote session ends at once. The tray menu has the same switch." />
+                                   Text="{l:T Clients.KillSwitchHint}" />
 
-                        <TextBlock Text="Public URL of the tunnel" FontWeight="SemiBold" Margin="0,12,0,3" />
+                        <TextBlock Text="{l:T Clients.PublicUrlLabel}" FontWeight="SemiBold" Margin="0,12,0,3" />
                         <TextBox Text="{Binding PublicUrlText, UpdateSourceTrigger=PropertyChanged}" Padding="2" FontFamily="Consolas" />
                         <TextBlock Text="{Binding PublicUrlProblem}" Foreground="Firebrick" TextWrapping="Wrap" Margin="0,2,0,0">
                             <TextBlock.Style>
@@ -332,7 +333,7 @@
                             </TextBlock.Style>
                         </TextBlock>
                         <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,0"
-                                   Text="The https:// address the tunnel gives, without a path, e.g. https://abc123-47822.euw.devtunnels.ms." />
+                                   Text="{l:T Clients.PublicUrlHint}" />
 
                         <Grid Margin="0,10,0,0">
                             <Grid.ColumnDefinitions>
@@ -342,21 +343,21 @@
                                 <ColumnDefinition Width="70" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="Remote port" VerticalAlignment="Center" Margin="0,0,8,0" />
+                            <TextBlock Grid.Column="0" Text="{l:T Clients.RemotePort}" VerticalAlignment="Center" Margin="0,0,8,0" />
                             <TextBox Grid.Column="1" Text="{Binding PortText, UpdateSourceTrigger=PropertyChanged}" Padding="2" />
-                            <TextBlock Grid.Column="2" Text="End idle sessions after (minutes)" VerticalAlignment="Center" Margin="16,0,8,0" />
+                            <TextBlock Grid.Column="2" Text="{l:T Clients.IdleMinutes}" VerticalAlignment="Center" Margin="16,0,8,0" />
                             <TextBox Grid.Column="3" Text="{Binding IdleMinutesText, UpdateSourceTrigger=PropertyChanged}" Padding="2" />
                         </Grid>
-                        <TextBlock Style="{StaticResource Hint}" Text="{x:Static local:RemoteAccessViewModel.PortHint}" Margin="0,4,0,0" />
+                        <TextBlock Style="{StaticResource Hint}" Text="{l:T Clients.RemotePortHint}" Margin="0,4,0,0" />
 
-                        <TextBlock Text="Host rewrites" FontWeight="SemiBold" Margin="0,10,0,3" />
+                        <TextBlock Text="{l:T Clients.HostRewrites}" FontWeight="SemiBold" Margin="0,10,0,3" />
                         <TextBox Text="{Binding HostRewritesText, UpdateSourceTrigger=PropertyChanged}" Padding="2" FontFamily="Consolas" />
-                        <TextBlock Style="{StaticResource Hint}" Text="{x:Static local:RemoteAccessViewModel.HostRewritesHint}" Margin="0,2,0,0" />
+                        <TextBlock Style="{StaticResource Hint}" Text="{l:T Clients.HostRewritesHint}" Margin="0,2,0,0" />
 
                         <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                            <Button Content="Save" Command="{Binding SaveCommand}" Padding="16,3" />
-                            <Button Content="Check through the tunnel" Command="{Binding CheckReachabilityCommand}" Padding="10,3" Margin="8,0,0,0"
-                                    ToolTip="Requests the public URL's /mcp without a token and reports what answered" />
+                            <Button Content="{l:T Common.Save}" Command="{Binding SaveCommand}" Padding="16,3" />
+                            <Button Content="{l:T Clients.CheckThroughTunnel}" Command="{Binding CheckReachabilityCommand}" Padding="10,3" Margin="8,0,0,0"
+                                    ToolTip="{l:T Clients.CheckThroughTunnelTip}" />
                         </StackPanel>
                         <TextBlock Text="{Binding ErrorMessage}" Foreground="Firebrick" TextWrapping="Wrap" Margin="0,6,0,0">
                             <TextBlock.Style>
@@ -403,11 +404,15 @@
                     </StackPanel>
                 </Border>
 
-                <!-- Tunnels -->
-                <Border Style="{StaticResource Card}">
+                <!-- The tunnel panel (WP 6A), when tunnel services are registered; set in code-behind. -->
+                <ContentControl x:Name="TunnelHost" Focusable="False" Margin="0,16,0,0" />
+
+                <!-- Tunnels run by hand: only while the tunnel provider is Manual. -->
+                <Border x:Name="ManualTunnelGuides" Style="{StaticResource Card}"
+                        Visibility="{Binding ShowManualTunnelGuides, Converter={StaticResource BoolToVisibility}}">
                     <StackPanel>
-                        <TextBlock Text="Run a tunnel" FontSize="16" FontWeight="SemiBold" />
-                        <TextBlock Style="{StaticResource Hint}" Text="{x:Static local:RemoteSetupTexts.TunnelIntro}" Margin="0,2,0,0" />
+                        <TextBlock Text="{l:T Clients.RunATunnel}" FontSize="16" FontWeight="SemiBold" />
+                        <TextBlock Style="{StaticResource Hint}" Text="{l:T Clients.TunnelIntro}" Margin="0,2,0,0" />
                         <ItemsControl x:Name="TunnelList" ItemsSource="{Binding Tunnels}" AlternationCount="100" Margin="0,6,0,0">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
@@ -425,26 +430,26 @@
                                             <TextBlock Style="{StaticResource Hint}" Text="{Binding Summary}" />
                                             <TextBox Style="{StaticResource Code}" Text="{Binding Commands, Mode=OneWay}" Margin="0,6,0,0" />
                                             <TextBlock TextWrapping="Wrap" Text="{Binding Notes}" Margin="0,6,0,0" />
-                                            <Button Content="Copy commands" HorizontalAlignment="Left" Padding="10,3" Margin="0,6,0,0"
+                                            <Button Content="{l:T Clients.CopyCommands}" HorizontalAlignment="Left" Padding="10,3" Margin="0,6,0,0"
                                                     Command="{Binding DataContext.CopyTunnelCommandsCommand, ElementName=TunnelList}" CommandParameter="{Binding}" />
                                         </StackPanel>
                                     </Expander>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                        <TextBlock Style="{StaticResource Hint}" Text="{x:Static local:RemoteSetupTexts.NotRecommended}" Margin="0,10,0,0" />
+                        <TextBlock Style="{StaticResource Hint}" Text="{l:T Clients.NotRecommended}" Margin="0,10,0,0" />
                     </StackPanel>
                 </Border>
 
                 <!-- Remote clients and their policies -->
                 <Border Style="{StaticResource Card}">
                     <StackPanel>
-                        <TextBlock Text="Remote clients" FontSize="16" FontWeight="SemiBold" />
-                        <TextBlock Style="{StaticResource Hint}" Text="{x:Static local:RemoteAccessViewModel.TokenHint}" Margin="0,2,0,0" />
+                        <TextBlock Text="{l:T Clients.RemoteClients}" FontSize="16" FontWeight="SemiBold" />
+                        <TextBlock Style="{StaticResource Hint}" Text="{l:T Clients.RemoteTokenHint}" Margin="0,2,0,0" />
 
                         <DockPanel Margin="0,10,0,0">
-                            <Button DockPanel.Dock="Right" Content="Create remote token" Command="{Binding CreateTokenCommand}" Padding="10,3" Margin="8,0,0,0" />
-                            <TextBlock Text="Client name" VerticalAlignment="Center" Margin="0,0,8,0" />
+                            <Button DockPanel.Dock="Right" Content="{l:T Clients.CreateRemoteToken}" Command="{Binding CreateTokenCommand}" Padding="10,3" Margin="8,0,0,0" />
+                            <TextBlock Text="{l:T Clients.ClientName}" VerticalAlignment="Center" Margin="0,0,8,0" />
                             <TextBox Text="{Binding NewTokenLabel, UpdateSourceTrigger=PropertyChanged}" Padding="2" />
                         </DockPanel>
 
@@ -452,12 +457,12 @@
                                 Visibility="{Binding HasNewToken, Converter={StaticResource BoolToVisibility}}">
                             <StackPanel>
                                 <TextBlock TextWrapping="Wrap">
-                                    <Run Text="New remote token for" /> <Run Text="{Binding NewTokenFor, Mode=OneWay}" FontWeight="SemiBold" /><Run Text=". It is shown only now." />
+                                    <Run Text="{l:T Clients.NewRemoteTokenFor}" /> <Run Text="{Binding NewTokenFor, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="{l:T Clients.ShownOnlyNow}" />
                                 </TextBlock>
                                 <TextBox Style="{StaticResource Code}" Text="{Binding NewTokenValue, Mode=OneWay}" Margin="0,4,0,0" />
                                 <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                                    <Button Content="Copy token" Command="{Binding CopyNewTokenCommand}" Padding="10,3" />
-                                    <Button Content="Done, hide it" Command="{Binding HideNewTokenCommand}" Padding="10,3" Margin="8,0,0,0" />
+                                    <Button Content="{l:T Clients.CopyToken}" Command="{Binding CopyNewTokenCommand}" Padding="10,3" />
+                                    <Button Content="{l:T Clients.DoneHideIt}" Command="{Binding HideNewTokenCommand}" Padding="10,3" Margin="8,0,0,0" />
                                 </StackPanel>
                             </StackPanel>
                         </Border>
@@ -477,7 +482,7 @@
                             </TextBlock.Style>
                         </TextBlock>
 
-                        <TextBlock Text="No remote clients yet." Margin="0,10,0,0">
+                        <TextBlock Text="{l:T Clients.NoRemoteClients}" Margin="0,10,0,0">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock" BasedOn="{StaticResource Hint}">
                                     <Style.Triggers>
@@ -495,10 +500,10 @@
                                     <Border BorderBrush="#FFE6E6E6" BorderThickness="0,0,0,1" Padding="0,4,0,6">
                                         <DockPanel>
                                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                                                <Button Content="Edit policy" Padding="10,2" Margin="8,0,0,0"
+                                                <Button Content="{l:T Clients.EditPolicy}" Padding="10,2" Margin="8,0,0,0"
                                                         Visibility="{Binding DataContext.HasPolicyStore, ElementName=RemoteClientList, Converter={StaticResource BoolToVisibility}}"
                                                         Command="{Binding DataContext.EditPolicyCommand, ElementName=RemoteClientList}" CommandParameter="{Binding}" />
-                                                <Button Content="Revoke" Padding="10,2" Margin="8,0,0,0"
+                                                <Button Content="{l:T Clients.Revoke}" Padding="10,2" Margin="8,0,0,0"
                                                         Command="{Binding DataContext.RevokeCommand, ElementName=RemoteClientList}" CommandParameter="{Binding}" />
                                             </StackPanel>
                                             <StackPanel>
@@ -508,7 +513,7 @@
                                                 </TextBlock>
                                                 <TextBlock Style="{StaticResource Hint}" Text="{Binding Detail}" />
                                                 <TextBlock Style="{StaticResource Hint}">
-                                                    <Run Text="Created" /> <Run Text="{Binding Created, Mode=OneWay}" /><Run Text=", last used:" /> <Run Text="{Binding LastUsed, Mode=OneWay}" />
+                                                    <Run Text="{l:T Clients.Created}" /> <Run Text="{Binding Created, Mode=OneWay}" /><Run Text="{l:T Clients.LastUsed}" /> <Run Text="{Binding LastUsed, Mode=OneWay}" />
                                                 </TextBlock>
                                                 <TextBlock TextWrapping="Wrap" Text="{Binding PolicySummary}" />
                                             </StackPanel>
@@ -519,22 +524,22 @@
                         </ItemsControl>
 
                         <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0"
-                                   Text="Client policies are not available in this build: remote clients get no profiles."
+                                   Text="{l:T Clients.NoPolicyStore}"
                                    Visibility="{Binding HasPolicyStore, Converter={StaticResource InverseBoolToVisibility}}" />
 
                         <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" Foreground="#FFB00020"
-                                   Text="{Binding PolicyProblem, StringFormat='The client policies file cannot be used, so remote clients get no profiles: {0}'}"
+                                   Text="{Binding PolicyProblemText, Mode=OneWay}"
                                    Visibility="{Binding HasPolicyProblem, Converter={StaticResource BoolToVisibility}}" />
 
                         <Border BorderBrush="#FFB0C4DE" BorderThickness="1" CornerRadius="3" Padding="10" Margin="0,10,0,0"
                                 Visibility="{Binding HasPolicyEditor, Converter={StaticResource BoolToVisibility}}">
                             <StackPanel>
                                 <TextBlock FontWeight="SemiBold" FontSize="14" Margin="0,0,0,8">
-                                    <Run Text="What" /> <Run Text="{Binding SelectedClient.Label, Mode=OneWay}" /> <Run Text="may use" />
+                                    <Run Text="{l:T Clients.WhatPrefix}" /> <Run Text="{Binding SelectedClient.Label, Mode=OneWay}" /> <Run Text="{l:T Clients.MayUse}" />
                                 </TextBlock>
                                 <local:ClientPolicyEditorView DataContext="{Binding PolicyEditor}" />
                                 <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                                    <Button Content="Save policy" Command="{Binding SavePolicyCommand}" Padding="12,3" />
+                                    <Button Content="{l:T Clients.SavePolicy}" Command="{Binding SavePolicyCommand}" Padding="12,3" />
                                 </StackPanel>
                                 <TextBlock Text="{Binding PolicyMessage}">
                                     <TextBlock.Style>
@@ -558,18 +563,18 @@
                 <!-- OAuth pairing window -->
                 <Border Style="{StaticResource Card}" Visibility="{Binding HasOAuth, Converter={StaticResource BoolToVisibility}}">
                     <StackPanel>
-                        <TextBlock Text="Connect a client with OAuth" FontSize="16" FontWeight="SemiBold" />
-                        <TextBlock Style="{StaticResource Hint}" Text="{x:Static local:RemoteAccessViewModel.PairingHint}" Margin="0,2,0,0" />
-                        <Button Content="Connect a client..." Command="{Binding OpenPairingCommand}" Padding="12,4" Margin="0,10,0,0" HorizontalAlignment="Left"
+                        <TextBlock Text="{l:T Clients.OAuthTitle}" FontSize="16" FontWeight="SemiBold" />
+                        <TextBlock Style="{StaticResource Hint}" Text="{l:T Clients.PairingHint}" Margin="0,2,0,0" />
+                        <Button Content="{l:T Clients.ConnectAClient}" Command="{Binding OpenPairingCommand}" Padding="12,4" Margin="0,10,0,0" HorizontalAlignment="Left"
                                 Visibility="{Binding IsPairingOpen, Converter={StaticResource InverseBoolToVisibility}}" />
                         <Border Background="#FFE8F5E9" BorderBrush="#FF81C784" BorderThickness="1" Padding="8" Margin="0,10,0,0"
                                 Visibility="{Binding IsPairingOpen, Converter={StaticResource BoolToVisibility}}">
                             <DockPanel>
-                                <Button DockPanel.Dock="Right" Content="Cancel" Command="{Binding CancelPairingCommand}" Padding="12,3" VerticalAlignment="Center" />
+                                <Button DockPanel.Dock="Right" Content="{l:T Common.Cancel}" Command="{Binding CancelPairingCommand}" Padding="12,3" VerticalAlignment="Center" />
                                 <TextBlock TextWrapping="Wrap" VerticalAlignment="Center">
-                                    <Run Text="Waiting for a client to connect:" FontWeight="SemiBold" />
+                                    <Run Text="{l:T Clients.WaitingForClient}" FontWeight="SemiBold" />
                                     <Run Text="{Binding PairingCountdown, Mode=OneWay}" FontFamily="Consolas" FontWeight="SemiBold" />
-                                    <Run Text="left. Add or connect the connector in the client now." />
+                                    <Run Text="{l:T Clients.PairingLeft}" />
                                 </TextBlock>
                             </DockPanel>
                         </Border>
@@ -579,14 +584,14 @@
                 <!-- Client setup -->
                 <Border Style="{StaticResource Card}">
                     <StackPanel>
-                        <TextBlock Text="Set up the client" FontSize="16" FontWeight="SemiBold" />
-                        <TextBlock Text="URL" FontWeight="SemiBold" Margin="0,8,0,3" />
+                        <TextBlock Text="{l:T Clients.SetUpTheClient}" FontSize="16" FontWeight="SemiBold" />
+                        <TextBlock Text="{l:T Clients.Url}" FontWeight="SemiBold" Margin="0,8,0,3" />
                         <TextBox Style="{StaticResource Code}" Text="{Binding EndpointUrl, Mode=OneWay}" />
-                        <TextBlock Text="Header, for clients that take a remote token" FontWeight="SemiBold" Margin="0,8,0,3" />
+                        <TextBlock Text="{l:T Clients.RemoteHeaderLabel}" FontWeight="SemiBold" Margin="0,8,0,3" />
                         <TextBox Style="{StaticResource Code}" Text="{x:Static local:RemoteAccessViewModel.HeaderLine}" />
                         <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                            <Button Content="Copy URL" Command="{Binding CopyEndpointCommand}" Padding="10,3" />
-                            <Button Content="Copy header" Command="{Binding CopyHeaderCommand}" Padding="10,3" Margin="8,0,0,0" />
+                            <Button Content="{l:T Clients.CopyUrl}" Command="{Binding CopyEndpointCommand}" Padding="10,3" />
+                            <Button Content="{l:T Clients.CopyHeader}" Command="{Binding CopyHeaderCommand}" Padding="10,3" Margin="8,0,0,0" />
                         </StackPanel>
                         <ItemsControl ItemsSource="{Binding CloudClients}" Margin="0,6,0,0">
                             <ItemsControl.ItemTemplate>
@@ -598,7 +603,7 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                        <TextBlock Style="{StaticResource Hint}" Text="{x:Static local:RemoteSetupTexts.SharedSessionNote}" Margin="0,10,0,0" />
+                        <TextBlock Style="{StaticResource Hint}" Text="{l:T Clients.SharedSessionNote}" Margin="0,10,0,0" />
                     </StackPanel>
                 </Border>
             </StackPanel>

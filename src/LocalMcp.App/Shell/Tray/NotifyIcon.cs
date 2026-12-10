@@ -161,7 +161,7 @@ internal sealed class NotifyIcon : IDisposable
                 }
 
                 // Command ids are 1-based; TrackPopupMenuEx returns 0 when nothing was chosen.
-                var flags = NativeMethods.MfString | (item.IsChecked ? NativeMethods.MfChecked : 0);
+                var flags = NativeMethods.MfString | (item.IsChecked ? NativeMethods.MfChecked : 0) | (item.IsInfo ? NativeMethods.MfGrayed : 0);
                 NativeMethods.AppendMenu(menu, flags, (UIntPtr)(uint)(i + 1), item.Text);
                 if (item.IsDefault)
                 {
