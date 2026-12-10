@@ -101,8 +101,9 @@ public sealed class WorkerContainmentTests
         Assert.True(stats.MemoryLimitHit);
         Assert.Equal(probe.Options.JobMemoryLimitBytes(SmallLimits), stats.MemoryLimitBytes);
         Assert.True(stats.PeakMemoryBytes > stats.MemoryLimitBytes - (4UL * 1024 * 1024), $"peak {stats.PeakMemoryBytes}, cap {stats.MemoryLimitBytes}");
-        // Windows' peak figure includes a few hundred KiB of charges the limit check does not.
-        Assert.True(stats.PeakMemoryBytes <= stats.MemoryLimitBytes + (1UL * 1024 * 1024), $"peak {stats.PeakMemoryBytes}, cap {stats.MemoryLimitBytes}");
+        // Windows' peak figure includes charges the limit check does not: usually a few
+        // hundred KiB, on CI runners seen just over 1 MiB.
+        Assert.True(stats.PeakMemoryBytes <= stats.MemoryLimitBytes + (2UL * 1024 * 1024), $"peak {stats.PeakMemoryBytes}, cap {stats.MemoryLimitBytes}");
         probe.AssertNoWorkerLeft();
     }
 
