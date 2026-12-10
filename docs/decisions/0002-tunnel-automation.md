@@ -1,8 +1,10 @@
 # 0002 Tunnel automation: a fixed public URL without CLI commands
 
-Status: **proposed** (research for Wave 6, 2026-12-10). The user decides section 5 before
-anything is built. It changes decision 0001 §4.2, under which the app "ships and runs no
-tunnel".
+Status: **accepted** 2026-12-10 (decisions 1 and 2 of section 5: ngrok first, Cloudflare
+named tunnel second, Dev Tunnels stays manual; the app may run a tunnel agent the user
+installed, never bundling one). Decision 3, asking Microsoft, is open. This changes
+decision 0001 §4.2, under which the app "ships and runs no tunnel". Built in Wave 6 (PLAN
+section 7d, WP 6A).
 
 All sources were read 2026-12-10; the page's own date is in brackets where it shows one.
 

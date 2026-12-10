@@ -13,6 +13,12 @@ public sealed record ShellSettings
 
     /// <summary>Title of the page shown last, reopened at the next start.</summary>
     public string? LastPage { get; init; }
+
+    /// <summary>
+    /// UI language: null follows Windows' display language, otherwise one of
+    /// <see cref="Localization.UiLanguage.Supported"/>. Applied at the next start (PLAN 7d).
+    /// </summary>
+    public string? Language { get; init; }
 }
 
 /// <summary>Loads and saves <see cref="ShellSettings"/>. A missing or unreadable file gives the defaults.</summary>
@@ -35,6 +41,30 @@ public sealed partial class ShellSettingsStore
     }
 
     public string FilePath { get; }
+
+    /// <summary>
+    /// Reads only the language from <c>shell.json</c> under <paramref name="paths"/>, before the
+    /// host exists (the UI culture must be set before any window). Any problem gives null.
+    /// </summary>
+    public static string? ReadLanguage(AppPaths paths)
+    {
+        ArgumentNullException.ThrowIfNull(paths);
+        try
+        {
+            var path = Path.Combine(paths.SettingsDirectory, FileName);
+            if (!File.Exists(path))
+            {
+                return null;
+            }
+
+            using var stream = File.OpenRead(path);
+            return JsonSerializer.Deserialize<ShellSettings>(stream, JsonOptions)?.Language;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+        {
+            return null;
+        }
+    }
 
     public ShellSettings Load()
     {

@@ -1,4 +1,7 @@
 using LocalMcp.App.Features.About;
+using LocalMcp.App.Localization;
+using LocalMcp.App.Shell;
+using LocalMcp.Core.Runtime;
 using Velopack;
 
 namespace LocalMcp.App;
@@ -19,6 +22,10 @@ internal static class Program
             .SetAutoApplyOnStartup(false)
             .OnBeforeUninstallFastCallback(_ => InstallHooks.BeforeUninstall())
             .Run();
+
+        // The UI language is fixed for the process and must be set before the first window
+        // (or message box) exists (PLAN 7d).
+        UiLanguage.Apply(ShellSettingsStore.ReadLanguage(AppPaths.ForCurrentUser()));
 
         var app = new App();
         app.InitializeComponent();

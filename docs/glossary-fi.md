@@ -1,0 +1,65 @@
+# Finnish glossary for the UI
+
+One Finnish term per concept, so every page says the same thing (PLAN 7d). Draft written
+in step 6-0; the user reviews it. Text agents see (tool names and descriptions, error
+messages, server instructions) stays English and is not translated.
+
+## Style
+
+- Plain, short Finnish; address the user as "sinä" only where English says "you", and
+  prefer the passive or imperative on buttons ("Tallenna", "Kopioi komento").
+- Buttons and menu items are verbs in the imperative; headings are nouns.
+- Product and protocol names stay as they are: local-mcp, MCP, Claude Code, Claude
+  Desktop, ChatGPT, VS Code, GitHub Copilot, DuckDB, PostgreSQL, MySQL, MariaDB, SQLite,
+  ngrok, Cloudflare, Dev Tunnels, OAuth, JSON, CSV, Parquet.
+- Tool names (`db_query`, `workspace_load`, ...), file names and commands stay in code
+  font and untranslated.
+- Numbers and dates follow the user's Windows regional settings (not the UI language).
+
+## Terms
+
+| English | Finnish | Note |
+| --- | --- | --- |
+| agent | agentti | the AI agent using local-mcp |
+| client | asiakas | an MCP client program (Claude Code, ChatGPT, ...) |
+| cloud client | pilviasiakas | |
+| remote access | etäyhteys | the remote listener for cloud clients |
+| remote client | etäasiakas | |
+| remote listener | etäkuuntelija | |
+| kill switch | hätäkatkaisin | only where the text means it; the switch itself is "Etäyhteys päällä" |
+| tunnel | tunneli | |
+| public URL | julkinen osoite | |
+| pairing window | paritusikkuna | |
+| consent | suostumus | |
+| token | tunnus (token) | first use on a page "tunnus (token)", then "tunnus" |
+| revoke | peru | "Peru tunnus" |
+| policy | käytäntö | the remote client's permissions |
+| profile | profiili | a database connection |
+| connection string | yhteysmerkkijono | |
+| write mode | kirjoitustila | Never / Ask / Allow = Ei koskaan / Kysy / Salli |
+| approval | hyväksyntä | |
+| approve / deny | hyväksy / hylkää | |
+| read-only | vain luku | |
+| query | kysely | |
+| statement | lause | SQL statement |
+| result | tulos | |
+| row / column / table | rivi / sarake / taulu | |
+| limit, cap | raja | |
+| timeout | aikaraja | |
+| workspace | työtila | the session's DuckDB workspace |
+| saved workspace | tallennettu työtila | |
+| shared folder | jaettu kansio | |
+| script | skripti | |
+| saved script | tallennettu skripti | |
+| script library | skriptikirjasto | |
+| activity log | toimintaloki | |
+| session | istunto | |
+| pause / resume | keskeytä / jatka | the pause switch |
+| tray | ilmoitusalue | |
+| settings | asetukset | |
+| update | päivitys | "Käynnistä uudelleen ja päivitä" |
+| package (project package) | paketti (projektipaketti) | the `.lmcp` file |
+| export / import | vie / tuo | |
+| sign in / sign out | kirjaudu sisään / kirjaudu ulos | |
+| bridge | silta | the `local-mcp-bridge.exe` program |
+| pipe | putki | the named pipe |

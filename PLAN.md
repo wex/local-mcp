@@ -5,7 +5,7 @@ build at the same time. Section numbers such as "SPEC 7.2" refer to that file.
 
 Status: Waves 0-5 done; v0.3.0 released (unsigned). 5E (real Claude.ai and ChatGPT
 accounts) is the user's next check. Wave 6 (tunnel automation, Finnish UI, project
-packages) is planned, waiting for the user's decisions (section 7d).
+packages) in progress: 6-0 done, phase 1 (6A-6D) running (section 7d).
 
 ## 1. How the work is organised
 
@@ -622,7 +622,7 @@ integration 5 (merge, SPEC 4.1, 7, 10, 12, 13, client setup notes, release), the
 user with an agent verifies Claude.ai and ChatGPT against the integrated build (decision
 0001 section 5), and findings go back into the record.
 
-## 7d. Wave 6: tunnel automation, Finnish UI, project packages (planned)
+## 7d. Wave 6: tunnel automation, Finnish UI, project packages
 
 Three features the user asked for on 2026-12-10. The user has decided: sharing is a
 **package file**; the UI language follows **Windows' display language with a setting to
@@ -688,21 +688,28 @@ A `.lmcp` file (zip) the user exports from the app and the recipient imports:
 
 ### Work packages
 
-**Step 6-0 (coordinator, serial).** Localization infrastructure (resource pattern,
-language setting, culture at start-up, the XAML literal test with an allow-list of
-files not yet converted, the glossary draft); contracts for tunnel providers
-(`ITunnelProvider`, status, settings), project packages (`ProjectPackage` manifest,
-`IProjectPackageService` export/preview/import) and saved-workspace source profiles
-(`Workspace.cs`).
+**Step 6-0 (done, coordinator).** The user accepted decision 0002 (ngrok first,
+Cloudflare second, Dev Tunnels manual; the app may run an agent the user installed).
+Localization infrastructure in `src/LocalMcp.App/Localization/`: `T.Get("Area.Name")`,
+`T.Format(...)` and `{l:T Area.Name}` in XAML (`xmlns:l="clr-namespace:LocalMcp.App.Localization"`);
+the area names the resource file (`Features/<Area>/Strings.resx` + `Strings.fi.resx`,
+`Shell`, `Tray` for `Shell/Tray/`, `Common` for shared words); never a `Strings.cs` next
+to a `Strings.resx`. `ShellSettings.Language` (null follows Windows) is applied in
+`Program.Main` before any window; WPF formats with the regional culture. Tests in
+`tests/LocalMcp.App.Tests/Localization/`: every used key in English and Finnish, same
+placeholders, and no literal XAML text outside `NotYetTranslated.txt` (each package
+removes its files). Glossary: `docs/glossary-fi.md`. No other contracts were needed:
+each package owns its own (6A tunnels end to end, 6B the package format and
+`Contracts/Workspace.cs`).
 
 Phase 1, in parallel:
 
 | WP | Name | Owned paths |
 | --- | --- | --- |
-| 6A | Tunnel automation (ngrok, Cloudflare) | `Core/Tunnels/` (new), `Server/Transport/Remote/` (public URL from the provider), `App/Features/Clients/Tunnel/` (new sub-folder: its own view and strings) |
-| 6B | Project packages + saved-workspace source profiles | `Core/Packages/` (new), `Core/Workspace/` (source profiles), `Server/Policy/` (saved workspaces for remote clients by source profile), `App/Features/Sharing/` (new: export and import dialogs) |
+| 6A | Tunnel automation (ngrok, Cloudflare) | `Core/Tunnels/` (new), `Core/Contracts/Tunnels.cs` (new), `Server/Transport/Remote/`, `App/Features/Tunnel/` (new feature area with its own strings; shown inside the Clients page through one host control 6E places) |
+| 6B | Project packages + saved-workspace source profiles | `Core/Packages/` (new), `Core/Contracts/Packages.cs` (new), `Core/Contracts/Workspace.cs`, `Core/Workspace/`, `Server/Policy/`, `Server/Tools/Workspace/`, `App/Features/Sharing/` (new page) |
 | 6C | Finnish UI: Profiles, Folders, Scripts | those feature folders |
-| 6D | Finnish UI: Activity, Approval, About, Shell, Tray | those folders |
+| 6D | Finnish UI: Activity, Approval, About, Shell, Tray; the language selector | those folders, `Shell/` |
 
 Phase 2, after phase 1 is merged: **6E** Finnish UI for Clients and Workspace (the pages
 6A and 6B add to), and the final sweep (the XAML literal test with an empty allow-list).

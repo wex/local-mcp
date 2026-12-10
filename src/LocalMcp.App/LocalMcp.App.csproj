@@ -9,6 +9,9 @@
     <!-- Program.Main runs Velopack's install/update hooks before WPF starts (WP 3B), so
          App.xaml is a Page rather than the generated ApplicationDefinition. -->
     <StartupObject>LocalMcp.App.Program</StartupObject>
+    <!-- English is the neutral language; Finnish ships as a satellite assembly (fi\). -->
+    <NeutralLanguage>en</NeutralLanguage>
+    <SatelliteResourceLanguages>fi</SatelliteResourceLanguages>
     <!-- Icon of LocalMcp.exe (Explorer, taskbar, Start menu shortcut). Generated from the tray
          drawing (Shell/Tray/AppIcon.cs) by build/make-icon.ps1 (WP 4E). -->
     <ApplicationIcon>..\..\assets\local-mcp.ico</ApplicationIcon>
