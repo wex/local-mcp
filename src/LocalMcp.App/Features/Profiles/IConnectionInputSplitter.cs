@@ -7,11 +7,19 @@ namespace LocalMcp.App.Features.Profiles;
 /// </summary>
 /// <param name="ConnectionString">Driver-native connection string without the password.</param>
 /// <param name="Password">The password that was taken out, or null if there was none.</param>
-internal sealed record ConnectionInputSplit(string ConnectionString, string? Password);
+/// <param name="ClientKeyPassword">The client certificate key password that was taken out, or null if there was none.</param>
+internal sealed record ConnectionInputSplit(string ConnectionString, string? Password, string? ClientKeyPassword = null)
+{
+    /// <summary>Never shows a secret.</summary>
+    public override string ToString() =>
+        $"ConnectionInputSplit {{ ConnectionString = {ConnectionString}, Password = {(Password is null ? "none" : "(hidden)")}, " +
+        $"ClientKeyPassword = {(ClientKeyPassword is null ? "none" : "(hidden)")} }}";
+}
 
 /// <summary>
 /// Hook for WP 1E's helper that turns a pasted URL or connection string into a
-/// driver-native connection string plus a password (SPEC 8.2). The profile editor calls it
+/// driver-native connection string plus a password and, if there is one, the client
+/// certificate key password (SPEC 8.2). The profile editor calls it
 /// when the connection string field loses focus and before testing or saving.
 /// </summary>
 /// <remarks>

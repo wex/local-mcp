@@ -93,6 +93,54 @@ public sealed class ConnectionStringSplitterTests
         ProfileValidator.CheckConnectionString(kind, split.ConnectionString);
     }
 
+    /// <summary>kind, pasted input, expected connection string, expected password, expected client key password.</summary>
+    public static TheoryData<DatabaseKind, string, string, string?, string?> ClientKeyCases => new()
+    {
+        // PostgreSQL URL (libpq's sslpassword), percent-decoded
+        { DatabaseKind.PostgreSql, "postgres://app:pw@h/d?sslmode=verify-full&sslcert=C:%5Cc.crt&sslkey=C:%5Cc.key&sslpassword=k%26y%3B1",
+            "Host=h;Username=app;Database=d;SSL Mode=VerifyFull;SSL Certificate=C:\\c.crt;SSL Key=C:\\c.key", "pw", "k&y;1" },
+        { DatabaseKind.PostgreSql, "postgresql://h/d?ssl_password=kp", "Host=h;Database=d", null, "kp" },
+        { DatabaseKind.PostgreSql, "postgres://h/d?sslpassword=kp&sslpassword=kp", "Host=h;Database=d", null, "kp" },
+        { DatabaseKind.PostgreSql, "postgres://u:pw@h/d?sslpassword=", "Host=h;Username=u;Database=d", "pw", null },
+
+        // libpq keyword/value
+        { DatabaseKind.PostgreSql, "host=h user=u password=pw sslkey=C:\\\\c.key sslpassword='k y\\'z'",
+            "Host=h;Username=u;SSL Key=C:\\c.key", "pw", "k y'z" },
+
+        // Npgsql connection string
+        { DatabaseKind.PostgreSql, "Host=h;Username=u;Password=pw;SSL Key=C:\\c.key;SSL Password='k;y'",
+            "Host=h;Username=u;SSL Key=C:\\c.key", "pw", "k;y" },
+        { DatabaseKind.PostgreSql, "Host=h;SslPassword=kp", "Host=h", null, "kp" },
+
+        // MySQL URL and MySqlConnector connection string
+        { DatabaseKind.MySql, "mysql://app:pw@h/d?ssl-mode=VERIFY_IDENTITY&CertificateFile=C:%5Cc.pfx&CertificatePassword=k%40y",
+            "Server=h;User ID=app;Database=d;SSL Mode=VerifyFull;Certificate File=C:\\c.pfx", "pw", "k@y" },
+        { DatabaseKind.MySql, "mariadb://h/d?certificate_password=kp", "Server=h;Database=d", null, "kp" },
+        { DatabaseKind.MySql, "Server=h;User ID=u;Password=pw;Certificate File=C:\\c.pfx;Certificate Password=kp",
+            "Server=h;User ID=u;Certificate File=C:\\c.pfx", "pw", "kp" },
+        { DatabaseKind.MySql, "Server=h;CertificatePassword=kp", "Server=h", null, "kp" },
+    };
+
+    [Theory]
+    [MemberData(nameof(ClientKeyCases))]
+    public void Splits_the_client_key_password_out(DatabaseKind kind, string input, string expectedConnectionString, string? expectedPassword, string? expectedClientKeyPassword)
+    {
+        var split = ConnectionStringSplitter.Split(kind, input);
+        Assert.Equal(expectedConnectionString, split.ConnectionString);
+        Assert.Equal(expectedPassword, split.Password);
+        Assert.Equal(expectedClientKeyPassword, split.ClientKeyPassword);
+        Assert.Equal(expectedClientKeyPassword is not null, split.HasClientKeyPassword);
+
+        // The result is always acceptable to the profile store, which still refuses the key password inside it.
+        ProfileValidator.CheckConnectionString(kind, split.ConnectionString);
+        if (expectedClientKeyPassword is not null)
+        {
+            SecretAssert.NotIn(expectedClientKeyPassword, split.ConnectionString);
+            SecretAssert.NotIn(expectedClientKeyPassword, split.ToString());
+            Assert.Contains("client key password: split out", split.ToString(), StringComparison.Ordinal);
+        }
+    }
+
     /// <summary>kind, input; the input's password (if any) is always "S3cr3tPw".</summary>
     public static TheoryData<DatabaseKind, string> Errors => new()
     {
@@ -114,11 +162,13 @@ public sealed class ConnectionStringSplitterTests
         { DatabaseKind.PostgreSql, "postgres://u:S3cr3tPw@[::1/d" },
         { DatabaseKind.PostgreSql, "postgres://u:S3cr3tPw@h/d?S3cr3tPw=1" },
         { DatabaseKind.PostgreSql, "postgres://u:S3cr3tPw@h/d?sslmode=S3cr3tPw" },
-        { DatabaseKind.PostgreSql, "postgres://u@h/d?sslpassword=S3cr3tPw" },
+        { DatabaseKind.PostgreSql, "postgres://u@h/d?sslpassword=S3cr3tPw&sslpassword=other" },
+        { DatabaseKind.PostgreSql, "host=h sslpassword=S3cr3tPw sslpassword=other" },
         { DatabaseKind.PostgreSql, "postgres://u:S3cr3tPw@h/d?password=other" },
         { DatabaseKind.PostgreSql, "postgres://u:S3cr3tPw@h/d?connect_timeout=S3cr3tPw" },
         { DatabaseKind.PostgreSql, "postgres://u:S3cr3tPw@h/d?flag" },
-        { DatabaseKind.PostgreSql, "Host=h;SSL Password=S3cr3tPw" },
+        { DatabaseKind.PostgreSql, "Host=h;SSL Password=S3cr3tPw;Port=x" },
+        { DatabaseKind.PostgreSql, "Host=h;SSL Key='C:\\k.key;sslpassword=S3cr3tPw'" },
         { DatabaseKind.PostgreSql, "Host=h;S3cr3tPw=1" },
         { DatabaseKind.PostgreSql, "Host=h;Port=S3cr3tPw" },
         { DatabaseKind.PostgreSql, "host=h password=S3cr3tPw;port=5" },
@@ -127,7 +177,8 @@ public sealed class ConnectionStringSplitterTests
         { DatabaseKind.MySql, "mysql://u:S3cr3tPw@h1:1,h2:2/d" },
         { DatabaseKind.MySql, "mysql://u:S3cr3tPw@h/d?ssl-mode=S3cr3tPw" },
         { DatabaseKind.MySql, "mysql://u:S3cr3tPw@h/d?useSSL=S3cr3tPw" },
-        { DatabaseKind.MySql, "Server=h;CertificatePassword=S3cr3tPw" },
+        { DatabaseKind.MySql, "mysql://u@h/d?CertificatePassword=S3cr3tPw&certificate-password=other" },
+        { DatabaseKind.MySql, "Server=h;CertificatePassword=S3cr3tPw;S3cr3tPw=1" },
         { DatabaseKind.MySql, "Server=h;S3cr3tPw=1;Password=S3cr3tPw" },
         { DatabaseKind.Sqlite, "sqlite:" },
         { DatabaseKind.Sqlite, "sqlite:app.db?mode=S3cr3tPw" },

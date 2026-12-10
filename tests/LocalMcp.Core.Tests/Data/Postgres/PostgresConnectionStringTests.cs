@@ -61,6 +61,35 @@ public sealed class PostgresConnectionStringTests
     }
 
     [Fact]
+    public void Client_key_password_becomes_the_ssl_password()
+    {
+        var profile = ProfileWith("Host=db;Username=u;SSL Mode=VerifyFull;SSL Certificate=C:\\certs\\client.crt;SSL Key=C:\\certs\\client.key");
+        var builder = new NpgsqlConnectionStringBuilder(
+            PostgresConnectionStrings.Build(profile, new ProfileSecrets("s3cret", "k3y-pass"), AccessMode.ReadOnly));
+
+        Assert.Equal("s3cret", builder.Password);
+        Assert.Equal("k3y-pass", builder.SslPassword);
+        Assert.Equal("C:\\certs\\client.key", builder.SslKey);
+        Assert.Equal(SslMode.VerifyFull, builder.SslMode);
+        Assert.False(builder.PersistSecurityInfo);
+    }
+
+    [Fact]
+    public void Without_a_client_key_password_none_is_set()
+    {
+        var profile = ProfileWith("Host=db;Username=u");
+        Assert.True(string.IsNullOrEmpty(new NpgsqlConnectionStringBuilder(
+            PostgresConnectionStrings.Build(profile, new ProfileSecrets("pw"), AccessMode.ReadOnly)).SslPassword));
+        Assert.True(string.IsNullOrEmpty(new NpgsqlConnectionStringBuilder(
+            PostgresConnectionStrings.Build(profile, ProfileSecrets.None, AccessMode.ReadOnly)).Password));
+
+        // The string overload is the same as secrets with only a password.
+        Assert.Equal(
+            PostgresConnectionStrings.Build(profile, "pw", AccessMode.ReadWrite),
+            PostgresConnectionStrings.Build(profile, new ProfileSecrets("pw"), AccessMode.ReadWrite));
+    }
+
+    [Fact]
     public void Pool_reset_and_security_settings_are_forced()
     {
         var builder = Build("Host=db;No Reset On Close=true;Persist Security Info=true", "pw", AccessMode.ReadWrite);

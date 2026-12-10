@@ -10,15 +10,18 @@ namespace LocalMcp.Core.Profiles;
 /// <summary>
 /// The outcome of <see cref="ConnectionStringSplitter.Split"/>: a driver-native connection
 /// string without a password, ready for <see cref="Profile.ConnectionString"/>, and the
-/// password, if there was one, for <see cref="ISecretStore"/>.
+/// secrets that were in the input, for <see cref="ISecretStore"/>: the database password
+/// (<see cref="SecretKind.Password"/>) and the client certificate key password
+/// (<see cref="SecretKind.ClientKeyPassword"/>).
 /// </summary>
-/// <remarks><see cref="ToString"/> never shows the password.</remarks>
+/// <remarks><see cref="ToString"/> never shows either secret.</remarks>
 public sealed class SplitConnectionString
 {
-    internal SplitConnectionString(string connectionString, string? password)
+    internal SplitConnectionString(string connectionString, string? password, string? clientKeyPassword = null)
     {
         ConnectionString = connectionString;
         Password = string.IsNullOrEmpty(password) ? null : password;
+        ClientKeyPassword = string.IsNullOrEmpty(clientKeyPassword) ? null : clientKeyPassword;
     }
 
     /// <summary>Driver-native connection string (Npgsql, MySqlConnector or Microsoft.Data.Sqlite syntax) with no password in it.</summary>
@@ -30,15 +33,26 @@ public sealed class SplitConnectionString
     /// <summary>True when <see cref="Password"/> is set.</summary>
     public bool HasPassword => Password is not null;
 
-    /// <summary>The connection string and whether a password was found; never the password itself.</summary>
+    /// <summary>
+    /// The password of an encrypted client certificate key taken out of the input
+    /// (<c>sslpassword</c> / Npgsql <c>SSL Password</c>, MySqlConnector
+    /// <c>CertificatePassword</c>), or null when it had none (an empty one counts as none).
+    /// </summary>
+    public string? ClientKeyPassword { get; }
+
+    /// <summary>True when <see cref="ClientKeyPassword"/> is set.</summary>
+    public bool HasClientKeyPassword => ClientKeyPassword is not null;
+
+    /// <summary>The connection string and which secrets were found; never a secret itself.</summary>
     public override string ToString() =>
-        $"{ConnectionString} (password: {(HasPassword ? "split out" : "none")})";
+        $"{ConnectionString} (password: {(HasPassword ? "split out" : "none")}" +
+        $"{(HasClientKeyPassword ? ", client key password: split out" : string.Empty)})";
 }
 
 /// <summary>
 /// Turns what a user pastes into the profile editor (a URL or a connection string, possibly
 /// with a password in it) into a password-free driver-native connection string plus the
-/// password (SPEC 8.2). The profiles UI calls this on paste; the store would reject the
+/// password and, if there is one, the client certificate key password (SPEC 8.2). The profiles UI calls this on paste; the store would reject the
 /// unsplit string.
 /// </summary>
 /// <remarks>
@@ -69,9 +83,12 @@ public sealed class SplitConnectionString
 /// other parameter is passed to the driver's connection string builder under its own
 /// name, and rejected if the driver does not know it.</para>
 /// <para><b>Errors</b> are <see cref="LocalMcpException"/> with <see cref="ErrorCode.Usage"/>.
-/// Their messages never quote the input, so they are safe to show and log. A second secret
-/// that local-mcp cannot store (a client certificate key password) is an error, not silently
-/// kept.</para>
+/// Their messages never quote the input, so they are safe to show and log.</para>
+/// <para>The password of an encrypted client certificate key (PostgreSQL <c>sslpassword</c>
+/// in a URL or libpq string, <c>SSL Password</c> in an Npgsql string; MySQL
+/// <c>CertificatePassword</c> in a URL or MySqlConnector string) is split out too, as
+/// <see cref="SplitConnectionString.ClientKeyPassword"/>. Two different values of either
+/// secret are an error.</para>
 /// <para>The returned connection string always passes the profile store's own connection
 /// string check.</para>
 /// </remarks>
@@ -368,15 +385,37 @@ public static class ConnectionStringSplitter
 
     private static string Decode(string text) => Uri.UnescapeDataString(text);
 
-    /// <summary>Records a password from a query parameter, refusing a second, different one.</summary>
-    private static void TakePassword(ref string? password, string value)
+    /// <summary>The secrets found so far in one input.</summary>
+    private sealed class Secrets(string? password = null)
     {
-        if (password is not null && !string.Equals(password, value, StringComparison.Ordinal))
-        {
-            throw ProfileValidator.Usage("The input has two different passwords.");
-        }
+        public string? Password { get; private set; } = string.IsNullOrEmpty(password) ? null : password;
 
-        password = value;
+        public string? ClientKeyPassword { get; private set; }
+
+        /// <summary>Records a password, refusing a second, different one.</summary>
+        public void TakePassword(string? value) =>
+            Password = Take(Password, value, "The input has two different passwords.");
+
+        /// <summary>Records a client certificate key password, refusing a second, different one.</summary>
+        public void TakeClientKeyPassword(string? value) =>
+            ClientKeyPassword = Take(ClientKeyPassword, value, "The input has two different client certificate key passwords.");
+
+        public SplitConnectionString Result(string connectionString) => new(connectionString, Password, ClientKeyPassword);
+
+        private static string? Take(string? current, string? value, string conflict)
+        {
+            if (string.IsNullOrEmpty(value))
+            {
+                return current;
+            }
+
+            if (current is not null && !string.Equals(current, value, StringComparison.Ordinal))
+            {
+                throw ProfileValidator.Usage(conflict);
+            }
+
+            return value;
+        }
     }
 
     private static LocalMcpException UnknownParameter(int index, DatabaseKind kind) =>
@@ -438,14 +477,14 @@ public static class ConnectionStringSplitter
             builder.Database = url.Database;
         }
 
-        var password = url.Password;
+        var secrets = new Secrets(url.Password);
         var index = 0;
         foreach (var (key, value) in url.Query)
         {
-            ApplyPostgres(builder, key, value, ++index, ref password);
+            ApplyPostgres(builder, key, value, ++index, secrets);
         }
 
-        return new SplitConnectionString(builder.ConnectionString, password);
+        return secrets.Result(builder.ConnectionString);
     }
 
     private static SplitConnectionString PostgresFromNative(string text)
@@ -453,32 +492,35 @@ public static class ConnectionStringSplitter
         if (!text.Contains(';', StringComparison.Ordinal) && TryParseLibpq(text, out var pairs))
         {
             var fromLibpq = new NpgsqlConnectionStringBuilder();
-            string? libpqPassword = null;
+            var libpqSecrets = new Secrets();
             var index = 0;
             foreach (var (key, value) in pairs)
             {
-                ApplyPostgres(fromLibpq, key, value, ++index, ref libpqPassword);
+                ApplyPostgres(fromLibpq, key, value, ++index, libpqSecrets);
             }
 
-            return new SplitConnectionString(fromLibpq.ConnectionString, libpqPassword);
+            return libpqSecrets.Result(fromLibpq.ConnectionString);
         }
 
         var builder = ProfileValidator.Parse(DatabaseKind.PostgreSql, () => new NpgsqlConnectionStringBuilder(text));
-        var password = builder.Password;
+        var secrets = new Secrets(builder.Password);
+        secrets.TakeClientKeyPassword(builder.SslPassword);
         builder.Password = null;
-        return new SplitConnectionString(builder.ConnectionString, password);
+        builder.SslPassword = null;
+        return secrets.Result(builder.ConnectionString);
     }
 
     /// <summary>Maps one libpq URL query parameter or keyword onto Npgsql's settings.</summary>
-    private static void ApplyPostgres(NpgsqlConnectionStringBuilder builder, string key, string value, int index, ref string? password)
+    private static void ApplyPostgres(NpgsqlConnectionStringBuilder builder, string key, string value, int index, Secrets secrets)
     {
         switch (Normalize(key))
         {
             case "PASSWORD" or "PWD" or "PSW":
-                TakePassword(ref password, value);
+                secrets.TakePassword(value);
                 break;
             case "SSLPASSWORD":
-                throw ProfileValidator.Usage("The input has a client certificate key password (sslpassword). local-mcp stores only the database password; use a key file without a password.");
+                secrets.TakeClientKeyPassword(value);
+                break;
             case "USER" or "USERNAME" or "USERID" or "UID":
                 builder.Username = value;
                 break;
@@ -669,30 +711,35 @@ public static class ConnectionStringSplitter
             builder.Database = url.Database;
         }
 
-        var password = url.Password;
+        var secrets = new Secrets(url.Password);
         var index = 0;
         foreach (var (key, value) in url.Query)
         {
-            ApplyMySql(builder, key, value, ++index, ref password);
+            ApplyMySql(builder, key, value, ++index, secrets);
         }
 
-        return new SplitConnectionString(builder.ConnectionString, password);
+        return secrets.Result(builder.ConnectionString);
     }
 
     private static SplitConnectionString MySqlFromNative(string text)
     {
         var builder = ProfileValidator.Parse(DatabaseKind.MySql, () => new MySqlConnectionStringBuilder(text));
-        var password = builder.Password;
+        var secrets = new Secrets(builder.Password);
+        secrets.TakeClientKeyPassword(builder.CertificatePassword);
         builder.Remove("Password");
-        return new SplitConnectionString(builder.ConnectionString, password);
+        builder.Remove("CertificatePassword");
+        return secrets.Result(builder.ConnectionString);
     }
 
-    private static void ApplyMySql(MySqlConnectionStringBuilder builder, string key, string value, int index, ref string? password)
+    private static void ApplyMySql(MySqlConnectionStringBuilder builder, string key, string value, int index, Secrets secrets)
     {
         switch (Normalize(key))
         {
             case "PASSWORD" or "PWD":
-                TakePassword(ref password, value);
+                secrets.TakePassword(value);
+                break;
+            case "CERTIFICATEPASSWORD" or "SSLPASSWORD":
+                secrets.TakeClientKeyPassword(value);
                 break;
             case "USER" or "USERNAME" or "USERID" or "UID":
                 builder.UserID = value;
@@ -795,7 +842,7 @@ public static class ConnectionStringSplitter
         }
 
         var builder = new SqliteConnectionStringBuilder { DataSource = path };
-        string? password = null;
+        var secrets = new Secrets();
         var index = 0;
         foreach (var (key, value) in query)
         {
@@ -803,7 +850,7 @@ public static class ConnectionStringSplitter
             switch (Normalize(key))
             {
                 case "PASSWORD" or "PWD" or "KEY":
-                    TakePassword(ref password, value);
+                    secrets.TakePassword(value);
                     break;
                 case "MODE":
                     builder.Mode = Normalize(value) switch
@@ -829,7 +876,7 @@ public static class ConnectionStringSplitter
             }
         }
 
-        return new SplitConnectionString(builder.ConnectionString, password);
+        return secrets.Result(builder.ConnectionString);
     }
 
     private static SplitConnectionString SqliteFromNative(string text)

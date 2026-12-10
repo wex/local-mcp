@@ -30,9 +30,18 @@ internal static class PostgresConnectionStrings
     /// <c>ConnectionString</c> no longer contains the password.</para>
     /// </remarks>
     /// <exception cref="LocalMcpException"><see cref="ErrorCode.ConnectionFailed"/> when the profile's connection string cannot be parsed.</exception>
-    public static string Build(Profile profile, string? secret, AccessMode mode)
+    public static string Build(Profile profile, string? secret, AccessMode mode) =>
+        Build(profile, new ProfileSecrets(secret), mode);
+
+    /// <summary>
+    /// Like <see cref="Build(Profile, string?, AccessMode)"/>, and sets <c>SSL Password</c>
+    /// (the password of an encrypted client certificate key, <c>SSL Key</c>) when
+    /// <see cref="ProfileSecrets.ClientKeyPassword"/> is set. The result contains both secrets.
+    /// </summary>
+    public static string Build(Profile profile, ProfileSecrets secrets, AccessMode mode)
     {
         ArgumentNullException.ThrowIfNull(profile);
+        secrets ??= ProfileSecrets.None;
 
         NpgsqlConnectionStringBuilder builder;
         try
@@ -47,9 +56,14 @@ internal static class PostgresConnectionStrings
                 $"The connection string of profile '{profile.Name}' is not a valid PostgreSQL (Npgsql) connection string.");
         }
 
-        if (secret is not null)
+        if (secrets.Password is not null)
         {
-            builder.Password = secret;
+            builder.Password = secrets.Password;
+        }
+
+        if (secrets.ClientKeyPassword is not null)
+        {
+            builder.SslPassword = secrets.ClientKeyPassword;
         }
 
         builder.PersistSecurityInfo = false;

@@ -39,6 +39,7 @@ internal partial class ProfilesView : UserControl
 
         _editor = editor;
         PasswordInput.Password = editor?.Password ?? string.Empty;
+        ClientKeyPasswordInput.Password = editor?.ClientKeyPassword ?? string.Empty;
         if (editor is not null)
         {
             editor.PropertyChanged += OnEditorPropertyChanged;
@@ -47,12 +48,21 @@ internal partial class ProfilesView : UserControl
 
     private void OnEditorPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        // The editor clears the password after a save and sets it when one is split out of
-        // the connection string; mirror that into the box.
-        if (e.PropertyName == nameof(ProfileEditorViewModel.Password) && _editor is not null
-            && PasswordInput.Password != _editor.Password)
+        // The editor clears the passwords after a save and sets them when they are split out
+        // of the connection string; mirror that into the boxes.
+        if (_editor is null)
+        {
+            return;
+        }
+
+        if (e.PropertyName == nameof(ProfileEditorViewModel.Password) && PasswordInput.Password != _editor.Password)
         {
             PasswordInput.Password = _editor.Password;
+        }
+        else if (e.PropertyName == nameof(ProfileEditorViewModel.ClientKeyPassword)
+            && ClientKeyPasswordInput.Password != _editor.ClientKeyPassword)
+        {
+            ClientKeyPasswordInput.Password = _editor.ClientKeyPassword;
         }
     }
 
@@ -61,6 +71,14 @@ internal partial class ProfilesView : UserControl
         if (_editor is not null && _editor.Password != PasswordInput.Password)
         {
             _editor.Password = PasswordInput.Password;
+        }
+    }
+
+    private void OnClientKeyPasswordChanged(object sender, RoutedEventArgs e)
+    {
+        if (_editor is not null && _editor.ClientKeyPassword != ClientKeyPasswordInput.Password)
+        {
+            _editor.ClientKeyPassword = ClientKeyPasswordInput.Password;
         }
     }
 

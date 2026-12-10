@@ -49,12 +49,12 @@ internal sealed class QueryRunner : IQueryRunner
         var driver = ResolveDriver(profile.Kind);
         var prepared = Prepare(driver, request);
         var limits = profile.QueryCeiling.LowerTo(request.Limits);
-        var secret = await _secrets.GetAsync(profile.Id, cancellationToken).ConfigureAwait(false);
+        var secrets = await _secrets.GetAllAsync(profile.Id, cancellationToken).ConfigureAwait(false);
 
         var (columns, rows, truncated) = await RunAsync(
             driver,
             profile,
-            secret,
+            secrets,
             AccessMode.ReadOnly,
             limits.Timeout,
             linkPause: true,
@@ -93,12 +93,12 @@ internal sealed class QueryRunner : IQueryRunner
         var statement = new StatementRequest(request.Profile, request.Sql, request.Parameters);
         var prepared = Prepare(driver, statement);
         var timeout = profile.LoadCeiling.LowerTo(new RequestedLoadLimits(Timeout: request.Timeout)).Timeout;
-        var secret = await _secrets.GetAsync(profile.Id, cancellationToken).ConfigureAwait(false);
+        var secrets = await _secrets.GetAllAsync(profile.Id, cancellationToken).ConfigureAwait(false);
 
         return await RunAsync(
             driver,
             profile,
-            secret,
+            secrets,
             AccessMode.ReadOnly,
             timeout,
             linkPause: true,
@@ -141,12 +141,12 @@ internal sealed class QueryRunner : IQueryRunner
         var driver = ResolveDriver(profile.Kind);
         var prepared = Prepare(driver, request);
         var limits = profile.QueryCeiling.LowerTo(request.Limits);
-        var secret = await _secrets.GetAsync(profile.Id, cancellationToken).ConfigureAwait(false);
+        var secrets = await _secrets.GetAllAsync(profile.Id, cancellationToken).ConfigureAwait(false);
 
         var affected = await RunAsync(
             driver,
             profile,
-            secret,
+            secrets,
             AccessMode.ReadWrite,
             limits.Timeout,
             linkPause: true,
@@ -173,11 +173,11 @@ internal sealed class QueryRunner : IQueryRunner
     {
         var resolved = await ResolveProfileAsync(profile, cancellationToken).ConfigureAwait(false);
         var driver = ResolveDriver(resolved.Kind);
-        var secret = await _secrets.GetAsync(resolved.Id, cancellationToken).ConfigureAwait(false);
+        var secrets = await _secrets.GetAllAsync(resolved.Id, cancellationToken).ConfigureAwait(false);
         return await RunAsync(
             driver,
             resolved,
-            secret,
+            secrets,
             AccessMode.ReadOnly,
             resolved.QueryCeiling.Timeout,
             linkPause: true,
@@ -194,11 +194,11 @@ internal sealed class QueryRunner : IQueryRunner
         }
 
         var driver = ResolveDriver(resolved.Kind);
-        var secret = await _secrets.GetAsync(resolved.Id, cancellationToken).ConfigureAwait(false);
+        var secrets = await _secrets.GetAllAsync(resolved.Id, cancellationToken).ConfigureAwait(false);
         var description = await RunAsync(
             driver,
             resolved,
-            secret,
+            secrets,
             AccessMode.ReadOnly,
             resolved.QueryCeiling.Timeout,
             linkPause: true,
@@ -214,12 +214,12 @@ internal sealed class QueryRunner : IQueryRunner
         var resolved = await ResolveProfileAsync(profile, cancellationToken).ConfigureAwait(false);
         var driver = ResolveDriver(resolved.Kind);
         var effective = resolved.QueryCeiling.LowerTo(limits);
-        var secret = await _secrets.GetAsync(resolved.Id, cancellationToken).ConfigureAwait(false);
+        var secrets = await _secrets.GetAllAsync(resolved.Id, cancellationToken).ConfigureAwait(false);
 
         var descriptions = await RunAsync(
             driver,
             resolved,
-            secret,
+            secrets,
             AccessMode.ReadOnly,
             effective.Timeout,
             linkPause: true,
@@ -246,14 +246,17 @@ internal sealed class QueryRunner : IQueryRunner
         return FitSchema(descriptions, effective.MaxBytes);
     }
 
-    public async Task TestConnectionAsync(Profile profile, string? secret, CancellationToken cancellationToken)
+    public Task TestConnectionAsync(Profile profile, string? secret, CancellationToken cancellationToken) =>
+        TestConnectionAsync(profile, new ProfileSecrets(secret), cancellationToken);
+
+    public async Task TestConnectionAsync(Profile profile, ProfileSecrets secrets, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(profile);
         var driver = ResolveDriver(profile.Kind);
         await RunAsync(
             driver,
             profile,
-            secret,
+            secrets ?? ProfileSecrets.None,
             AccessMode.ReadOnly,
             profile.QueryCeiling.Timeout,
             linkPause: false,
@@ -388,7 +391,7 @@ internal sealed class QueryRunner : IQueryRunner
     private async Task<T> RunAsync<T>(
         IDatabaseDriver driver,
         Profile profile,
-        string? secret,
+        ProfileSecrets secrets,
         AccessMode mode,
         TimeSpan timeout,
         bool linkPause,
@@ -404,7 +407,7 @@ internal sealed class QueryRunner : IQueryRunner
         T result;
         try
         {
-            var connection = await driver.OpenAsync(profile, secret, mode, linked.Token).ConfigureAwait(false);
+            var connection = await driver.OpenAsync(profile, secrets, mode, linked.Token).ConfigureAwait(false);
             await using (connection.ConfigureAwait(false))
             {
                 result = await body(connection, linked.Token).ConfigureAwait(false);

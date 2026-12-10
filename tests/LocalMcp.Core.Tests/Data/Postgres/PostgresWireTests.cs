@@ -54,6 +54,36 @@ public sealed class PostgresWireTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task Both_secrets_open_the_connection()
+    {
+        _server.RequirePassword = "s3cret";
+        await using (var connection = (NpgsqlConnection)await _driver.OpenAsync(Profile, new ProfileSecrets("s3cret", "KeyPass4471"), AccessMode.ReadOnly, Ct))
+        {
+            // The fake server refuses TLS, so the key password is never used. Persist Security
+            // Info=false hides the password from the open connection; Npgsql (10.0) leaves
+            // SSL Password in it, which is harmless only because no connection object ever
+            // leaves the pipeline.
+            Assert.DoesNotContain("s3cret", connection.ConnectionString, StringComparison.Ordinal);
+        }
+
+        Assert.Equal(["s3cret"], _server.Passwords);
+    }
+
+    [Fact]
+    public async Task Tls_failure_with_a_client_key_password_does_not_quote_it()
+    {
+        // SSL Mode=Require against a server that refuses TLS fails before any key is loaded.
+        var profile = Profile with { ConnectionString = _server.ConnectionString.Replace("SSL Mode=Disable", "SSL Mode=Require", StringComparison.Ordinal) };
+        var e = await Assert.ThrowsAnyAsync<Exception>(() => _driver.OpenAsync(profile, new ProfileSecrets("pw", "KeyPass4471"), AccessMode.ReadOnly, Ct));
+
+        Assert.DoesNotContain("KeyPass4471", e.ToString(), StringComparison.Ordinal);
+        var mapped = _driver.TranslateException(e);
+        Assert.NotNull(mapped);
+        Assert.Equal(ErrorCode.ConnectionFailed, mapped.Code);
+        Assert.DoesNotContain("KeyPass4471", mapped.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Authentication_failure_is_connection_failed_without_the_password()
     {
         _server.RequirePassword = "right";

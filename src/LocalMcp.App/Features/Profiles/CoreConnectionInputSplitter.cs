@@ -6,7 +6,7 @@ namespace LocalMcp.App.Features.Profiles;
 /// <summary>
 /// <see cref="IConnectionInputSplitter"/> over Core's <see cref="ConnectionStringSplitter"/>
 /// (WP 1E): turns a pasted URL or connection string with a password into a driver-native
-/// connection string plus the password.
+/// connection string plus the password and the client certificate key password.
 /// </summary>
 internal sealed class CoreConnectionInputSplitter : IConnectionInputSplitter
 {
@@ -28,11 +28,11 @@ internal sealed class CoreConnectionInputSplitter : IConnectionInputSplitter
             return null;
         }
 
-        if (!split.HasPassword && string.Equals(split.ConnectionString, input, StringComparison.Ordinal))
+        if (!split.HasPassword && !split.HasClientKeyPassword && string.Equals(split.ConnectionString, input, StringComparison.Ordinal))
         {
             return null;
         }
 
-        return new ConnectionInputSplit(split.ConnectionString, split.Password);
+        return new ConnectionInputSplit(split.ConnectionString, split.Password, split.ClientKeyPassword);
     }
 }

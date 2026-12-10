@@ -95,7 +95,7 @@ internal sealed partial class ProfilesViewModel : ObservableObject
 
         if (!_confirm.Confirm(
             "Remove profile",
-            $"Remove the profile '{editor.Name}' and its stored password? Agents will no longer be able to use it."))
+            $"Remove the profile '{editor.Name}' and its stored passwords? Agents will no longer be able to use it."))
         {
             return;
         }
@@ -131,26 +131,32 @@ internal sealed partial class ProfilesViewModel : ObservableObject
 
     private async Task OpenAsync(Profile profile)
     {
-        bool hasSecret;
-        try
-        {
-            hasSecret = await _secrets.GetAsync(profile.Id).ConfigureAwait(true) is not null;
-        }
-        catch (LocalMcpException ex)
-        {
-            ErrorMessage = $"The stored password could not be read: {ex.Message}";
-            hasSecret = false;
-        }
+        var hasSecret = await HasSecretAsync(profile.Id, SecretKind.Password, "password").ConfigureAwait(true);
+        var hasClientKeyPassword = await HasSecretAsync(profile.Id, SecretKind.ClientKeyPassword, "client certificate key password").ConfigureAwait(true);
 
         // The user may have picked another profile meanwhile.
         if (ReferenceEquals(SelectedProfile, profile))
         {
-            SetEditor(CreateEditor(profile, hasSecret));
+            SetEditor(CreateEditor(profile, hasSecret, hasClientKeyPassword));
         }
     }
 
-    private ProfileEditorViewModel CreateEditor(Profile? profile, bool hasStoredSecret) =>
-        new(profile, hasStoredSecret, _profiles, _secrets, _runner, _splitter);
+    /// <summary>Whether a secret is stored; one that cannot be read counts as none, with a message.</summary>
+    private async Task<bool> HasSecretAsync(Guid profileId, SecretKind kind, string what)
+    {
+        try
+        {
+            return await _secrets.GetAsync(profileId, kind).ConfigureAwait(true) is not null;
+        }
+        catch (LocalMcpException ex)
+        {
+            ErrorMessage = $"The stored {what} could not be read: {ex.Message}";
+            return false;
+        }
+    }
+
+    private ProfileEditorViewModel CreateEditor(Profile? profile, bool hasStoredSecret, bool hasStoredClientKeyPassword = false) =>
+        new(profile, hasStoredSecret, hasStoredClientKeyPassword, _profiles, _secrets, _runner, _splitter);
 
     private void SetEditor(ProfileEditorViewModel? editor)
     {

@@ -54,6 +54,84 @@ public sealed class DpapiSecretStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task Each_kind_is_its_own_file_and_secret()
+    {
+        RequireWindows();
+        using var store = new DpapiSecretStore(_temp.Paths);
+        var id = Guid.NewGuid();
+
+        await store.SetAsync(id, SecretKind.ClientKeyPassword, "key-only", Ct);
+        Assert.Null(await store.GetAsync(id, Ct));
+        Assert.Null(await store.GetAsync(id, SecretKind.Password, Ct));
+        Assert.Equal("key-only", await store.GetAsync(id, SecretKind.ClientKeyPassword, Ct));
+
+        await store.SetAsync(id, Secret, Ct);
+        Assert.Equal(Secret, await store.GetAsync(id, SecretKind.Password, Ct));
+        Assert.Equal("key-only", await store.GetAsync(id, SecretKind.ClientKeyPassword, Ct));
+        Assert.Equal(new ProfileSecrets(Secret, "key-only"), await ((ISecretStore)store).GetAllAsync(id, Ct));
+
+        Assert.Equal(Path.Combine(store.SecretsDirectory, id.ToString("D") + ".secret"), store.PathFor(id, SecretKind.Password));
+        Assert.Equal(store.PathFor(id), store.PathFor(id, SecretKind.Password));
+        Assert.Equal(Path.Combine(store.SecretsDirectory, id.ToString("D") + ".client-key.secret"), store.PathFor(id, SecretKind.ClientKeyPassword));
+        Assert.True(File.Exists(store.PathFor(id, SecretKind.Password)));
+        Assert.True(File.Exists(store.PathFor(id, SecretKind.ClientKeyPassword)));
+        SecretAssert.NotIn("key-only", await File.ReadAllBytesAsync(store.PathFor(id, SecretKind.ClientKeyPassword), Ct));
+
+        // Replacing or removing one kind leaves the other alone.
+        await store.SetAsync(id, SecretKind.ClientKeyPassword, "key-2", Ct);
+        Assert.Equal(Secret, await store.GetAsync(id, Ct));
+        await store.RemoveAsync(id, SecretKind.Password, Ct);
+        Assert.Null(await store.GetAsync(id, Ct));
+        Assert.Equal("key-2", await store.GetAsync(id, SecretKind.ClientKeyPassword, Ct));
+        Assert.Equal(new ProfileSecrets(null, "key-2"), await ((ISecretStore)store).GetAllAsync(id, Ct));
+    }
+
+    [Fact]
+    public async Task Remove_without_a_kind_removes_every_secret_of_the_profile_only()
+    {
+        RequireWindows();
+        using var store = new DpapiSecretStore(_temp.Paths);
+        var id = Guid.NewGuid();
+        var other = Guid.NewGuid();
+        await store.SetAsync(id, SecretKind.Password, "pw", Ct);
+        await store.SetAsync(id, SecretKind.ClientKeyPassword, "kp", Ct);
+        await store.SetAsync(other, SecretKind.ClientKeyPassword, "other-kp", Ct);
+
+        await store.RemoveAsync(id, Ct);
+
+        Assert.Equal(ProfileSecrets.None, await ((ISecretStore)store).GetAllAsync(id, Ct));
+        Assert.False(File.Exists(store.PathFor(id, SecretKind.Password)));
+        Assert.False(File.Exists(store.PathFor(id, SecretKind.ClientKeyPassword)));
+        Assert.Equal("other-kp", await store.GetAsync(other, SecretKind.ClientKeyPassword, Ct));
+
+        // Removing what is not there is not an error.
+        await store.RemoveAsync(id, Ct);
+        await store.RemoveAsync(id, SecretKind.ClientKeyPassword, Ct);
+    }
+
+    [Fact]
+    public async Task Undecryptable_client_key_password_tells_which_secret_to_enter_again()
+    {
+        RequireWindows();
+        using var store = new DpapiSecretStore(_temp.Paths);
+        var id = Guid.NewGuid();
+        Directory.CreateDirectory(store.SecretsDirectory);
+        await File.WriteAllBytesAsync(store.PathFor(id, SecretKind.ClientKeyPassword), [1, 1, 2, 3], Ct);
+
+        var ex = await Assert.ThrowsAsync<LocalMcpException>(() => store.GetAsync(id, SecretKind.ClientKeyPassword, Ct));
+        Assert.Equal(ErrorCode.ConnectionFailed, ex.Code);
+        Assert.Contains("Enter the client certificate key password again", ex.Message, StringComparison.Ordinal);
+        Assert.Null(await store.GetAsync(id, Ct));
+    }
+
+    [Fact]
+    public void Undefined_kind_is_rejected()
+    {
+        using var store = new DpapiSecretStore(_temp.Paths);
+        Assert.Throws<ArgumentOutOfRangeException>(() => store.PathFor(Guid.NewGuid(), (SecretKind)42));
+    }
+
+    [Fact]
     public async Task Empty_secret_round_trips()
     {
         RequireWindows();

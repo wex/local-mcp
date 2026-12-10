@@ -57,8 +57,59 @@ public sealed class MySqlDriverUnitTests
     [Fact]
     public void Without_a_secret_no_password_is_set()
     {
-        var built = new MySqlConnectionStringBuilder(MySqlDriver.BuildConnectionString("Server=h;User ID=u", null));
+        var built = new MySqlConnectionStringBuilder(MySqlDriver.BuildConnectionString("Server=h;User ID=u", secret: null));
         Assert.Equal(string.Empty, built.Password);
+    }
+
+    [Fact]
+    public void Client_key_password_becomes_the_certificate_password()
+    {
+        var built = new MySqlConnectionStringBuilder(MySqlDriver.BuildConnectionString(
+            "Server=h;User ID=u;SSL Mode=VerifyFull;Certificate File=C:\\certs\\client.pfx",
+            new ProfileSecrets(Secret, "K3y-Pa55;word")));
+
+        Assert.Equal(Secret, built.Password);
+        Assert.Equal("K3y-Pa55;word", built.CertificatePassword);
+        Assert.Equal("C:\\certs\\client.pfx", built.CertificateFile);
+        Assert.False(built.PersistSecurityInfo);
+    }
+
+    [Fact]
+    public void Without_a_client_key_password_none_is_set()
+    {
+        var built = new MySqlConnectionStringBuilder(MySqlDriver.BuildConnectionString("Server=h;User ID=u", new ProfileSecrets(Secret)));
+        Assert.Equal(string.Empty, built.CertificatePassword);
+        Assert.Equal(
+            MySqlDriver.BuildConnectionString("Server=h", Secret),
+            MySqlDriver.BuildConnectionString("Server=h", new ProfileSecrets(Secret)));
+    }
+
+    [Fact]
+    public async Task Open_failure_with_both_secrets_does_not_quote_them()
+    {
+        // A port nothing listens on: the connection fails before TLS.
+        int port;
+        using (var listener = new TcpListener(System.Net.IPAddress.Loopback, 0))
+        {
+            listener.Start();
+            port = ((System.Net.IPEndPoint)listener.LocalEndpoint).Port;
+        }
+
+        var profile = new Profile
+        {
+            Name = "closed",
+            Kind = DatabaseKind.MySql,
+            ConnectionString = $"Server=127.0.0.1;Port={port};User ID=u;Connection Timeout=2;Pooling=false",
+        };
+        var ex = await Assert.ThrowsAnyAsync<Exception>(() => _driver.OpenAsync(
+            profile, new ProfileSecrets(Secret, "K3y-Pa55;word"), AccessMode.ReadOnly, TestContext.Current.CancellationToken));
+
+        var mapped = _driver.TranslateException(ex) ?? ex;
+        foreach (var text in new[] { ex.ToString(), mapped.Message })
+        {
+            Assert.DoesNotContain(Secret, text, StringComparison.Ordinal);
+            Assert.DoesNotContain("K3y-Pa55", text, StringComparison.Ordinal);
+        }
     }
 
     [Theory]
@@ -96,7 +147,7 @@ public sealed class MySqlDriverUnitTests
     [Fact]
     public void Connection_string_forces_backslash_escaping_of_parameters()
     {
-        var built = new MySqlConnectionStringBuilder(MySqlDriver.BuildConnectionString("Server=h;No Backslash Escapes=true", null));
+        var built = new MySqlConnectionStringBuilder(MySqlDriver.BuildConnectionString("Server=h;No Backslash Escapes=true", secret: null));
         Assert.False(built.NoBackslashEscapes);
     }
 

@@ -17,8 +17,9 @@ internal enum ConnectionTestState
 internal sealed record WriteModeOption(WriteMode Mode, string Title, string Explanation);
 
 /// <summary>
-/// Edits one profile, new or existing (SPEC 8.1, 8.2). The password is never read back from
-/// the secret store into the editor: an empty password box keeps the stored one.
+/// Edits one profile, new or existing (SPEC 8.1, 8.2). Neither secret (the database password
+/// and, for PostgreSQL and MySQL, the client certificate key password) is ever read back
+/// from the secret store into the editor: an empty password box keeps the stored one.
 /// </summary>
 internal sealed partial class ProfileEditorViewModel : ObservableObject
 {
@@ -33,6 +34,7 @@ internal sealed partial class ProfileEditorViewModel : ObservableObject
     public ProfileEditorViewModel(
         Profile? existing,
         bool hasStoredSecret,
+        bool hasStoredClientKeyPassword,
         IProfileStore profiles,
         ISecretStore secrets,
         IQueryRunner runner,
@@ -47,6 +49,7 @@ internal sealed partial class ProfileEditorViewModel : ObservableObject
         Id = p.Id;
         IsNew = existing is null;
         HasStoredSecret = hasStoredSecret;
+        HasStoredClientKeyPassword = hasStoredClientKeyPassword;
 
         Name = p.Name;
         Description = p.Description;
@@ -93,6 +96,8 @@ internal sealed partial class ProfileEditorViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ConnectionStringExample))]
+    [NotifyPropertyChangedFor(nameof(SupportsClientKeyPassword))]
+    [NotifyPropertyChangedFor(nameof(ClientKeyPasswordHint))]
     public partial DatabaseKind Kind { get; set; }
 
     public string ConnectionStringExample => Kind switch
@@ -121,6 +126,35 @@ internal sealed partial class ProfileEditorViewModel : ObservableObject
     public string PasswordHint => HasStoredSecret
         ? "A password is stored. Leave empty to keep it."
         : "No password is stored. Leave empty if the database needs none.";
+
+    /// <summary>
+    /// True for the kinds whose driver can use an encrypted client certificate key
+    /// (PostgreSQL <c>SSL Password</c>, MySQL <c>CertificatePassword</c>); SQLite has none.
+    /// </summary>
+    public bool SupportsClientKeyPassword => Kind is DatabaseKind.PostgreSql or DatabaseKind.MySql;
+
+    /// <summary>
+    /// A new client certificate key password typed by the user (or split out of a pasted
+    /// connection string). Empty means "keep the stored one".
+    /// </summary>
+    [ObservableProperty]
+    public partial string ClientKeyPassword { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ClientKeyPasswordHint))]
+    public partial bool HasStoredClientKeyPassword { get; private set; }
+
+    /// <summary>Remove the stored client certificate key password on save (only meaningful when its box is empty).</summary>
+    [ObservableProperty]
+    public partial bool RemoveStoredClientKeyPassword { get; set; }
+
+    public string ClientKeyPasswordHint =>
+        (Kind == DatabaseKind.MySql
+            ? "Only for a client certificate file (Certificate File) that has a password. "
+            : "Only for an encrypted client certificate key (SSL Key). ")
+        + (HasStoredClientKeyPassword
+            ? "A key password is stored. Leave empty to keep it."
+            : "None is stored. Leave empty if there is none.");
 
     [ObservableProperty]
     public partial WriteMode WriteMode { get; set; }
@@ -162,7 +196,8 @@ internal sealed partial class ProfileEditorViewModel : ObservableObject
 
     /// <summary>
     /// Runs the connection-input hook on the connection string: a password found there moves
-    /// to <see cref="Password"/>. Called when the field loses focus and before test or save.
+    /// to <see cref="Password"/>, a client certificate key password to
+    /// <see cref="ClientKeyPassword"/>. Called when the field loses focus and before test or save.
     /// </summary>
     public void SplitConnectionInput()
     {
@@ -178,11 +213,25 @@ internal sealed partial class ProfileEditorViewModel : ObservableObject
         }
 
         ConnectionString = split.ConnectionString;
-        if (!string.IsNullOrEmpty(split.Password))
+        var password = !string.IsNullOrEmpty(split.Password);
+        var clientKey = !string.IsNullOrEmpty(split.ClientKeyPassword) && SupportsClientKeyPassword;
+        if (password)
         {
-            Password = split.Password;
-            InfoMessage = "The password was moved from the connection string to the password box. It is stored encrypted when you save.";
+            Password = split.Password!;
         }
+
+        if (clientKey)
+        {
+            ClientKeyPassword = split.ClientKeyPassword!;
+        }
+
+        InfoMessage = (password, clientKey) switch
+        {
+            (true, true) => "The password and the client certificate key password were moved from the connection string to their password boxes. They are stored encrypted when you save.",
+            (true, false) => "The password was moved from the connection string to the password box. It is stored encrypted when you save.",
+            (false, true) => "The client certificate key password was moved from the connection string to its password box. It is stored encrypted when you save.",
+            _ => InfoMessage,
+        };
     }
 
     [RelayCommand]
@@ -201,12 +250,12 @@ internal sealed partial class ProfileEditorViewModel : ObservableObject
         TestMessage = "Connecting...";
         try
         {
-            var secret = await ResolveSecretForTestAsync().ConfigureAwait(true);
+            var secrets = await ResolveSecretsForTestAsync().ConfigureAwait(true);
 
             // The pipeline applies the profile's timeout; this is a backstop so the button
             // never stays busy forever.
             using var cts = new CancellationTokenSource(profile.QueryCeiling.Timeout + TimeSpan.FromSeconds(15));
-            await _runner.TestConnectionAsync(profile, secret, cts.Token).ConfigureAwait(true);
+            await _runner.TestConnectionAsync(profile, secrets, cts.Token).ConfigureAwait(true);
             TestState = ConnectionTestState.Succeeded;
             TestMessage = "Connection succeeded.";
         }
@@ -270,26 +319,66 @@ internal sealed partial class ProfileEditorViewModel : ObservableObject
             return;
         }
 
+        try
+        {
+            if (!SupportsClientKeyPassword)
+            {
+                // SQLite has no client certificate; do not keep a key password it can never use.
+                if (HasStoredClientKeyPassword)
+                {
+                    await _secrets.RemoveAsync(Id, SecretKind.ClientKeyPassword).ConfigureAwait(true);
+                    HasStoredClientKeyPassword = false;
+                }
+            }
+            else if (ClientKeyPassword.Length > 0)
+            {
+                await _secrets.SetAsync(Id, SecretKind.ClientKeyPassword, ClientKeyPassword).ConfigureAwait(true);
+                HasStoredClientKeyPassword = true;
+            }
+            else if (RemoveStoredClientKeyPassword && HasStoredClientKeyPassword)
+            {
+                await _secrets.RemoveAsync(Id, SecretKind.ClientKeyPassword).ConfigureAwait(true);
+                HasStoredClientKeyPassword = false;
+            }
+        }
+        catch (LocalMcpException ex)
+        {
+            ErrorMessage = $"The profile was saved, but the client certificate key password could not be stored: {ex.Message}";
+            return;
+        }
+
         Password = string.Empty;
         RemoveStoredPassword = false;
+        ClientKeyPassword = string.Empty;
+        RemoveStoredClientKeyPassword = false;
         IsNew = false;
         InfoMessage = "Saved.";
         Saved?.Invoke(this, profile);
     }
 
-    private async Task<string?> ResolveSecretForTestAsync()
+    /// <summary>The typed secrets, falling back to the stored ones unless the user asked to remove them.</summary>
+    private async Task<ProfileSecrets> ResolveSecretsForTestAsync()
     {
-        if (Password.Length > 0)
+        var password = await ResolveSecretForTestAsync(SecretKind.Password, Password, RemoveStoredPassword).ConfigureAwait(true);
+        var clientKeyPassword = SupportsClientKeyPassword
+            ? await ResolveSecretForTestAsync(SecretKind.ClientKeyPassword, ClientKeyPassword, RemoveStoredClientKeyPassword).ConfigureAwait(true)
+            : null;
+        return new ProfileSecrets(password, clientKeyPassword);
+    }
+
+    private async Task<string?> ResolveSecretForTestAsync(SecretKind kind, string typed, bool remove)
+    {
+        if (typed.Length > 0)
         {
-            return Password;
+            return typed;
         }
 
-        if (IsNew || RemoveStoredPassword)
+        if (IsNew || remove)
         {
             return null;
         }
 
-        return await _secrets.GetAsync(Id).ConfigureAwait(true);
+        return await _secrets.GetAsync(Id, kind).ConfigureAwait(true);
     }
 
     /// <summary>Builds the profile from the current field values; false with a message when a field is invalid.</summary>

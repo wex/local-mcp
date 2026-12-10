@@ -8,8 +8,9 @@ namespace LocalMcp.Core.Profiles;
 
 /// <summary>
 /// <see cref="ISecretStore"/> on Windows DPAPI, current-user scope (SPEC 8.2). Each secret is
-/// one file, <c>secrets\&lt;profile id&gt;.secret</c> under
-/// <see cref="AppPaths.SettingsDirectory"/>, holding a format byte and the DPAPI blob.
+/// one file under <see cref="AppPaths.SettingsDirectory"/>, holding a format byte and the
+/// DPAPI blob: <c>secrets\&lt;profile id&gt;.secret</c> for the password and
+/// <c>secrets\&lt;profile id&gt;.client-key.secret</c> for the client certificate key password.
 /// </summary>
 /// <remarks>
 /// Every member throws <see cref="PlatformNotSupportedException"/> off Windows. Secrets
@@ -79,7 +80,7 @@ internal sealed class DpapiSecretStore : ISecretStore, IDisposable
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            throw new LocalMcpException(ErrorCode.Internal, $"The password for profile {profileId} could not be saved: {ex.Message}", ex);
+            throw new LocalMcpException(ErrorCode.Internal, $"The {Describe(kind)} for profile {profileId} could not be saved: {ex.Message}", ex);
         }
         finally
         {
@@ -108,14 +109,14 @@ internal sealed class DpapiSecretStore : ISecretStore, IDisposable
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            throw new LocalMcpException(ErrorCode.Internal, $"The saved password for profile {profileId} could not be read: {ex.Message}", ex);
+            throw new LocalMcpException(ErrorCode.Internal, $"The saved {Describe(kind)} for profile {profileId} could not be read: {ex.Message}", ex);
         }
         finally
         {
             _gate.Release();
         }
 
-        return Unprotect(profileId, payload);
+        return Unprotect(profileId, kind, payload);
     }
 
     public async Task RemoveAsync(Guid profileId, SecretKind kind, CancellationToken cancellationToken = default)
@@ -136,7 +137,7 @@ internal sealed class DpapiSecretStore : ISecretStore, IDisposable
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            throw new LocalMcpException(ErrorCode.Internal, $"The saved password for profile {profileId} could not be removed: {ex.Message}", ex);
+            throw new LocalMcpException(ErrorCode.Internal, $"The saved {Describe(kind)} for profile {profileId} could not be removed: {ex.Message}", ex);
         }
         finally
         {
@@ -168,11 +169,11 @@ internal sealed class DpapiSecretStore : ISecretStore, IDisposable
     }
 
     [SupportedOSPlatform("windows")]
-    private static string Unprotect(Guid profileId, byte[] payload)
+    private static string Unprotect(Guid profileId, SecretKind kind, byte[] payload)
     {
         if (payload.Length < 2 || payload[0] != FormatVersion)
         {
-            throw CannotDecrypt(profileId, null);
+            throw CannotDecrypt(profileId, kind, null);
         }
 
         byte[] plain;
@@ -182,7 +183,7 @@ internal sealed class DpapiSecretStore : ISecretStore, IDisposable
         }
         catch (CryptographicException ex)
         {
-            throw CannotDecrypt(profileId, ex);
+            throw CannotDecrypt(profileId, kind, ex);
         }
 
         try
@@ -195,8 +196,15 @@ internal sealed class DpapiSecretStore : ISecretStore, IDisposable
         }
     }
 
-    private static LocalMcpException CannotDecrypt(Guid profileId, Exception? inner) => new(
+    private static LocalMcpException CannotDecrypt(Guid profileId, SecretKind kind, Exception? inner) => new(
         ErrorCode.ConnectionFailed,
-        $"The saved password for profile {profileId} cannot be decrypted; it may have been saved by another Windows user or on another computer. Enter the password again in the app.",
+        $"The saved {Describe(kind)} for profile {profileId} cannot be decrypted; it may have been saved by another Windows user or on another computer. Enter the {Describe(kind)} again in the app.",
         inner);
+
+    /// <summary>What a secret is called in messages.</summary>
+    private static string Describe(SecretKind kind) => kind switch
+    {
+        SecretKind.ClientKeyPassword => "client certificate key password",
+        _ => "password",
+    };
 }
