@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="PageTitle" xml:space="preserve"><value>Tunneli</value></data>
+  <data name="NotAvailable" xml:space="preserve"><value>Tunnelin automaatio ei ole käytettävissä tässä versiossa.</value></data>
+  <data name="Title" xml:space="preserve"><value>Tunneli</value></data>
+  <data name="Intro" xml:space="preserve"><value>Pilviasiakkaat tavoittavat sovelluksen tunnelin kautta, jolla on pysyvä julkinen osoite. local-mcp voi ajaa tunnelin puolestasi: se käynnistää tunneliohjelman vain etäyhteyden ollessa päällä, tarkistaa sen allekirjoituksen ennen jokaista käynnistystä ja säilyttää tunnuksesi salattuna Windows-käyttäjätilillesi.</value></data>
+  <data name="ProviderLabel" xml:space="preserve"><value>Tunneli:</value></data>
+  <data name="ProviderManual" xml:space="preserve"><value>Oma (ajan tunnelin itse)</value></data>
+  <data name="ProviderManualHint" xml:space="preserve"><value>Ajat tunnelin itse (esimerkiksi Dev Tunnels) ja kirjoitat sen julkisen osoitteen Etäyhteys-kohtaan. local-mcp ei aja mitään.</value></data>
+  <data name="ProviderNgrok" xml:space="preserve"><value>ngrok (ilmainen pysyvä osoite)</value></data>
+  <data name="ProviderNgrokHint" xml:space="preserve"><value>Asenna ngrok-tunneliohjelma ja liitä tunnuksesi (authtoken). Ilmaisella ngrok-tilillä saat yhden pysyvän osoitteen, esimerkiksi nimi.ngrok-free.app. Ilmaisessa paketissa on kuukausirajat, ja selain näyttää kerran ngrokin varoitussivun.</value></data>
+  <data name="ProviderCloudflare" xml:space="preserve"><value>Cloudflare (oma verkkotunnus)</value></data>
+  <data name="ProviderCloudflareHint" xml:space="preserve"><value>Cloudflaressa olevalle verkkotunnukselle. local-mcp luo nimetyn tunnelin ja sen DNS-tietueen API-tunnuksella, jonka liität kerran, ja ajaa sitten cloudflaredia.</value></data>
+  <data name="StatusLabel" xml:space="preserve"><value>Tila:</value></data>
+  <data name="EndpointLabel" xml:space="preserve"><value>MCP-osoite pilviasiakkaille</value></data>
+  <data name="UrlChangedOAuth" xml:space="preserve"><value>OAuthilla yhdistetyt asiakkaat (ChatGPT, Claude.ai) on sidottu vanhaan osoitteeseen ja lakkaavat toimimasta: ne pitää yhdistää uudelleen. Etätunnusta käyttäviin asiakkaisiin pitää vaihtaa uusi osoite.</value></data>
+  <data name="UseNewUrl" xml:space="preserve"><value>Käytä uutta osoitetta...</value></data>
+  <data name="KeepUrl" xml:space="preserve"><value>Pidä nykyinen osoite</value></data>
+  <data name="Start" xml:space="preserve"><value>Käynnistä</value></data>
+  <data name="Stop" xml:space="preserve"><value>Pysäytä</value></data>
+  <data name="StartWithRemoteAccess" xml:space="preserve"><value>Käynnistä tunneli aina, kun etäyhteys on päällä</value></data>
+  <data name="NgrokStepInstall" xml:space="preserve"><value>1. ngrok-tunneliohjelma</value></data>
+  <data name="InstallWithWinget" xml:space="preserve"><value>Asenna wingetillä...</value></data>
+  <data name="InstallHint" xml:space="preserve"><value>Avaa ikkunan, jossa ajetaan winget install --id Ngrok.Ngrok -e. winget voi pyytää siellä hyväksymään ehtonsa.</value></data>
+  <data name="NgrokStepSignIn" xml:space="preserve"><value>2. Kirjaudu sisään</value></data>
+  <data name="NgrokTokenHint" xml:space="preserve"><value>Kopioi tunnuksesi (authtoken) ngrokin hallintapaneelista ja liitä se tähän. Se tallennetaan salattuna Windows-käyttäjätilillesi ja annetaan tunneliohjelmalle vain sen käynnistyessä.</value></data>
+  <data name="OpenNgrokTokenPage" xml:space="preserve"><value>Avaa tunnussivu selaimessa</value></data>
+  <data name="SignIn" xml:space="preserve"><value>Kirjaudu sisään</value></data>
+  <data name="SignOut" xml:space="preserve"><value>Kirjaudu ulos</value></data>
+  <data name="NgrokSignedIn" xml:space="preserve"><value>Kirjautunut: tunnus on tallennettu.</value></data>
+  <data name="NgrokStepDomain" xml:space="preserve"><value>3. Osoite (valinnainen)</value></data>
+  <data name="NgrokDomainHint" xml:space="preserve"><value>Jätä tyhjäksi, niin käytetään tilillesi annettua kehitysosoitetta. Jos haluat valita, kirjoita osoite ngrokin hallintapaneelista, esimerkiksi nimi.ngrok-free.app.</value></data>
+  <data name="OpenNgrokDomains" xml:space="preserve"><value>Avaa ngrok-osoitteesi selaimessa</value></data>
+  <data name="CloudflareStepAgent" xml:space="preserve"><value>1. cloudflared-tunneliohjelma</value></data>
+  <data name="DownloadCloudflared" xml:space="preserve"><value>Lataa cloudflared...</value></data>
+  <data name="DownloadHint" xml:space="preserve"><value>Lataa cloudflaredin Cloudflaren GitHub-julkaisuista local-mcp:n datakansioon ja tarkistaa sen tarkistussumman ja allekirjoituksen.</value></data>
+  <data name="CloudflareStepSetUp" xml:space="preserve"><value>2. Luo tunneli</value></data>
+  <data name="CloudflareTokenHint" xml:space="preserve"><value>Luo API-tunnus, jolla on oikeudet Account: Cloudflare Tunnel Edit, Zone: DNS Edit ja Zone: Zone Read verkkotunnuksellesi. Sitä käytetään kerran tunnelin ja DNS-tietueen luomiseen, eikä sitä säilytetä; vain tunnelin oma tunnus tallennetaan salattuna.</value></data>
+  <data name="OpenCloudflareTokenPage" xml:space="preserve"><value>Avaa Cloudflaren API-tunnussivu selaimessa</value></data>
+  <data name="HostnameLabel" xml:space="preserve"><value>Julkinen palvelinnimi, esimerkiksi mcp.example.com</value></data>
+  <data name="ApiTokenLabel" xml:space="preserve"><value>Cloudflaren API-tunnus</value></data>
+  <data name="SetUp" xml:space="preserve"><value>Luo tunneli</value></data>
+  <data name="ForgetCloudflare" xml:space="preserve"><value>Unohda tunnelin tunnus</value></data>
+  <data name="PasteTokenFirst" xml:space="preserve"><value>Liitä tunnus ensin.</value></data>
+  <data name="SignedIn" xml:space="preserve"><value>Kirjauduttu sisään. Käynnistä tunneli, kun olet valmis.</value></data>
+  <data name="SignOutTitle" xml:space="preserve"><value>Kirjaudu ulos tunnelista</value></data>
+  <data name="SignOutQuestion" xml:space="preserve"><value>Pysäytetäänkö tunneli ja poistetaanko tallennettu tunnus? Tunnus pitää liittää uudelleen, jotta tunnelia voi käyttää.</value></data>
+  <data name="SignedOut" xml:space="preserve"><value>Kirjauduttu ulos: tunnus poistettiin.</value></data>
+  <data name="SettingUp" xml:space="preserve"><value>Luodaan tunnelia Cloudflareen...</value></data>
+  <data name="SetUpDone" xml:space="preserve"><value>Tunneli osoitteelle {0} on valmis. API-tunnusta ei säilytetty. Käynnistä tunneli, kun olet valmis.</value></data>
+  <data name="InstallTitle" xml:space="preserve"><value>Asenna ngrok</value></data>
+  <data name="InstallQuestion" xml:space="preserve"><value>local-mcp avaa ikkunan, jossa ajetaan:
+
+{0}
+
+ngrok-tunneliohjelma tulee wingetin yhteisön pakettivarastosta. Jatketaanko?</value></data>
+  <data name="Installing" xml:space="preserve"><value>winget on käynnissä omassa ikkunassaan. Sulje ikkuna, kun se on valmis.</value></data>
+  <data name="Installed" xml:space="preserve"><value>ngrok-tunneliohjelma löytyi.</value></data>
+  <data name="InstallFailed" xml:space="preserve"><value>ngrokia ei löytynyt wingetin päätyttyä (paluukoodi {0}). Lue viesti sen ikkunasta ja yritä uudelleen.</value></data>
+  <data name="DownloadTitle" xml:space="preserve"><value>Lataa cloudflared</value></data>
+  <data name="DownloadQuestion" xml:space="preserve"><value>Ladataanko cloudflared (noin 60 Mt) osoitteesta github.com/cloudflare/cloudflared local-mcp:n datakansioon? Sen tarkistussumma ja Authenticode-allekirjoitus tarkistetaan ennen käyttöä.</value></data>
+  <data name="Downloading" xml:space="preserve"><value>Ladataan cloudflaredia...</value></data>
+  <data name="Downloaded" xml:space="preserve"><value>cloudflared ladattiin ja sen allekirjoitus tarkistettiin.</value></data>
+  <data name="Saved" xml:space="preserve"><value>Tallennettu.</value></data>
+  <data name="UrlChangedTitle" xml:space="preserve"><value>Käytä tunnelin uutta osoitetta</value></data>
+  <data name="UrlChangedQuestion" xml:space="preserve"><value>Julkinen osoite vaihtuu osoitteesta
+{0}
+osoitteeseen
+{1}.
+
+OAuthilla yhdistetyt asiakkaat lakkaavat toimimasta ja ne pitää yhdistää uudelleen, ja jokainen asiakas tarvitsee uuden osoitteen. Vaihdetaanko?</value></data>
+  <data name="UrlAccepted" xml:space="preserve"><value>Uusi osoite on käytössä. Yhdistä OAuth-asiakkaasi uudelleen.</value></data>
+  <data name="UrlKept" xml:space="preserve"><value>Nykyinen osoite pidettiin ja tunneli pysäytettiin.</value></data>
+  <data name="Copied" xml:space="preserve"><value>Kopioitu.</value></data>
+  <data name="ClipboardBusy" xml:space="preserve"><value>Leikepöytä on varattu. Yritä uudelleen.</value></data>
+  <data name="CloudflareSetUpAs" xml:space="preserve"><value>Luotu: {0} (tunneli {1}).</value></data>
+  <data name="NgrokNotFound" xml:space="preserve"><value>ngrok-tunneliohjelmaa ei löytynyt (PATH, wingetin linkkikansio).</value></data>
+  <data name="CloudflaredNotFound" xml:space="preserve"><value>cloudflaredia ei löytynyt.</value></data>
+  <data name="AgentRefused" xml:space="preserve"><value>{0} ei kelpaa: {1}</value></data>
+  <data name="AgentFound" xml:space="preserve"><value>Löytyi: {0} (allekirjoittaja {1}).</value></data>
+  <data name="UrlChangedWarning" xml:space="preserve"><value>Tunneli ilmoittaa osoitteen {0}, mutta etäyhteyden julkinen osoite on {1}. Mitään ei muutettu: kunnes päätät, etäkuuntelija hylkää pyynnöt uuteen osoitteeseen.</value></data>
+  <data name="StatusManual" xml:space="preserve"><value>local-mcp ei aja tunnelia.</value></data>
+  <data name="StatusNotInstalledNgrok" xml:space="preserve"><value>ngrok-tunneliohjelmaa ei ole asennettu.</value></data>
+  <data name="StatusNotInstalledCloudflare" xml:space="preserve"><value>cloudflaredia ei ole asennettu.</value></data>
+  <data name="StatusNotSignedInNgrok" xml:space="preserve"><value>Ei kirjautunut: liitä ngrok-tunnuksesi.</value></data>
+  <data name="StatusNotSetUpCloudflare" xml:space="preserve"><value>Ei luotu: luo tunneli Cloudflaren API-tunnuksella.</value></data>
+  <data name="StatusUrlLearned" xml:space="preserve"><value>Pysäytetty. Tunnelin julkinen osoite on {0}. Ota etäyhteys käyttöön, niin voit käyttää sitä.</value></data>
+  <data name="StatusStopped" xml:space="preserve"><value>Pysäytetty.</value></data>
+  <data name="StatusStoppedRemoteOff" xml:space="preserve"><value>Pysäytetty: etäyhteys ei ole päällä. Käynnistä selvittää tunnelin osoitteen; itse tunneli on käynnissä, kun etäyhteys on päällä.</value></data>
+  <data name="StatusWaiting" xml:space="preserve"><value>Odotetaan etäkuuntelijan käynnistymistä.</value></data>
+  <data name="StatusStarting" xml:space="preserve"><value>Käynnistyy...</value></data>
+  <data name="StatusRestarting" xml:space="preserve"><value>Tunneliohjelma pysähtyi; käynnistetään uudelleen klo {0}.</value></data>
+  <data name="StatusOnline" xml:space="preserve"><value>Yhteydessä osoitteessa {0} alkaen {1}.</value></data>
+  <data name="StatusUrlChanged" xml:space="preserve"><value>Tunnelin osoite muuttui: valitse alta.</value></data>
+  <data name="ProblemBadToken" xml:space="preserve"><value>Palvelu hylkäsi tunnuksen. Kirjaudu ulos ja sisään uudella tunnuksella.</value></data>
+  <data name="ProblemQuota" xml:space="preserve"><value>Tilin käyttöraja täyttyi. Tarkista tilauksesi palvelun hallintapaneelista.</value></data>
+  <data name="ProblemUrlInUse" xml:space="preserve"><value>Osoite on toisen tunneliohjelman käytössä (toinen tietokone tai ohjelma). Pysäytä se ja käynnistä uudelleen.</value></data>
+  <data name="ProblemDomain" xml:space="preserve"><value>Osoite ei ole käytettävissä tällä tilillä. Jätä osoite tyhjäksi tai valitse se hallintapaneelista.</value></data>
+  <data name="ProblemSignature" xml:space="preserve"><value>Tunneliohjelman allekirjoituksen tarkistus epäonnistui, joten sitä ei käynnistetty.</value></data>
+  <data name="ProblemListener" xml:space="preserve"><value>Etäkuuntelija ei käynnistynyt, joten tunnelia ei käynnistetty.</value></data>
+  <data name="ProblemSetupOutdated" xml:space="preserve"><value>Cloudflare-tunneli osoittaa toiseen porttiin. Luo tunneli uudelleen.</value></data>
+  <data name="ProblemAgent" xml:space="preserve"><value>Tunneliohjelma epäonnistui.</value></data>
+  <data name="AgentPathLabel" xml:space="preserve"><value>Tai ohjelman koko polku, jos se on muualla (valinnainen):</value></data>
+</root>
