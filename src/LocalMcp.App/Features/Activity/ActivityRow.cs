@@ -79,4 +79,14 @@ internal sealed class ActivityRow
     }
 
     public string Message => Entry.Message ?? string.Empty;
+
+    /// <summary>
+    /// A <c>run_js</c> call with its source, which can be saved as a script (SPEC 9.5). Host
+    /// calls made by a script (<c>run_js/query</c>, ...) hold SQL, not the script, and do not count.
+    /// </summary>
+    public bool CanSaveAsScript =>
+        string.Equals(Entry.Tool, RunJsTool, StringComparison.Ordinal) && !string.IsNullOrWhiteSpace(Entry.Statement);
+
+    /// <summary>The MCP tool name of <c>run_js</c> (the tool class is internal to the server).</summary>
+    internal const string RunJsTool = "run_js";
 }

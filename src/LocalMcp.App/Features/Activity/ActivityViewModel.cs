@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using LocalMcp.App.Features.Scripts;
 using LocalMcp.Core.Contracts;
 
 namespace LocalMcp.App.Features.Activity;
@@ -26,15 +27,20 @@ internal sealed partial class ActivityViewModel : ObservableObject, IDisposable
 
     private readonly IActivityLog _log;
     private readonly TimeProvider _time;
+    private readonly IScriptDraftHandoff? _scriptDrafts;
     private readonly SynchronizationContext? _uiContext;
     private int _queryVersion;
     private bool _listening;
     private bool _loaded;
 
-    public ActivityViewModel(IActivityLog log, TimeProvider time)
+    /// <param name="log">The activity log.</param>
+    /// <param name="time">Clock for the time range filter.</param>
+    /// <param name="scriptDrafts">Opens the Scripts page for "Save as script"; without it the action is not offered.</param>
+    public ActivityViewModel(IActivityLog log, TimeProvider time, IScriptDraftHandoff? scriptDrafts = null)
     {
         _log = log;
         _time = time;
+        _scriptDrafts = scriptDrafts;
         _uiContext = SynchronizationContext.Current;
         SelectedTimeRange = TimeRanges[1];
         StartListening();
@@ -77,7 +83,12 @@ internal sealed partial class ActivityViewModel : ObservableObject, IDisposable
     public partial string? TextFilter { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanSaveSelectedAsScript))]
+    [NotifyCanExecuteChangedFor(nameof(SaveAsScriptCommand))]
     public partial ActivityRow? SelectedEntry { get; set; }
+
+    /// <summary>The selected entry is a <c>run_js</c> call that "Save as script" can open in the Scripts page.</summary>
+    public bool CanSaveSelectedAsScript => _scriptDrafts is not null && SelectedEntry is { CanSaveAsScript: true };
 
     [ObservableProperty]
     public partial string? ErrorMessage { get; private set; }
@@ -149,6 +160,21 @@ internal sealed partial class ActivityViewModel : ObservableObject, IDisposable
         }
 
         await RefreshAsync().ConfigureAwait(true);
+    }
+
+    /// <summary>Opens the Scripts page with a new script holding the selected run_js source (SPEC 9.5).</summary>
+    [RelayCommand(CanExecute = nameof(CanSaveSelectedAsScript))]
+    private void SaveAsScript()
+    {
+        if (_scriptDrafts is null || SelectedEntry is not { CanSaveAsScript: true } row)
+        {
+            return;
+        }
+
+        if (!_scriptDrafts.Open(new ScriptDraft(row.Statement)))
+        {
+            ErrorMessage = "The Scripts page could not be opened.";
+        }
     }
 
     [RelayCommand]
