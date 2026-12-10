@@ -46,4 +46,24 @@
   <data name="WritesTurnedOff" xml:space="preserve"><value>'Allow writes without asking' was turned off because the source changed.</value></data>
   <data name="SavedWritesTurnedOff" xml:space="preserve"><value>Saved. 'Allow writes without asking' was turned off because the source changed: this script's writes ask for approval again.</value></data>
   <data name="Saved" xml:space="preserve"><value>Saved.</value></data>
+  <data name="NeedsReview" xml:space="preserve"><value>Needs review</value></data>
+  <data name="NeedsReviewTip" xml:space="preserve"><value>Came from a project package and has not been reviewed. Agents cannot see or run it until you approve it.</value></data>
+  <data name="NeedsReviewOne" xml:space="preserve"><value>1 script needs review.</value></data>
+  <data name="NeedsReviewCount" xml:space="preserve"><value>{0} scripts need review.</value></data>
+  <data name="ShowOnlyNeedsReview" xml:space="preserve"><value>Show only these</value></data>
+  <data name="ReviewHeading" xml:space="preserve"><value>Review script</value></data>
+  <data name="ReviewIntro" xml:space="preserve"><value>This script came from a project package. Agents cannot see or run it until you approve it. Read the source before approving: it runs with your database profiles.</value></data>
+  <data name="ReviewNoDescription" xml:space="preserve"><value>No description.</value></data>
+  <data name="ReviewProfiles" xml:space="preserve"><value>Profiles it opens</value></data>
+  <data name="ReviewProfilesHint" xml:space="preserve"><value>A best-effort list of the names written as text in open(...) calls. It is not complete: read the source to be sure.</value></data>
+  <data name="ReviewNoProfiles" xml:space="preserve"><value>No open(...) call with a written profile name was found.</value></data>
+  <data name="ReviewComputedProfile" xml:space="preserve"><value>The script also calls open(...) with a name that is built while it runs. Check in the source which profile that is.</value></data>
+  <data name="ReviewWrites" xml:space="preserve"><value>Writes</value></data>
+  <data name="ReviewCallsExec" xml:space="preserve"><value>The source calls exec: the script can change data. Each write follows the profile's write mode and asks for approval; approving the script does not allow its writes without asking.</value></data>
+  <data name="ReviewNoExec" xml:space="preserve"><value>No exec call was found: the script appears only to read. This is a best-effort check of the source.</value></data>
+  <data name="ReviewApproveHint" xml:space="preserve"><value>'Approve and enable' lets agents see and run the script. You can also edit it instead: saving it from the editor counts as review, and you choose there whether it is enabled for agents.</value></data>
+  <data name="ReviewApprove" xml:space="preserve"><value>Approve and enable</value></data>
+  <data name="ReviewEdit" xml:space="preserve"><value>Edit</value></data>
+  <data name="ApprovedNotice" xml:space="preserve"><value>Approved and enabled for agents. Its writes still ask for approval.</value></data>
+  <data name="EditUnreviewedNotice" xml:space="preserve"><value>This script came from a project package and has not been reviewed. Saving it counts as review: read the source first.</value></data>
 </root>

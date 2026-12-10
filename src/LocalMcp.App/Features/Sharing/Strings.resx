@@ -41,7 +41,7 @@
   <data name="Sources" xml:space="preserve"><value>from {0}</value></data>
   <data name="SourcesPartlyKnown" xml:space="preserve"><value>from {0} and elsewhere</value></data>
   <data name="SourcesUnknown" xml:space="preserve"><value>origin unknown</value></data>
-  <data name="ImportScriptsHint" xml:space="preserve"><value>Imported scripts are turned off for agents and have no approvals. Review each one on the Scripts page and turn it on there.</value></data>
+  <data name="ImportScriptsHint" xml:space="preserve"><value>Imported scripts are turned off for agents and have no approvals. They wait for your review on the Scripts page, where you approve and turn them on.</value></data>
   <data name="ImportProfilesHint" xml:space="preserve"><value>Imported profiles are turned off for agents, with write mode Never and no password. Enter the credentials on the Profiles page and turn them on there.</value></data>
   <data name="NameHere" xml:space="preserve"><value>Name here</value></data>
   <data name="NameTakenNote" xml:space="preserve"><value>Something here already has this name: choose another.</value></data>
@@ -53,6 +53,8 @@
   <data name="UserDetail" xml:space="preserve"><value>user {0}</value></data>
   <data name="ImportButton" xml:space="preserve"><value>Import</value></data>
   <data name="Imported" xml:space="preserve"><value>Imported. Saved workspace: {0}; {1} scripts; {2} profiles.</value></data>
+  <data name="ImportedScriptNeedsReview" xml:space="preserve"><value>1 imported script waits for review on the Scripts page.</value></data>
+  <data name="ImportedScriptsNeedReview" xml:space="preserve"><value>{0} imported scripts wait for review on the Scripts page.</value></data>
   <data name="NoWorkspaceImported" xml:space="preserve"><value>none</value></data>
   <data name="PageUnavailable" xml:space="preserve"><value>The Sharing page is not available: {0}</value></data>
 </root>

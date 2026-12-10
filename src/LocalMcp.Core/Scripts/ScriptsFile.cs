@@ -34,6 +34,9 @@ internal sealed class SavedScriptDto
 
     public bool EnabledForAgents { get; set; } = true;
 
+    /// <summary>Absent in files written before Wave 7, which read as reviewed (false).</summary>
+    public bool NeedsReview { get; set; }
+
     public DateTimeOffset Updated { get; set; }
 
     public static SavedScriptDto From(SavedScript script) => new()
@@ -45,6 +48,7 @@ internal sealed class SavedScriptDto
         Parameters = script.Parameters.Select(p => (ScriptParameterDto?)ScriptParameterDto.From(p)).ToList(),
         AllowWritesWithoutAsking = script.AllowWritesWithoutAsking,
         EnabledForAgents = script.EnabledForAgents,
+        NeedsReview = script.NeedsReview,
         Updated = script.Updated,
     };
 
@@ -81,6 +85,7 @@ internal sealed class SavedScriptDto
             Parameters = parameters,
             AllowWritesWithoutAsking = AllowWritesWithoutAsking,
             EnabledForAgents = EnabledForAgents,
+            NeedsReview = NeedsReview,
             Updated = Updated,
         };
     }

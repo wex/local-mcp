@@ -136,6 +136,13 @@ internal sealed partial class ImportPackageViewModel : ObservableObject
                 result.WorkspaceName ?? T.Get("Sharing.NoWorkspaceImported"),
                 result.Scripts.Count.ToString(CultureInfo.CurrentCulture),
                 result.Profiles.Count.ToString(CultureInfo.CurrentCulture));
+
+            // Every imported script needs review before agents can use it (PLAN 7e).
+            if (ReviewText(result.Scripts.Count) is { } review)
+            {
+                InfoMessage += " " + review;
+            }
+
             Imported?.Invoke(this, EventArgs.Empty);
         }
         catch (LocalMcpException ex)
@@ -147,6 +154,14 @@ internal sealed partial class ImportPackageViewModel : ObservableObject
             IsBusy = false;
         }
     }
+
+    /// <summary>"2 imported scripts wait for review on the Scripts page.", or null for none.</summary>
+    private static string? ReviewText(int scripts) => scripts switch
+    {
+        0 => null,
+        1 => T.Get("Sharing.ImportedScriptNeedsReview"),
+        _ => T.Format("Sharing.ImportedScriptsNeedReview", scripts.ToString(CultureInfo.CurrentCulture)),
+    };
 
     private bool CanCancel() => Preview is not null;
 

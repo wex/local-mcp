@@ -69,7 +69,8 @@ internal static class RunSavedScriptTool
             }
         }
 
-        var available = script is { EnabledForAgents: true } ? script : null;
+        // Disabled and unreviewed scripts fail exactly like a missing one.
+        var available = script is not null && SavedScriptAvailability.IsAvailableToAgents(script) ? script : null;
         // The entry names the script in its arguments and records the source that runs as its
         // statement; a script that is not available records only the requested name.
         var call = new ToolCall(session, Name)

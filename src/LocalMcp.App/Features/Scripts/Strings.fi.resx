@@ -46,4 +46,24 @@
   <data name="WritesTurnedOff" xml:space="preserve"><value>'Salli kirjoitukset kysymättä' poistettiin käytöstä, koska lähdekoodi muuttui.</value></data>
   <data name="SavedWritesTurnedOff" xml:space="preserve"><value>Tallennettu. 'Salli kirjoitukset kysymättä' poistettiin käytöstä, koska lähdekoodi muuttui: skriptin kirjoitukset vaativat taas hyväksynnän.</value></data>
   <data name="Saved" xml:space="preserve"><value>Tallennettu.</value></data>
+  <data name="NeedsReview" xml:space="preserve"><value>Tarkistettava</value></data>
+  <data name="NeedsReviewTip" xml:space="preserve"><value>Tuotu projektipaketista eikä vielä tarkistettu. Agentit eivät näe skriptiä eivätkä voi ajaa sitä ennen kuin hyväksyt sen.</value></data>
+  <data name="NeedsReviewOne" xml:space="preserve"><value>1 skripti odottaa tarkistusta.</value></data>
+  <data name="NeedsReviewCount" xml:space="preserve"><value>{0} skriptiä odottaa tarkistusta.</value></data>
+  <data name="ShowOnlyNeedsReview" xml:space="preserve"><value>Näytä vain nämä</value></data>
+  <data name="ReviewHeading" xml:space="preserve"><value>Tarkista skripti</value></data>
+  <data name="ReviewIntro" xml:space="preserve"><value>Tämä skripti tuli projektipaketista. Agentit eivät näe skriptiä eivätkä voi ajaa sitä ennen kuin hyväksyt sen. Lue lähdekoodi ennen hyväksymistä: skripti käyttää tietokantaprofiilejasi.</value></data>
+  <data name="ReviewNoDescription" xml:space="preserve"><value>Ei kuvausta.</value></data>
+  <data name="ReviewProfiles" xml:space="preserve"><value>Profiilit, jotka se avaa</value></data>
+  <data name="ReviewProfilesHint" xml:space="preserve"><value>Suuntaa antava luettelo nimistä, jotka on kirjoitettu tekstinä open(...)-kutsuihin. Luettelo ei ole täydellinen: varmista lukemalla lähdekoodi.</value></data>
+  <data name="ReviewNoProfiles" xml:space="preserve"><value>Yhtään open(...)-kutsua, jossa profiilin nimi on kirjoitettu, ei löytynyt.</value></data>
+  <data name="ReviewComputedProfile" xml:space="preserve"><value>Skripti kutsuu open(...)-funktiota myös nimellä, joka muodostetaan ajon aikana. Tarkista lähdekoodista, mikä profiili se on.</value></data>
+  <data name="ReviewWrites" xml:space="preserve"><value>Kirjoitukset</value></data>
+  <data name="ReviewCallsExec" xml:space="preserve"><value>Lähdekoodi kutsuu exec-funktiota: skripti voi muuttaa tietoja. Jokainen kirjoitus noudattaa profiilin kirjoitustilaa ja vaatii hyväksynnän; skriptin hyväksyminen ei salli sen kirjoituksia kysymättä.</value></data>
+  <data name="ReviewNoExec" xml:space="preserve"><value>exec-kutsua ei löytynyt: skripti näyttää vain lukevan. Tämä on lähdekoodin suuntaa antava tarkistus.</value></data>
+  <data name="ReviewApproveHint" xml:space="preserve"><value>'Hyväksy ja ota käyttöön' antaa agenttien nähdä ja ajaa skriptin. Voit myös muokata sitä: editorista tallentaminen lasketaan tarkistukseksi, ja valitset siellä, onko skripti agenttien käytössä.</value></data>
+  <data name="ReviewApprove" xml:space="preserve"><value>Hyväksy ja ota käyttöön</value></data>
+  <data name="ReviewEdit" xml:space="preserve"><value>Muokkaa</value></data>
+  <data name="ApprovedNotice" xml:space="preserve"><value>Hyväksytty ja otettu agenttien käyttöön. Sen kirjoitukset vaativat edelleen hyväksynnän.</value></data>
+  <data name="EditUnreviewedNotice" xml:space="preserve"><value>Tämä skripti tuli projektipaketista eikä sitä ole tarkistettu. Tallentaminen lasketaan tarkistukseksi: lue lähdekoodi ensin.</value></data>
 </root>
