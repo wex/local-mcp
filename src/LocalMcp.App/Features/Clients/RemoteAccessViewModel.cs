@@ -90,6 +90,7 @@ internal sealed partial class RemoteAccessViewModel : ObservableObject, IDisposa
         _tunnelSettings = tunnelSettings;
         _tunnel = tunnel;
         _uiContext = SynchronizationContext.Current;
+        Advanced = new RemoteAccessAdvancedViewModel(settings);
 
         Fill(settings.Current);
         UpdatePairing();
@@ -124,6 +125,9 @@ internal sealed partial class RemoteAccessViewModel : ObservableObject, IDisposa
     }
 
     // ---- The switch and the settings -------------------------------------------------
+
+    /// <summary>The "Advanced" lockout values and the OAuth redirect hosts (PLAN 7e).</summary>
+    public RemoteAccessAdvancedViewModel Advanced { get; }
 
     /// <summary>Whether remote access is on, as stored. Changed only by <see cref="ToggleCommand"/>.</summary>
     [ObservableProperty]
@@ -246,6 +250,7 @@ internal sealed partial class RemoteAccessViewModel : ObservableObject, IDisposa
     public async Task LoadAsync()
     {
         Fill(_settings.Current);
+        Advanced.Fill(_settings.Current);
         ErrorMessage = _settings.Problem;
         InfoMessage = null;
         await ReloadProfileNamesAsync().ConfigureAwait(true);
@@ -609,7 +614,9 @@ internal sealed partial class RemoteAccessViewModel : ObservableObject, IDisposa
             return false;
         }
 
-        options = new RemoteAccessOptions
+        // Based on the stored settings, so what this part does not edit (the lockout values and
+        // redirect hosts of the Advanced part) is kept.
+        options = _settings.Current with
         {
             Enabled = enabled,
             Port = port,
@@ -752,6 +759,7 @@ internal sealed partial class RemoteAccessViewModel : ObservableObject, IDisposa
     {
         var current = _settings.Current;
         ReadSaved(current);
+        Advanced.OnStoredChanged(current);
         var stored = current.PublicBaseUrl ?? string.Empty;
         if (!string.Equals(stored, _filledUrl, StringComparison.Ordinal)
             && string.Equals(NormalizeUrl(PublicUrlText), NormalizeUrl(_filledUrl), StringComparison.Ordinal))

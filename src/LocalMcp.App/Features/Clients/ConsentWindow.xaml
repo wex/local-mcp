@@ -8,6 +8,7 @@
         Width="620" Height="740" MinWidth="460" MinHeight="480"
         Topmost="True" ShowInTaskbar="True" ResizeMode="CanResizeWithGrip">
     <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
         <Style x:Key="Key" TargetType="TextBlock">
             <Setter Property="Foreground" Value="{x:Static SystemColors.GrayTextBrush}" />
             <Setter Property="Margin" Value="0,1,12,1" />
@@ -69,6 +70,12 @@
                     <TextBlock Grid.Row="4" Style="{StaticResource Key}" Text="{l:T Clients.RequestedAt}" />
                     <TextBlock Grid.Row="4" Grid.Column="1" Style="{StaticResource Value}" Text="{Binding RequestedAt}" FontWeight="Normal" />
                 </Grid>
+
+                <!-- The redirect host is one the user added on the Clients page, not a built-in one (PLAN 7e). -->
+                <Border Background="#FFFDECEA" BorderBrush="#FFE57373" BorderThickness="1" Padding="8" Margin="0,0,0,8"
+                        Visibility="{Binding IsExtraRedirectHost, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock TextWrapping="Wrap" Text="{Binding ExtraRedirectHostNotice}" />
+                </Border>
 
                 <Border Background="#FFFFF8E1" BorderBrush="#FFE0C060" BorderThickness="1" Padding="8">
                     <TextBlock TextWrapping="Wrap" Text="{l:T Clients.DataLeavesNotice}" />

@@ -105,6 +105,90 @@ public sealed class RemoteAccessSettingsTests : IDisposable
     }
 
     [Fact]
+    public async Task Lockout_values_and_extra_redirect_hosts_round_trip()
+    {
+        var wanted = new RemoteAccessOptions
+        {
+            PublicBaseUrl = "https://tunnel.example.com",
+            MaxFailedAuth = 25,
+            FailedAuthWindow = TimeSpan.FromSeconds(90),
+            LockDuration = TimeSpan.FromMinutes(15),
+            ExtraRedirectHosts = ["teams.microsoft.com", "login.example.com"],
+        };
+        using (var settings = new JsonRemoteAccessSettings(_temp.Paths))
+        {
+            await settings.SaveAsync(wanted, Ct);
+            var json = await File.ReadAllTextAsync(settings.FilePath, Ct);
+            Assert.Contains("\"maxFailedAuth\": 25", json, StringComparison.Ordinal);
+            Assert.Contains("\"extraRedirectHosts\"", json, StringComparison.Ordinal);
+        }
+
+        using var reopened = new JsonRemoteAccessSettings(_temp.Paths);
+        var current = reopened.Current;
+        Assert.Null(reopened.Problem);
+        Assert.Equal(25, current.MaxFailedAuth);
+        Assert.Equal(TimeSpan.FromSeconds(90), current.FailedAuthWindow);
+        Assert.Equal(TimeSpan.FromMinutes(15), current.LockDuration);
+        Assert.Equal(["teams.microsoft.com", "login.example.com"], current.ExtraRedirectHosts);
+    }
+
+    [Fact]
+    public async Task A_file_from_before_wave_7_reads_with_the_default_lockout_and_no_extra_hosts()
+    {
+        Directory.CreateDirectory(_temp.Paths.SettingsDirectory);
+        var path = Path.Combine(_temp.Paths.SettingsDirectory, JsonRemoteAccessSettings.FileName);
+        await File.WriteAllTextAsync(path, """
+            {
+              "schemaVersion": 1,
+              "enabled": true,
+              "port": 47822,
+              "publicBaseUrl": "https://tunnel.example.com",
+              "allowedHostRewrites": [],
+              "idleTimeout": "00:30:00"
+            }
+            """, Ct);
+        using var settings = new JsonRemoteAccessSettings(_temp.Paths);
+
+        var current = settings.Current;
+        Assert.Null(settings.Problem);
+        Assert.True(current.Enabled);
+        Assert.Equal(10, current.MaxFailedAuth);
+        Assert.Equal(TimeSpan.FromMinutes(1), current.FailedAuthWindow);
+        Assert.Equal(TimeSpan.FromMinutes(5), current.LockDuration);
+        Assert.Empty(current.ExtraRedirectHosts);
+    }
+
+    [Theory]
+    [InlineData("""{"schemaVersion": 1, "maxFailedAuth": 2}""")]
+    [InlineData("""{"schemaVersion": 1, "failedAuthWindow": "02:00:00"}""")]
+    [InlineData("""{"schemaVersion": 1, "lockDuration": "00:00:30"}""")]
+    [InlineData("""{"schemaVersion": 1, "extraRedirectHosts": ["*.example.com"]}""")]
+    [InlineData("""{"schemaVersion": 1, "extraRedirectHosts": ["localhost"]}""")]
+    public async Task Invalid_lockout_values_or_hosts_in_the_file_make_it_unusable(string content)
+    {
+        Directory.CreateDirectory(_temp.Paths.SettingsDirectory);
+        var path = Path.Combine(_temp.Paths.SettingsDirectory, JsonRemoteAccessSettings.FileName);
+        await File.WriteAllTextAsync(path, content, Ct);
+        using var settings = new JsonRemoteAccessSettings(_temp.Paths);
+
+        Assert.NotNull(settings.Problem);
+        Assert.Equal(new RemoteAccessOptions().MaxFailedAuth, settings.Current.MaxFailedAuth);
+        Assert.Empty(settings.Current.ExtraRedirectHosts);
+    }
+
+    [Fact]
+    public async Task A_saved_host_list_is_a_copy()
+    {
+        var hosts = new List<string> { "login.example.com" };
+        using var settings = new JsonRemoteAccessSettings(_temp.Paths);
+        await settings.SaveAsync(new RemoteAccessOptions { ExtraRedirectHosts = hosts }, Ct);
+
+        hosts.Add("evil.example.com");
+
+        Assert.Equal(["login.example.com"], settings.Current.ExtraRedirectHosts);
+    }
+
+    [Fact]
     public void The_clients_module_registers_the_remote_access_settings()
     {
         var services = new ServiceCollection();

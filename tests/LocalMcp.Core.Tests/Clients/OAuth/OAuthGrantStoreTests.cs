@@ -141,7 +141,8 @@ public sealed class OAuthGrantStoreTests : IDisposable
         var changes = 0;
         store.Changed += (_, _) => changes++;
 
-        // The old refresh token comes back: someone else had it. Everything of the family dies.
+        // The old refresh token comes back after the grace period: someone else had it. Everything of the family dies.
+        _time.Advance(OAuthGrantStore.RefreshGracePeriod);
         Assert.Equal(OAuthRefreshStatus.Reused, (await store.RefreshAsync(first.RefreshToken, ChatGptClientId, null, Ct)).Status);
         Assert.Equal(1, changes);
         Assert.Null(await store.ValidateAccessTokenAsync(second.Tokens.AccessToken, Resource, Ct));
@@ -254,6 +255,36 @@ public sealed class OAuthGrantStoreTests : IDisposable
         var ex = await Assert.ThrowsAsync<LocalMcpException>(() => store.RegisterAsync("x", [ClaudeRedirect, redirect], OAuthClientAuthMethod.None, Ct));
         Assert.Equal(ErrorCode.Usage, ex.Code);
         await Assert.ThrowsAsync<LocalMcpException>(() => store.RegisterAsync("x", [], OAuthClientAuthMethod.None, Ct));
+    }
+
+    [Fact]
+    public async Task Registration_and_approval_accept_an_extra_host_only_while_it_is_on_the_current_list()
+    {
+        RequireWindows();
+        const string teams = "https://teams.microsoft.com/api/platform/v1.0/oAuthRedirect";
+        var settings = new InMemoryRemoteAccessSettings();
+        using var store = new OAuthGrantStore(_temp.Paths, _time, [_policies], [settings]);
+
+        var refused = await Assert.ThrowsAsync<LocalMcpException>(() => store.RegisterAsync("Copilot", [teams], OAuthClientAuthMethod.ClientSecretPost, Ct));
+        Assert.Equal(ErrorCode.Usage, refused.Code);
+        Assert.Contains("(chatgpt.com, claude.ai, claude.com)", refused.Message, StringComparison.Ordinal);
+
+        await settings.SaveAsync(new RemoteAccessOptions { ExtraRedirectHosts = ["teams.microsoft.com"] }, Ct);
+        Assert.Equal(["teams.microsoft.com"], store.ExtraRedirectHosts());
+        var registration = await store.RegisterAsync("Copilot", [teams], OAuthClientAuthMethod.ClientSecretPost, Ct);
+
+        // Turned off before the user approved: the approval is refused, naming the hosts that are allowed now.
+        await settings.SaveAsync(new RemoteAccessOptions(), Ct);
+        var late = await Assert.ThrowsAsync<LocalMcpException>(() => store.ApproveAsync(registration.Registration.ClientId, "Copilot", teams, "copilot", Policy, Ct));
+        Assert.Equal(ErrorCode.Usage, late.Code);
+
+        await settings.SaveAsync(new RemoteAccessOptions { ExtraRedirectHosts = ["teams.microsoft.com"] }, Ct);
+        var client = await store.ApproveAsync(registration.Registration.ClientId, "Copilot", teams, "copilot", Policy, Ct);
+        Assert.Equal("teams.microsoft.com", client.RedirectHost);
+
+        // A store without settings knows only the built-in hosts.
+        using var plain = NewStore();
+        Assert.Empty(plain.ExtraRedirectHosts());
     }
 
     [Fact]

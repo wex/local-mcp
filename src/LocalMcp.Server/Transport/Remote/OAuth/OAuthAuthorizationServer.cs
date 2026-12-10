@@ -152,6 +152,9 @@ internal sealed partial class OAuthAuthorizationServer : IRemoteAuthExtension, I
         return url;
     }
 
+    /// <summary>The user's extra redirect hosts as they are now (PLAN 7e), besides the built-in ones.</summary>
+    private IReadOnlyList<string> ExtraRedirectHosts() => _settings?.Current.ExtraRedirectHosts ?? [];
+
     private string IssuerText(Uri baseUrl) => Issuer(baseUrl).AbsoluteUri;
 
     /// <summary>The MCP endpoint's canonical resource for <paramref name="baseUrl"/>.</summary>

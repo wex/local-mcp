@@ -44,7 +44,7 @@ internal sealed partial class OAuthAuthorizationServer
             return;
         }
 
-        var request = ParseRegistration(body);
+        var request = ParseRegistration(body, ExtraRedirectHosts());
         if (request.Error is { } error)
         {
             await RegisterErrorAsync(context, StatusCodes.Status400BadRequest, error.Code, error.Description, error.Description).ConfigureAwait(false);
@@ -98,7 +98,8 @@ internal sealed partial class OAuthAuthorizationServer
         }).ConfigureAwait(false);
     }
 
-    internal static RegistrationRequest ParseRegistration(byte[] body)
+    /// <summary>Parses a registration request; every redirect URI must be on a built-in host or one of <paramref name="extraHosts"/>.</summary>
+    internal static RegistrationRequest ParseRegistration(byte[] body, IReadOnlyList<string> extraHosts)
     {
         JsonDocument document;
         try
@@ -131,11 +132,11 @@ internal sealed partial class OAuthAuthorizationServer
                     return RegistrationRequest.Fail("invalid_redirect_uri", "Every redirect URI must be a string.");
                 }
 
-                if (!OAuthRedirectHosts.IsAllowed(value))
+                if (!OAuthRedirectHosts.IsAllowed(value, extraHosts))
                 {
                     return RegistrationRequest.Fail(
                         "invalid_redirect_uri",
-                        $"A redirect URI is not on a host local-mcp sends codes to ({string.Join(", ", OAuthRedirectHosts.BuiltIn)}).");
+                        $"A redirect URI is not on a host local-mcp sends codes to ({OAuthRedirectHosts.Describe(extraHosts)}).");
                 }
 
                 redirectUris.Add(value);

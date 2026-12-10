@@ -218,4 +218,41 @@ Valitse täällä ensin "Yhdistä asiakas": ChatGPT voi rekisteröityä ja kirja
   <data name="RequestedAt" xml:space="preserve"><value>Pyydetty</value></data>
   <data name="NameInLocalMcp" xml:space="preserve"><value>Nimi local-mcp:ssä</value></data>
   <data name="NameHint" xml:space="preserve"><value>Näkyy toimintalokissa ja hyväksyntäkyselyissä. Kirjaimet A–Z, numerot, &apos;.&apos;, &apos;_&apos; ja &apos;-&apos;.</value></data>
+  <!-- WP 7B: Advanced (lockout) and RedirectHosts (OAuth redirect hosts). -->
+  <data name="AdvancedTitle" xml:space="preserve"><value>Lisäasetukset</value></data>
+  <data name="AdvancedLockoutTitle" xml:space="preserve"><value>Lukitus epäonnistuneiden kirjautumisten jälkeen</value></data>
+  <data name="AdvancedLockoutHint" xml:space="preserve"><value>Liian monta epäonnistunutta kirjautumista lyhyessä ajassa lukitsee etäkuuntelijan kaikilta asiakkailta, koska jokainen pyyntö tulee tunnelin kautta. Muutokset tulevat voimaan heti: etäkuuntelija jatkaa toimintaansa ja etäistunnot jatkuvat.</value></data>
+  <data name="AdvancedMaxFailed" xml:space="preserve"><value>Epäonnistuneita kirjautumisia ennen lukitusta</value></data>
+  <data name="AdvancedWindowSeconds" xml:space="preserve"><value>Laskentajakso (sekuntia)</value></data>
+  <data name="AdvancedLockMinutes" xml:space="preserve"><value>Lukitus kestää (minuuttia)</value></data>
+  <data name="AdvancedDefaultsHint" xml:space="preserve"><value>Oletus: {0} epäonnistunutta kirjautumista {1} sekunnin sisällä lukitsee etäkuuntelijan {2} minuutiksi.</value></data>
+  <data name="AdvancedRestoreDefaults" xml:space="preserve"><value>Palauta oletukset</value></data>
+  <data name="AdvancedMaxFailedError" xml:space="preserve"><value>Epäonnistuneiden kirjautumisten määrän on oltava kokonaisluku väliltä {0}–{1}.</value></data>
+  <data name="AdvancedWindowError" xml:space="preserve"><value>Laskentajakson on oltava kokonainen määrä sekunteja väliltä {0}–{1}.</value></data>
+  <data name="AdvancedLockError" xml:space="preserve"><value>Lukituksen keston on oltava kokonainen määrä minuutteja väliltä {0}–{1}.</value></data>
+  <data name="AdvancedSaved" xml:space="preserve"><value>Tallennettu. Uudet rajat ovat voimassa heti; etäistunnot jatkuvat.</value></data>
+  <data name="RedirectHostsTitle" xml:space="preserve"><value>OAuth-paluuosoitteiden palvelimet</value></data>
+  <data name="RedirectHostsIntro" xml:space="preserve"><value>Kirjautumisen jälkeen local-mcp lähettää valtuutuskoodin vain näille palvelimille. Jokainen lisäämäsi palvelin antaa sinne palaavien asiakkaiden pyytää yhteyttä; hyväksyt silti jokaisen asiakkaan täällä paritusikkunan ollessa auki.</value></data>
+  <data name="RedirectHostsBuiltIn" xml:space="preserve"><value>Sisäänrakennetut:</value></data>
+  <data name="RedirectHostsMicrosoft" xml:space="preserve"><value>Microsoft (pois päältä, kunnes otat ne käyttöön)</value></data>
+  <data name="RedirectHostsNotVerified" xml:space="preserve"><value>Nämä palvelimet ovat Microsoftin dokumentaatiosta, eikä niitä ole kokeiltu oikealla tilillä. Ota palvelin käyttöön vain, jos yhdistät kyseisen Microsoftin tuotteen.</value></data>
+  <data name="RedirectHostsCopilotStudio" xml:space="preserve"><value>Copilot Studio ja Power Platformin mukautetut liittimet</value></data>
+  <data name="RedirectHostsM365" xml:space="preserve"><value>Microsoft 365 Copilot -agentit (Teamsin kehittäjäportaali)</value></data>
+  <data name="RedirectHostsRedirectUri" xml:space="preserve"><value>Paluuosoite: {0}</value></data>
+  <data name="RedirectHostsDocumentation" xml:space="preserve"><value>Dokumentaatio: {0}</value></data>
+  <data name="RedirectHostsOwn" xml:space="preserve"><value>Omat palvelimet</value></data>
+  <data name="RedirectHostsOwnHint" xml:space="preserve"><value>Tarkat palvelinten nimet, kuten login.example.com, vain HTTPS-paluuosoitteille. Ei IP-osoitteita, localhostia eikä jokerimerkkejä; aliverkkotunnukset eivät sisälly.</value></data>
+  <data name="RedirectHostsNone" xml:space="preserve"><value>Ei omia palvelimia.</value></data>
+  <data name="RedirectHostsAdd" xml:space="preserve"><value>Lisää</value></data>
+  <data name="RedirectHostsRemove" xml:space="preserve"><value>Poista</value></data>
+  <data name="RedirectHostsUnsaved" xml:space="preserve"><value>Ei vielä tallennettu.</value></data>
+  <data name="RedirectHostsSaved" xml:space="preserve"><value>Tallennettu. Näille palvelimille palaavat asiakkaat voivat pyytää yhteyttä.</value></data>
+  <data name="RedirectHostsSavedRemoved" xml:space="preserve"><value>Tallennettu. Poistamiesi palvelinten asiakkaat torjutaan seuraavalla kirjautumisella; jos haluat lopettaa niiden pääsyn heti, peru ne etäasiakkaiden luettelossa.</value></data>
+  <data name="RedirectHostsEnterHost" xml:space="preserve"><value>Kirjoita palvelimen nimi, kuten login.example.com.</value></data>
+  <data name="RedirectHostsInvalid" xml:space="preserve"><value>&apos;{0}&apos; ei kelpaa palvelimen nimeksi. Kirjoita tarkka palvelimen nimi, kuten login.example.com: ei http://-alkua, porttia, polkua, IP-osoitetta, localhostia eikä jokerimerkkiä.</value></data>
+  <data name="RedirectHostsAlreadyBuiltIn" xml:space="preserve"><value>{0} on sisäänrakennettu ja aina sallittu.</value></data>
+  <data name="RedirectHostsUseChoice" xml:space="preserve"><value>{0} on yllä Microsoftin luettelossa: valitse se sieltä.</value></data>
+  <data name="RedirectHostsDuplicate" xml:space="preserve"><value>{0} on jo luettelossa.</value></data>
+  <data name="RedirectHostsTooMany" xml:space="preserve"><value>Lisäpalvelimia voi sallia enintään {0}.</value></data>
+  <data name="RedirectHostsConsentNotice" xml:space="preserve"><value>{0} ei ole local-mcp:n sisäänrakennettu palvelin, vaan se on lisätty Asiakkaat-sivulla. Hyväksy vain, jos olet yhdistämässä asiakasta, joka kirjautuu palvelimen {0} kautta.</value></data>
 </root>
