@@ -31,4 +31,11 @@
   <data name="LanguageFollowWindows" xml:space="preserve"><value>Follow Windows ({0})</value></data>
   <data name="LanguageEnglish" xml:space="preserve"><value>English</value></data>
   <data name="LanguageFinnish" xml:space="preserve"><value>Suomi</value></data>
+  <data name="Repository" xml:space="preserve"><value>Source code on GitHub</value></data>
+  <data name="Releases" xml:space="preserve"><value>Releases and release notes</value></data>
+  <data name="Contributors" xml:space="preserve"><value>Contributors</value></data>
+  <data name="ContributorsHint" xml:space="preserve"><value>People who have contributed to local-mcp on GitHub, as of this release.</value></data>
+  <data name="ContributionsOne" xml:space="preserve"><value>1 contribution</value></data>
+  <data name="ContributionsMany" xml:space="preserve"><value>{0} contributions</value></data>
+  <data name="ProfileLink" xml:space="preserve"><value>GitHub profile of {0}</value></data>
 </root>

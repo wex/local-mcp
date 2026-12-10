@@ -3,6 +3,7 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:l="clr-namespace:LocalMcp.App.Localization"
+             xmlns:about="clr-namespace:LocalMcp.App.Features.About"
              xmlns:shell="clr-namespace:LocalMcp.App.Shell">
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
@@ -24,6 +25,16 @@
         <TextBlock Text="{x:Static shell:MainWindowViewModel.AppName}" FontSize="20" FontWeight="SemiBold" />
         <TextBlock Text="{Binding Version}" Margin="0,4,0,0" />
         <TextBlock Text="{l:T About.Description}" Margin="0,12,0,0" TextWrapping="Wrap" />
+
+        <!-- Built-in links only (AboutLinks); they open in the default browser. -->
+        <TextBlock Margin="0,12,0,0">
+            <Hyperlink Command="{Binding OpenRepositoryCommand}" ToolTip="{x:Static about:AboutLinks.Repository}"
+                       AutomationProperties.Name="{l:T About.Repository}"><Run Text="{l:T About.Repository}" /></Hyperlink>
+        </TextBlock>
+        <TextBlock Margin="0,4,0,0">
+            <Hyperlink Command="{Binding OpenReleasesCommand}" ToolTip="{x:Static about:AboutLinks.Releases}"
+                       AutomationProperties.Name="{l:T About.Releases}"><Run Text="{l:T About.Releases}" /></Hyperlink>
+        </TextBlock>
 
         <TextBlock Text="{l:T About.Updates}" FontSize="14" FontWeight="SemiBold" Margin="0,24,0,0" />
         <TextBlock Text="{Binding StatusText}" Style="{StaticResource Hint}" Margin="0,4,0,0" />
@@ -51,6 +62,25 @@
                       MinWidth="200" Margin="0,6,0,0" AutomationProperties.Name="{l:T About.Language}" />
             <TextBlock Text="{l:T Common.RestartToApply}" Style="{StaticResource Hint}" Margin="0,6,0,0"
                        Visibility="{Binding RestartNeeded, Converter={StaticResource BoolToVisibility}}" />
+        </StackPanel>
+
+        <!-- Embedded when the release is built (contributors.json); no network call, no avatars. -->
+        <StackPanel Visibility="{Binding HasContributors, Converter={StaticResource BoolToVisibility}}">
+            <TextBlock Text="{l:T About.Contributors}" FontSize="14" FontWeight="SemiBold" Margin="0,24,0,0" />
+            <TextBlock Text="{l:T About.ContributorsHint}" Style="{StaticResource Hint}" Margin="0,4,0,0" />
+            <ItemsControl ItemsSource="{Binding Contributors}" Margin="0,6,0,0" Focusable="False">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type about:ContributorItem}">
+                        <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                            <TextBlock>
+                                <Hyperlink Command="{Binding OpenCommand}" ToolTip="{Binding Profile}"
+                                           AutomationProperties.Name="{Binding LinkName}"><Run Text="{Binding Login, Mode=OneWay}" /></Hyperlink>
+                            </TextBlock>
+                            <TextBlock Text="{Binding ContributionsText}" Style="{StaticResource Hint}" Margin="12,0,0,0" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
         </StackPanel>
     </StackPanel>
 </UserControl>

@@ -41,6 +41,11 @@
     <PackageReference Include="Velopack" />
   </ItemGroup>
   <ItemGroup>
+    <!-- The About page's contributors (WP 8B). The release workflow rewrites the file from the
+         GitHub API before the build (build/contributors.ps1). -->
+    <EmbeddedResource Include="Features\About\contributors.json" LogicalName="LocalMcp.App.Features.About.contributors.json" />
+  </ItemGroup>
+  <ItemGroup>
     <InternalsVisibleTo Include="LocalMcp.App.Tests" />
   </ItemGroup>
 </Project>

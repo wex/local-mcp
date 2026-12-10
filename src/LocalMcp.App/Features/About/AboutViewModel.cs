@@ -9,7 +9,8 @@ namespace LocalMcp.App.Features.About;
 
 /// <summary>
 /// The About page: the version, "Check for updates" and, once an update is downloaded,
-/// "Restart to update" (WP 3B). Create it on the UI thread: it captures the current
+/// "Restart to update" (WP 3B); links to the repository and its releases, and the
+/// contributors embedded in the app (PLAN 7f). Create it on the UI thread: it captures the current
 /// <see cref="SynchronizationContext"/> to apply updater events, which arrive on any thread.
 /// Call <see cref="Attach"/> when the page is shown and <see cref="Detach"/> when it goes.
 /// </summary>
@@ -21,6 +22,7 @@ internal sealed partial class AboutViewModel : ObservableObject
     private readonly UpdateService _updates;
     private readonly IShellCommands _shell;
     private readonly TimeProvider _time;
+    private readonly ILinkOpener? _links;
     private readonly SynchronizationContext? _uiContext;
     private bool _attached;
 
@@ -28,7 +30,15 @@ internal sealed partial class AboutViewModel : ObservableObject
     /// <param name="shell">Exits the app for "Restart to update".</param>
     /// <param name="time">Clock and time zone for "Last checked".</param>
     /// <param name="language">The language selector; without it the page has none.</param>
-    public AboutViewModel(UpdateService updates, IShellCommands shell, TimeProvider time, LanguageSelectorViewModel? language = null)
+    /// <param name="links">Opens the page's links; without it they do nothing.</param>
+    /// <param name="contributors">The embedded contributors; without them the section is hidden.</param>
+    public AboutViewModel(
+        UpdateService updates,
+        IShellCommands shell,
+        TimeProvider time,
+        LanguageSelectorViewModel? language = null,
+        ILinkOpener? links = null,
+        ContributorCatalog? contributors = null)
     {
         ArgumentNullException.ThrowIfNull(updates);
         ArgumentNullException.ThrowIfNull(shell);
@@ -38,6 +48,8 @@ internal sealed partial class AboutViewModel : ObservableObject
         _time = time;
         _uiContext = SynchronizationContext.Current;
         Language = language;
+        _links = links;
+        Contributors = [.. (contributors?.Contributors ?? []).Select(c => new ContributorItem(c, this))];
         Version = DisplayVersion(updates.InstalledVersion);
         Refresh();
     }
@@ -47,6 +59,12 @@ internal sealed partial class AboutViewModel : ObservableObject
 
     /// <summary>The UI language setting, or null when the page has no selector.</summary>
     public LanguageSelectorViewModel? Language { get; }
+
+    /// <summary>The contributors, most contributions first; empty when the embedded file is missing or unreadable.</summary>
+    public IReadOnlyList<ContributorItem> Contributors { get; }
+
+    /// <summary>Whether the Contributors section is shown.</summary>
+    public bool HasContributors => Contributors.Count > 0;
 
     /// <summary>Whether the update controls are shown at all (false in development builds).</summary>
     [ObservableProperty]
@@ -105,6 +123,28 @@ internal sealed partial class AboutViewModel : ObservableObject
 
         // The updater waits for this process to end, installs and starts the new version.
         _shell.Exit();
+    }
+
+    [RelayCommand]
+    private void OpenRepository() => TryOpen(AboutLinks.Repository);
+
+    [RelayCommand]
+    private void OpenReleases() => TryOpen(AboutLinks.Releases);
+
+    /// <summary>
+    /// Opens <paramref name="url"/> in the browser when it is one of the page's own links
+    /// (<see cref="AboutLinks.IsAllowed"/>); anything else is ignored.
+    /// </summary>
+    /// <returns>Whether the link was handed to the browser.</returns>
+    internal bool TryOpen(Uri? url)
+    {
+        if (_links is null || url is null || !AboutLinks.IsAllowed(url))
+        {
+            return false;
+        }
+
+        _links.Open(url);
+        return true;
     }
 
     internal static string DisplayVersion(string? installedVersion)

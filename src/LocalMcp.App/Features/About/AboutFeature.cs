@@ -9,7 +9,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace LocalMcp.App.Features.About;
 
 /// <summary>
-/// The About page: version and updates (WP 3B). Also registers the updater, which checks the
+/// The About page: version and updates (WP 3B), links and contributors (WP 8B). Also registers the updater, which checks the
 /// GitHub releases at start-up and daily when the app is installed (docs/release.md).
 /// </summary>
 internal sealed class AboutFeature : IFeatureModule
@@ -24,6 +24,8 @@ internal sealed class AboutFeature : IFeatureModule
         services.TryAddSingleton<UpdateService>();
         services.AddHostedService(sp => sp.GetRequiredService<UpdateService>());
         services.TryAddTransient(sp => new LanguageSelectorViewModel(sp.GetRequiredService<ShellSettingsStore>()));
+        services.TryAddSingleton<ILinkOpener, ShellLinkOpener>();
+        services.TryAddSingleton<ContributorCatalog>();
         services.TryAddTransient<AboutViewModel>();
     }
 

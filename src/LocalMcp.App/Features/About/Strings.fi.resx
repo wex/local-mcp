@@ -31,4 +31,11 @@
   <data name="LanguageFollowWindows" xml:space="preserve"><value>Seuraa Windowsia ({0})</value></data>
   <data name="LanguageEnglish" xml:space="preserve"><value>English</value></data>
   <data name="LanguageFinnish" xml:space="preserve"><value>Suomi</value></data>
+  <data name="Repository" xml:space="preserve"><value>Lähdekoodi GitHubissa</value></data>
+  <data name="Releases" xml:space="preserve"><value>Julkaisut ja julkaisutiedot</value></data>
+  <data name="Contributors" xml:space="preserve"><value>Osallistujat</value></data>
+  <data name="ContributorsHint" xml:space="preserve"><value>GitHubissa local-mcp:n kehitykseen osallistuneet tähän julkaisuun mennessä.</value></data>
+  <data name="ContributionsOne" xml:space="preserve"><value>1 muutos</value></data>
+  <data name="ContributionsMany" xml:space="preserve"><value>{0} muutosta</value></data>
+  <data name="ProfileLink" xml:space="preserve"><value>Käyttäjän {0} GitHub-profiili</value></data>
 </root>
