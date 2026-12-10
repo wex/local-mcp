@@ -35,6 +35,8 @@ internal static class RunJsTool
         Returns output (null if output() was never called), console, console_truncated and elapsed_ms. An uncaught
         exception or syntax error fails with SCRIPT_ERROR (an uncaught host error keeps its code in the message);
         limits fail with TIMEOUT or LIMIT_EXCEEDED.
+        The user may also have saved reviewed scripts for recurring tasks: list_saved_scripts shows them, and
+        run_saved_script runs one by name with args. Prefer a saved script that fits over writing a new one.
         """)]
     public static Task<CallToolResult> Run(
         ToolExecutor executor,

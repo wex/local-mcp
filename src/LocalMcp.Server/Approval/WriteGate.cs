@@ -8,7 +8,8 @@ namespace LocalMcp.Server.Approval;
 /// <see cref="WriteMode.Never"/> fails with <see cref="ErrorCode.WriteNotAllowed"/>,
 /// <see cref="WriteMode.Ask"/> asks the user through <see cref="IApprovalService"/> and waits
 /// at most <see cref="ApprovalTimeout"/>, <see cref="WriteMode.Allow"/> lets it through.
-/// Used by <c>db_exec</c> and, from Wave 2, by writing scripts.
+/// Used by <c>db_exec</c> and by writing scripts. A saved script the user marked "allow writes
+/// without asking" passes a <see cref="WritePreApproval"/>, which skips only the prompt.
 /// </summary>
 internal sealed class WriteGate
 {
@@ -37,7 +38,20 @@ internal sealed class WriteGate
     /// </summary>
     /// <param name="request">What the user is asked to approve. Its <see cref="ApprovalRequest.Profile"/> is replaced by the profile's canonical name.</param>
     /// <param name="cancellationToken">The call's token.</param>
-    public async Task AuthorizeAsync(ApprovalRequest request, CancellationToken cancellationToken)
+    public Task AuthorizeAsync(ApprovalRequest request, CancellationToken cancellationToken) =>
+        AuthorizeAsync(request, preApproval: null, cancellationToken);
+
+    /// <summary>
+    /// As <see cref="AuthorizeAsync(ApprovalRequest, CancellationToken)"/>, but with a saved
+    /// script's standing approval: when <paramref name="preApproval"/> is given, a profile in
+    /// <see cref="WriteMode.Ask"/> lets the write through without a prompt (the statement is
+    /// still validated). <see cref="WriteMode.Never"/> still refuses.
+    /// </summary>
+    /// <param name="request">What the user would be asked to approve.</param>
+    /// <param name="preApproval">The saved script's pre-approval; null for every other caller.</param>
+    /// <param name="cancellationToken">The call's token.</param>
+    /// <returns>Why the write may run.</returns>
+    public async Task<WriteAuthorization> AuthorizeAsync(ApprovalRequest request, WritePreApproval? preApproval, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
 
@@ -51,13 +65,18 @@ internal sealed class WriteGate
         {
             case WriteMode.Allow:
                 Validate(profile, request);
-                return;
+                return WriteAuthorization.Allowed;
 
             case WriteMode.Ask:
                 // Never ask the user about a statement that would be rejected anyway.
                 Validate(profile, request);
+                if (preApproval is not null)
+                {
+                    return WriteAuthorization.PreApproved;
+                }
+
                 await AskAsync(request with { Profile = profile.Name }, cancellationToken).ConfigureAwait(false);
-                return;
+                return WriteAuthorization.Approved;
 
             default:
                 throw new LocalMcpException(
