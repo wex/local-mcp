@@ -109,10 +109,8 @@ internal sealed partial class McpSessionRunner
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(server);
 
-        var client = session.Session;
-        client.Attach(server);
-        _registry.Add(client);
-        LogSessionStarted(client.SessionId, client.ClientLabel);
+        session.Session.Attach(server);
+        Register(session);
         try
         {
             await server.RunAsync(cancellationToken).ConfigureAwait(false);
@@ -123,10 +121,34 @@ internal sealed partial class McpSessionRunner
         }
         finally
         {
-            _registry.Remove(client);
-            await NotifyEndedAsync(client.SessionId).ConfigureAwait(false);
-            LogSessionEnded(client.SessionId);
+            await EndAsync(session).ConfigureAwait(false);
         }
+    }
+
+    /// <summary>
+    /// Puts a session that outlives any one MCP server in the <see cref="SessionRegistry"/>:
+    /// a remote client's app session, which every MCP session and sessionless request of that
+    /// client shares (decision 0001, 4.5). Pair with <see cref="EndAsync"/>.
+    /// </summary>
+    public void Register(SessionScope session)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        var client = session.Session;
+        _registry.Add(client);
+        LogSessionStarted(client.SessionId, client.ClientLabel);
+    }
+
+    /// <summary>
+    /// Ends a session registered with <see cref="Register"/>: removes it from the registry and
+    /// tells every <see cref="ISessionObserver"/>. Call once; the caller disposes the scope afterwards.
+    /// </summary>
+    public async Task EndAsync(SessionScope session)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        var client = session.Session;
+        _registry.Remove(client);
+        await NotifyEndedAsync(client.SessionId).ConfigureAwait(false);
+        LogSessionEnded(client.SessionId);
     }
 
     private async Task NotifyEndedAsync(string sessionId)

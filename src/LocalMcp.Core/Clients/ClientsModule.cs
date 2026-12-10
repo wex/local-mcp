@@ -4,7 +4,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace LocalMcp.Core.Clients;
 
-/// <summary>Registers the HTTP transport settings and the client token store (WP 4A).</summary>
+/// <summary>Registers the HTTP transport settings and the client token store (WP 4A), and the remote access settings (WP 5A).</summary>
 internal sealed class ClientsModule : IServiceModule
 {
     public void Register(IServiceCollection services)
@@ -12,5 +12,6 @@ internal sealed class ClientsModule : IServiceModule
         services.TryAddSingleton<IHttpTransportSettings, JsonHttpTransportSettings>();
         services.TryAddSingleton<IClientTokenStore, DpapiClientTokenStore>();
         services.TryAddSingleton<IPairingWindow, PairingWindow>();
+        services.TryAddSingleton<IRemoteAccessSettings, JsonRemoteAccessSettings>();
     }
 }
