@@ -3,12 +3,14 @@
 This plan turns [SPEC.md](SPEC.md) into work packages that several agents can
 build at the same time. Section numbers such as "SPEC 7.2" refer to that file.
 
-Status: Waves 0-7 done; v0.4.0 released (unsigned), Wave 7 not released yet. Wave 7
+Status: Waves 0-7 done; v0.5.0 released (signed with a self-signed certificate). Wave 7
 (section 7e): remote clients can write with a short approval window and an identical
 retry, OAuth lockout and redirect hosts are settings, imported scripts need review, and
 Core's user-facing text is in Finnish. Open hand checks: 5E (real Claude.ai and ChatGPT
 accounts, now including a remote write and its retry), real ngrok and Cloudflare
-accounts, a package shared with a second user.
+accounts, a package shared with a second user. Planned: Wave 8 (window and tray, About
+page, signing checks, Dev Tunnels hidden, file formats; section 7f) and Wave 9 (HTTP and
+GraphQL APIs as data sources; section 7g).
 
 ## 1. How the work is organised
 
@@ -616,9 +618,9 @@ the Clients page; the page shows the listener's own status; the server instructi
 mention `db_exec` only when the session has it; an end-to-end test runs the SDK's OAuth
 client through the real remote listener with a tunnel-style public host (dynamic
 registration, PKCE, desktop consent, the consented policy, the activity label, revoke).
-Open: remote writes; saved workspaces with source profiles; Microsoft redirect hosts and
-user-added hosts; a refresh-rotation grace period (a client retrying a refresh after a
-network drop revokes its own grant); lockout thresholds as settings.
+Left open then and done since: saved workspaces with source profiles (Wave 6); remote
+writes, Microsoft and user-added redirect hosts, a refresh-rotation grace period and
+lockout thresholds as settings (Wave 7).
 
 Done when, per package: the "Done when" column of decision 0001 section 7. After them:
 integration 5 (merge, SPEC 4.1, 7, 10, 12, 13, client setup notes, release), then 5E: the
@@ -903,6 +905,258 @@ the result.
   fi-FI and fails on Finnish agent text.
 - Integration: the remote client's policy summary now says whether it may write; the
   native memory cap test allows 2 MiB of extra peak charge (a CI runner went 1 MiB over).
+
+## 7f. Wave 8: window and tray, About page, signing, Dev Tunnels hidden, file formats (planned)
+
+Asked by the user on 2026-12-10, with these decisions: closing the window exits the app,
+minimizing sends it to the tray; the About page shows the contributors, fetched when a
+release is built, and a link to the repository (public since 2026-12-10); Dev Tunnels is
+hidden from the UI for now; the self-signed certificate already in the repository
+secrets is enough to start with; Excel, JSON and NDJSON files join CSV and Parquet. The
+larger part of "other data sources", HTTP and GraphQL APIs, is Wave 9 (section 7g).
+
+### Window and tray (SPEC 4.2)
+
+- Closing the main window (the X, Alt+F4) exits the app at once, like the tray's "Exit":
+  every session ends, an open approval prompt counts as Deny, and a running query or
+  script is cancelled. No confirmation. The "still running in the tray" notice and its
+  `TrayHintShown` setting go away (the setting is ignored when read).
+- Minimizing hides the window and its taskbar button; the tray icon brings it back
+  (double-click or "Show"). The tray icon is always there while the app runs.
+- Started by the bridge (`--minimized`), the app still starts in the tray.
+- Windows ending the session, "Restart to update" and the single-instance hand-off keep
+  working as they do.
+- A bridge whose app was closed stops with its "app not running" message; the client
+  starts a new bridge, which starts the app again (SPEC 4.1, unchanged).
+
+### About page
+
+- A link to the repository, `https://github.com/wex/local-mcp`, and to its releases
+  (release notes). Links open in the default browser; only these `https` URLs, built in.
+- **Contributors**, read from a file embedded in the app: login, link to the GitHub
+  profile, number of contributions; no e-mail addresses and no avatars, so the page makes
+  no network call. The release workflow writes the file from the GitHub API
+  (`repos/{repo}/contributors`, users only, bots left out) before the build, with its
+  `GITHUB_TOKEN`; a failed fetch fails the release. Local and CI builds use the file
+  checked into the repository, which the workflow does not commit back; it is refreshed by
+  hand now and then.
+
+### Signing
+
+Already in place: the repository secrets have held a self-signed certificate
+(`CN=local-mcp`, valid until 2029-12-10) since 2026-12-10, and the release workflow
+signed v0.4.0 and v0.5.0 with it. It is enough to start with: every release is signed by
+the same key, so a user can check that two releases come from the same place, and
+machines that trust the certificate (imported into Trusted People / Trusted Publishers,
+or deployed by Group Policy) see a known publisher. It does not stop SmartScreen's warning
+for anyone else; that needs a publicly trusted certificate through a cloud signing service
+(docs/release.md), and the workflow needs no change for it beyond its signing step.
+
+- The workflow exports the certificate's public part and attaches it to the release as
+  `local-mcp-codesign.cer`, and prints its SHA-256 thumbprint in the release notes.
+- After packing it checks that `LocalMcp.exe`, `local-mcp-bridge.exe`,
+  `LocalMcp.ScriptWorker.exe` and `Setup.exe` carry a signature by that certificate (the
+  chain is untrusted on the runner, so it compares the signer's thumbprint), and fails if
+  not.
+- docs/release.md gets "Trusting the certificate" (how to check the thumbprint and import
+  the `.cer`), and stops saying releases are unsigned; so do SPEC 10, the PLAN status and
+  the v0.4.0 and v0.5.0 release notes.
+
+### Dev Tunnels hidden
+
+- The Clients page's setup texts drop the Dev Tunnels card; ngrok and Cloudflare remain,
+  run from the app, with "your own tunnel" as the manual route. Hints that use a
+  `devtunnels.ms` address as their example use a neutral one.
+- The `HostRewrites` setting stays (any tunnel that rewrites `Host` needs it) under the
+  remote access section's advanced settings, with a neutral example.
+- Nothing is removed from Core: a user who runs Dev Tunnels by hand still can. SPEC 4.1
+  and 10 and decision 0002 say Dev Tunnels is hidden until its licence question is
+  settled (decision 0002, item 3).
+
+### File formats (SPEC 9.2)
+
+- `workspace_import` reads Excel (`.xlsx`, one sheet: the first, or `sheet` by name), JSON
+  (an array of objects, or one object) and NDJSON from shared folders, next to CSV and
+  Parquet. The format comes from the file extension or the `format` argument.
+- `workspace_export` writes JSON (an array of row objects) and NDJSON; Excel export is
+  later.
+- Files are untrusted, like project packages: an `.xlsx` is a zip, so it gets the same
+  entry-count, size and compression-ratio caps; formulas are read as their cached values
+  and never evaluated; external links, macros (`.xlsm` is refused) and embedded objects
+  are ignored. JSON depth and size have caps; nested objects and arrays become DuckDB
+  `STRUCT`/`LIST` or JSON columns as `read_json` infers them.
+- How: JSON and NDJSON through DuckDB's built-in `read_json` under the existing lockdown
+  (no extension is installed or loaded). Excel through a .NET reader in the app (Open XML
+  SDK, MIT) that streams rows into the workspace with the appender, because DuckDB's
+  `excel` extension would have to be downloaded, which the lockdown forbids. The step 8-0
+  spike confirms both: `read_json` works with `enable_external_access = false` and
+  `allowed_directories`, and the reader handles a large sheet within the memory budget.
+- Saved-workspace sources: an import stays of unknown origin (SPEC 9.2).
+
+### Work packages
+
+**Step 8-0 (coordinator).** Spike for the file formats (above), then contracts: the
+import formats (`Xlsx`, `Json`, `Ndjson`) and the export formats (`Json`, `Ndjson`) in
+`Contracts/Workspace.cs`, the `sheet` argument; the contributors file's shape and its
+checked-in copy; test fakes as needed.
+
+Phase 1, in parallel:
+
+| WP | Name | Owned paths |
+| --- | --- | --- |
+| 8A | Window and tray | `App/Shell/` (not `Shell/Tray/` beyond what closing needs), tests under `App.Tests/Shell/` |
+| 8B | About page and release | `App/Features/About/`, `.github/workflows/release.yml`, `build/`, `docs/release.md`, tests under `App.Tests/Features/About/` |
+| 8C | Dev Tunnels hidden | `App/Features/Clients/RemoteSetupTexts.cs` and the Dev Tunnels keys and hint texts in `App/Features/Clients/` and `App/Features/Tunnel/` resources, tests under `App.Tests/Features/Clients/` |
+| 8D | File formats | `Core/Workspace/` (import and export), `Server/Tools/Workspace/` (arguments and descriptions), tests under `Core.Tests/Workspace/`, `Server.Tests/Tools/` |
+
+Done when: 8A, closing exits (sessions end, a prompt is denied), minimizing hides to the
+tray and the tray brings the window back, `--minimized` unchanged; 8B, the page shows the
+links and the embedded contributors, a release run attaches the `.cer` and fails on an
+unsigned exe; 8C, no Dev Tunnels text left on the pages; 8D, each new format imports
+(and JSON/NDJSON export) through the real tools, every untrusted-file refusal is tested,
+and the lockdown still blocks other file access. Integration 8: merge, SPEC 4.1, 4.2, 9.2
+and 10, decision 0002, release notes corrections, release v0.6.0.
+
+## 7g. Wave 9: HTTP and GraphQL APIs as data sources (planned)
+
+The rest of SPEC 12's "other data sources". Decisions (2026-12-10): REST APIs and
+GraphQL; writes allowed like `db_exec` (write mode `never`, `ask` or `allow`, `never` by
+default); authentication by API key, bearer token, basic and OAuth 2 client credentials.
+OAuth sign-in to a user's own SaaS account (authorization code) is later.
+
+### Model
+
+An **API source** is its own kind of entry, next to profiles, not a new `DatabaseKind`:
+its settings (base URL, authentication, allowed paths) and its tools share nothing with
+SQL drivers, and every `db_*` tool would otherwise need a guard. It reuses what profiles
+have: a unique name (same rules, one namespace with profiles so an agent never confuses
+them), a description agents see, the secret store (keyed by its id), a write mode, limit
+ceilings (rows, bytes, time), "enabled for agents", and the remote client policy.
+
+- **REST source:** an `https` base URL (`http` only to a loopback address), optional
+  default headers, optional allowed path prefixes (empty means all paths under the base),
+  optional OpenAPI document URL, rate limit (requests per minute, default 60), and
+  "POST paths that only read" for APIs that search with POST.
+- **GraphQL source:** one `https` endpoint; queries read, mutations write, subscriptions
+  are refused. The operation type is found by parsing the document (a small parser for
+  the executable-definitions grammar); a document with several operations needs
+  `operation_name`, and its chosen operation decides.
+- **Authentication:** none; API key in a header or query parameter; bearer token; basic;
+  OAuth 2 client credentials (token URL on the same or a stated host, client id, secret,
+  scope, audience; the token is cached in memory until shortly before it expires and
+  never stored). Secrets go to DPAPI like database passwords.
+- Store: `api-sources.json` next to `profiles.json`, with the same rules (never
+  overwritten when unreadable, problems shown on the page).
+
+### Tools (SPEC 5)
+
+- `list_apis`: name, kind, description, base URL, write mode, limits, allowed paths, and
+  whether an API description is available. `list_profiles` says that APIs are listed by
+  `list_apis`.
+- `api_describe`: the operations and schemas from the source's OpenAPI document (fetched
+  through the same guard, cached, size-capped, summarised: paths, methods, parameters,
+  short descriptions), or for GraphQL the schema from an introspection query (summarised
+  types and fields; `type` argument for one type in full).
+- `api_get`: a GET (or a "read" POST) on a path relative to the base, with `query`
+  parameters and `headers` from a small allowed set (`Accept`, `Accept-Language`,
+  `If-None-Match`, plus names the source allows). Returns `status`, selected response
+  headers (`Content-Type`, `Link`, `ETag`, rate-limit headers), and the body: parsed JSON
+  as structured content, text truncated at the byte cap, other content types refused with
+  their type and size. A non-2xx answer is a result, not an error, so the agent sees the
+  API's message.
+- `api_request`: POST, PUT, PATCH or DELETE with a JSON (or form) body; a write, gated by
+  the write mode and the approval prompt like `db_exec`, which shows the source, method,
+  full URL and body. Remote clients follow SPEC 7.4: the short window, then
+  `APPROVAL_PENDING` and an identical retry (keyed by client, source id, method, path,
+  query and canonical body).
+- `graphql`: `query`, `variables`, `operation_name`; a query reads, a mutation is a write
+  as above. GraphQL `errors` come back as data next to `data`.
+- `workspace_load` gains an API form (`api`, `path` or `query`, `paginate`): it follows
+  pages (a `Link: rel="next"` header, a cursor field, or page/offset parameters) up to the
+  load ceiling and a page cap, flattens the chosen array (`records` path) into a table,
+  and records the API source as the table's origin. The rows never pass through the
+  model.
+- Scripts: `api.get`, `api.request` and `api.graphql` in the host API, through the same
+  checks, approval and activity log (one entry per call).
+
+### Guardrails (SPEC 7)
+
+- **Only the configured place:** the agent gives a path relative to the base, never a URL.
+  The app joins and normalises it, refuses `..`, encoded slashes, a different scheme,
+  host or port, user info and fragments, and checks the allowed prefixes. Redirects are
+  followed only for reads, only to the same origin and under the base path, at most five;
+  any other redirect is returned as the result (status and `Location`), not followed.
+- **Headers:** the app sets authentication, `Host`, `Cookie` (never), `User-Agent`
+  (`local-mcp/<version>`) and `Content-Length`; an agent cannot set or override them.
+- **Secrets never leave:** they are not in tool arguments, results, the activity log or
+  error messages. A response that contains a secret value (an API echoing its key) has it
+  replaced with `[redacted]`, in bodies and headers. `Set-Cookie` and
+  `WWW-Authenticate` details are dropped.
+- **Limits:** the profile-style ceilings (bytes, time; rows for loads), the per-source
+  rate limit (a `429` with `Retry-After` is waited out once within the time cap, then
+  returned), a cap on concurrent requests per source, and on pages per load.
+- **Read-only is the API's promise, not enforced:** a GET can change state on a badly
+  designed API, and a GraphQL query is only by convention free of side effects. As with
+  databases (threat model 7.1), the credential's rights are the real boundary: the
+  source's page says to use a read-only key where the API offers one.
+- **Network:** the user names the host, so private and loopback addresses are allowed
+  (internal APIs are a main use); DNS is resolved per request and the connection goes to
+  the resolved address; the system proxy and certificate store apply; TLS errors fail
+  with `CONNECTION_FAILED`, with no way to ignore them.
+- **Data steers agents:** API responses are untrusted data like query results; the
+  server instructions' rule covers them.
+- **Activity log:** source, method, path and query (secrets redacted), request body,
+  status, bytes, duration and outcome; never response bodies.
+- **Remote clients (7.4):** a policy gains allowed APIs (none by default), listed and
+  refused exactly like profiles (`UNKNOWN_API` reads as a missing one). Saved workspaces
+  count API sources as source profiles do. New tools are not offered to remote clients
+  until the policy allows an API.
+- **Project packages:** API source templates (no secrets, disabled, write mode `never`)
+  are later.
+
+### App
+
+- A new **APIs** page (Finnish "Rajapinnat"), like Profiles: list, editor (kind, base URL,
+  authentication with its secret, allowed paths, OpenAPI URL, headers, limits, write
+  mode, enabled), "Test" (a GET on a path the user gives, or an introspection query,
+  showing status and timing, never the secret), problems of the file.
+- Approval prompt shows an HTTP write (method, URL, body, pretty-printed JSON).
+- Activity page shows API entries and filters by source.
+- Clients page's policy editor lists allowed APIs.
+
+### Work packages
+
+**Step 9-0 (coordinator).** Contracts (`Contracts/Apis.cs`: `ApiSource`, `ApiKind`,
+`ApiAuth` and its kinds, `IApiSourceStore`, `IApiClient` with request and response
+records, `ApiLimits`), `ErrorCode.UnknownApi` ("UNKNOWN_API") and `ApiError`
+("API_ERROR", a load or describe that the API refused), `ClientPolicy.AllowedApis`, the
+approval request's HTTP form, activity entry fields for method and status, the saved
+workspace source record's kind, the `workspace_load` API arguments, and fakes in
+`tests/LocalMcp.Testing/` (a scripted HTTP handler, an in-memory store).
+
+Phase 1, in parallel:
+
+| WP | Name | Owned paths |
+| --- | --- | --- |
+| 9A | API client | `Core/Apis/` (store, URL guard, authentication and client credentials, redaction, rate limit, pagination, GraphQL operation parser, OpenAPI and introspection summaries), tests under `Core.Tests/Apis/` |
+| 9B | APIs page | `App/Features/Apis/` (new page, editor, test button), tests under `App.Tests/Features/Apis/` |
+
+Phase 2, after 9A:
+
+| WP | Name | Owned paths |
+| --- | --- | --- |
+| 9C | API tools | `Server/Tools/Apis/` (new), `Server/Tools/Workspace/` (the API load), `Server/Approval/` (HTTP writes and remote retry), `Server/Policy/` (allowed APIs), `Server/Tools/Scripting/` and the worker's host API, tests under `Server.Tests/` for these |
+| 9D | App integration | `App/Features/Approval/` (HTTP prompt), `App/Features/Activity/`, `App/Features/Clients/ClientPolicyEditor*`, tests under the matching `App.Tests/Features/` folders |
+
+Done when: 9A, every guard refusal (path escape, encoded slash, foreign redirect, header
+override, oversize, timeout, rate limit), each authentication kind against a test server,
+token caching and expiry, redaction of echoed secrets, the GraphQL operation types, each
+pagination style; 9B, editing, secrets, test button and file problems; 9C, every tool
+through the real server with a local test HTTP server, writes per write mode, the remote
+short window and retry, allowed APIs, the load's source record, scripts; 9D, the prompt,
+activity entries and the policy list. Integration 9: merge, SPEC 5, 6, 7, 8 (API sources
+as their own section), 9.2 and 12, glossary, release. Then by hand: a real public API
+(read) and a test API with writes.
 
 ## 8. Risks that can change the plan
 
