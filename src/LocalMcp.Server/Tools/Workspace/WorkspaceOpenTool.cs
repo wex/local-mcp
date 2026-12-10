@@ -2,6 +2,7 @@ using System.ComponentModel;
 using LocalMcp.Core.Contracts;
 using LocalMcp.Server.Policy;
 using LocalMcp.Server.Sessions;
+using LocalMcp.Server.Tools.Apis;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 
@@ -35,6 +36,7 @@ internal static class WorkspaceOpenTool
         IWorkspaceManager workspaces,
         ISharedFolders folders,
         IProfileStore profiles,
+        ApiAccess apis,
         ClientPolicies policies,
         McpServer server,
         [Description("Name of a saved workspace from list_saved_workspaces. Leave out when giving 'path'.")] string? name = null,
@@ -63,7 +65,7 @@ internal static class WorkspaceOpenTool
 
                 // A remote client opens only a saved workspace whose sources are all on its
                 // allowlist; any other is unknown to it, as a missing one (SPEC 7.4).
-                var access = await SavedWorkspaceAccess.ForAsync(policies.For(session), profiles, ct).ConfigureAwait(false);
+                var access = await SavedWorkspaceAccess.ForAsync(policies.For(session), profiles, apis.ListOrNoneAsync, ct).ConfigureAwait(false);
                 var result = await workspaces.OpenAsync(session.SessionId, source, replace, access.Filter, ct).ConfigureAwait(false);
                 call.RowCount = result.Tables.Sum(t => t.RowCount);
                 return new OpenOutput(

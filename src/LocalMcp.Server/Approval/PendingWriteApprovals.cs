@@ -1,4 +1,3 @@
-using System.Globalization;
 using LocalMcp.Core.Contracts;
 using LocalMcp.Server.Policy;
 using Microsoft.Extensions.Logging;
@@ -12,7 +11,8 @@ namespace LocalMcp.Server.Approval;
 /// waits for the answer as long as the call's time cap allows (<see cref="RemoteWriteWait.WaitAt"/>).
 /// Unanswered, the call fails with <see cref="ErrorCode.ApprovalPending"/> and the prompt stays
 /// open. A later identical call (same principal, profile, statement and parameters, from any of
-/// the client's MCP sessions) joins it: it waits the same way, or uses the answer already given.
+/// the client's MCP sessions; for an API write the same source, method, URL, headers and body, or
+/// GraphQL document, operation and variables, PLAN 7g) joins it: it waits the same way, or uses the answer already given.
 /// </summary>
 /// <remarks>
 /// <list type="bullet">
@@ -111,11 +111,28 @@ internal sealed partial class PendingWriteApprovals : IDisposable
     /// <param name="request">What the user is asked; its profile is the canonical name. Deadline and RunsOnRetry are set here.</param>
     /// <param name="cancellationToken">The call's token.</param>
     /// <returns><see cref="WriteAuthorization.ApprovedOnRetry"/> when the prompt was opened by an earlier call, else <see cref="WriteAuthorization.Approved"/>.</returns>
-    public async Task<WriteAuthorization> AuthorizeAsync(RemoteWriteWait wait, Guid profileId, ApprovalRequest request, CancellationToken cancellationToken)
+    public Task<WriteAuthorization> AuthorizeAsync(RemoteWriteWait wait, Guid profileId, ApprovalRequest request, CancellationToken cancellationToken) =>
+        AuthorizeAsync(wait, profileId, request, retryKey: null, cancellationToken);
+
+    /// <summary>
+    /// As <see cref="AuthorizeAsync(RemoteWriteWait, Guid, ApprovalRequest, CancellationToken)"/>
+    /// for any kind of write (PLAN 7g): a SQL statement on a profile, an HTTP request or a GraphQL
+    /// mutation to an API source. The key is the principal, the kind, the profile's or source's id,
+    /// the statement (for HTTP the method and the display URL with its query; for GraphQL the
+    /// document), the canonical parameters (the body or form, the variables) and
+    /// <paramref name="retryKey"/>.
+    /// </summary>
+    /// <param name="wait">The principal and the call's time cap.</param>
+    /// <param name="sourceId">The profile's or API source's id.</param>
+    /// <param name="request">What the user is asked.</param>
+    /// <param name="retryKey">What else an identical retry repeats (the agent's headers, a GraphQL operation name), or null.</param>
+    /// <param name="cancellationToken">The call's token.</param>
+    /// <returns><see cref="WriteAuthorization.ApprovedOnRetry"/> when the prompt was opened by an earlier call, else <see cref="WriteAuthorization.Approved"/>.</returns>
+    public async Task<WriteAuthorization> AuthorizeAsync(RemoteWriteWait wait, Guid sourceId, ApprovalRequest request, string? retryKey, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(wait);
         ArgumentNullException.ThrowIfNull(request);
-        var key = new Key(wait.PrincipalId, profileId, request.Statement, CanonicalJson.Of(request.ParametersJson));
+        var key = new Key(wait.PrincipalId, request.Kind, sourceId, request.Statement, CanonicalJson.Of(request.ParametersJson), retryKey ?? string.Empty);
 
         while (true)
         {
@@ -196,43 +213,30 @@ internal sealed partial class PendingWriteApprovals : IDisposable
 
                     case Outcome.Denied:
                         Forget(entry, current);
-                        throw new LocalMcpException(ErrorCode.ApprovalDenied, DeniedMessage);
+                        throw new LocalMcpException(ErrorCode.ApprovalDenied, ApprovalTexts.PendingDenied(request.Kind));
 
                     case Outcome.Expired:
                         Forget(entry, current);
-                        throw new LocalMcpException(ErrorCode.ApprovalTimeout, ExpiredMessage);
+                        throw new LocalMcpException(ErrorCode.ApprovalTimeout, ApprovalTexts.Expired(request.Kind, RemoteWriteWait.PendingLifetime));
 
                     case Outcome.Withdrawn:
                         Forget(entry, current);
-                        throw new LocalMcpException(ErrorCode.NotAllowedForClient, WithdrawnMessage);
+                        throw new LocalMcpException(ErrorCode.NotAllowedForClient, ApprovalTexts.Withdrawn(request.Kind));
 
                     default:
                         Forget(entry, current);
                         throw entry.Error as LocalMcpException
-                            ?? new LocalMcpException(ErrorCode.Internal, "The approval prompt could not be shown, so the statement was not run.", entry.Error);
+                            ?? new LocalMcpException(ErrorCode.Internal, $"The approval prompt could not be shown, so the {ApprovalTexts.Noun(request.Kind)} was not {(request.Kind == ApprovalKind.Sql ? "run" : "sent")}.", entry.Error);
                 }
             }
         }
     }
 
-    internal const string DeniedMessage = "The user denied this statement in the local-mcp app; it was not run. Do not repeat it unless the user asks you to.";
-
-    internal static readonly string ExpiredMessage = string.Create(
-        CultureInfo.InvariantCulture,
-        $"The user did not answer the approval prompt within {RemoteWriteWait.PendingLifetime.TotalMinutes:0} minutes, so the prompt closed and the statement was not run. Calling db_exec again asks the user again.");
-
-    internal const string WithdrawnMessage =
-        "The approval prompt for this statement was withdrawn because the user changed this client's access in the local-mcp app (writes or remote access turned off, or the client's access revoked); the statement was not run.";
-
     /// <summary>The <see cref="ErrorCode.ApprovalPending"/> error: what the agent must do next.</summary>
     private static LocalMcpException Pending(Entry entry, DateTimeOffset now)
     {
         var minutes = Math.Max(1, (int)Math.Ceiling((entry.Deadline - now).TotalMinutes));
-        return new LocalMcpException(
-            ErrorCode.ApprovalPending,
-            string.Create(
-                CultureInfo.InvariantCulture,
-                $"This write needs the user's approval in the local-mcp app on their computer, and they have not answered yet; it has not run. Ask the user to approve it there, then call db_exec again with exactly the same profile, sql and params within {minutes} minute{(minutes == 1 ? string.Empty : "s")}. Only that identical call runs, once; any other call asks the user again."));
+        return new LocalMcpException(ErrorCode.ApprovalPending, ApprovalTexts.Pending(entry.Request.Kind, minutes));
     }
 
     /// <summary>
@@ -512,7 +516,7 @@ internal sealed partial class PendingWriteApprovals : IDisposable
         Failed,
     }
 
-    private sealed record Key(Guid Principal, Guid Profile, string Statement, string Parameters);
+    private sealed record Key(Guid Principal, ApprovalKind Kind, Guid Source, string Statement, string Parameters, string Extra);
 
     private sealed class Entry
     {

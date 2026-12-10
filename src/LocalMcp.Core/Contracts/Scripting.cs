@@ -46,7 +46,8 @@ public sealed record ScriptResult(JsonNode? Output, string Console, bool Console
 /// <summary>
 /// What a script may do outside itself (SPEC 9.1 host API), implemented app-side (WP 2G) with
 /// the same guardrails as the tools: profile lookup, read-only queries, the write gate and
-/// approval for <see cref="ExecAsync"/>, the session's workspace, and the activity log.
+/// approval for <see cref="ExecAsync"/>, the session's workspace, API sources (PLAN 7g, the
+/// <c>api.*</c> members, with default bodies for hosts that have none), and the activity log.
 /// Errors are <see cref="LocalMcpException"/>; the engine turns them into JavaScript errors
 /// whose <c>code</c> property is the wire code, which a script may catch.
 /// </summary>
@@ -68,6 +69,32 @@ public interface IScriptHost
     Task<TableDescription> DescribeAsync(string profile, string table, CancellationToken cancellationToken);
 
     Task<QueryResult> WorkspaceQueryAsync(string sql, IReadOnlyList<object?> parameters, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// <c>api.get(api, path, options)</c> (PLAN 7g): a read from a REST API source (GET, HEAD, or a
+    /// POST on one of its read POST paths), with the checks of the <c>api_get</c> tool. A missing,
+    /// disabled or hidden API throws <see cref="ErrorCode.UnknownApi"/>. A non-2xx status is a
+    /// response, not an error. Hosts without API sources throw <see cref="ErrorCode.Usage"/>.
+    /// </summary>
+    Task<ApiResponse> ApiGetAsync(string api, ApiRequest request, CancellationToken cancellationToken) =>
+        throw new LocalMcpException(ErrorCode.Usage, ApiCallsNotAvailable);
+
+    /// <summary>
+    /// <c>api.request(api, method, path, options)</c>: a write (POST, PUT, PATCH, DELETE) to a REST
+    /// API source, subject to its write mode and approval like the <c>api_request</c> tool.
+    /// </summary>
+    Task<ApiResponse> ApiRequestAsync(string api, ApiRequest request, CancellationToken cancellationToken) =>
+        throw new LocalMcpException(ErrorCode.Usage, ApiCallsNotAvailable);
+
+    /// <summary>
+    /// <c>api.graphql(api, query, variables, operationName)</c>: a GraphQL query, or a mutation
+    /// subject to the source's write mode and approval like the <c>graphql</c> tool.
+    /// </summary>
+    Task<ApiResponse> ApiGraphQlAsync(string api, GraphQlRequest request, CancellationToken cancellationToken) =>
+        throw new LocalMcpException(ErrorCode.Usage, ApiCallsNotAvailable);
+
+    /// <summary>What a host without API sources says to <c>api.*</c>.</summary>
+    public const string ApiCallsNotAvailable = "API calls (api.get, api.request, api.graphql) are not available here.";
 }
 
 /// <summary>

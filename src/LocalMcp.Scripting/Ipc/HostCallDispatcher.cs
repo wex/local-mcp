@@ -74,6 +74,24 @@ internal static class HostCallDispatcher
                 return new HostCall(id, method, async (h, ct) => Serialize(await h.WorkspaceQueryAsync(sql, parameters, ct).ConfigureAwait(false)));
             }
 
+            case IpcProtocol.ApiGet:
+            {
+                var (api, request) = IpcValues.DecodeApiRequest(message);
+                return new HostCall(id, method, async (h, ct) => Serialize(await h.ApiGetAsync(api, request, ct).ConfigureAwait(false)));
+            }
+
+            case IpcProtocol.ApiRequest:
+            {
+                var (api, request) = IpcValues.DecodeApiRequest(message);
+                return new HostCall(id, method, async (h, ct) => Serialize(await h.ApiRequestAsync(api, request, ct).ConfigureAwait(false)));
+            }
+
+            case IpcProtocol.ApiGraphQl:
+            {
+                var (api, request) = IpcValues.DecodeGraphQl(message);
+                return new HostCall(id, method, async (h, ct) => Serialize(await h.ApiGraphQlAsync(api, request, ct).ConfigureAwait(false)));
+            }
+
             default:
                 throw new IpcProtocolException($"Unknown host method '{IpcMessage.Shorten(method)}'.");
         }

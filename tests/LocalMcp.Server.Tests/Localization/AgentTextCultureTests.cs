@@ -43,7 +43,12 @@ public sealed class AgentTextCultureTests
             await profiles.SaveAsync(TestProfiles.Sqlite("hidden"), ct);
             Directory.CreateDirectory(paths.SavedWorkspacesDirectory);
             await File.WriteAllTextAsync(Path.Combine(paths.SavedWorkspacesDirectory, "broken.duckdb"), "not a database", ct);
-            await server.Services.GetRequiredService<IClientPolicyStore>().SaveAsync(RemotePrincipal, new ClientPolicy { AllowedProfiles = ["local"] }, ct);
+            await server.Services.GetRequiredService<IClientPolicyStore>().SaveAsync(RemotePrincipal, new ClientPolicy { AllowedProfiles = ["local"], AllowedApis = ["gqlapi"] }, ct);
+
+            // API sources (PLAN 7g) in the real store; nothing listens on port 1, so a call fails to connect.
+            var apis = server.Services.GetRequiredService<IApiSourceStore>();
+            await apis.SaveAsync(new ApiSource { Name = "shopapi", Kind = ApiKind.Rest, BaseUrl = "http://127.0.0.1:1/api" }, ct);
+            await apis.SaveAsync(new ApiSource { Name = "gqlapi", Kind = ApiKind.GraphQl, BaseUrl = "http://127.0.0.1:1/graphql" }, ct);
 
             var client = await server.ConnectAsync(ct: ct);
             var messages = new List<(string Call, string Text)>();
@@ -71,6 +76,19 @@ public sealed class AgentTextCultureTests
             await Fail(client, "workspace_export", ("sql", "SELECT 1"), ("path", "nowhere/out.csv"));
             await Fail(client, "list_shared_files", ("path", "nowhere"));
             await Fail(client, "run_saved_script", ("name", "nope"));
+            await Fail(client, "api_get", ("api", "nope"), ("path", "v1"));
+            await Fail(client, "api_get", ("api", "local"), ("path", "v1"));
+            await Fail(client, "api_get", ("api", "shopapi"), ("path", "../admin"));
+            await Fail(client, "api_get", ("api", "shopapi"), ("path", "v1/orders"));
+            await Fail(client, "api_get", ("api", "shopapi"), ("path", "v1"), ("headers", JsonDocument.Parse("""{"Cookie": "a"}""").RootElement));
+            await Fail(client, "api_request", ("api", "shopapi"), ("method", "POST"), ("path", "v1/orders"));
+            await Fail(client, "api_describe", ("api", "shopapi"));
+            await Fail(client, "graphql", ("api", "gqlapi"), ("query", "subscription { a }"));
+            await Fail(client, "graphql", ("api", "gqlapi"), ("query", "query { a "));
+            await Fail(client, "graphql", ("api", "gqlapi"), ("query", "mutation { a }"));
+            await Fail(client, "workspace_load", ("api", "nope"), ("path", "v1"), ("table", "t"));
+            await Fail(client, "workspace_load", ("api", "shopapi"), ("path", "v1"), ("paginate", JsonDocument.Parse("""{"style": "cursor"}""").RootElement), ("table", "t"));
+            await Fail(client, "workspace_load", ("profile", "shopapi"), ("sql", "SELECT 1"), ("table", "t"));
 
             // A saved workspace that cannot be read is listed with a problem, in English.
             var listing = Success(await client.CallToolAsync("list_saved_workspaces", Args(), cancellationToken: ct));
@@ -84,6 +102,8 @@ public sealed class AgentTextCultureTests
                 await Fail(remote.Client, "db_describe", ("profile", "hidden"), ("table", "t"));
                 await Fail(remote.Client, "workspace_save", ("path", "exports/out.duckdb"));
                 await Fail(remote.Client, "workspace_open", ("name", "broken"));
+                await Fail(remote.Client, "api_get", ("api", "shopapi"), ("path", "v1"));
+                await Fail(remote.Client, "graphql", ("api", "gqlapi"), ("query", "mutation { a }"));
             }
 
             // Paused.
@@ -114,7 +134,7 @@ public sealed class AgentTextCultureTests
         try
         {
             Directory.CreateDirectory(paths.SettingsDirectory);
-            foreach (var file in new[] { "profiles.json", "scripts.json", "shared-folders.json" })
+            foreach (var file in new[] { "profiles.json", "scripts.json", "shared-folders.json", "api-sources.json" })
             {
                 await File.WriteAllTextAsync(Path.Combine(paths.SettingsDirectory, file), "{ not json", ct);
             }
@@ -130,6 +150,8 @@ public sealed class AgentTextCultureTests
                 ("run_saved_script", [("name", "report")]),
                 ("list_shared_folders", []),
                 ("list_shared_files", [("path", "exports")]),
+                ("list_apis", []),
+                ("api_get", [("api", "shop"), ("path", "v1")]),
             })
             {
                 var result = await client.CallToolAsync(tool, Args(args), cancellationToken: ct);

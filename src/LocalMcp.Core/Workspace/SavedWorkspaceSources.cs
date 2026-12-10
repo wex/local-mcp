@@ -6,8 +6,9 @@ namespace LocalMcp.Core.Workspace;
 
 /// <summary>
 /// The sidecar file <c>&lt;name&gt;.sources.json</c> next to a saved workspace (WP 6B): where each
-/// table's rows came from (<see cref="TableSource"/>), written by <c>workspace_save</c>, moved by a
-/// rename, deleted with the workspace.
+/// table's rows came from (<see cref="TableSource"/>: profiles and, since Wave 9, API sources, told
+/// apart by <see cref="SourceProfile.Kind"/>), written by <c>workspace_save</c>, moved by a rename,
+/// deleted with the workspace.
 /// </summary>
 /// <remarks>
 /// It records the size of the DuckDB file it belongs to. A sidecar that is missing, unreadable,
@@ -19,6 +20,9 @@ namespace LocalMcp.Core.Workspace;
 internal static class SavedWorkspaceSources
 {
     public const string Suffix = ".sources.json";
+
+    private const string ProfileKind = "profile";
+    private const string ApiKind = "api";
 
     private const int CurrentVersion = 1;
 
@@ -58,12 +62,12 @@ internal static class SavedWorkspaceSources
                 var profiles = new List<SourceProfile>();
                 foreach (var profile in table.Profiles ?? [])
                 {
-                    if (profile is null || profile.Id == Guid.Empty || profile.Name is null)
+                    if (profile is null || profile.Id == Guid.Empty || profile.Name is null || KindFrom(profile.Kind) is not { } kind)
                     {
                         return [];
                     }
 
-                    profiles.Add(new SourceProfile(profile.Id, profile.Name));
+                    profiles.Add(new SourceProfile(profile.Id, profile.Name, kind));
                 }
 
                 result.Add(new TableSource(name, profiles, table.UnknownOrigin));
@@ -87,7 +91,7 @@ internal static class SavedWorkspaceSources
             Tables = sources.Select(s => (TableDto?)new TableDto
             {
                 Table = s.Table,
-                Profiles = s.Profiles.Select(p => (ProfileDto?)new ProfileDto { Id = p.Id, Name = p.Name }).ToList(),
+                Profiles = s.Profiles.Select(p => (ProfileDto?)new ProfileDto { Id = p.Id, Name = p.Name, Kind = KindText(p.Kind) }).ToList(),
                 UnknownOrigin = s.UnknownOrigin,
             }).ToList(),
         };
@@ -119,6 +123,19 @@ internal static class SavedWorkspaceSources
             // A sidecar that stays behind no longer matches any file's size.
         }
     }
+
+    /// <summary>
+    /// The source kind as stored. A record without one was written before API sources existed
+    /// (PLAN 7g) and names a profile; a kind this version does not know makes the record unusable.
+    /// </summary>
+    internal static SourceKind? KindFrom(string? text) => text switch
+    {
+        null or ProfileKind => SourceKind.Profile,
+        ApiKind => SourceKind.Api,
+        _ => null,
+    };
+
+    internal static string KindText(SourceKind kind) => kind == SourceKind.Api ? ApiKind : ProfileKind;
 
     private static long FileLength(string path)
     {
@@ -155,6 +172,9 @@ internal static class SavedWorkspaceSources
         public Guid Id { get; set; }
 
         public string? Name { get; set; }
+
+        /// <summary><c>profile</c> or <c>api</c>; absent in files written before Wave 9 (a profile).</summary>
+        public string? Kind { get; set; }
     }
 }
 

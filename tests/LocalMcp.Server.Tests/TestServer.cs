@@ -47,6 +47,12 @@ internal sealed class TestServer : IAsyncDisposable
         services.TryAddSingleton<IScriptRunner>(Scripts);
         services.TryAddSingleton<IScriptLibrary>(Library);
         services.TryAddSingleton(new PipeServerOptions { PipeName = $"local-mcp-test-{Guid.NewGuid():N}" });
+
+        // Wave 9 API sources: an empty store and the scripted client; API tests use the real Core client (RealApis).
+        services.TryAddSingleton<IApiSourceStore>(Apis);
+        services.TryAddSingleton<IApiClient>(ApiClient);
+        services.TryAddSingleton<ISecretStore>(Secrets);
+        services.TryAddSingleton<IApiWorkspaceLoader>(sp => Tools.Apis.RealApis.Loader(sp.GetRequiredService<IApiClient>()));
         services.AddServiceModules(typeof(ServerAssembly).Assembly);
 
         // For tests that need a module's registration gone (e.g. no OAuth extension).
@@ -75,6 +81,12 @@ internal sealed class TestServer : IAsyncDisposable
     public FakeScriptRunner Scripts { get; } = new();
 
     public InMemoryScriptLibrary Library { get; } = new();
+
+    public InMemoryApiSourceStore Apis { get; } = new();
+
+    public FakeApiClient ApiClient { get; } = new();
+
+    public InMemorySecretStore Secrets { get; } = new();
 
     public PauseState Pause { get; } = new();
 

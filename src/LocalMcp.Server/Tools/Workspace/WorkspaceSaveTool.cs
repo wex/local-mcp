@@ -2,6 +2,7 @@ using System.ComponentModel;
 using LocalMcp.Core.Contracts;
 using LocalMcp.Server.Policy;
 using LocalMcp.Server.Sessions;
+using LocalMcp.Server.Tools.Apis;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 
@@ -38,6 +39,7 @@ internal static class WorkspaceSaveTool
         IWorkspaceManager workspaces,
         ISharedFolders folders,
         IProfileStore profiles,
+        ApiAccess apis,
         ClientPolicies policies,
         McpServer server,
         [Description("Name of the saved workspace to write, for example 'sales_2026'. Leave out when giving 'path'.")] string? name = null,
@@ -65,7 +67,7 @@ internal static class WorkspaceSaveTool
                 var target = await WorkspaceArguments.SavedLocationAsync(name, path, folders, FileIntent.Write, overwrite, ct).ConfigureAwait(false);
 
                 // A remote client replaces only a saved workspace it may open (SPEC 7.4).
-                var access = await SavedWorkspaceAccess.ForAsync(policies.For(session), profiles, ct).ConfigureAwait(false);
+                var access = await SavedWorkspaceAccess.ForAsync(policies.For(session), profiles, apis.ListOrNoneAsync, ct).ConfigureAwait(false);
                 var result = await workspaces.SaveAsync(session.SessionId, target, overwrite, access.Filter, ct).ConfigureAwait(false);
                 call.RowCount = result.Tables.Sum(t => t.RowCount);
                 return new SaveOutput(

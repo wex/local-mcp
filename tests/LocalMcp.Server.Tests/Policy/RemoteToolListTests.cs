@@ -12,7 +12,7 @@ public sealed class RemoteToolListTests
 {
     private static readonly string[] AllTools =
     [
-        "db_describe", "db_exec", "db_query", "db_schema", "db_tables", "list_profiles", "list_saved_scripts", "list_saved_workspaces",
+        "api_describe", "api_get", "api_request", "db_describe", "db_exec", "db_query", "db_schema", "db_tables", "graphql", "list_apis", "list_profiles", "list_saved_scripts", "list_saved_workspaces",
         "list_shared_files", "list_shared_folders", "run_js", "run_saved_script", "workspace_export", "workspace_import", "workspace_load",
         "workspace_open", "workspace_query", "workspace_save", "workspace_tables",
     ];
@@ -74,12 +74,13 @@ public sealed class RemoteToolListTests
     public async Task Allowing_writes_shows_db_exec_and_still_not_export()
     {
         await using var harness = await PolicyHarness.StartAsync();
-        await harness.SetPolicyAsync(new ClientPolicy { AllowWrites = true, ReadSharedFolders = true });
+        await harness.SetPolicyAsync(new ClientPolicy { AllowWrites = true, ReadSharedFolders = true, AllowedApis = ["shop"] });
         var remote = await harness.RemoteAsync(Ct);
 
         var names = await remote.ToolNamesAsync(Ct);
 
         Assert.Contains("db_exec", names);
+        Assert.Contains("api_request", names);
         Assert.DoesNotContain("workspace_export", names);
         // Everything but workspace_export.
         Assert.Equal(AllTools.Length - 1, names.Count);

@@ -22,10 +22,15 @@ internal sealed class ToolCall
     /// <summary>MCP tool name.</summary>
     public string Tool { get; }
 
-    public string? Profile { get; init; }
+    /// <summary>The profile, or for the API tools the API source (PLAN 7g); the body may replace the agent's spelling with the canonical name.</summary>
+    public string? Profile { get; set; }
 
-    /// <summary>SQL text or script source, and nothing else; null for tools that have neither.</summary>
-    public string? Statement { get; init; }
+    /// <summary>
+    /// SQL text or script source, and nothing else; null for tools that have neither. The API tools
+    /// (PLAN 7g) put the method and URL here, or the GraphQL document; the body may replace the
+    /// agent's path with the checked URL once the API source is known.
+    /// </summary>
+    public string? Statement { get; set; }
 
     /// <summary>Parameters as a compact JSON array.</summary>
     public string? ParametersJson { get; init; }
@@ -38,6 +43,9 @@ internal sealed class ToolCall
 
     /// <summary>Rows returned or affected, when the tool has such a count.</summary>
     public long? RowCount { get; set; }
+
+    /// <summary>The HTTP status an API answered with (PLAN 7g), for the API tools; the body sets it.</summary>
+    public int? HttpStatus { get; set; }
 
     /// <summary>
     /// What the activity entry of a successful call says (e.g. that the user approved a remote

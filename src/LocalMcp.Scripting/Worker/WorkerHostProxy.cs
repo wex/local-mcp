@@ -61,6 +61,15 @@ internal sealed class WorkerHostProxy : IScriptHost
             m["params"] = IpcValues.EncodeParameters(parameters ?? []);
         }));
 
+    public Task<ApiResponse> ApiGetAsync(string api, ApiRequest request, CancellationToken cancellationToken) =>
+        Task.FromResult(Call<ApiResponse>(IpcProtocol.ApiGet, m => IpcValues.EncodeApiRequest(m, api, request)));
+
+    public Task<ApiResponse> ApiRequestAsync(string api, ApiRequest request, CancellationToken cancellationToken) =>
+        Task.FromResult(Call<ApiResponse>(IpcProtocol.ApiRequest, m => IpcValues.EncodeApiRequest(m, api, request)));
+
+    public Task<ApiResponse> ApiGraphQlAsync(string api, GraphQlRequest request, CancellationToken cancellationToken) =>
+        Task.FromResult(Call<ApiResponse>(IpcProtocol.ApiGraphQl, m => IpcValues.EncodeGraphQl(m, api, request)));
+
     private T Call<T>(string method, Action<JsonObject> fill)
     {
         var message = IpcMessage.Create(IpcProtocol.Call);

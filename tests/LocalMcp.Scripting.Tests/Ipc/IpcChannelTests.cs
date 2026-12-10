@@ -32,7 +32,7 @@ public sealed class IpcChannelTests
         await writer.WriteAsync(IpcMessage.Create(IpcProtocol.Hello), ct);
 
         var reader = Reader(buffer.ToArray());
-        Assert.Equal("""{"v":1,"type":"call","sql":"select 'ä' -- ?"}""", reader.Read()!.ToJsonString(new System.Text.Json.JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }));
+        Assert.Equal("""{"v":2,"type":"call","sql":"select 'ä' -- ?"}""", reader.Read()!.ToJsonString(new System.Text.Json.JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }));
         Assert.Equal(IpcProtocol.Hello, IpcMessage.TypeOf((await reader.ReadAsync(ct))!));
         Assert.Null(await reader.ReadAsync(ct));
     }
@@ -61,8 +61,8 @@ public sealed class IpcChannelTests
     [InlineData("not json")]
     [InlineData("[1,2]")]
     [InlineData("\"text\"")]
-    [InlineData("""{"v":1,"type":"hello","type":"call"}""")]
-    [InlineData("""{"v":1,"type":"hello"} trailing""")]
+    [InlineData("""{"v":2,"type":"hello","type":"call"}""")]
+    [InlineData("""{"v":2,"type":"hello"} trailing""")]
     public void A_body_that_is_not_one_json_object_is_a_violation(string body)
     {
         Assert.Throws<IpcProtocolException>(() => Reader(Frame(body)).Read());
@@ -79,7 +79,7 @@ public sealed class IpcChannelTests
     public async Task The_end_of_the_stream_is_null_even_inside_a_frame()
     {
         var ct = TestContext.Current.CancellationToken;
-        var full = Frame("""{"v":1,"type":"hello"}""");
+        var full = Frame("""{"v":2,"type":"hello"}""");
 
         Assert.Null(Reader([]).Read());
         Assert.Null(Reader(full[..2]).Read());

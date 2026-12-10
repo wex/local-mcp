@@ -30,6 +30,10 @@ namespace LocalMcp.Scripting.Worker;
 /// otherwise it ends the script with <c>SCRIPT_ERROR</c> and the code in the message. In
 /// <c>params</c>, integral numbers are long, other numbers double, and
 /// <c>{"decimal": "1.5"}</c> is decimal.</item>
+/// <item><c>api_get</c> (<c>api</c>, <c>path</c>, <c>query</c> as an object of strings),
+/// <c>api_request</c> (<c>api</c>, <c>method</c>, <c>path</c>, <c>body</c>), <c>api_graphql</c>
+/// (<c>api</c>, <c>query</c>, <c>variables</c>, <c>operation_name</c>): an API host call (PLAN 7g),
+/// whose response is added to the results; <c>catch</c> as above.</item>
 /// <item><c>throw</c> (<c>code</c>, <c>message</c>): fails with that error, carrying the console
 /// logged so far.</item>
 /// <item><c>spin</c>: a busy loop that never ends. <c>sleep</c> (<c>ms</c>).</item>
@@ -103,6 +107,9 @@ internal sealed class ProbeEngine : IScriptEngine
                     break;
                 case "query" or "exec" or "tables" or "describe" or "workspace":
                     results.Add(CallHost(host, op, step));
+                    break;
+                case "api_get" or "api_request" or "api_graphql":
+                    results.Add(CallApi(host, op, step));
                     break;
                 case "throw":
                     // Like the JavaScript engine, the failure keeps the console so far (uncapped: the worker caps it).
@@ -180,6 +187,38 @@ internal sealed class ProbeEngine : IScriptEngine
         }
     }
 
+    private static JsonNode? CallApi(IScriptHost host, string op, JsonObject step)
+    {
+        var api = (string?)step["api"] ?? string.Empty;
+        try
+        {
+            var response = op switch
+            {
+                "api_get" => host.ApiGetAsync(api, new ApiRequest("GET", (string)step["path"]!) { Query = Pairs(step["query"] as JsonObject) }, CancellationToken.None).GetAwaiter().GetResult(),
+                "api_request" => host.ApiRequestAsync(
+                    api,
+                    new ApiRequest((string)step["method"]!, (string)step["path"]!) { Body = step["body"] is { } body ? new ApiBody { Json = body.DeepClone() } : null },
+                    CancellationToken.None).GetAwaiter().GetResult(),
+                _ => host.ApiGraphQlAsync(
+                    api,
+                    new GraphQlRequest((string)step["query"]!) { Variables = step["variables"]?.DeepClone() as JsonObject, OperationName = (string?)step["operation_name"] },
+                    CancellationToken.None).GetAwaiter().GetResult(),
+            };
+            return JsonSerializer.SerializeToNode(response, Ipc.IpcJson.Options);
+        }
+        catch (LocalMcpException ex) when ((bool?)step["catch"] == true)
+        {
+            return new JsonObject { ["error"] = new JsonObject { ["code"] = ex.Code.ToWire(), ["message"] = ex.Message } };
+        }
+        catch (LocalMcpException ex)
+        {
+            throw new LocalMcpException(ErrorCode.ScriptError, $"{ex.Code.ToWire()}: {ex.Message}");
+        }
+    }
+
+    private static List<KeyValuePair<string, string>> Pairs(JsonObject? obj) =>
+        obj is null ? [] : obj.Select(p => new KeyValuePair<string, string>(p.Key, (string)p.Value!)).ToList();
+
     private static object?[] Parameters(JsonArray? array) =>
         array is null
             ? []
@@ -253,15 +292,15 @@ internal sealed class ProbeEngine : IScriptEngine
         {
             "json" => Frame("this is not json"u8.ToArray()),
             "length" => [0xFF, 0xFF, 0xFF, 0x7F, 1, 2, 3],
-            "type" => Frame("""{"v":1,"type":"bogus"}"""u8.ToArray()),
+            "type" => Frame("""{"v":2,"type":"bogus"}"""u8.ToArray()),
             "version" => Frame("""{"v":99,"type":"done","output":null,"console":"","console_truncated":false}"""u8.ToArray()),
-            "extra" => Frame("""{"v":1,"type":"done","output":1,"console":"","console_truncated":false,"also":1}"""u8.ToArray()),
-            "call" => Frame("""{"v":1,"type":"call","id":1,"method":"drop_database","profile":"p"}"""u8.ToArray()),
-            "params" => Frame("""{"v":1,"type":"call","id":1,"method":"query","profile":"p","sql":"select ?","params":[1]}"""u8.ToArray()),
-            "failed_console_type" => Frame("""{"v":1,"type":"failed","code":"SCRIPT_ERROR","message":"x","console":5,"console_truncated":false}"""u8.ToArray()),
-            "failed_console_flag_only" => Frame("""{"v":1,"type":"failed","code":"SCRIPT_ERROR","message":"x","console_truncated":true}"""u8.ToArray()),
-            "failed_console_flag_missing" => Frame("""{"v":1,"type":"failed","code":"SCRIPT_ERROR","message":"x","console":"a"}"""u8.ToArray()),
-            "failed_console_big" => Frame("""{"v":1,"type":"failed","code":"SCRIPT_ERROR","message":"x","console":"0123456789abcdef","console_truncated":false}"""u8.ToArray()),
+            "extra" => Frame("""{"v":2,"type":"done","output":1,"console":"","console_truncated":false,"also":1}"""u8.ToArray()),
+            "call" => Frame("""{"v":2,"type":"call","id":1,"method":"drop_database","profile":"p"}"""u8.ToArray()),
+            "params" => Frame("""{"v":2,"type":"call","id":1,"method":"query","profile":"p","sql":"select ?","params":[1]}"""u8.ToArray()),
+            "failed_console_type" => Frame("""{"v":2,"type":"failed","code":"SCRIPT_ERROR","message":"x","console":5,"console_truncated":false}"""u8.ToArray()),
+            "failed_console_flag_only" => Frame("""{"v":2,"type":"failed","code":"SCRIPT_ERROR","message":"x","console_truncated":true}"""u8.ToArray()),
+            "failed_console_flag_missing" => Frame("""{"v":2,"type":"failed","code":"SCRIPT_ERROR","message":"x","console":"a"}"""u8.ToArray()),
+            "failed_console_big" => Frame("""{"v":2,"type":"failed","code":"SCRIPT_ERROR","message":"x","console":"0123456789abcdef","console_truncated":false}"""u8.ToArray()),
             _ => throw new LocalMcpException(ErrorCode.ScriptError, $"Unknown garbage kind '{kind}'."),
         };
 

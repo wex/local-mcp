@@ -18,8 +18,8 @@ internal static class RunJsTool
         sandbox and returns the value it passes to output(). Use it when a small result needs reshaping or combining
         in ways SQL makes awkward, for example merging rows from two profiles or computing derived values. Do the
         heavy work in SQL first (db_query), and use the workspace tools for large data, statistics or files; a
-        script is not a way around the result caps. The host API is all a script can reach (no files, network,
-        processes or environment):
+        script is not a way around the result caps. The host API is all a script can reach (no files, processes or
+        environment, and no network beyond the user's APIs):
         - open(profile): a connection to a profile from list_profiles.
         - conn.query(sql, params): array of row objects; read-only and capped like db_query (rows, bytes, time).
           The array also has two properties that JSON.stringify and for...of skip: 'columns' ([{name, type}]) and
@@ -31,6 +31,11 @@ internal static class RunJsTool
           'allow' runs it.
         - conn.tables(), conn.describe(table): introspection like db_tables and db_describe.
         - workspace.query(sql, params): SQL against this session's workspace; same row shape, columns and truncated.
+        - api.get(api, path, {query, headers, method, body}), api.request(api, method, path, {query, headers, body,
+          form}), api.graphql(api, query, variables, operationName): the APIs from list_apis, with the checks of
+          api_get, api_request and graphql; api.request and GraphQL mutations follow the API's write mode like
+          conn.exec. Each returns {status, headers, content_type, json, text, truncated}; a non-2xx status is
+          returned, not thrown. A response with truncated true has no json, only the start of the body as text.
         - args: the 'args' array of this call. output(value): sets the result. console.log(...): captured.
         Write ? placeholders and pass values in params; never paste values into the SQL. A failed host call throws
         an Error whose 'code' property is the error code (e.g. QUERY_ERROR), which the script may catch. Limits:

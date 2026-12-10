@@ -1,4 +1,5 @@
 using LocalMcp.Server.Tools;
+using LocalMcp.Server.Tools.Apis;
 using LocalMcp.Server.Tools.Library;
 using LocalMcp.Server.Tools.Scripting;
 using LocalMcp.Server.Tools.Workspace;
@@ -16,6 +17,12 @@ internal enum RemoteToolRule
 
     /// <summary>Only when the client's policy allows reading shared folders.</summary>
     ReadSharedFolders,
+
+    /// <summary>Only when the client's policy allows at least one API source (PLAN 7g).</summary>
+    Apis,
+
+    /// <summary>Only when the client's policy allows at least one API source and writes.</summary>
+    ApiWrites,
 
     /// <summary>Never.</summary>
     Never,
@@ -63,6 +70,15 @@ internal static class RemoteToolRules
         [ListSharedFoldersTool.Name] = RemoteToolRule.ReadSharedFolders,
         [ListSharedFilesTool.Name] = RemoteToolRule.ReadSharedFolders,
         [WorkspaceImportTool.Name] = RemoteToolRule.ReadSharedFolders,
+
+        // API sources (PLAN 7g): offered only once the policy allows an API; APIs outside it are
+        // refused as unknown inside each tool. api_request always writes; a GraphQL mutation is
+        // refused inside the tool without writes.
+        [ListApisTool.Name] = RemoteToolRule.Apis,
+        [ApiDescribeTool.Name] = RemoteToolRule.Apis,
+        [ApiGetTool.Name] = RemoteToolRule.Apis,
+        [GraphQlTool.Name] = RemoteToolRule.Apis,
+        [ApiRequestTool.Name] = RemoteToolRule.ApiWrites,
 
         // Remote clients never write to the user's folders.
         [WorkspaceExportTool.Name] = RemoteToolRule.Never,

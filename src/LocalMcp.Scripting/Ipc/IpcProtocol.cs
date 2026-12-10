@@ -1,12 +1,14 @@
 namespace LocalMcp.Scripting.Ipc;
 
 /// <summary>
-/// The protocol between the app and a script worker (SPEC 9.1), version 1.
+/// The protocol between the app and a script worker (SPEC 9.1), version 2 (version 1 without the
+/// API calls of PLAN 7g). The app and its worker come from the same build; a worker of another
+/// version is refused at its first message.
 /// </summary>
 /// <remarks>
 /// <para>Transport: one duplex pipe per run (the worker's standard input and output). Each
 /// message is a frame: a 4-byte little-endian length followed by that many bytes of UTF-8
-/// JSON, whose root is an object with <c>"v": 1</c> and a <c>"type"</c>.</para>
+/// JSON, whose root is an object with <c>"v"</c> (<see cref="Version"/>) and a <c>"type"</c>.</para>
 /// <para>Conversation (worker → app is untrusted and validated field by field; unknown fields
 /// are a violation):</para>
 /// <list type="number">
@@ -14,8 +16,9 @@ namespace LocalMcp.Scripting.Ipc;
 /// <item>app → worker <c>run</c>: <c>engine</c>, <c>source</c>, <c>args</c> (JSON array) and
 /// <c>limits</c>.</item>
 /// <item>worker → app <c>call</c> (any number, one at a time): <c>id</c> (increasing from 1),
-/// <c>method</c> (<see cref="Query"/>, <see cref="Exec"/>, <see cref="Tables"/>,
-/// <see cref="Describe"/>, <see cref="WorkspaceQuery"/>) and its arguments; app → worker
+/// <c>method</c> (<see cref="Open"/>, <see cref="Query"/>, <see cref="Exec"/>, <see cref="Tables"/>,
+/// <see cref="Describe"/>, <see cref="WorkspaceQuery"/>, <see cref="ApiGet"/>,
+/// <see cref="ApiRequest"/>, <see cref="ApiGraphQl"/>) and its arguments; app → worker
 /// <c>reply</c> with the same <c>id</c> and either <c>result</c> or
 /// <c>error</c> (<c>{"code": "QUERY_ERROR", "message": "..."}</c>).</item>
 /// <item>worker → app, last: <c>done</c> (<c>output</c>, <c>console</c>,
@@ -26,7 +29,7 @@ namespace LocalMcp.Scripting.Ipc;
 /// </remarks>
 internal static class IpcProtocol
 {
-    public const int Version = 1;
+    public const int Version = 2;
 
     /// <summary>Largest frame the app accepts from a worker.</summary>
     public const int MaxWorkerFrameBytes = 16 * 1024 * 1024;
@@ -55,4 +58,11 @@ internal static class IpcProtocol
     public const string Tables = "tables";
     public const string Describe = "describe";
     public const string WorkspaceQuery = "workspace.query";
+
+    // API calls (PLAN 7g). A REST call carries api, http_method, path, query ([[name, value], ...]),
+    // headers ({name: value}) and either body (any JSON) or form ([[name, value], ...]); a GraphQL
+    // call api, query, variables (an object) and operation_name. The result is the API response.
+    public const string ApiGet = "api.get";
+    public const string ApiRequest = "api.request";
+    public const string ApiGraphQl = "api.graphql";
 }

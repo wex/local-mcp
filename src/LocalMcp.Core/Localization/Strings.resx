@@ -51,6 +51,9 @@
   <data name="OAuth.PoliciesUnavailable" xml:space="preserve"><value>Client policies are not available, so a client cannot be approved.</value></data>
   <data name="OAuth.RegistrationExpired" xml:space="preserve"><value>The client's registration has expired. Connect it again.</value></data>
   <data name="Policy.ProfileNameMissing" xml:space="preserve"><value>Each allowed profile must have a name.</value></data>
+  <data name="Policy.ApiNameMissing" xml:space="preserve"><value>Each allowed API must have a name.</value></data>
+  <data name="Policy.ApiNameInvalid" xml:space="preserve"><value>'{0}' is not a valid API name.</value></data>
+  <data name="Policy.ApiTwice" xml:space="preserve"><value>The API '{0}' is allowed twice.</value></data>
   <data name="Policy.RowCap" xml:space="preserve"><value>The row cap must be a positive number.</value></data>
   <data name="Policy.SizeCap" xml:space="preserve"><value>The size cap must be a positive number of bytes.</value></data>
   <data name="Policy.TimeCap" xml:space="preserve"><value>The time cap must be between 1 second and 1 hour.</value></data>

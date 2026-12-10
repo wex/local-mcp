@@ -1,5 +1,6 @@
 using LocalMcp.Core.Contracts;
 using LocalMcp.Core.Localization;
+using LocalMcp.Core.Profiles;
 
 namespace LocalMcp.Core.Policy;
 
@@ -19,6 +20,8 @@ public static class ClientPolicyRules
             errors.Add(CoreText.Message("Policy.ProfileNameMissing"));
         }
 
+        CheckApis(policy.AllowedApis, errors);
+
         if (policy.MaxRows is <= 0)
         {
             errors.Add(CoreText.Message("Policy.RowCap"));
@@ -35,5 +38,31 @@ public static class ClientPolicyRules
         }
 
         return errors;
+    }
+
+    /// <summary>
+    /// Allowed API names (PLAN 7g): each a valid name (the rules of profile and API source names),
+    /// each once, case-insensitively.
+    /// </summary>
+    private static void CheckApis(IReadOnlyList<string>? apis, List<string> errors)
+    {
+        if (apis is null || apis.Any(string.IsNullOrWhiteSpace))
+        {
+            errors.Add(CoreText.Message("Policy.ApiNameMissing"));
+            return;
+        }
+
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var api in apis)
+        {
+            if (!ProfileValidator.IsValidName(api))
+            {
+                errors.Add(CoreText.Message("Policy.ApiNameInvalid", api.Length <= 80 ? api : string.Concat(api.AsSpan(0, 80), "...")));
+            }
+            else if (!seen.Add(api))
+            {
+                errors.Add(CoreText.Message("Policy.ApiTwice", api));
+            }
+        }
     }
 }

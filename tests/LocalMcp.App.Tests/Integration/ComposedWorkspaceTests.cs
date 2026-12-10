@@ -25,14 +25,17 @@ public sealed class ComposedWorkspaceTests : IAsyncLifetime
 {
     private static readonly string[] AllTools =
     [
-        "db_describe", "db_exec", "db_query", "db_schema", "db_tables", "list_profiles", "list_saved_scripts", "list_saved_workspaces", "list_shared_files", "list_shared_folders", "run_js",
-        "run_saved_script", "workspace_export", "workspace_import", "workspace_load", "workspace_open", "workspace_query", "workspace_save", "workspace_tables",
+        "api_describe", "api_get", "api_request", "db_describe", "db_exec", "db_query", "db_schema", "db_tables", "graphql", "list_apis", "list_profiles", "list_saved_scripts",
+        "list_saved_workspaces", "list_shared_files", "list_shared_folders", "run_js", "run_saved_script", "workspace_export", "workspace_import", "workspace_load", "workspace_open", "workspace_query", "workspace_save", "workspace_tables",
     ];
 
     private static readonly HashSet<string> KnownArguments =
     [
         "profile", "sql", "params", "max_rows", "max_bytes", "timeout_seconds", "schema", "table",
         "replace", "path", "format", "overwrite", "script", "args", "max_entries", "name", "sheet",
+
+        // API tools and the API form of workspace_load (PLAN 7g).
+        "api", "detail", "query", "headers", "method", "body", "form", "variables", "operation_name", "graphql", "paginate", "records_path",
     ];
 
     private readonly AppPaths _paths = AppPaths.ForTemp();
