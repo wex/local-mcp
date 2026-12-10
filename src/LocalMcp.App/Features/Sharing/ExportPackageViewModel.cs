@@ -129,7 +129,7 @@ internal sealed partial class ExportPackageViewModel : ObservableObject
             InfoMessage = T.Format(
                 "Sharing.Exported",
                 Path.GetFileName(result.Path),
-                WorkspaceSettingsRules.FormatBytes(result.Bytes),
+                LocalMcp.App.Features.Workspace.ByteSize.Format(result.Bytes),
                 result.Tables.ToString(CultureInfo.CurrentCulture),
                 result.Scripts.ToString(CultureInfo.CurrentCulture),
                 result.Profiles.ToString(CultureInfo.CurrentCulture));
@@ -149,7 +149,7 @@ internal sealed partial class ExportPackageViewModel : ObservableObject
         var tables = workspace.Tables.Count == 1
             ? T.Get("Sharing.OneTable")
             : T.Format("Sharing.Tables", workspace.Tables.Count.ToString(CultureInfo.CurrentCulture));
-        return $"{workspace.Name} ({tables}, {WorkspaceSettingsRules.FormatBytes(workspace.SizeBytes)})";
+        return $"{workspace.Name} ({tables}, {LocalMcp.App.Features.Workspace.ByteSize.Format(workspace.SizeBytes)})";
     }
 
     private void Fill(ObservableCollection<PackageItem> target, IEnumerable<PackageItem> items)

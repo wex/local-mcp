@@ -5,8 +5,9 @@ build at the same time. Section numbers such as "SPEC 7.2" refer to that file.
 
 Status: Waves 0-5 done; v0.3.0 released (unsigned). 5E (real Claude.ai and ChatGPT
 accounts) is the user's next check. Wave 6 (tunnel automation, Finnish UI, project
-packages) in progress: 6-0 and phase 1 (6A-6D) merged; 6E (Clients and Workspace pages,
-tunnel panel placement) running (section 7d).
+packages) done: the whole UI is in English and Finnish, ngrok and Cloudflare tunnels run
+from the app, and projects are shared as packages (section 7d). Hand checks with real
+tunnel accounts are open.
 
 ## 1. How the work is organised
 
@@ -721,6 +722,14 @@ saved workspaces back by source profile. 6C and 6D: 258 strings; the language se
 is on the About page (no "restart now": the only restart path is the update's); the shell
 remembers the last page by type. Open: a "needs review" state for imported scripts (the
 library has none, so they arrive disabled); Core messages shown in the UI stay English.
+
+**Phase 2 outcome.** 6E translated Clients (211 keys) and Workspace (68), placed the
+tunnel panel in the Clients page's remote section (the standalone page is gone), refills
+the public URL when the tunnel stores one, can start the tunnel when remote access is
+turned on without a URL, sends `ngrok-skip-browser-warning` in the reachability probe,
+and shows the tunnel in the tray menu. `NotYetTranslated.txt` is empty. Core and server
+messages the UI shows as they are (store errors, token label rules, settings file
+problems, the tunnel's detail line) stay English.
 
 Phase 2, after phase 1 is merged: **6E** Finnish UI for Clients and Workspace (the pages
 6A and 6B add to), and the final sweep (the XAML literal test with an empty allow-list).

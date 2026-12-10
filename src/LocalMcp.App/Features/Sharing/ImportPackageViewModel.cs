@@ -183,7 +183,7 @@ internal sealed partial class ImportPackageViewModel : ObservableObject
             by,
             preview.CreatedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture),
             preview.AppVersion,
-            WorkspaceSettingsRules.FormatBytes(preview.Bytes));
+            LocalMcp.App.Features.Workspace.ByteSize.Format(preview.Bytes));
         PackageNote = preview.Note.Length > 0 ? preview.Note : null;
 
         if (preview.WorkspaceName is { } workspaceName)
