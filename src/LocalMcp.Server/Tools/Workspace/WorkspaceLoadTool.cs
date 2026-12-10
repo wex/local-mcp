@@ -12,8 +12,9 @@ namespace LocalMcp.Server.Tools.Workspace;
 /// invisible to the user and to other sessions and deleted when the session ends. Tools that
 /// change it (<c>workspace_load</c>, <c>workspace_import</c>, <c>workspace_query</c>) are
 /// therefore not read-only, but not destructive either: replacing or dropping a scratch table
-/// destroys nothing of the user's. Only <c>workspace_export</c> touches the user's files, and
-/// with <c>overwrite</c> it replaces one, so it alone is destructive.
+/// destroys nothing of the user's. Only <c>workspace_export</c> and <c>workspace_save</c> write
+/// what the user keeps (a file, a saved workspace), and with <c>overwrite</c> they replace one, so
+/// they alone are destructive. <c>workspace_open</c> only reads a saved workspace or file.
 /// </remarks>
 [McpServerToolType]
 internal static class WorkspaceLoadTool
@@ -56,7 +57,7 @@ internal static class WorkspaceLoadTool
             Profile = profile,
             Statement = sql,
             ParametersJson = ToolArguments.ParametersJson(@params),
-            ArgumentsJson = ToolArguments.ArgumentsJson(("table", table), ("replace", replace)),
+            ArgumentsJson = ToolArguments.ArgumentsJson(("table", table), ("replace", replace), ("max_rows", max_rows), ("max_bytes", max_bytes), ("timeout_seconds", timeout_seconds)),
         };
 
         return executor.RunAsync(

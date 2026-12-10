@@ -70,7 +70,7 @@ public sealed class WorkspaceSecurityTests
             var sql = string.Format(System.Globalization.CultureInfo.InvariantCulture, template, Lit(path));
             var ex = await Assert.ThrowsAsync<LocalMcpException>(() => ws.QueryAsync(sql, [], null, WorkspaceFixture.Ct));
             Assert.True(ex.Code is ErrorCode.QueryError or ErrorCode.Usage, $"{sql}: {ex.Code} {ex.Message}");
-            Assert.DoesNotContain("secret", ex.Message.Replace(outside, string.Empty, StringComparison.Ordinal), StringComparison.Ordinal);
+            Assert.DoesNotContain("top-secret", ex.Message, StringComparison.Ordinal); // the agent's own path may be echoed (redacted), the content never
         }
     }
 

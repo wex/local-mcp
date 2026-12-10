@@ -40,6 +40,7 @@ internal static class DbExecTool
             Profile = profile,
             Statement = sql,
             ParametersJson = parametersJson,
+            ArgumentsJson = ToolArguments.ArgumentsJson(("timeout_seconds", timeout_seconds)),
         };
 
         return executor.RunAsync(

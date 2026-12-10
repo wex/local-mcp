@@ -12,34 +12,39 @@ internal readonly record struct SizeGuard(long Cap, long Start)
 }
 
 /// <summary>
-/// Polls the workspace size while a statement runs and trips <c>exceeded</c> (which interrupts
-/// the statement) once the guard says the cap is reached.
+/// Polls a size while a statement runs (the workspace's, or the file a save writes) and trips
+/// <c>exceeded</c> (which interrupts the statement) once the guard says the cap is reached.
 /// </summary>
 internal sealed class SizeMonitor : IDisposable
 {
-    private readonly DuckDbWorkspace _workspace;
+    private readonly Func<long> _size;
     private readonly SizeGuard _guard;
     private readonly CancellationTokenSource _exceeded;
     private readonly ITimer _timer;
     private int _tripped;
 
-    private SizeMonitor(DuckDbWorkspace workspace, SizeGuard guard, CancellationTokenSource exceeded)
+    private SizeMonitor(DuckDbWorkspace workspace, Func<long> size, SizeGuard guard, CancellationTokenSource exceeded)
     {
-        _workspace = workspace;
+        _size = size;
         _guard = guard;
         _exceeded = exceeded;
         var interval = workspace.Settings.SizePollInterval;
         _timer = workspace.Time.CreateTimer(_ => Check(), null, interval, interval);
     }
 
+    /// <summary>Watches the workspace's own file.</summary>
     public static SizeMonitor Start(DuckDbWorkspace workspace, SizeGuard guard, CancellationTokenSource exceeded) =>
-        new(workspace, guard, exceeded);
+        new(workspace, () => workspace.SizeBytes, guard, exceeded);
+
+    /// <summary>Watches <paramref name="size"/>, on the workspace's timer settings.</summary>
+    public static SizeMonitor Start(DuckDbWorkspace workspace, Func<long> size, SizeGuard guard, CancellationTokenSource exceeded) =>
+        new(workspace, size, guard, exceeded);
 
     public void Dispose() => _timer.Dispose();
 
     private void Check()
     {
-        if (!_guard.Exceeded(_workspace.SizeBytes) || Interlocked.Exchange(ref _tripped, 1) == 1)
+        if (!_guard.Exceeded(_size()) || Interlocked.Exchange(ref _tripped, 1) == 1)
         {
             return;
         }

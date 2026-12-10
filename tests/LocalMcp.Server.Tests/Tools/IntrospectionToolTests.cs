@@ -107,7 +107,7 @@ public sealed class IntrospectionToolTests
         Assert.Equal(["customers", "items"], json.GetProperty("omitted_tables").EnumerateArray().Select(e => e.GetString()));
         Assert.Equal("orders", json.GetProperty("tables")[0].GetProperty("name").GetString());
         Assert.Equal(new RequestedLimits(MaxBytes: 1000), seenLimits);
-        Assert.Null(server.Activity.Entries.Single().ArgumentsJson);
+        Assert.Equal("""{"max_bytes":1000}""", server.Activity.Entries.Single().ArgumentsJson);
     }
 
     [Fact]

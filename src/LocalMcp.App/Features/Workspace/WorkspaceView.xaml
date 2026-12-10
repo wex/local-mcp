@@ -116,6 +116,16 @@
             </StackPanel>
             <TextBlock Style="{StaticResource Hint}" Text="{x:Static local:WorkspaceSettingsViewModel.FileTimeoutHint}" />
 
+            <!-- Saved workspaces: the cap -->
+            <TextBlock Style="{StaticResource Section}" Text="Saved workspaces" />
+            <TextBlock Style="{StaticResource Label}" Text="Size cap of all saved workspaces" />
+            <StackPanel Orientation="Horizontal">
+                <TextBox Text="{Binding SavedMaxSizeMiBText, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBlock Style="{StaticResource Unit}" Text="MiB" />
+                <TextBlock Style="{StaticResource Unit}" Text="{Binding SavedMaxSizeDisplay}" />
+            </StackPanel>
+            <TextBlock Style="{StaticResource Hint}" Text="{x:Static local:WorkspaceSettingsViewModel.SavedMaxSizeHint}" />
+
             <Border BorderBrush="Firebrick" BorderThickness="1" Background="#FFFDF0F0" Padding="8" Margin="0,16,0,0"
                     Tag="{Binding ErrorMessage}" Style="{StaticResource ShownWhenSet}">
                 <TextBlock Text="{Binding ErrorMessage}" Foreground="Firebrick" TextWrapping="Wrap" />
@@ -135,6 +145,39 @@
                 <TextBlock Text="{Binding FolderUsage}" TextWrapping="Wrap" VerticalAlignment="Center" />
             </DockPanel>
             <TextBlock Style="{StaticResource Hint}" Text="{Binding WorkspacesFolder, Mode=OneWay}" ToolTip="The workspaces folder" />
+
+            <!-- Saved workspaces: the list (the user's delete and rename) -->
+            <StackPanel DataContext="{Binding Saved}" Tag="{Binding}" Style="{StaticResource ShownWhenSet}">
+                <TextBlock Style="{StaticResource Section}" Text="Saved workspaces" />
+                <TextBlock Style="{StaticResource Hint}" Text="{x:Static local:SavedWorkspacesViewModel.Explanation}" />
+                <DockPanel Margin="0,6,0,0">
+                    <Button DockPanel.Dock="Right" Content="Refresh" Command="{Binding LoadCommand}" Padding="10,2" Margin="8,0,0,0" VerticalAlignment="Top" />
+                    <TextBlock Text="{Binding Summary}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                </DockPanel>
+                <ListView ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}" Margin="0,6,0,0" MaxHeight="260">
+                    <ListView.View>
+                        <GridView>
+                            <GridViewColumn Header="Name" Width="170" DisplayMemberBinding="{Binding Name}" />
+                            <GridViewColumn Header="Size" Width="80" DisplayMemberBinding="{Binding SizeText}" />
+                            <GridViewColumn Header="Saved" Width="120" DisplayMemberBinding="{Binding ModifiedText}" />
+                            <GridViewColumn Header="Tables" Width="280" DisplayMemberBinding="{Binding TablesText}" />
+                        </GridView>
+                    </ListView.View>
+                </ListView>
+                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                    <TextBlock Text="New name" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <TextBox Text="{Binding NewName, UpdateSourceTrigger=PropertyChanged}" Width="200" HorizontalContentAlignment="Left" />
+                    <Button Content="Rename" Command="{Binding RenameCommand}" Padding="12,2" Margin="8,0,0,0" />
+                    <Button Content="Delete" Command="{Binding DeleteCommand}" Padding="12,2" Margin="8,0,0,0" />
+                </StackPanel>
+                <Border BorderBrush="Firebrick" BorderThickness="1" Background="#FFFDF0F0" Padding="8" Margin="0,8,0,0"
+                        Tag="{Binding ErrorMessage}" Style="{StaticResource ShownWhenSet}">
+                    <TextBlock Text="{Binding ErrorMessage}" Foreground="Firebrick" TextWrapping="Wrap" />
+                </Border>
+                <TextBlock Text="{Binding InfoMessage}" Foreground="ForestGreen" TextWrapping="Wrap" Margin="0,8,0,0"
+                           Tag="{Binding InfoMessage}" Style="{StaticResource ShownWhenSet}" />
+                <TextBlock Style="{StaticResource Hint}" Text="{Binding Folder, Mode=OneWay}" ToolTip="The saved workspaces folder" />
+            </StackPanel>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

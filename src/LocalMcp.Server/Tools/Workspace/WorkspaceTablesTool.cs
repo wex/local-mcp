@@ -15,8 +15,9 @@ internal static class WorkspaceTablesTool
     [Description("""
         Lists the tables in this session's workspace with their columns (name, DuckDB type) and row counts. The
         workspace is a private DuckDB database that belongs to this MCP session only and is deleted when the
-        session ends. Its tables come from workspace_load (a query result from a profile), workspace_import (a
-        file from a shared folder) or CREATE TABLE in workspace_query. Returns tables.
+        session ends; workspace_save keeps its tables. Its tables come from workspace_load (a query result from a
+        profile), workspace_import (a file from a shared folder), workspace_open (a saved workspace) or CREATE TABLE
+        in workspace_query. Returns tables.
         """)]
     public static Task<CallToolResult> Tables(
         ToolExecutor executor,

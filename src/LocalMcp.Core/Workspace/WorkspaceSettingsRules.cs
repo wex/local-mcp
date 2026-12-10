@@ -17,6 +17,9 @@ public sealed class WorkspaceSettingsRules
     /// <summary>The smallest workspace size cap accepted.</summary>
     public const long MinMaxBytesPerWorkspace = 100 * MiB;
 
+    /// <summary>The smallest total cap on saved workspaces accepted.</summary>
+    public const long MinMaxBytesSavedWorkspaces = 100 * MiB;
+
     /// <summary>The longest timeout a cancellation timer accepts (about 24.8 days), as for profile limits.</summary>
     public static readonly TimeSpan MaxTimeout = TimeSpan.FromMilliseconds(int.MaxValue);
 
@@ -74,6 +77,11 @@ public sealed class WorkspaceSettingsRules
         if (options.MaxBytesPerWorkspace < MinMaxBytesPerWorkspace)
         {
             errors.Add($"The workspace size cap must be at least {FormatBytes(MinMaxBytesPerWorkspace)}.");
+        }
+
+        if (options.MaxBytesSavedWorkspaces < MinMaxBytesSavedWorkspaces)
+        {
+            errors.Add($"The size cap of the saved workspaces must be at least {FormatBytes(MinMaxBytesSavedWorkspaces)}.");
         }
 
         if (options.QueryLimits is not { } limits)

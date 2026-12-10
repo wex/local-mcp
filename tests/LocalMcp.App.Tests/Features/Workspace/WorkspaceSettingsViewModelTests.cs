@@ -217,4 +217,27 @@ public sealed class WorkspaceSettingsViewModelTests : IDisposable
         Assert.Equal("3 MiB in 2 workspaces.", vm.FolderUsage);
         Assert.Equal(_paths.WorkspacesDirectory, vm.WorkspacesFolder);
     }
+
+    [Fact]
+    public async Task The_saved_workspaces_cap_is_in_the_form_and_validated_by_the_store()
+    {
+        var vm = new WorkspaceSettingsViewModel(RealStore(), Rules, _paths);
+        await vm.LoadAsync();
+        Assert.Equal(N(20 * 1024), vm.SavedMaxSizeMiBText);
+        Assert.Equal("= 20 GiB", vm.SavedMaxSizeDisplay);
+        Assert.Contains("100 MiB", WorkspaceSettingsViewModel.SavedMaxSizeHint, StringComparison.Ordinal);
+
+        vm.SavedMaxSizeMiBText = N(50);
+        await vm.SaveCommand.ExecuteAsync(null);
+        Assert.Contains("saved workspaces must be at least 100 MiB", vm.ErrorMessage, StringComparison.Ordinal);
+
+        vm.SavedMaxSizeMiBText = N(5 * 1024);
+        await vm.SaveCommand.ExecuteAsync(null);
+        Assert.Null(vm.ErrorMessage);
+        Assert.Contains("\"maxBytesSavedWorkspaces\": 5368709120", await File.ReadAllTextAsync(SettingsFile, TestContext.Current.CancellationToken), StringComparison.Ordinal);
+
+        vm.SavedMaxSizeMiBText = "lots";
+        await vm.SaveCommand.ExecuteAsync(null);
+        Assert.Contains("Saved workspaces size cap (MiB) must be a whole number", vm.ErrorMessage, StringComparison.Ordinal);
+    }
 }

@@ -45,6 +45,7 @@ internal static class WorkspaceQueryTool
         {
             Statement = sql,
             ParametersJson = ToolArguments.ParametersJson(@params),
+            ArgumentsJson = ToolArguments.ArgumentsJson(("max_rows", max_rows), ("max_bytes", max_bytes), ("timeout_seconds", timeout_seconds)),
         };
 
         return executor.RunAsync(

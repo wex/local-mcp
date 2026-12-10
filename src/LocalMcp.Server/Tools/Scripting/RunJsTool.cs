@@ -59,6 +59,7 @@ internal static class RunJsTool
         {
             Statement = script,
             ParametersJson = ToolArguments.ParametersJson(args),
+            ArgumentsJson = ToolArguments.ArgumentsJson(("timeout_seconds", timeout_seconds)),
         };
 
         return executor.RunAsync(

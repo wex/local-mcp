@@ -4,7 +4,7 @@ using static LocalMcp.Server.Tests.ToolResultAssert;
 
 namespace LocalMcp.Server.Tests.Tools.Workspace;
 
-/// <summary>What holds for all six workspace tools: schemas, annotations, errors, cancellation, pause, activity.</summary>
+/// <summary>What holds for all workspace tools: schemas, annotations, errors, cancellation, pause, activity.</summary>
 public sealed class WorkspaceToolsCommonTests
 {
     public static TheoryData<string> Tools => new(WorkspaceHarness.AllTools);
@@ -25,7 +25,7 @@ public sealed class WorkspaceToolsCommonTests
     }
 
     [Fact]
-    public async Task Lists_the_six_tools_with_annotations_and_only_their_own_arguments()
+    public async Task Lists_the_workspace_tools_with_annotations_and_only_their_own_arguments()
     {
         var ct = TestContext.Current.CancellationToken;
         await using var server = await TestServer.StartAsync();
@@ -45,6 +45,9 @@ public sealed class WorkspaceToolsCommonTests
             ["workspace_query"] = (false, false, false),
             ["workspace_import"] = (false, false, true),
             ["workspace_export"] = (false, true, true),
+            ["workspace_save"] = (false, true, true),
+            ["workspace_open"] = (false, false, true),
+            ["list_saved_workspaces"] = (true, false, true),
         };
         foreach (var (name, hints) in expected)
         {
@@ -66,6 +69,9 @@ public sealed class WorkspaceToolsCommonTests
         Assert.Equal(["sql", "params", "max_rows", "max_bytes", "timeout_seconds"], Properties(tools["workspace_query"]));
         Assert.Equal(["path", "table", "format", "replace"], Properties(tools["workspace_import"]));
         Assert.Equal(["sql", "path", "params", "format", "overwrite"], Properties(tools["workspace_export"]));
+        Assert.Equal(["name", "path", "overwrite"], Properties(tools["workspace_save"]));
+        Assert.Equal(["name", "path", "replace"], Properties(tools["workspace_open"]));
+        Assert.Empty(Properties(tools["list_saved_workspaces"]));
 
         Assert.Empty(Required(tools["list_shared_folders"]));
         Assert.Empty(Required(tools["workspace_tables"]));
@@ -73,6 +79,8 @@ public sealed class WorkspaceToolsCommonTests
         Assert.Equal(["sql"], Required(tools["workspace_query"]));
         Assert.Equal(["path", "table"], Required(tools["workspace_import"]));
         Assert.Equal(["sql", "path"], Required(tools["workspace_export"]));
+        Assert.Empty(Required(tools["workspace_save"]));
+        Assert.Empty(Required(tools["workspace_open"]));
 
         Assert.Equal("boolean", PropertyType(tools["workspace_load"], "replace"));
         Assert.Equal("integer", PropertyType(tools["workspace_load"], "max_rows"));
@@ -98,6 +106,11 @@ public sealed class WorkspaceToolsCommonTests
         Assert.Contains("<folder name>/<relative path>", tools["list_shared_folders"], StringComparison.Ordinal);
         Assert.Contains("workspace_export", tools["workspace_query"], StringComparison.Ordinal);
         Assert.Contains("workspace_load", tools["workspace_export"], StringComparison.Ordinal);
+        Assert.Contains("workspace_open", tools["workspace_save"], StringComparison.Ordinal);
+        Assert.Contains("list_saved_workspaces", tools["workspace_save"], StringComparison.Ordinal);
+        Assert.Contains("list_saved_workspaces", tools["workspace_open"], StringComparison.Ordinal);
+        Assert.Contains("workspace_open", tools["list_saved_workspaces"], StringComparison.Ordinal);
+        Assert.Contains("workspace_save", tools["workspace_tables"], StringComparison.Ordinal);
     }
 
     [Theory]

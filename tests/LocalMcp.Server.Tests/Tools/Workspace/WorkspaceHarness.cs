@@ -92,12 +92,12 @@ internal sealed class ScriptableSharedFolders : ISharedFolders
 /// <summary>
 /// A test server with a read-write shared folder <c>data</c> (holding <c>in.csv</c>) and a
 /// way to make every workspace dependency behave the same, so one test can run against each
-/// of the six tools.
+/// of the workspace tools.
 /// </summary>
 internal sealed class WorkspaceHarness : IAsyncDisposable
 {
     public static readonly string[] AllTools =
-        ["list_shared_folders", "workspace_tables", "workspace_load", "workspace_query", "workspace_import", "workspace_export"];
+        ["list_shared_folders", "workspace_tables", "workspace_load", "workspace_query", "workspace_import", "workspace_export", "workspace_save", "workspace_open", "list_saved_workspaces"];
 
     private WorkspaceHarness(TestServer server, TempFolder folder, ScriptableSharedFolders folders)
     {
@@ -123,11 +123,13 @@ internal sealed class WorkspaceHarness : IAsyncDisposable
 
     public static Dictionary<string, object?> ValidArguments(string tool) => tool switch
     {
-        "list_shared_folders" or "workspace_tables" => [],
+        "list_shared_folders" or "workspace_tables" or "list_saved_workspaces" => [],
         "workspace_load" => ToolResultAssert.Args(("profile", "local"), ("sql", "select * from orders"), ("table", "orders")),
         "workspace_query" => ToolResultAssert.Args(("sql", "select count(*) from orders")),
         "workspace_import" => ToolResultAssert.Args(("path", "data/in.csv"), ("table", "imported")),
         "workspace_export" => ToolResultAssert.Args(("sql", "select * from orders"), ("path", "data/out.csv")),
+        "workspace_save" => ToolResultAssert.Args(("name", "monthly")),
+        "workspace_open" => ToolResultAssert.Args(("name", "monthly")),
         _ => throw new ArgumentOutOfRangeException(nameof(tool), tool, null),
     };
 
@@ -166,6 +168,17 @@ internal sealed class WorkspaceHarness : IAsyncDisposable
             await behaviour(ct);
             return new LoadResult(Samples.Orders(2) with { Name = request.Table }, false, 1);
         };
+        Server.Workspaces.OnSave = async (_, _, _, ct) =>
+        {
+            await behaviour(ct);
+            return new WorkspaceSaveResult([Samples.Orders(2)], 4096, 1);
+        };
+        Server.Workspaces.OnOpen = async (_, _, _, ct) =>
+        {
+            await behaviour(ct);
+            return new WorkspaceOpenResult([Samples.Orders(2)], 1);
+        };
+        Server.Workspaces.SavedStore.OnList = behaviour;
     }
 
     public Task<McpClient> ConnectAsync(CancellationToken ct) => Server.ConnectAsync("x", ct);

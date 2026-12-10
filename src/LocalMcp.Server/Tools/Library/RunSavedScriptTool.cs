@@ -66,7 +66,7 @@ internal static class RunSavedScriptTool
         {
             Statement = available?.Source,
             ParametersJson = ToolArguments.ParametersJson(args),
-            ArgumentsJson = ToolArguments.ArgumentsJson(("name", available?.Name ?? name)),
+            ArgumentsJson = ToolArguments.ArgumentsJson(("name", available?.Name ?? name), ("timeout_seconds", timeout_seconds)),
         };
 
         return await executor.RunAsync(
