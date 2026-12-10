@@ -1,0 +1,305 @@
+<UserControl x:Class="LocalMcp.App.Features.Apis.ApisView"
+             x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:LocalMcp.App.Features.Apis"
+             xmlns:profiles="clr-namespace:LocalMcp.App.Features.Profiles"
+             xmlns:l="clr-namespace:LocalMcp.App.Localization">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+        <profiles:NullToCollapsedConverter x:Key="NullToCollapsed" />
+        <local:ApiSourceSummaryConverter x:Key="Summary" />
+        <Style x:Key="Label" TargetType="TextBlock">
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="0,10,0,3" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style x:Key="Hint" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{x:Static SystemColors.GrayTextBrush}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Margin" Value="0,2,0,0" />
+        </Style>
+        <Style x:Key="Section" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="0,18,0,0" />
+        </Style>
+        <!-- A label of the limits grid: wraps so that longer translations keep the boxes in view. -->
+        <Style x:Key="LimitLabel" TargetType="TextBlock">
+            <Setter Property="MaxWidth" Value="160" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="0,2,8,2" />
+        </Style>
+        <!-- One entry per line (paths, header names). -->
+        <Style x:Key="Lines" TargetType="TextBox">
+            <Setter Property="Padding" Value="3,2" />
+            <Setter Property="AcceptsReturn" Value="True" />
+            <Setter Property="TextWrapping" Value="NoWrap" />
+            <Setter Property="FontFamily" Value="Consolas" />
+            <Setter Property="MinHeight" Value="54" />
+            <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
+            <Setter Property="HorizontalScrollBarVisibility" Value="Auto" />
+        </Style>
+        <Style TargetType="TextBox">
+            <Setter Property="Padding" Value="3,2" />
+        </Style>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="230" />
+            <ColumnDefinition Width="16" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- The API sources file cannot be used: shown above everything, and nothing can be changed. -->
+        <Border Grid.Row="0" Grid.ColumnSpan="3" BorderBrush="Firebrick" BorderThickness="1" Background="#FFFDF0F0" Padding="8" Margin="0,0,0,12"
+                Visibility="{Binding FileProblem, Converter={StaticResource NullToCollapsed}}">
+            <TextBlock Text="{Binding FileProblem}" Foreground="Firebrick" TextWrapping="Wrap" />
+        </Border>
+
+        <!-- API source list -->
+        <DockPanel Grid.Row="1" Grid.Column="0">
+            <TextBlock DockPanel.Dock="Top" Text="{l:T Apis.Title}" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,8" />
+            <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,8,0,0">
+                <Button Content="{l:T Apis.AddApi}" Command="{Binding AddCommand}" Padding="10,3" />
+                <Button Content="{l:T Apis.Remove}" Command="{Binding RemoveCommand}" Padding="10,3" Margin="8,0,0,0" />
+            </StackPanel>
+            <TextBlock DockPanel.Dock="Bottom" Text="{Binding ErrorMessage}" Foreground="Firebrick" TextWrapping="Wrap"
+                       Visibility="{Binding ErrorMessage, Converter={StaticResource NullToCollapsed}}" Margin="0,8,0,0" />
+            <ListBox ItemsSource="{Binding Sources}" SelectedItem="{Binding SelectedSource}"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel Margin="2,3">
+                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding Converter={StaticResource Summary}}" Foreground="{x:Static SystemColors.GrayTextBrush}"
+                                       TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding BaseUrl}" Foreground="{x:Static SystemColors.GrayTextBrush}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{l:T Apis.DisabledForAgents}" Foreground="DarkOrange">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding EnabledForAgents}" Value="False">
+                                                <Setter Property="Visibility" Value="Visible" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </StackPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </DockPanel>
+
+        <!-- Editor -->
+        <TextBlock Grid.Row="1" Grid.Column="2" Text="{l:T Apis.SelectOrAdd}" Foreground="{x:Static SystemColors.GrayTextBrush}"
+                   VerticalAlignment="Top" Margin="0,40,0,0" TextWrapping="Wrap"
+                   Visibility="{Binding Editor, Converter={StaticResource NullToCollapsed}, ConverterParameter=Inverse}" />
+        <ScrollViewer Grid.Row="1" Grid.Column="2" VerticalScrollBarVisibility="Auto"
+                      Visibility="{Binding Editor, Converter={StaticResource NullToCollapsed}}">
+            <StackPanel DataContext="{Binding Editor}" Margin="0,0,12,12" MaxWidth="640" HorizontalAlignment="Left"
+                        IsEnabled="{Binding DataContext.IsEditable, RelativeSource={RelativeSource AncestorType=UserControl}}">
+                <TextBlock Text="{Binding Heading}" FontSize="20" FontWeight="SemiBold" />
+
+                <TextBlock Style="{StaticResource Label}" Text="{l:T Apis.Name}" />
+                <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBlock Style="{StaticResource Hint}" Text="{l:T Apis.NameHint}" />
+
+                <TextBlock Style="{StaticResource Label}" Text="{l:T Apis.Description}" />
+                <TextBox Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap"
+                         MinHeight="54" VerticalScrollBarVisibility="Auto" />
+                <TextBlock Style="{StaticResource Hint}" Text="{l:T Apis.DescriptionHint}" />
+
+                <!-- Where the API is -->
+                <TextBlock Style="{StaticResource Section}" Text="{l:T Apis.Connection}" />
+                <TextBlock Style="{StaticResource Label}" Text="{l:T Apis.Kind}" />
+                <ComboBox ItemsSource="{Binding Kinds}" DisplayMemberPath="Title" SelectedValuePath="Value" SelectedValue="{Binding Kind}"
+                          MinWidth="200" HorizontalAlignment="Left" />
+
+                <TextBlock Style="{StaticResource Label}" Text="{Binding BaseUrlLabel}" />
+                <TextBox Text="{Binding BaseUrl, UpdateSourceTrigger=PropertyChanged}" FontFamily="Consolas" />
+                <TextBlock Style="{StaticResource Hint}" Text="{Binding BaseUrlHint}" />
+
+                <!-- Authentication -->
+                <TextBlock Style="{StaticResource Section}" Text="{l:T Apis.Authentication}" />
+                <TextBlock Style="{StaticResource Hint}" Text="{l:T Apis.ReadOnlyKeyHint}" />
+                <TextBlock Style="{StaticResource Label}" Text="{l:T Apis.AuthKind}" />
+                <ComboBox ItemsSource="{Binding AuthKinds}" DisplayMemberPath="Title" SelectedValuePath="Value" SelectedValue="{Binding AuthKind}"
+                          MinWidth="200" HorizontalAlignment="Left" />
+
+                <StackPanel Visibility="{Binding ShowsAuthName, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Style="{StaticResource Label}" Text="{Binding AuthNameLabel}" />
+                    <TextBox Text="{Binding AuthName, UpdateSourceTrigger=PropertyChanged}" FontFamily="Consolas" />
+                </StackPanel>
+
+                <StackPanel Visibility="{Binding ShowsClientCredentials, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Style="{StaticResource Label}" Text="{l:T Apis.AuthTokenUrl}" />
+                    <TextBox Text="{Binding TokenUrl, UpdateSourceTrigger=PropertyChanged}" FontFamily="Consolas" />
+                    <TextBlock Style="{StaticResource Hint}" Text="{l:T Apis.AuthTokenUrlHint}" />
+                </StackPanel>
+
+                <StackPanel Visibility="{Binding ShowsUserName, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Style="{StaticResource Label}" Text="{Binding UserNameLabel}" />
+                    <TextBox Text="{Binding AuthUserName, UpdateSourceTrigger=PropertyChanged}" />
+                </StackPanel>
+
+                <StackPanel Visibility="{Binding ShowsSecret, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Style="{StaticResource Label}" Text="{Binding SecretLabel}" />
+                    <PasswordBox x:Name="SecretInput" PasswordChanged="OnSecretChanged" Padding="3,2" />
+                    <TextBlock Style="{StaticResource Hint}" Text="{Binding SecretHint}" />
+                </StackPanel>
+
+                <StackPanel Visibility="{Binding ShowsClientCredentials, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Style="{StaticResource Label}" Text="{l:T Apis.AuthScope}" />
+                    <TextBox Text="{Binding Scope, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBlock Style="{StaticResource Label}" Text="{l:T Apis.AuthAudience}" />
+                    <TextBox Text="{Binding Audience, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBlock Style="{StaticResource Hint}" Text="{l:T Apis.AuthScopeHint}" />
+                </StackPanel>
+
+                <!-- Test -->
+                <StackPanel Visibility="{Binding IsRest, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Style="{StaticResource Label}" Text="{l:T Apis.TestPath}" />
+                    <TextBox Text="{Binding TestPath, UpdateSourceTrigger=PropertyChanged}" FontFamily="Consolas" />
+                </StackPanel>
+                <Button Content="{l:T Apis.Test}" Command="{Binding TestCommand}" Padding="10,3" Margin="0,10,0,0" HorizontalAlignment="Left" />
+                <TextBlock Style="{StaticResource Hint}" Text="{Binding TestHint}" />
+                <TextBlock Text="{Binding TestMessage}" Margin="0,6,0,0" TextWrapping="Wrap"
+                           Visibility="{Binding TestMessage, Converter={StaticResource NullToCollapsed}}">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding TestState}" Value="Succeeded">
+                                    <Setter Property="Foreground" Value="ForestGreen" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding TestState}" Value="Failed">
+                                    <Setter Property="Foreground" Value="Firebrick" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+                <Border BorderBrush="{x:Static SystemColors.ActiveBorderBrush}" BorderThickness="1" Padding="6" Margin="0,4,0,0"
+                        Visibility="{Binding TestExcerpt, Converter={StaticResource NullToCollapsed}}">
+                    <TextBlock Text="{Binding TestExcerpt}" FontFamily="Consolas" TextWrapping="Wrap" />
+                </Border>
+
+                <!-- What agents may ask for -->
+                <TextBlock Style="{StaticResource Section}" Text="{l:T Apis.Requests}" />
+                <StackPanel Visibility="{Binding IsRest, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Style="{StaticResource Label}" Text="{l:T Apis.AllowedPaths}" />
+                    <TextBox Style="{StaticResource Lines}" Text="{Binding AllowedPathsText, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBlock Style="{StaticResource Hint}" Text="{l:T Apis.AllowedPathsHint}" />
+
+                    <TextBlock Style="{StaticResource Label}" Text="{l:T Apis.ReadPostPaths}" />
+                    <TextBox Style="{StaticResource Lines}" Text="{Binding ReadPostPathsText, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBlock Style="{StaticResource Hint}" Text="{l:T Apis.ReadPostPathsHint}" />
+                </StackPanel>
+
+                <TextBlock Style="{StaticResource Label}" Text="{l:T Apis.DefaultHeaders}" />
+                <TextBox Style="{StaticResource Lines}" Text="{Binding DefaultHeadersText, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBlock Style="{StaticResource Hint}" Text="{l:T Apis.DefaultHeadersHint}" />
+
+                <TextBlock Style="{StaticResource Label}" Text="{l:T Apis.AllowedRequestHeaders}" />
+                <TextBox Style="{StaticResource Lines}" Text="{Binding AllowedRequestHeadersText, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBlock Style="{StaticResource Hint}" Text="{l:T Apis.AllowedRequestHeadersHint}" />
+
+                <StackPanel Visibility="{Binding IsRest, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Style="{StaticResource Label}" Text="{l:T Apis.OpenApiUrl}" />
+                    <TextBox Text="{Binding OpenApiUrl, UpdateSourceTrigger=PropertyChanged}" FontFamily="Consolas" />
+                    <TextBlock Style="{StaticResource Hint}" Text="{l:T Apis.OpenApiUrlHint}" />
+                </StackPanel>
+
+                <!-- Writing -->
+                <TextBlock Style="{StaticResource Section}" Text="{l:T Apis.Writing}" />
+                <TextBlock Style="{StaticResource Hint}" Text="{l:T Apis.ReadConventionHint}" />
+                <!-- A ListBox drives the selection; each item shows as a radio button with its explanation. -->
+                <ListBox ItemsSource="{Binding WriteModes}" SelectedValuePath="Mode" SelectedValue="{Binding WriteMode}"
+                         BorderThickness="0" Background="Transparent" Margin="0,4,0,0"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled" KeyboardNavigation.TabNavigation="Once">
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem">
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="ListBoxItem">
+                                        <ContentPresenter />
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </ListBox.ItemContainerStyle>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <RadioButton Margin="0,4,0,0" Focusable="False"
+                                         IsChecked="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+                                    <TextBlock Text="{Binding Explanation}" TextWrapping="Wrap" Foreground="{x:Static SystemColors.GrayTextBrush}" />
+                                </StackPanel>
+                            </RadioButton>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+
+                <!-- Limits -->
+                <TextBlock Style="{StaticResource Section}" Text="{l:T Apis.Limits}" />
+                <TextBlock Style="{StaticResource Hint}" Text="{l:T Apis.LimitsHint}" />
+                <Grid Margin="0,6,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="110" />
+                        <ColumnDefinition Width="24" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="110" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Grid.Row="0" Grid.Column="0" Text="{l:T Apis.Responses}" FontWeight="SemiBold" Margin="0,0,0,4" />
+                    <TextBlock Grid.Row="0" Grid.Column="3" Text="{l:T Apis.WorkspaceLoad}" FontWeight="SemiBold" Margin="0,0,0,4" />
+
+                    <TextBlock Grid.Row="1" Grid.Column="0" Style="{StaticResource LimitLabel}" Text="{l:T Apis.MaxSizeKiB}" />
+                    <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding MaxKiBText, UpdateSourceTrigger=PropertyChanged}" Margin="0,2" />
+                    <TextBlock Grid.Row="2" Grid.Column="0" Style="{StaticResource LimitLabel}" Text="{l:T Apis.TimeoutSeconds}" />
+                    <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding TimeoutSecondsText, UpdateSourceTrigger=PropertyChanged}" Margin="0,2" />
+                    <TextBlock Grid.Row="3" Grid.Column="0" Style="{StaticResource LimitLabel}" Text="{l:T Apis.RequestsPerMinute}" />
+                    <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding RequestsPerMinuteText, UpdateSourceTrigger=PropertyChanged}" Margin="0,2" />
+
+                    <TextBlock Grid.Row="1" Grid.Column="3" Style="{StaticResource LimitLabel}" Text="{l:T Apis.LoadMaxRows}" />
+                    <TextBox Grid.Row="1" Grid.Column="4" Text="{Binding LoadMaxRowsText, UpdateSourceTrigger=PropertyChanged}" Margin="0,2" />
+                    <TextBlock Grid.Row="2" Grid.Column="3" Style="{StaticResource LimitLabel}" Text="{l:T Apis.MaxSizeMiB}" />
+                    <TextBox Grid.Row="2" Grid.Column="4" Text="{Binding LoadMaxMiBText, UpdateSourceTrigger=PropertyChanged}" Margin="0,2" />
+                    <TextBlock Grid.Row="3" Grid.Column="3" Style="{StaticResource LimitLabel}" Text="{l:T Apis.TimeoutMinutes}" />
+                    <TextBox Grid.Row="3" Grid.Column="4" Text="{Binding LoadTimeoutMinutesText, UpdateSourceTrigger=PropertyChanged}" Margin="0,2" />
+                </Grid>
+
+                <!-- Availability -->
+                <TextBlock Style="{StaticResource Section}" Text="{l:T Apis.Availability}" />
+                <CheckBox Content="{l:T Apis.EnabledForAgents}" IsChecked="{Binding EnabledForAgents}" Margin="0,6,0,0" />
+                <TextBlock Style="{StaticResource Hint}" Text="{l:T Apis.EnabledForAgentsHint}" />
+
+                <Border BorderBrush="Firebrick" BorderThickness="1" Background="#FFFDF0F0" Padding="8" Margin="0,16,0,0"
+                        Visibility="{Binding ErrorMessage, Converter={StaticResource NullToCollapsed}}">
+                    <TextBlock Text="{Binding ErrorMessage}" Foreground="Firebrick" TextWrapping="Wrap" />
+                </Border>
+                <TextBlock Text="{Binding InfoMessage}" Foreground="ForestGreen" TextWrapping="Wrap" Margin="0,12,0,0"
+                           Visibility="{Binding InfoMessage, Converter={StaticResource NullToCollapsed}}" />
+
+                <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+                    <Button Content="{l:T Common.Save}" Command="{Binding SaveCommand}" Padding="18,4" IsDefault="True" />
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>
