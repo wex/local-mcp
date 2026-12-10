@@ -8,6 +8,15 @@ namespace LocalMcp.Core.Contracts;
 /// <param name="Statement">SQL text exactly as it will be sent (before placeholder rewriting).</param>
 /// <param name="ParametersJson">Parameters as a JSON array.</param>
 /// <param name="Origin">How the session reached the app; the prompt marks remote clients.</param>
+/// <param name="Deadline">
+/// When the prompt closes unanswered (and the request counts as denied by timeout), for the
+/// prompt to show the time left. Null: the server's usual timeout, not shown.
+/// </param>
+/// <param name="RunsOnRetry">
+/// True when the agent has been told the write is pending (<see cref="ErrorCode.ApprovalPending"/>)
+/// and will repeat the call: allowing lets that one identical call run (PLAN 7e). The prompt
+/// says so, because the statement does not run the moment the user allows it.
+/// </param>
 public sealed record ApprovalRequest(
     string Client,
     string SessionId,
@@ -15,7 +24,9 @@ public sealed record ApprovalRequest(
     string Profile,
     string Statement,
     string ParametersJson,
-    ClientOrigin Origin = ClientOrigin.Pipe);
+    ClientOrigin Origin = ClientOrigin.Pipe,
+    DateTimeOffset? Deadline = null,
+    bool RunsOnRetry = false);
 
 public enum ApprovalDecision
 {
@@ -24,9 +35,10 @@ public enum ApprovalDecision
 }
 
 /// <summary>
-/// Shows an approval prompt and waits for the user (UI side: WP 1K). The server applies the
-/// two-minute timeout by cancelling the token; the implementation must then close the
-/// prompt and throw <see cref="OperationCanceledException"/>.
+/// Shows an approval prompt and waits for the user (UI side: WP 1K). The server applies every
+/// timeout by cancelling the token (two minutes for local clients; for a remote client's
+/// pending write the prompt can outlive the tool call that opened it); the implementation
+/// must then close the prompt and throw <see cref="OperationCanceledException"/>.
 /// </summary>
 public interface IApprovalService
 {

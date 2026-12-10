@@ -49,6 +49,13 @@ public enum ErrorCode
     /// <see cref="UnknownProfile"/> instead, so their existence is not revealed.
     /// </summary>
     NotAllowedForClient,
+
+    /// <summary>
+    /// A remote client's write waits for the user, who has not answered yet (PLAN 7e). The
+    /// prompt stays open; the agent should ask the user and then repeat exactly the same
+    /// call, which runs once the user has allowed it.
+    /// </summary>
+    ApprovalPending,
 }
 
 public static class ErrorCodes
@@ -70,6 +77,7 @@ public static class ErrorCodes
         ErrorCode.Paused => "PAUSED",
         ErrorCode.Internal => "INTERNAL",
         ErrorCode.NotAllowedForClient => "NOT_ALLOWED_FOR_CLIENT",
+        ErrorCode.ApprovalPending => "APPROVAL_PENDING",
         _ => throw new ArgumentOutOfRangeException(nameof(code), code, null),
     };
 }

@@ -85,4 +85,71 @@ public sealed class RemoteContractTests
         Assert.Equal(4, changes);
         Assert.Throws<ArgumentOutOfRangeException>(() => window.Open(TimeSpan.Zero));
     }
+
+    [Fact]
+    public void Lockout_defaults_are_the_old_fixed_values_and_valid()
+    {
+        var options = new RemoteAccessOptions();
+
+        Assert.Equal(10, options.MaxFailedAuth);
+        Assert.Equal(TimeSpan.FromMinutes(1), options.FailedAuthWindow);
+        Assert.Equal(TimeSpan.FromMinutes(5), options.LockDuration);
+        Assert.Empty(options.ExtraRedirectHosts);
+        Assert.Empty(options.Check());
+    }
+
+    [Fact]
+    public void Lockout_values_out_of_range_are_refused()
+    {
+        Assert.Single(new RemoteAccessOptions { MaxFailedAuth = 2 }.Check());
+        Assert.Single(new RemoteAccessOptions { MaxFailedAuth = 1001 }.Check());
+        Assert.Single(new RemoteAccessOptions { FailedAuthWindow = TimeSpan.FromSeconds(9) }.Check());
+        Assert.Single(new RemoteAccessOptions { FailedAuthWindow = TimeSpan.FromHours(2) }.Check());
+        Assert.Single(new RemoteAccessOptions { LockDuration = TimeSpan.FromSeconds(30) }.Check());
+        Assert.Single(new RemoteAccessOptions { LockDuration = TimeSpan.FromHours(25) }.Check());
+    }
+
+    [Theory]
+    [InlineData("global.consent.azure-apim.net")]
+    [InlineData("teams.microsoft.com")]
+    [InlineData("login.example-1.fi")]
+    public void Extra_redirect_hosts_accept_plain_host_names(string host)
+    {
+        Assert.True(RemoteAccessOptions.IsRedirectHostName(host));
+        Assert.Empty(new RemoteAccessOptions { ExtraRedirectHosts = [host] }.Check());
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("localhost")]
+    [InlineData("app.localhost")]
+    [InlineData("127.0.0.1")]
+    [InlineData("[::1]")]
+    [InlineData("*.example.com")]
+    [InlineData("https://example.com")]
+    [InlineData("example.com:443")]
+    [InlineData("example.com/path")]
+    [InlineData("Example.com")]
+    [InlineData("example.com.")]
+    [InlineData("-bad.example.com")]
+    [InlineData("intranet")]
+    public void Extra_redirect_hosts_refuse_anything_but_a_host_name(string host)
+    {
+        Assert.False(RemoteAccessOptions.IsRedirectHostName(host));
+        Assert.NotEmpty(new RemoteAccessOptions { ExtraRedirectHosts = [host] }.Check());
+    }
+
+    [Fact]
+    public void Extra_redirect_hosts_are_capped_and_unique()
+    {
+        Assert.NotEmpty(new RemoteAccessOptions { ExtraRedirectHosts = ["a.example.com", "a.example.com"] }.Check());
+        var many = Enumerable.Range(0, 21).Select(i => $"h{i}.example.com").ToArray();
+        Assert.NotEmpty(new RemoteAccessOptions { ExtraRedirectHosts = many }.Check());
+    }
+
+    [Fact]
+    public void The_pending_approval_code_has_a_wire_name()
+    {
+        Assert.Equal("APPROVAL_PENDING", ErrorCode.ApprovalPending.ToWire());
+    }
 }

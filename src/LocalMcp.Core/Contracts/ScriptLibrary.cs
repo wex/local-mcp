@@ -36,6 +36,13 @@ public sealed record SavedScript
     /// <summary>When false, the script is hidden from agents.</summary>
     public bool EnabledForAgents { get; init; } = true;
 
+    /// <summary>
+    /// True for a script that arrived from elsewhere (a project package) and that the user has
+    /// not reviewed yet (PLAN 7e). Such a script is never shown to agents, whatever
+    /// <see cref="EnabledForAgents"/> says, and the app enables it only through its review.
+    /// </summary>
+    public bool NeedsReview { get; init; }
+
     public DateTimeOffset Updated { get; init; }
 }
 

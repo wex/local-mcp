@@ -225,6 +225,40 @@ public sealed record RemoteAccessOptions
     /// <summary>A remote client's app session ends after this long without a request.</summary>
     public TimeSpan IdleTimeout { get; init; } = TimeSpan.FromMinutes(30);
 
+    public const int DefaultMaxFailedAuth = 10;
+    public const int MinMaxFailedAuth = 3;
+    public const int MaxMaxFailedAuth = 1000;
+    public static readonly TimeSpan DefaultFailedAuthWindow = TimeSpan.FromMinutes(1);
+    public static readonly TimeSpan MinFailedAuthWindow = TimeSpan.FromSeconds(10);
+    public static readonly TimeSpan MaxFailedAuthWindow = TimeSpan.FromHours(1);
+    public static readonly TimeSpan DefaultLockDuration = TimeSpan.FromMinutes(5);
+    public static readonly TimeSpan MinLockDuration = TimeSpan.FromMinutes(1);
+    public static readonly TimeSpan MaxLockDuration = TimeSpan.FromHours(24);
+
+    /// <summary>Most entries in <see cref="ExtraRedirectHosts"/>.</summary>
+    public const int MaxExtraRedirectHosts = 20;
+
+    /// <summary>
+    /// The failed-authentication lockout (decision 0001, 4.3; PLAN 7e): this many wrong
+    /// credentials within <see cref="FailedAuthWindow"/> lock the whole remote listener for
+    /// <see cref="LockDuration"/>.
+    /// </summary>
+    public int MaxFailedAuth { get; init; } = DefaultMaxFailedAuth;
+
+    /// <summary>See <see cref="MaxFailedAuth"/>.</summary>
+    public TimeSpan FailedAuthWindow { get; init; } = DefaultFailedAuthWindow;
+
+    /// <summary>See <see cref="MaxFailedAuth"/>.</summary>
+    public TimeSpan LockDuration { get; init; } = DefaultLockDuration;
+
+    /// <summary>
+    /// Hosts the OAuth server also sends authorization codes to, besides the built-in ones
+    /// (chatgpt.com, claude.ai, claude.com): Microsoft's hosts the user turned on, and the
+    /// user's own (PLAN 7e). Exact DNS host names in lower case, without scheme, port or
+    /// path; no IP addresses, <c>localhost</c> or wildcards. Empty by default.
+    /// </summary>
+    public IReadOnlyList<string> ExtraRedirectHosts { get; init; } = [];
+
     /// <summary>Problems with the values, one sentence each; empty when they are valid.</summary>
     public IReadOnlyList<string> Check()
     {
@@ -232,6 +266,46 @@ public sealed record RemoteAccessOptions
         if (Port is < HttpTransportOptions.MinPort or > HttpTransportOptions.MaxPort)
         {
             errors.Add($"The port must be between {HttpTransportOptions.MinPort} and {HttpTransportOptions.MaxPort}.");
+        }
+
+        if (MaxFailedAuth is < MinMaxFailedAuth or > MaxMaxFailedAuth)
+        {
+            errors.Add($"The number of failed sign-ins before the lock must be between {MinMaxFailedAuth} and {MaxMaxFailedAuth}.");
+        }
+
+        if (FailedAuthWindow < MinFailedAuthWindow || FailedAuthWindow > MaxFailedAuthWindow)
+        {
+            errors.Add("The time window for failed sign-ins must be between 10 seconds and 1 hour.");
+        }
+
+        if (LockDuration < MinLockDuration || LockDuration > MaxLockDuration)
+        {
+            errors.Add("The lock duration must be between 1 minute and 24 hours.");
+        }
+
+        if (ExtraRedirectHosts is null)
+        {
+            errors.Add("The list of extra redirect hosts is missing.");
+        }
+        else
+        {
+            if (ExtraRedirectHosts.Count > MaxExtraRedirectHosts)
+            {
+                errors.Add($"At most {MaxExtraRedirectHosts} extra redirect hosts are allowed.");
+            }
+
+            foreach (var host in ExtraRedirectHosts)
+            {
+                if (!IsRedirectHostName(host))
+                {
+                    errors.Add($"'{host}' is not a valid redirect host: enter a host name such as login.example.com, without https://, a port or a path.");
+                }
+            }
+
+            if (ExtraRedirectHosts.Where(IsRedirectHostName).Distinct(StringComparer.Ordinal).Count() != ExtraRedirectHosts.Count(IsRedirectHostName))
+            {
+                errors.Add("Each extra redirect host may be listed only once.");
+            }
         }
 
         if (IdleTimeout < HttpTransportOptions.MinIdleTimeout || IdleTimeout > HttpTransportOptions.MaxIdleTimeout)
@@ -257,6 +331,21 @@ public sealed record RemoteAccessOptions
 
         return errors;
     }
+
+    /// <summary>
+    /// Whether <paramref name="host"/> may be an extra redirect host: a lower-case DNS name with
+    /// at least two labels, not an IP address, not <c>localhost</c> or under <c>.localhost</c>,
+    /// no wildcard, port, scheme or path, at most 253 characters.
+    /// </summary>
+    public static bool IsRedirectHostName(string? host) =>
+        host is { Length: > 0 and <= 253 }
+        && string.Equals(host, host.ToLowerInvariant(), StringComparison.Ordinal)
+        && host.Contains('.', StringComparison.Ordinal)
+        && !host.EndsWith('.')
+        && Uri.CheckHostName(host) == UriHostNameType.Dns
+        && !host.EndsWith(".localhost", StringComparison.Ordinal)
+        && host.Split('.').All(label => label.Length is > 0 and <= 63 && label.All(c => c is (>= 'a' and <= 'z') or (>= '0' and <= '9') or '-') && label[0] != '-' && label[^1] != '-')
+        && !host.Split('.')[^1].All(char.IsAsciiDigit);
 }
 
 /// <summary>The stored remote access settings (Clients page). Implemented in Core/Clients like <see cref="IHttpTransportSettings"/>.</summary>

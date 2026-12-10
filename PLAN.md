@@ -842,12 +842,16 @@ signature problems, saved-workspace problems, and project package refusals. Desi
 
 ### Work packages
 
-**Step 7-0 (coordinator).** Contracts and shared files:
+**Step 7-0 (done, coordinator).** Contracts and shared files:
 `ErrorCode.ApprovalPending` ("APPROVAL_PENDING"); `ApprovalRequest.Deadline` (when an
-unanswered prompt closes) and `ApprovalRequest.RunsOnRetry`; `RemoteAccessOptions`
-lockout fields and extra redirect hosts, with their `Check()` rules;
-`SavedScript.NeedsReview`; Core localization infrastructure (empty resources, accessor,
-the satellite setting in the csproj); fakes updated in `tests/LocalMcp.Testing/`.
+unanswered prompt closes, for the prompt to show) and `ApprovalRequest.RunsOnRetry`;
+`RemoteAccessOptions.MaxFailedAuth`, `FailedAuthWindow`, `LockDuration` and
+`ExtraRedirectHosts`, with ranges and `IsRedirectHostName` in `Check()`;
+`SavedScript.NeedsReview`; `Core/Localization/CoreText` (`Get`, `Format`, `InCulture`,
+`Invariant`; `Strings.resx` + `Strings.fi.resx`, one sample key) and `NeutralLanguage` /
+`SatelliteResourceLanguages` in the Core csproj; `ManualApprovalService` in
+`tests/LocalMcp.Testing/Wave7Fakes.cs` (prompts the test answers later). These files are
+shared: report a needed change instead of making it.
 
 Phase 1, in parallel:
 
