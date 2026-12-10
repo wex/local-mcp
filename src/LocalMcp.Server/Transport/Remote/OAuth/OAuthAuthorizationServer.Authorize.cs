@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using LocalMcp.Core.Clients.OAuth;
 using LocalMcp.Core.Contracts;
+using LocalMcp.Core.Localization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 
@@ -13,8 +14,6 @@ internal sealed partial class OAuthAuthorizationServer
 {
     private const int MaxStateLength = 1024;
 
-    private const string StartAgain = "Start connecting again from the client.";
-
     /// <summary>
     /// <c>GET /oauth/authorize</c>. Until the client and redirect URI are validated, every
     /// problem is a plain page and nothing is redirected (OAuth 2.1, 4.1.2.1); after that,
@@ -24,7 +23,7 @@ internal sealed partial class OAuthAuthorizationServer
     {
         if (PublicBaseUrl() is not { } baseUrl)
         {
-            await RefuseAsync(context, StatusCodes.Status404NotFound, "Not available", "Remote access is not set up in local-mcp.", "not set up").ConfigureAwait(false);
+            await RefuseAsync(context, StatusCodes.Status404NotFound, CoreText.Message("OAuthPage.NotAvailable"), CoreText.Message("OAuthPage.NotSetUp"), "not set up").ConfigureAwait(false);
             return;
         }
 
@@ -33,22 +32,22 @@ internal sealed partial class OAuthAuthorizationServer
             await RefuseAsync(
                 context,
                 StatusCodes.Status403Forbidden,
-                "Not accepting new connections",
-                "local-mcp connects a new client only while its pairing window is open. In local-mcp, open Clients and choose to connect a client, then start connecting again.",
+                CoreText.Message("OAuthPage.NotAccepting"),
+                CoreText.Message("OAuthPage.PairingClosed"),
                 "pairing window closed").ConfigureAwait(false);
             return;
         }
 
         if (_consent is null)
         {
-            await RefuseAsync(context, StatusCodes.Status503ServiceUnavailable, "Not available", "local-mcp cannot ask for approval right now.", "no consent service").ConfigureAwait(false);
+            await RefuseAsync(context, StatusCodes.Status503ServiceUnavailable, CoreText.Message("OAuthPage.NotAvailable"), CoreText.Message("OAuthPage.NoConsent"), "no consent service").ConfigureAwait(false);
             return;
         }
 
         var query = context.Request.Query;
         if (query.Any(p => p.Value.Count > 1))
         {
-            await RefuseAsync(context, StatusCodes.Status400BadRequest, "Invalid request", "A parameter appears more than once. " + StartAgain, "repeated parameter").ConfigureAwait(false);
+            await RefuseAsync(context, StatusCodes.Status400BadRequest, CoreText.Message("OAuthPage.InvalidRequest"), CoreText.Message("OAuthPage.RepeatedParameter"), "repeated parameter").ConfigureAwait(false);
             return;
         }
 
@@ -56,14 +55,14 @@ internal sealed partial class OAuthAuthorizationServer
         var redirectUri = (string?)query["redirect_uri"];
         if (string.IsNullOrEmpty(clientId) || string.IsNullOrEmpty(redirectUri))
         {
-            await RefuseAsync(context, StatusCodes.Status400BadRequest, "Invalid request", "The request names no client or no redirect URI. " + StartAgain, "client_id or redirect_uri missing").ConfigureAwait(false);
+            await RefuseAsync(context, StatusCodes.Status400BadRequest, CoreText.Message("OAuthPage.InvalidRequest"), CoreText.Message("OAuthPage.NoClient"), "client_id or redirect_uri missing").ConfigureAwait(false);
             return;
         }
 
         var client = await ResolveClientAsync(clientId, context.RequestAborted).ConfigureAwait(false);
         if (client.Client is not { } known)
         {
-            await RefuseAsync(context, StatusCodes.Status400BadRequest, "Unknown client", client.Problem!, "client not accepted: " + client.Problem).ConfigureAwait(false);
+            await RefuseAsync(context, StatusCodes.Status400BadRequest, CoreText.Message("OAuthPage.UnknownClient"), client.Problem!, "client not accepted: " + client.Problem).ConfigureAwait(false);
             return;
         }
 
@@ -74,8 +73,8 @@ internal sealed partial class OAuthAuthorizationServer
             await RefuseAsync(
                 context,
                 StatusCodes.Status400BadRequest,
-                "Redirect not allowed",
-                $"The redirect URI is not registered for this client, or is not on a host local-mcp sends codes to ({OAuthRedirectHosts.Describe(extraHosts)}).",
+                CoreText.Message("OAuthPage.RedirectNotAllowed"),
+                CoreText.Message("OAuthPage.RedirectNotRegistered", OAuthRedirectHosts.Describe(extraHosts)),
                 "redirect URI not allowed").ConfigureAwait(false);
             return;
         }
@@ -83,7 +82,7 @@ internal sealed partial class OAuthAuthorizationServer
         var state = (string?)query["state"];
         if (state is { Length: > MaxStateLength })
         {
-            await RefuseAsync(context, StatusCodes.Status400BadRequest, "Invalid request", "The state parameter is too long.", "state too long").ConfigureAwait(false);
+            await RefuseAsync(context, StatusCodes.Status400BadRequest, CoreText.Message("OAuthPage.InvalidRequest"), CoreText.Message("OAuthPage.StateTooLong"), "state too long").ConfigureAwait(false);
             return;
         }
 
@@ -144,8 +143,8 @@ internal sealed partial class OAuthAuthorizationServer
             await RefuseAsync(
                 context,
                 StatusCodes.Status409Conflict,
-                "Another request is waiting",
-                "Another client is waiting for approval in local-mcp. Answer or close that request first, then start connecting again.",
+                CoreText.Message("OAuthPage.AnotherWaiting"),
+                CoreText.Message("OAuthPage.AnotherWaitingText"),
                 "another consent pending").ConfigureAwait(false);
             return;
         }
@@ -165,10 +164,10 @@ internal sealed partial class OAuthAuthorizationServer
         await OAuthPages.WriteAsync(
             context,
             StatusCodes.Status200OK,
-            "Approve in local-mcp",
+            CoreText.Message("OAuthPage.Approve"),
             [
-                $"{pending.ClientName} wants to connect to local-mcp and send results to {redirectHost}.",
-                "Approve it in the local-mcp window on your computer if the code there is the same as this one. This page continues by itself.",
+                CoreText.Message("OAuthPage.WantsToConnect", pending.ClientName, redirectHost),
+                CoreText.Message("OAuthPage.ApproveIfSameCode"),
             ],
             pending.ShortCode,
             WaitUrl(pending)).ConfigureAwait(false);
@@ -190,14 +189,14 @@ internal sealed partial class OAuthAuthorizationServer
 
         if (pending is null || requestId is null || !FixedEquals(requestId, pending.RequestId))
         {
-            await RefuseAsync(context, StatusCodes.Status404NotFound, "Request not found", "This request is no longer waiting. " + StartAgain, "wait for unknown request").ConfigureAwait(false);
+            await RefuseAsync(context, StatusCodes.Status404NotFound, CoreText.Message("OAuthPage.RequestNotFound"), CoreText.Message("OAuthPage.NoLongerWaiting"), "wait for unknown request").ConfigureAwait(false);
             return;
         }
 
         if (context.Request.Cookies[BrowserCookie] is not { Length: > 0 and <= 128 } browser
             || !CryptographicOperations.FixedTimeEquals(Sha256(browser), pending.BrowserHash))
         {
-            await RefuseAsync(context, StatusCodes.Status403Forbidden, "Wrong browser", "This request was started in another browser. " + StartAgain, "wait from another browser").ConfigureAwait(false);
+            await RefuseAsync(context, StatusCodes.Status403Forbidden, CoreText.Message("OAuthPage.WrongBrowser"), CoreText.Message("OAuthPage.OtherBrowser"), "wait from another browser").ConfigureAwait(false);
             return;
         }
 
@@ -226,8 +225,8 @@ internal sealed partial class OAuthAuthorizationServer
             await OAuthPages.WriteAsync(
                 context,
                 StatusCodes.Status200OK,
-                "Approve in local-mcp",
-                ["Waiting for approval in the local-mcp window on your computer. This page continues by itself."],
+                CoreText.Message("OAuthPage.Approve"),
+                [CoreText.Message("OAuthPage.Waiting")],
                 pending.ShortCode,
                 WaitUrl(pending)).ConfigureAwait(false);
             return;
@@ -235,7 +234,7 @@ internal sealed partial class OAuthAuthorizationServer
 
         if (Interlocked.Exchange(ref pending.Delivered, 1) != 0)
         {
-            await RefuseAsync(context, StatusCodes.Status410Gone, "Already answered", "This request has already been answered.", "outcome already delivered").ConfigureAwait(false);
+            await RefuseAsync(context, StatusCodes.Status410Gone, CoreText.Message("OAuthPage.AlreadyAnswered"), CoreText.Message("OAuthPage.AlreadyAnsweredText"), "outcome already delivered").ConfigureAwait(false);
             return;
         }
 
@@ -378,14 +377,14 @@ internal sealed partial class OAuthAuthorizationServer
         {
             if (!_metadataFetches.TryAcquire())
             {
-                return (null, "Too many connection attempts. Wait a minute and try again.");
+                return (null, CoreText.Message("OAuthPage.TooManyAttempts"));
             }
 
             var result = await _metadata.GetAsync(clientId, cancellationToken).ConfigureAwait(false);
             if (result.Metadata is not { } metadata)
             {
                 LogMetadataRefused(_logger, result.Problem ?? "unknown");
-                return (null, result.Problem ?? "The client's metadata document could not be used.");
+                return (null, result.Problem ?? CoreText.Message("OAuthPage.MetadataUnusable"));
             }
 
             var name = metadata.ClientName ?? new Uri(clientId).IdnHost;
@@ -394,12 +393,12 @@ internal sealed partial class OAuthAuthorizationServer
 
         if (clientId.Length > 128)
         {
-            return (null, "The client is not known to local-mcp.");
+            return (null, CoreText.Message("OAuthPage.ClientNotKnown"));
         }
 
         var registration = await _store!.FindRegistrationAsync(clientId, cancellationToken).ConfigureAwait(false);
         return registration is null
-            ? (null, "The client is not known to local-mcp. Register it again, or use its metadata document.")
+            ? (null, CoreText.Message("OAuthPage.ClientNotRegistered"))
             : (new ResolvedClient(registration.ClientId, string.IsNullOrEmpty(registration.ClientName) ? "Unnamed client" : registration.ClientName, registration.RedirectUris), null);
     }
 

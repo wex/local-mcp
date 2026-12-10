@@ -351,4 +351,33 @@
   <data name="Activity.ReadOnly" xml:space="preserve"><value>the database file cannot be opened for writing</value></data>
   <data name="Activity.SqliteError" xml:space="preserve"><value>SQLite error {0}</value></data>
   <data name="Activity.NewerSchema" xml:space="preserve"><value>The activity log has schema version {0}, newer than this version of local-mcp supports ({1}).</value></data>
+  <data name="OAuthPage.HtmlLang" xml:space="preserve"><value>en</value></data>
+  <data name="OAuthPage.NotAvailable" xml:space="preserve"><value>Not available</value></data>
+  <data name="OAuthPage.NotSetUp" xml:space="preserve"><value>Remote access is not set up in local-mcp.</value></data>
+  <data name="OAuthPage.NotAccepting" xml:space="preserve"><value>Not accepting new connections</value></data>
+  <data name="OAuthPage.PairingClosed" xml:space="preserve"><value>local-mcp connects a new client only while its pairing window is open. In local-mcp, open Clients and choose to connect a client, then start connecting again.</value></data>
+  <data name="OAuthPage.NoConsent" xml:space="preserve"><value>local-mcp cannot ask for approval right now.</value></data>
+  <data name="OAuthPage.InvalidRequest" xml:space="preserve"><value>Invalid request</value></data>
+  <data name="OAuthPage.RepeatedParameter" xml:space="preserve"><value>A parameter appears more than once. Start connecting again from the client.</value></data>
+  <data name="OAuthPage.NoClient" xml:space="preserve"><value>The request names no client or no redirect URI. Start connecting again from the client.</value></data>
+  <data name="OAuthPage.UnknownClient" xml:space="preserve"><value>Unknown client</value></data>
+  <data name="OAuthPage.TooManyAttempts" xml:space="preserve"><value>Too many connection attempts. Wait a minute and try again.</value></data>
+  <data name="OAuthPage.ClientNotKnown" xml:space="preserve"><value>The client is not known to local-mcp.</value></data>
+  <data name="OAuthPage.ClientNotRegistered" xml:space="preserve"><value>The client is not known to local-mcp. Register it again, or use its metadata document.</value></data>
+  <data name="OAuthPage.MetadataUnusable" xml:space="preserve"><value>The client's metadata document could not be used.</value></data>
+  <data name="OAuthPage.RedirectNotAllowed" xml:space="preserve"><value>Redirect not allowed</value></data>
+  <data name="OAuthPage.RedirectNotRegistered" xml:space="preserve"><value>The redirect URI is not registered for this client, or is not on a host local-mcp sends codes to ({0}).</value></data>
+  <data name="OAuthPage.StateTooLong" xml:space="preserve"><value>The state parameter is too long.</value></data>
+  <data name="OAuthPage.AnotherWaiting" xml:space="preserve"><value>Another request is waiting</value></data>
+  <data name="OAuthPage.AnotherWaitingText" xml:space="preserve"><value>Another client is waiting for approval in local-mcp. Answer or close that request first, then start connecting again.</value></data>
+  <data name="OAuthPage.Approve" xml:space="preserve"><value>Approve in local-mcp</value></data>
+  <data name="OAuthPage.WantsToConnect" xml:space="preserve"><value>{0} wants to connect to local-mcp and send results to {1}.</value></data>
+  <data name="OAuthPage.ApproveIfSameCode" xml:space="preserve"><value>Approve it in the local-mcp window on your computer if the code there is the same as this one. This page continues by itself.</value></data>
+  <data name="OAuthPage.Waiting" xml:space="preserve"><value>Waiting for approval in the local-mcp window on your computer. This page continues by itself.</value></data>
+  <data name="OAuthPage.RequestNotFound" xml:space="preserve"><value>Request not found</value></data>
+  <data name="OAuthPage.NoLongerWaiting" xml:space="preserve"><value>This request is no longer waiting. Start connecting again from the client.</value></data>
+  <data name="OAuthPage.WrongBrowser" xml:space="preserve"><value>Wrong browser</value></data>
+  <data name="OAuthPage.OtherBrowser" xml:space="preserve"><value>This request was started in another browser. Start connecting again from the client.</value></data>
+  <data name="OAuthPage.AlreadyAnswered" xml:space="preserve"><value>Already answered</value></data>
+  <data name="OAuthPage.AlreadyAnsweredText" xml:space="preserve"><value>This request has already been answered.</value></data>
 </root>

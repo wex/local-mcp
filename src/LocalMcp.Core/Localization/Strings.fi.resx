@@ -351,4 +351,33 @@
   <data name="Activity.ReadOnly" xml:space="preserve"><value>tietokantatiedostoa ei voi avata kirjoittamista varten</value></data>
   <data name="Activity.SqliteError" xml:space="preserve"><value>SQLite-virhe {0}</value></data>
   <data name="Activity.NewerSchema" xml:space="preserve"><value>Toimintalokin skeemaversio on {0}, joka on uudempi kuin tämä local-mcp-versio tukee ({1}).</value></data>
+  <data name="OAuthPage.HtmlLang" xml:space="preserve"><value>fi</value></data>
+  <data name="OAuthPage.NotAvailable" xml:space="preserve"><value>Ei käytettävissä</value></data>
+  <data name="OAuthPage.NotSetUp" xml:space="preserve"><value>Etäyhteyttä ei ole otettu käyttöön local-mcp:ssä.</value></data>
+  <data name="OAuthPage.NotAccepting" xml:space="preserve"><value>Uusia yhteyksiä ei oteta vastaan</value></data>
+  <data name="OAuthPage.PairingClosed" xml:space="preserve"><value>local-mcp yhdistää uuden asiakkaan vain, kun sen paritusikkuna on auki. Avaa local-mcp:ssä Asiakkaat-sivu ja valitse Yhdistä asiakas, ja aloita sitten yhdistäminen uudelleen.</value></data>
+  <data name="OAuthPage.NoConsent" xml:space="preserve"><value>local-mcp ei voi pyytää hyväksyntää juuri nyt.</value></data>
+  <data name="OAuthPage.InvalidRequest" xml:space="preserve"><value>Virheellinen pyyntö</value></data>
+  <data name="OAuthPage.RepeatedParameter" xml:space="preserve"><value>Parametri on pyynnössä useammin kuin kerran. Aloita yhdistäminen uudelleen asiakkaasta.</value></data>
+  <data name="OAuthPage.NoClient" xml:space="preserve"><value>Pyynnöstä puuttuu asiakas tai paluuosoite. Aloita yhdistäminen uudelleen asiakkaasta.</value></data>
+  <data name="OAuthPage.UnknownClient" xml:space="preserve"><value>Tuntematon asiakas</value></data>
+  <data name="OAuthPage.TooManyAttempts" xml:space="preserve"><value>Liian monta yhdistämisyritystä. Odota hetki ja yritä uudelleen.</value></data>
+  <data name="OAuthPage.ClientNotKnown" xml:space="preserve"><value>local-mcp ei tunne asiakasta.</value></data>
+  <data name="OAuthPage.ClientNotRegistered" xml:space="preserve"><value>local-mcp ei tunne asiakasta. Rekisteröi se uudelleen tai käytä sen metatietoasiakirjaa.</value></data>
+  <data name="OAuthPage.MetadataUnusable" xml:space="preserve"><value>Asiakkaan metatietoasiakirjaa ei voitu käyttää.</value></data>
+  <data name="OAuthPage.RedirectNotAllowed" xml:space="preserve"><value>Paluuosoite ei ole sallittu</value></data>
+  <data name="OAuthPage.RedirectNotRegistered" xml:space="preserve"><value>Paluuosoitetta ei ole rekisteröity tälle asiakkaalle, tai se ei ole palvelimella, jolle local-mcp lähettää koodeja ({0}).</value></data>
+  <data name="OAuthPage.StateTooLong" xml:space="preserve"><value>state-parametri on liian pitkä.</value></data>
+  <data name="OAuthPage.AnotherWaiting" xml:space="preserve"><value>Toinen pyyntö odottaa</value></data>
+  <data name="OAuthPage.AnotherWaitingText" xml:space="preserve"><value>Toinen asiakas odottaa hyväksyntää local-mcp:ssä. Vastaa siihen tai sulje se ensin, ja aloita sitten yhdistäminen uudelleen.</value></data>
+  <data name="OAuthPage.Approve" xml:space="preserve"><value>Hyväksy local-mcp:ssä</value></data>
+  <data name="OAuthPage.WantsToConnect" xml:space="preserve"><value>{0} haluaa yhdistää local-mcp:hen ja lähettää tulokset palvelimelle {1}.</value></data>
+  <data name="OAuthPage.ApproveIfSameCode" xml:space="preserve"><value>Hyväksy se koneesi local-mcp-ikkunassa, jos siinä näkyvä koodi on sama kuin tämä. Tämä sivu jatkaa itsestään.</value></data>
+  <data name="OAuthPage.Waiting" xml:space="preserve"><value>Odotetaan hyväksyntää koneesi local-mcp-ikkunassa. Tämä sivu jatkaa itsestään.</value></data>
+  <data name="OAuthPage.RequestNotFound" xml:space="preserve"><value>Pyyntöä ei löytynyt</value></data>
+  <data name="OAuthPage.NoLongerWaiting" xml:space="preserve"><value>Tämä pyyntö ei enää odota. Aloita yhdistäminen uudelleen asiakkaasta.</value></data>
+  <data name="OAuthPage.WrongBrowser" xml:space="preserve"><value>Väärä selain</value></data>
+  <data name="OAuthPage.OtherBrowser" xml:space="preserve"><value>Tämä pyyntö aloitettiin toisessa selaimessa. Aloita yhdistäminen uudelleen asiakkaasta.</value></data>
+  <data name="OAuthPage.AlreadyAnswered" xml:space="preserve"><value>Vastattu jo</value></data>
+  <data name="OAuthPage.AlreadyAnsweredText" xml:space="preserve"><value>Tähän pyyntöön on jo vastattu.</value></data>
 </root>
