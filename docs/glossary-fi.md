@@ -100,3 +100,47 @@ messages, server instructions) stays English and is not translated.
 | caps (of a remote client) | rajat | rows / bytes / seconds = rivit / tavut / sekunnit |
 | tunnel agent | tunneliohjelma | ngrok, cloudflared |
 | MiB, GiB, KiB | MiB, GiB, KiB | IEC units are not translated; the number follows the regional format |
+| time left | aikaa jäljellä | approval prompt of a remote client (7A) |
+| Allow writes (each one asks) | Salli kirjoitukset (jokaisesta kysytään) | client policy (7A) |
+| at the desktop / at your computer | koneen ääressä | |
+| identical call | täsmälleen samanlainen kutsu | a remote write's retry (7A) |
+| call again (retry) | kutsua uudelleen | |
+| advanced settings | lisäasetukset | Clients page (7B) |
+| lockout | lukitus | after failed sign-ins (7B) |
+| failed sign-in | epäonnistunut kirjautuminen | |
+| counting window | laskentajakso | of failed sign-ins |
+| redirect host | paluuosoitteen palvelin | OAuth (7B) |
+| redirect URI | paluuosoite | |
+| built-in | sisäänrakennettu | |
+| your own hosts | omat palvelimet | |
+| wildcard | jokerimerkki | |
+| subdomain | aliverkkotunnus | |
+| authorization code | valtuutuskoodi | |
+| custom connector | mukautettu liitin | |
+| Restore defaults | Palauta oletukset | |
+| needs review | tarkistettava | imported scripts (7C) |
+| review | tarkistus / tarkista | noun / verb |
+| Approve and enable | Hyväksy ja ota käyttöön | |
+| indicative (best-effort) | suuntaa antava | |
+| edit | muokkaa | |
+| settings file | asetustiedosto | "HTTP-asetustiedosto", "tunnelin asetustiedosto" (7D) |
+| schema version | skeemaversio | `schemaVersion` itself stays as it is |
+| id (of a profile, script, folder) | tunniste | not "tunnus", which is a token |
+| host name | palvelimen nimi | |
+| domain | verkkotunnus | Cloudflare's "zone": verkkotunnus (zone) |
+| signature / signer | allekirjoitus / allekirjoittaja | Authenticode |
+| certificate / revoked / trusted root | varmenne / mitätöity / luotettu päävarmenne | |
+| checksum | tarkistussumma | SHA-256 |
+| exit code | paluukoodi | of a tunnel agent |
+| job object | työobjekti (job object) | Windows; first use with the English term |
+| step (of a Cloudflare setup) | vaihe | "Cloudflareen ei saatu yhteyttä (vaihe: tunnelin luonti)" |
+| OAuth grant | OAuth-valtuutus | the grants file: OAuth-valtuutusten tiedosto |
+| metadata document | metatietoasiakirja | an OAuth client's |
+| profile template | profiilipohja | in a project package |
+| manifest | manifesti | `manifest.json` of a package |
+| entry (in a package) | tiedosto | "Paketissa on salattu tiedosto." |
+| generated column | laskettu sarake (generated column) | DuckDB |
+| storage version (DuckDB) | tallennusmuodon versio | |
+| drive / network share | asema / verkkojako | shared folders |
+| device path | laitepolku | |
+| percent-encoded | koodattu prosenttimerkinnällä | URLs, e.g. %2F |
