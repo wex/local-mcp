@@ -91,4 +91,71 @@ public sealed class WriteGateTests
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => task);
     }
+
+    private static WritePreApproval PreApproved() =>
+        WritePreApproval.For(new SavedScript { Name = "fix", Source = "x", AllowWritesWithoutAsking = true })!;
+
+    [Fact]
+    public void Only_a_saved_script_marked_by_the_user_has_a_pre_approval()
+    {
+        Assert.Null(WritePreApproval.For(new SavedScript { Name = "fix", Source = "x" }));
+        Assert.Equal("fix", PreApproved().ScriptName);
+    }
+
+    [Fact]
+    public async Task Pre_approval_skips_the_prompt_in_ask_mode()
+    {
+        var (gate, approvals, _) = Create(WriteMode.Ask);
+        approvals.Decision = ApprovalDecision.Deny;
+
+        var outcome = await gate.AuthorizeAsync(Request(), PreApproved(), TestContext.Current.CancellationToken);
+
+        Assert.Equal(WriteAuthorization.PreApproved, outcome);
+        Assert.Empty(approvals.Requests);
+    }
+
+    [Fact]
+    public async Task Without_pre_approval_ask_mode_asks_and_reports_the_approval()
+    {
+        var (gate, approvals, _) = Create(WriteMode.Ask);
+
+        var outcome = await gate.AuthorizeAsync(Request(), preApproval: null, TestContext.Current.CancellationToken);
+
+        Assert.Equal(WriteAuthorization.Approved, outcome);
+        Assert.Single(approvals.Requests);
+    }
+
+    [Fact]
+    public async Task Pre_approval_does_not_change_allow_mode()
+    {
+        var (gate, approvals, _) = Create(WriteMode.Allow);
+        Assert.Equal(WriteAuthorization.Allowed, await gate.AuthorizeAsync(Request(), PreApproved(), TestContext.Current.CancellationToken));
+        Assert.Empty(approvals.Requests);
+    }
+
+    [Fact]
+    public async Task Pre_approval_does_not_open_never_mode()
+    {
+        var (gate, approvals, _) = Create(WriteMode.Never);
+        var ex = await Assert.ThrowsAsync<LocalMcpException>(() => gate.AuthorizeAsync(Request(), PreApproved(), TestContext.Current.CancellationToken));
+        Assert.Equal(ErrorCode.WriteNotAllowed, ex.Code);
+        Assert.Empty(approvals.Requests);
+    }
+
+    [Fact]
+    public async Task Pre_approval_does_not_reach_a_disabled_profile()
+    {
+        var (gate, _, _) = Create(WriteMode.Ask, enabled: false);
+        var ex = await Assert.ThrowsAsync<LocalMcpException>(() => gate.AuthorizeAsync(Request(), PreApproved(), TestContext.Current.CancellationToken));
+        Assert.Equal(ErrorCode.UnknownProfile, ex.Code);
+    }
+
+    [Fact]
+    public async Task Pre_approved_statements_are_still_validated()
+    {
+        var (gate, _, _) = Create(WriteMode.Ask);
+        var request = Request() with { Statement = "update t set a = 1; drop table t", ParametersJson = "[]" };
+        var ex = await Assert.ThrowsAsync<LocalMcpException>(() => gate.AuthorizeAsync(request, PreApproved(), TestContext.Current.CancellationToken));
+        Assert.Equal(ErrorCode.Usage, ex.Code);
+    }
 }

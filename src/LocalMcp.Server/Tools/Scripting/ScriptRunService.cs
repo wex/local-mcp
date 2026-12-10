@@ -9,9 +9,9 @@ using Microsoft.Extensions.Logging;
 namespace LocalMcp.Server.Tools.Scripting;
 
 /// <summary>
-/// Runs a <c>run_js</c> call: checks the arguments, applies <see cref="ScriptLimits"/> (a
-/// call may only lower the timeout), and hands the script to <see cref="IScriptRunner"/> with a
-/// <see cref="SessionScriptHost"/> bound to the calling session.
+/// Runs a <c>run_js</c> or <c>run_saved_script</c> call: checks the arguments, applies
+/// <see cref="ScriptLimits"/> (a call may only lower the timeout), and hands the script to
+/// <see cref="IScriptRunner"/> with a <see cref="SessionScriptHost"/> bound to the calling session.
 /// </summary>
 internal sealed class ScriptRunService
 {
@@ -47,14 +47,41 @@ internal sealed class ScriptRunService
         _hostLogger = hostLogger;
     }
 
-    /// <summary>The host a script run for <paramref name="session"/> uses.</summary>
-    public IScriptHost CreateHost(ClientSession session) =>
-        new SessionScriptHost(session, _queries, _gate, _activity, _pause, _time, _services, _hostLogger);
+    /// <summary>The host a <c>run_js</c> run for <paramref name="session"/> uses. It never carries a write pre-approval.</summary>
+    public IScriptHost CreateHost(ClientSession session) => CreateHost(session, RunJsTool.Name, preApproval: null);
 
-    public async Task<RunJsOutput> RunAsync(ClientSession session, string? script, IReadOnlyList<JsonElement>? args, int? timeoutSeconds, CancellationToken cancellationToken)
+    /// <summary>Runs a <c>run_js</c> script. Its writes always follow the profile's write mode, prompt included.</summary>
+    public Task<RunJsOutput> RunAsync(ClientSession session, string? script, IReadOnlyList<JsonElement>? args, int? timeoutSeconds, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(session);
         var source = ToolArguments.Required(script, nameof(script));
+        return RunCoreAsync(source, args, timeoutSeconds, CreateHost(session), cancellationToken);
+    }
+
+    /// <summary>
+    /// Runs a saved script exactly like <c>run_js</c> (same runner, limits and host API), with
+    /// host calls recorded as <c>run_saved_script/...</c>. When the user marked the script
+    /// "allow writes without asking", its host carries the script's
+    /// <see cref="WritePreApproval"/> (SPEC 9.5); this is the only place a host gets one.
+    /// </summary>
+    /// <param name="session">The calling session.</param>
+    /// <param name="script">The script as the library returned it; never built from agent input.</param>
+    /// <param name="args">The call's <c>args</c>.</param>
+    /// <param name="timeoutSeconds">The call's <c>timeout_seconds</c>; can only lower the default.</param>
+    /// <param name="cancellationToken">The call's token.</param>
+    public Task<RunJsOutput> RunSavedAsync(ClientSession session, SavedScript script, IReadOnlyList<JsonElement>? args, int? timeoutSeconds, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(script);
+        var host = CreateHost(session, Library.RunSavedScriptTool.Name, WritePreApproval.For(script));
+        return RunCoreAsync(script.Source, args, timeoutSeconds, host, cancellationToken);
+    }
+
+    private SessionScriptHost CreateHost(ClientSession session, string tool, WritePreApproval? preApproval) =>
+        new(session, tool, preApproval, _queries, _gate, _activity, _pause, _time, _services, _hostLogger);
+
+    private async Task<RunJsOutput> RunCoreAsync(string source, IReadOnlyList<JsonElement>? args, int? timeoutSeconds, IScriptHost host, CancellationToken cancellationToken)
+    {
         var limits = _limits;
         if (ToolArguments.Limits(timeoutSeconds: timeoutSeconds)?.Timeout is { } timeout && timeout < limits.Timeout)
         {
@@ -62,7 +89,7 @@ internal sealed class ScriptRunService
         }
 
         var request = new ScriptRequest(source, ConvertArgs(args), limits);
-        var result = await _runner.RunAsync(request, CreateHost(session), cancellationToken).ConfigureAwait(false);
+        var result = await _runner.RunAsync(request, host, cancellationToken).ConfigureAwait(false);
         return new RunJsOutput(result.Output, result.Console ?? string.Empty, result.ConsoleTruncated, result.ElapsedMs);
     }
 

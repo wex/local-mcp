@@ -9,21 +9,30 @@ using Microsoft.Extensions.Logging;
 namespace LocalMcp.Server.Tools.Scripting;
 
 /// <summary>
-/// The app side of a script's host API (SPEC 9.1) for one <c>run_js</c> call, bound to the
-/// calling session. Every call gets the same guardrails as the matching tool: queries and
-/// introspection through <see cref="IQueryRunner"/> with the profile's limits, writes through
-/// the <see cref="WriteGate"/> (the approval prompt names <c>run_js</c> and shows the
-/// statement) and then <see cref="IQueryRunner.ExecAsync"/>, workspace queries in the session's
-/// own workspace. Each call is also an activity entry (<c>run_js/query</c>, ...), so the user
-/// sees every statement a script ran.
+/// The app side of a script's host API (SPEC 9.1) for one <c>run_js</c> or
+/// <c>run_saved_script</c> call, bound to the calling session. Every call gets the same
+/// guardrails as the matching tool: queries and introspection through
+/// <see cref="IQueryRunner"/> with the profile's limits, writes through the
+/// <see cref="WriteGate"/> (the approval prompt names the tool and shows the statement) and
+/// then <see cref="IQueryRunner.ExecAsync"/>, workspace queries in the session's own
+/// workspace. Each call is also an activity entry (<c>run_js/query</c>,
+/// <c>run_saved_script/exec</c>, ...), so the user sees every statement a script ran.
 /// </summary>
+/// <remarks>
+/// A host created for a saved script the user marked "allow writes without asking" carries
+/// its <see cref="WritePreApproval"/>: its writes on profiles in <see cref="WriteMode.Ask"/>
+/// skip the prompt, and their activity entries say so in <see cref="ActivityEntry.Message"/>.
+/// Only <see cref="ScriptRunService"/> creates hosts, and only its saved-script path passes a
+/// pre-approval.
+/// </remarks>
 internal sealed partial class SessionScriptHost : IScriptHost
 {
-    public const string QueryTool = RunJsTool.Name + "/query";
-    public const string ExecTool = RunJsTool.Name + "/exec";
-    public const string TablesTool = RunJsTool.Name + "/tables";
-    public const string DescribeTool = RunJsTool.Name + "/describe";
-    public const string WorkspaceQueryTool = RunJsTool.Name + "/workspace_query";
+    // A host call's activity entry is "<tool>/<method>", e.g. run_js/query or run_saved_script/exec.
+    public const string QueryMethod = "query";
+    public const string ExecMethod = "exec";
+    public const string TablesMethod = "tables";
+    public const string DescribeMethod = "describe";
+    public const string WorkspaceQueryMethod = "workspace_query";
 
     private static readonly JsonSerializerOptions ParameterJson = new()
     {
@@ -31,6 +40,8 @@ internal sealed partial class SessionScriptHost : IScriptHost
     };
 
     private readonly ClientSession _session;
+    private readonly string _tool;
+    private readonly WritePreApproval? _preApproval;
     private readonly IQueryRunner _queries;
     private readonly WriteGate _gate;
     private readonly IActivityLog _activity;
@@ -41,6 +52,8 @@ internal sealed partial class SessionScriptHost : IScriptHost
 
     public SessionScriptHost(
         ClientSession session,
+        string tool,
+        WritePreApproval? preApproval,
         IQueryRunner queries,
         WriteGate gate,
         IActivityLog activity,
@@ -50,6 +63,8 @@ internal sealed partial class SessionScriptHost : IScriptHost
         ILogger logger)
     {
         _session = session;
+        _tool = tool;
+        _preApproval = preApproval;
         _queries = queries;
         _gate = gate;
         _activity = activity;
@@ -69,7 +84,7 @@ internal sealed partial class SessionScriptHost : IScriptHost
 
     public Task<QueryResult> QueryAsync(string profile, string sql, IReadOnlyList<object?> parameters, CancellationToken cancellationToken) =>
         RecordAsync(
-            QueryTool,
+            QueryMethod,
             profile,
             sql,
             parameters,
@@ -77,26 +92,36 @@ internal sealed partial class SessionScriptHost : IScriptHost
             r => r.RowCount,
             cancellationToken);
 
-    public Task<ExecResult> ExecAsync(string profile, string sql, IReadOnlyList<object?> parameters, CancellationToken cancellationToken) =>
-        RecordAsync(
-            ExecTool,
+    public Task<ExecResult> ExecAsync(string profile, string sql, IReadOnlyList<object?> parameters, CancellationToken cancellationToken)
+    {
+        string? note = null;
+        return RecordAsync(
+            ExecMethod,
             profile,
             sql,
             parameters,
             async ct =>
             {
                 var request = new StatementRequest(Required(profile, "profile"), Required(sql, "sql"), parameters ?? []);
-                await _gate.AuthorizeAsync(
-                    new ApprovalRequest(_session.DisplayName, _session.SessionId, RunJsTool.Name, request.Profile, request.Sql, ParametersJson(parameters) ?? "[]"),
+                var authorization = await _gate.AuthorizeAsync(
+                    new ApprovalRequest(_session.DisplayName, _session.SessionId, _tool, request.Profile, request.Sql, ParametersJson(parameters) ?? "[]"),
+                    _preApproval,
                     ct).ConfigureAwait(false);
+                if (authorization == WriteAuthorization.PreApproved)
+                {
+                    note = _preApproval!.ActivityNote;
+                }
+
                 return await _queries.ExecAsync(request, ct).ConfigureAwait(false);
             },
             r => r.RowsAffected,
-            cancellationToken);
+            cancellationToken,
+            () => note);
+    }
 
     public Task<IReadOnlyList<TableInfo>> TablesAsync(string profile, string? schema, CancellationToken cancellationToken) =>
         RecordAsync(
-            TablesTool,
+            TablesMethod,
             profile,
             schema,
             null,
@@ -106,7 +131,7 @@ internal sealed partial class SessionScriptHost : IScriptHost
 
     public Task<TableDescription> DescribeAsync(string profile, string table, CancellationToken cancellationToken) =>
         RecordAsync(
-            DescribeTool,
+            DescribeMethod,
             profile,
             table,
             null,
@@ -116,7 +141,7 @@ internal sealed partial class SessionScriptHost : IScriptHost
 
     public Task<QueryResult> WorkspaceQueryAsync(string sql, IReadOnlyList<object?> parameters, CancellationToken cancellationToken) =>
         RecordAsync(
-            WorkspaceQueryTool,
+            WorkspaceQueryMethod,
             null,
             sql,
             parameters,
@@ -133,16 +158,22 @@ internal sealed partial class SessionScriptHost : IScriptHost
             r => r.RowCount,
             cancellationToken);
 
-    /// <summary>Runs one host call with the pause rule and records it in the activity log, whatever the outcome.</summary>
+    /// <summary>
+    /// Runs one host call with the pause rule and records it in the activity log as
+    /// <c>&lt;tool&gt;/&lt;method&gt;</c>, whatever the outcome. <paramref name="note"/> is read
+    /// after the call and added to the entry's message (e.g. that a write was pre-approved).
+    /// </summary>
     private async Task<T> RecordAsync<T>(
-        string tool,
+        string method,
         string? profile,
         string? statement,
         IReadOnlyList<object?>? parameters,
         Func<CancellationToken, Task<T>> body,
         Func<T, long?> rowCount,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        Func<string?>? note = null)
     {
+        var tool = _tool + "/" + method;
         var startedAt = _time.GetUtcNow();
         var started = _time.GetTimestamp();
         ErrorCode? error = null;
@@ -179,6 +210,11 @@ internal sealed partial class SessionScriptHost : IScriptHost
         }
         finally
         {
+            if (note?.Invoke() is { } extra)
+            {
+                message = message is null ? extra : $"{message} ({extra})";
+            }
+
             await AppendAsync(tool, profile, statement, parameters, rows, startedAt, _time.GetElapsedTime(started), error, message).ConfigureAwait(false);
         }
     }
