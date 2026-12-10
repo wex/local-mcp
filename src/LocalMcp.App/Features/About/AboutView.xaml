@@ -1,0 +1,46 @@
+<UserControl x:Class="LocalMcp.App.Features.About.AboutView"
+             x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:LocalMcp.App.Features.About">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+        <Style x:Key="Hint" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{x:Static SystemColors.GrayTextBrush}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <!-- Collapsed while the bound text is null. -->
+        <Style x:Key="ShownWhenSet" TargetType="FrameworkElement">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="{x:Null}">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+
+    <StackPanel MaxWidth="640" HorizontalAlignment="Left">
+        <TextBlock Text="local-mcp" FontSize="20" FontWeight="SemiBold" />
+        <TextBlock Text="{Binding Version}" Margin="0,4,0,0" />
+        <TextBlock Text="{x:Static local:AboutViewModel.Description}" Margin="0,12,0,0" TextWrapping="Wrap" />
+
+        <TextBlock Text="Updates" FontSize="14" FontWeight="SemiBold" Margin="0,24,0,0" />
+        <TextBlock Text="{Binding StatusText}" Style="{StaticResource Hint}" Margin="0,4,0,0" />
+
+        <Border BorderBrush="Firebrick" BorderThickness="1" Background="#FFFDF0F0" Padding="8" Margin="0,10,0,0"
+                Tag="{Binding ErrorText}" Style="{StaticResource ShownWhenSet}">
+            <TextBlock Text="{Binding ErrorText}" Foreground="Firebrick" TextWrapping="Wrap" />
+        </Border>
+
+        <StackPanel Orientation="Horizontal" Margin="0,12,0,0"
+                    Visibility="{Binding UpdatesAvailable, Converter={StaticResource BoolToVisibility}}">
+            <Button Content="Check for updates" Command="{Binding CheckForUpdatesCommand}" Padding="12,4" />
+            <Button Content="Restart to update" Command="{Binding RestartToUpdateCommand}" Padding="12,4" Margin="8,0,0,0"
+                    FontWeight="SemiBold"
+                    Visibility="{Binding IsUpdateReady, Converter={StaticResource BoolToVisibility}}" />
+        </StackPanel>
+        <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0"
+                   Visibility="{Binding IsUpdateReady, Converter={StaticResource BoolToVisibility}}"
+                   Text="Restarting ends every agent session. Agents reconnect when they next use local-mcp." />
+    </StackPanel>
+</UserControl>

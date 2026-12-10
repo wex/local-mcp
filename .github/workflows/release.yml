@@ -1,0 +1,111 @@
+name: release
+
+# Builds, tests and publishes a release when a version tag is pushed (docs/release.md):
+#   git tag v1.2.3 && git push origin v1.2.3
+# A tag with a pre-release suffix (v1.2.3-beta.1) becomes a GitHub pre-release, which the
+# app's updater does not offer.
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: write # create the GitHub release and upload its assets
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  DOTNET_NOLOGO: "1"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+
+jobs:
+  release:
+    name: Build, pack and publish
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      # Optional code signing: the step below runs only when the certificate secret exists.
+      HAS_SIGNING_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE_PFX_BASE64 != '' }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Version from the tag
+        id: version
+        shell: pwsh
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          if ($env:TAG -notmatch '^v(\d+\.\d+\.\d+(-[0-9A-Za-z][0-9A-Za-z.-]*)?)$') {
+            throw "Tag '$env:TAG' is not v<SemVer>, e.g. v1.2.3 or v1.2.3-beta.1."
+          }
+          $version = $Matches[1]
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "prerelease=$($version.Contains('-').ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
+          Write-Host "Releasing local-mcp $version"
+
+      - run: dotnet restore LocalMcp.slnx
+      - run: dotnet build LocalMcp.slnx --no-restore -c Release
+      - run: dotnet test --solution LocalMcp.slnx --no-build -c Release
+
+      - run: dotnet tool restore
+
+      - name: Previous release (for delta packages)
+        shell: pwsh
+        env:
+          VPK_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # The first release has nothing to download; that is not an error.
+          dotnet vpk download github --repoUrl "${{ github.server_url }}/${{ github.repository }}" --outputDir artifacts/releases
+          if ($LASTEXITCODE -ne 0) {
+            Write-Warning "No previous release downloaded (exit code $LASTEXITCODE); this release has no delta package."
+            $global:LASTEXITCODE = 0
+          }
+
+      - name: Signing certificate
+        if: env.HAS_SIGNING_CERTIFICATE == 'true'
+        shell: pwsh
+        env:
+          CERTIFICATE_PFX_BASE64: ${{ secrets.WINDOWS_CERTIFICATE_PFX_BASE64 }}
+          CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+          TIMESTAMP_URL: ${{ vars.SIGNING_TIMESTAMP_URL || 'http://timestamp.digicert.com' }}
+        run: |
+          # Import the PFX into the runner's user store and sign by thumbprint, so the password
+          # never appears on a command line.
+          $pfx = Join-Path $env:RUNNER_TEMP 'codesign.pfx'
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:CERTIFICATE_PFX_BASE64))
+          $password = ConvertTo-SecureString $env:CERTIFICATE_PASSWORD -AsPlainText -Force
+          $cert = Import-PfxCertificate -FilePath $pfx -CertStoreLocation Cert:\CurrentUser\My -Password $password
+          Remove-Item $pfx
+          "SIGN_PARAMS=/sha1 $($cert.Thumbprint) /s My /fd sha256 /tr $env:TIMESTAMP_URL /td sha256" >> $env:GITHUB_ENV
+          Write-Host "Signing with '$($cert.Subject)', valid until $($cert.NotAfter.ToString('yyyy-MM-dd'))."
+
+      - name: Pack
+        shell: pwsh
+        run: |
+          $pack = @{ Version = '${{ steps.version.outputs.version }}'; OutputDir = 'artifacts' }
+          if ($env:SIGN_PARAMS) { $pack.SignParams = $env:SIGN_PARAMS }
+          ./build/pack.ps1 @pack
+
+      - name: Publish the GitHub release
+        shell: pwsh
+        env:
+          VPK_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $upload = @(
+            'vpk', 'upload', 'github',
+            '--repoUrl', '${{ github.server_url }}/${{ github.repository }}',
+            '--outputDir', 'artifacts/releases',
+            '--tag', '${{ github.ref_name }}',
+            '--targetCommitish', '${{ github.sha }}',
+            '--releaseName', 'local-mcp ${{ steps.version.outputs.version }}',
+            '--publish'
+          )
+          if ('${{ steps.version.outputs.prerelease }}' -eq 'true') { $upload += '--pre' }
+          dotnet @upload
+          if ($LASTEXITCODE -ne 0) { throw "vpk upload failed with exit code $LASTEXITCODE." }

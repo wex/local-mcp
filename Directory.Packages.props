@@ -31,6 +31,10 @@
     <!-- UI -->
     <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
 
+    <!-- Installer and updates (WP 3B). Keep the vpk tool in .config/dotnet-tools.json on
+         the same version. -->
+    <PackageVersion Include="Velopack" Version="1.2.161" />
+
     <!-- Tests -->
     <PackageVersion Include="xunit.v3" Version="4.0.4" />
     <PackageVersion Include="Testcontainers.PostgreSql" Version="4.17.0" />
