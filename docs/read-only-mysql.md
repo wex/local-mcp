@@ -24,7 +24,7 @@ saw. Those rows say so.
 | After connecting | `SET SESSION TRANSACTION READ ONLY` | `SET SESSION TRANSACTION READ WRITE` |
 | | `sql_mode` without `NO_BACKSLASH_ESCAPES` | same |
 | Each statement | `START TRANSACTION READ ONLY` (the pipeline always rolls back) | `START TRANSACTION READ WRITE`, commit |
-| Before sending | reject `/*! */`, `/*M! */` comments, a `;` followed by more SQL, and a bare `?` | same |
+| Before sending | reject `/*! */`, `/*M! */` comments, a `;` followed by more SQL outside a routine body, and a bare `?` | same |
 
 Why each step is needed:
 
@@ -56,12 +56,31 @@ Why each step is needed:
    executable comments too). It checks in `BindParameters`, with the quoting and comment
    rules of MySqlConnector and the server. Tests: `Executable_comments_are_rejected_by_the_driver`
    (server side) and `MySqlStatementScannerTests` (unit).
+
+   **Routine bodies.** A `;` inside the body of `CREATE PROCEDURE`, `FUNCTION`, `TRIGGER` or
+   `EVENT ... BEGIN ... END` (and the `IF`, `CASE`, `LOOP`, `WHILE`, `REPEAT` blocks in it) is
+   part of the statement. MySqlConnector sends the whole text as one `COM_QUERY`, and the server
+   parses the compound statement as one; `DELIMITER` exists only in the `mysql` command-line
+   client. Test: `Server_reads_a_compound_body_as_one_statement` (a `SET` in the body does not
+   run when the procedure is created). The lexer and the driver share one rule
+   (`src/LocalMcp.Core/Sql/StatementBodyTracker.cs`): the header is read up to where the body
+   starts, block keywords count only where a statement starts (so `IF()` and `REPEAT()` do
+   not), the body ends at the `END` of its outermost block, and anything after that `END`
+   except one `;` is rejected. Reading the header matters: `CREATE PROCEDURE begin() SELECT
+   1; SET @x = 7; END` is three statements to the server, and both checks reject it. Test:
+   `A_routine_named_begin_does_not_open_a_body` (also logs what the raw server does).
+   Statements outside those forms, such as MariaDB's `BEGIN NOT ATOMIC ... END` and `IF`
+   outside a routine, are still rejected when they contain `;`.
 4. **The server must read string literals the way the lexer does.** With
    `NO_BACKSLASH_ESCAPES` in the server's `sql_mode`, `'a\'` is a complete string to the
    server but an open one to a lexer that uses backslash escapes. That difference can
    hide a `;` from the lexer. The driver removes the mode for the session and forces
    MySqlConnector's `NoBackslashEscapes=false`, so parameter values are escaped the same
    way. Unit test: `Connection_string_forces_backslash_escaping_of_parameters`.
+   **Open:** `ANSI_QUOTES` in the server's `sql_mode` has the same kind of effect. It makes
+   `"..."` an identifier, in which a backslash is not an escape, so `SELECT "a\"; DROP TABLE
+   t; -- "` is one string literal to the lexer and the driver's scanner but two statements to
+   the server. The driver does not remove `ANSI_QUOTES` from the session yet.
 5. **Nothing leaks through the connection pool.** The driver forces
    `ConnectionReset=true` (MySqlConnector resets temporary tables, user variables,
    `GET_LOCK` locks and session variables before it reuses a connection). It also sets
@@ -101,7 +120,8 @@ READ_ONLY_VIOLATION is error 1792 / SQLSTATE 25006
 | `FLUSH`, `RESET`, `PURGE BINARY LOGS`, `INSTALL PLUGIN`, `SHUTDOWN` | Not assessed; gated by `RELOAD`, `SUPER`, `SHUTDOWN` and similar privileges | Not assessed | Docs only |
 | Locking reads (`SELECT ... FOR UPDATE` / `FOR SHARE`) | Not assessed. Any locks last until the rollback at the end of the call | Not assessed | Docs only |
 | `SLEEP()`, `BENCHMARK()`, expensive queries | Not blocked; limited by the query timeout | Not blocked | Test `Command_timeout_is_timeout` (timeout path) |
-| A stored routine that runs `SET SESSION TRANSACTION READ WRITE` and then DDL | Possible gap: DDL inside it would run read-write. Only routines that already exist can be called, since creating one is DDL | Same | Docs only (reasoning from item 2 above) |
+| `CREATE PROCEDURE`, `FUNCTION`, `TRIGGER`, `EVENT` | Expected blocked, READ_ONLY_VIOLATION (the test asserts it; not yet run in CI) | Expected blocked (the test requires that nothing is created and logs the code) | Test `Creating_a_routine_in_a_read_only_call_fails` |
+| A stored routine that runs `SET SESSION TRANSACTION READ WRITE` and then DDL | Possible gap: DDL inside it would run read-write. Creating such a routine is DDL, so it needs `db_exec` (write mode, and the user's approval in Ask mode, where the prompt shows the whole body); a later read-only call can then `CALL` it | Same | Docs only (reasoning from item 2 above) |
 
 ## Other driver behaviour worth knowing
 

@@ -20,7 +20,7 @@ public sealed class MariaDb114DriverTests(MariaDb114Fixture server) : MySqlDrive
 /// Docker is not available. The side-effect tests back <c>docs/read-only-mysql.md</c>;
 /// each logs what the server did to the test output.
 /// </summary>
-public abstract class MySqlDriverIntegrationTests(MySqlServerFixture server)
+public abstract partial class MySqlDriverIntegrationTests(MySqlServerFixture server)
 {
     private readonly MySqlDriver _driver = new();
 
