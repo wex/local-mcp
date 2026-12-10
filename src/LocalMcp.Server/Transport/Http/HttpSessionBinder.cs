@@ -56,7 +56,7 @@ internal sealed partial class HttpSessionBinder
         }
 
         var session = new HttpSession(tokenId.Value, label);
-        _runner.ConfigureServerOptions(options);
+        _runner.ConfigureServerOptions(options, session.Identity);
         options.Filters.Request.CallToolFilters.Add(next => (request, token) =>
         {
             request.Services = session.Services
@@ -79,7 +79,7 @@ internal sealed partial class HttpSessionBinder
         context.Items.Remove(ItemKey);
         try
         {
-            var scope = _runner.OpenSession(session.Label, authenticated: true);
+            var scope = _runner.OpenSession(session.Identity);
             await using (scope.ConfigureAwait(false))
             {
                 using var linked = CancellationTokenSource.CreateLinkedTokenSource(sessionClosed, session.Ending.Token);
@@ -147,6 +147,8 @@ internal sealed partial class HttpSessionBinder
         public Guid TokenId { get; } = tokenId;
 
         public string Label { get; } = label;
+
+        public SessionIdentity Identity => new(Label, LocalMcp.Core.Contracts.ClientOrigin.Http, TokenId);
 
         public CancellationTokenSource Ending { get; } = new();
 

@@ -42,6 +42,13 @@ public enum ErrorCode
 
     /// <summary>A bug in local-mcp itself. Message is generic; details go to the app log only.</summary>
     Internal,
+
+    /// <summary>
+    /// The client's policy does not allow this (a remote client writing, or reading a shared
+    /// folder without permission; decision 0001, 4.6). Profiles outside the policy are
+    /// <see cref="UnknownProfile"/> instead, so their existence is not revealed.
+    /// </summary>
+    NotAllowedForClient,
 }
 
 public static class ErrorCodes
@@ -62,6 +69,7 @@ public static class ErrorCodes
         ErrorCode.ScriptError => "SCRIPT_ERROR",
         ErrorCode.Paused => "PAUSED",
         ErrorCode.Internal => "INTERNAL",
+        ErrorCode.NotAllowedForClient => "NOT_ALLOWED_FOR_CLIENT",
         _ => throw new ArgumentOutOfRangeException(nameof(code), code, null),
     };
 }

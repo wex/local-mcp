@@ -7,13 +7,15 @@ namespace LocalMcp.Core.Contracts;
 /// <param name="Profile">Profile the statement runs against.</param>
 /// <param name="Statement">SQL text exactly as it will be sent (before placeholder rewriting).</param>
 /// <param name="ParametersJson">Parameters as a JSON array.</param>
+/// <param name="Origin">How the session reached the app; the prompt marks remote clients.</param>
 public sealed record ApprovalRequest(
     string Client,
     string SessionId,
     string Tool,
     string Profile,
     string Statement,
-    string ParametersJson);
+    string ParametersJson,
+    ClientOrigin Origin = ClientOrigin.Pipe);
 
 public enum ApprovalDecision
 {

@@ -171,14 +171,17 @@ public sealed class HttpClientsViewModelTests
         public Task<IReadOnlyList<ClientToken>> ListAsync(CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlyList<ClientToken>>(_tokens.ToList());
 
-        public Task<NewClientToken> CreateAsync(string label, CancellationToken cancellationToken = default)
+        public Task<NewClientToken> CreateAsync(string label, CancellationToken cancellationToken = default) =>
+            CreateAsync(label, ClientTokenKind.Local, cancellationToken);
+
+        public Task<NewClientToken> CreateAsync(string label, ClientTokenKind kind, CancellationToken cancellationToken = default)
         {
             if (ClientTokenLabels.Check(label) is { } problem)
             {
                 throw new LocalMcpException(ErrorCode.Usage, problem);
             }
 
-            var token = new ClientToken(Guid.NewGuid(), label, DateTimeOffset.UnixEpoch, null);
+            var token = new ClientToken(Guid.NewGuid(), label, DateTimeOffset.UnixEpoch, null, kind);
             _tokens.Add(token);
             LastValue = "lmcp_" + Guid.NewGuid().ToString("N");
             Changed?.Invoke(this, EventArgs.Empty);

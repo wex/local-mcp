@@ -23,6 +23,7 @@ internal sealed partial class McpSessionRunner
     private readonly ToolCatalog _catalog;
     private readonly SessionRegistry _registry;
     private readonly IEnumerable<ISessionObserver> _observers;
+    private readonly IReadOnlyList<IToolVisibility> _visibility;
     private readonly ILoggerFactory _loggerFactory;
     private readonly ILogger<McpSessionRunner> _logger;
 
@@ -31,12 +32,14 @@ internal sealed partial class McpSessionRunner
         ToolCatalog catalog,
         SessionRegistry registry,
         IEnumerable<ISessionObserver> observers,
+        IEnumerable<IToolVisibility> visibility,
         ILoggerFactory loggerFactory)
     {
         _scopes = scopes;
         _catalog = catalog;
         _registry = registry;
         _observers = observers;
+        _visibility = visibility.ToList();
         _loggerFactory = loggerFactory;
         _logger = loggerFactory.CreateLogger<McpSessionRunner>();
     }
@@ -45,11 +48,12 @@ internal sealed partial class McpSessionRunner
     {
         ArgumentNullException.ThrowIfNull(stream);
 
-        var session = OpenSession(clientLabel, authenticated: false);
+        var identity = SessionIdentity.Pipe(clientLabel);
+        var session = OpenSession(identity);
         await using (session.ConfigureAwait(false))
         {
             var options = new McpServerOptions();
-            ConfigureServerOptions(options);
+            ConfigureServerOptions(options, identity);
 
             var transport = new StreamServerTransport(stream, stream, WellKnownNames.ServerName, _loggerFactory);
             await using (transport.ConfigureAwait(false))
@@ -67,27 +71,30 @@ internal sealed partial class McpSessionRunner
     /// Opens a session's DI scope and its <see cref="ClientSession"/>. The caller runs the
     /// session's server with <see cref="ServeAsync"/> and disposes the result afterwards.
     /// </summary>
-    /// <param name="clientLabel">The bridge's self-declared label, or the label of the client token that authenticated the session.</param>
-    /// <param name="authenticated">Whether <paramref name="clientLabel"/> comes from a verified client token (HTTP).</param>
-    public SessionScope OpenSession(string clientLabel, bool authenticated)
+    /// <param name="identity">Who the session belongs to (label, origin, verified client).</param>
+    public SessionScope OpenSession(SessionIdentity identity)
     {
+        ArgumentNullException.ThrowIfNull(identity);
         var scope = _scopes.CreateAsyncScope();
         var session = scope.ServiceProvider.GetRequiredService<ClientSession>();
-        session.Initialize(clientLabel, authenticated);
+        session.Initialize(identity);
         return new SessionScope(scope, session);
     }
 
     /// <summary>
     /// Fills the per-session server options every transport uses: server info, instructions
-    /// and the discovered tools. Requests resolve services from the session's scope, so
-    /// scoped services (the session first of all) are per session, not per request.
+    /// and the tools <paramref name="identity"/> may see (every <see cref="IToolVisibility"/>
+    /// must show a tool). Requests resolve services from the session's scope, so scoped
+    /// services (the session first of all) are per session, not per request.
     /// </summary>
-    public void ConfigureServerOptions(McpServerOptions options)
+    public void ConfigureServerOptions(McpServerOptions options, SessionIdentity identity)
     {
         ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(identity);
+        bool Visible(string name) => _visibility.All(v => v.IsVisible(identity, name));
         options.ServerInfo = new Implementation { Name = WellKnownNames.ServerName, Version = ServerVersion };
-        options.ServerInstructions = ServerInstructions.Build(_catalog.Names);
-        options.ToolCollection = _catalog.CreateCollection();
+        options.ServerInstructions = ServerInstructions.Build(_catalog.Names.Where(Visible).ToList());
+        options.ToolCollection = _catalog.CreateCollection(Visible);
         options.ScopeRequests = false;
     }
 

@@ -125,7 +125,7 @@ internal sealed partial class SessionScriptHost : IScriptHost
             {
                 var request = new StatementRequest(Required(profile, "profile"), Required(sql, "sql"), parameters ?? []);
                 var authorization = await _gate.AuthorizeAsync(
-                    new ApprovalRequest(_session.DisplayName, _session.SessionId, PromptTool, request.Profile, request.Sql, ParametersJson(parameters) ?? "[]"),
+                    new ApprovalRequest(_session.DisplayName, _session.SessionId, PromptTool, request.Profile, request.Sql, ParametersJson(parameters) ?? "[]", _session.Origin),
                     _preApproval,
                     ct).ConfigureAwait(false);
                 if (authorization == WriteAuthorization.PreApproved)

@@ -38,6 +38,15 @@ public sealed class ClientSession
     /// <summary>Whether <see cref="ClientLabel"/> comes from a verified client token (HTTP) rather than the bridge's own claim.</summary>
     public bool IsAuthenticated { get; private set; }
 
+    /// <summary>How the session reached the app.</summary>
+    public ClientOrigin Origin { get; private set; } = ClientOrigin.Pipe;
+
+    /// <summary>
+    /// The verified client the session belongs to: a client token's id (local HTTP or remote)
+    /// or an OAuth client's id. Null for the pipe. A remote client's policy is keyed by it.
+    /// </summary>
+    public Guid? PrincipalId { get; private set; }
+
     /// <summary>The <c>clientInfo.name</c> the MCP client reported, once known; null before that.</summary>
     public string? ClientName => _clientName ?? _server?.ClientInfo?.Name;
 
@@ -50,10 +59,13 @@ public sealed class ClientSession
             ? BridgeHandshake.SanitizeLabel(name)
             : _clientLabel;
 
-    internal void Initialize(string clientLabel, bool authenticated = false)
+    internal void Initialize(SessionIdentity identity)
     {
-        _clientLabel = BridgeHandshake.SanitizeLabel(clientLabel);
-        IsAuthenticated = authenticated;
+        ArgumentNullException.ThrowIfNull(identity);
+        _clientLabel = BridgeHandshake.SanitizeLabel(identity.ClientLabel);
+        IsAuthenticated = identity.PrincipalId is not null;
+        Origin = identity.Origin;
+        PrincipalId = identity.PrincipalId;
     }
 
     /// <summary>The session's server; its <c>clientInfo</c> is known once the client has initialized.</summary>

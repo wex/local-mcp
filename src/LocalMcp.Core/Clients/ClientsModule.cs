@@ -11,5 +11,6 @@ internal sealed class ClientsModule : IServiceModule
     {
         services.TryAddSingleton<IHttpTransportSettings, JsonHttpTransportSettings>();
         services.TryAddSingleton<IClientTokenStore, DpapiClientTokenStore>();
+        services.TryAddSingleton<IPairingWindow, PairingWindow>();
     }
 }

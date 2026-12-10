@@ -14,6 +14,9 @@ public sealed record ActivityEntry
 
     public required string SessionId { get; init; }
 
+    /// <summary>How the session reached the app; null in entries written before Wave 5.</summary>
+    public ClientOrigin? Origin { get; init; }
+
     /// <summary>MCP tool name, e.g. <c>db_query</c>.</summary>
     public required string Tool { get; init; }
 
@@ -56,6 +59,9 @@ public sealed record ActivityFilter
 
     /// <summary>Exact match.</summary>
     public string? Tool { get; init; }
+
+    /// <summary>Exact match; entries without an origin never match a non-null filter.</summary>
+    public ClientOrigin? Origin { get; init; }
 
     /// <summary>Case-insensitive, like profile names.</summary>
     public string? Profile { get; init; }

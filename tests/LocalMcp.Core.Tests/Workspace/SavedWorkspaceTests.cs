@@ -198,8 +198,10 @@ public sealed class SavedWorkspaceTests
         await ws.QueryAsync("CREATE TABLE t AS SELECT range AS id, md5(range::VARCHAR) AS h FROM range(60000)");
         var first = await fx.Manager.SaveAsync("s1", Named("one"), false, Ct);
 
-        // Room for one and a half copies: the old file must not count when it is replaced.
-        await settings.SaveAsync(settings.Current with { MaxBytesSavedWorkspaces = first.Bytes * 3 / 2 }, Ct);
+        // Room for just under two copies: the old file must not count when it is replaced, and
+        // a second name does not fit. (A save's file grows past its final size while it is
+        // written and the cap is polled meanwhile, so one and a half copies was flaky.)
+        await settings.SaveAsync(settings.Current with { MaxBytesSavedWorkspaces = (first.Bytes * 2) - 1 }, Ct);
         await fx.Manager.SaveAsync("s1", Named("one"), true, Ct);
         await fx.Manager.SaveAsync("s1", Named("ONE"), true, Ct);
         Assert.Single(await fx.Manager.Saved.ListAsync(Ct));

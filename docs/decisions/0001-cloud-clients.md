@@ -1,7 +1,19 @@
 # 0001 Cloud clients: reaching the local MCP server from ChatGPT and Microsoft 365 Copilot
 
-Status: **proposed** (spike for work package 4B, 2026-12-10). Nothing in this record is built.
-The user approves or changes it before any remote access is written.
+Status: **accepted** 2026-12-10, with the user's decisions in section 6. Built in Wave 5
+(PLAN section 7c).
+
+The user decided:
+
+1. Both phases now: remote static tokens and the built-in OAuth server, in one wave.
+2. The OAuth authorization server is built in-house.
+3. No remote writes in v1.
+4. Reading shared folders is a per-client permission.
+5. One shared workspace per remote credential.
+6. Test accounts: **Claude.ai and ChatGPT**. They are the first-class clients and the ones
+   verified by hand (5E). Copilot Studio and Microsoft 365 Copilot follow the same
+   standards (API-key header, DCR with a client secret) but are not verified until an
+   account is available.
 
 Every claim about a third-party product carries a source tag such as [S3]. The tags are
 listed at the end with the URL, the date the page was read (all 2026-12-10) and the page's

@@ -111,6 +111,7 @@ internal sealed partial class ToolExecutor
             Timestamp = startedAt,
             Client = call.Session.DisplayName,
             SessionId = call.Session.SessionId,
+            Origin = call.Session.Origin,
             Tool = call.Tool,
             Profile = call.Profile,
             Statement = call.Statement,

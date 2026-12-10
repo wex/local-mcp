@@ -72,7 +72,10 @@ internal sealed class DpapiClientTokenStore : IClientTokenStore, IDisposable
         }
     }
 
-    public async Task<NewClientToken> CreateAsync(string label, CancellationToken cancellationToken = default)
+    public Task<NewClientToken> CreateAsync(string label, CancellationToken cancellationToken = default) =>
+        CreateAsync(label, ClientTokenKind.Local, cancellationToken);
+
+    public async Task<NewClientToken> CreateAsync(string label, ClientTokenKind kind, CancellationToken cancellationToken = default)
     {
         RequireWindows();
         if (ClientTokenLabels.Check(label) is { } problem)
@@ -85,6 +88,7 @@ internal sealed class DpapiClientTokenStore : IClientTokenStore, IDisposable
         {
             Id = Guid.NewGuid(),
             Label = label,
+            Kind = kind,
             CreatedAt = TruncateToSecond(_time.GetUtcNow()),
             Hash = Hash(value),
         };
@@ -347,12 +351,15 @@ internal sealed record StoredToken
 
     public DateTimeOffset? LastUsedAt { get; init; }
 
+    /// <summary>Absent in files written before Wave 5, which read as local.</summary>
+    public ClientTokenKind Kind { get; init; }
+
     /// <summary>SHA-256 of the token value.</summary>
 #pragma warning disable CA1819 // A DTO for JSON; the array is never handed out.
     public byte[] Hash { get; init; } = [];
 #pragma warning restore CA1819
 
-    public ClientToken ToToken() => new(Id, Label, CreatedAt, LastUsedAt);
+    public ClientToken ToToken() => new(Id, Label, CreatedAt, LastUsedAt, Kind);
 
     // The record's generated ToString would print the hash; it is not secret, but keep it out of logs anyway.
     public override string ToString() => $"{Label} ({Id})";

@@ -76,7 +76,8 @@ public interface IHttpTransportSettings
 /// <param name="Label">The client's name; it becomes the session's client label (SPEC 4.1, 7.3).</param>
 /// <param name="CreatedAt">When the token was created.</param>
 /// <param name="LastUsedAt">When a request last presented it (to the minute), or null.</param>
-public sealed record ClientToken(Guid Id, string Label, DateTimeOffset CreatedAt, DateTimeOffset? LastUsedAt);
+/// <param name="Kind">Which listener accepts it; tokens created before Wave 5 are local.</param>
+public sealed record ClientToken(Guid Id, string Label, DateTimeOffset CreatedAt, DateTimeOffset? LastUsedAt, ClientTokenKind Kind = ClientTokenKind.Local);
 
 /// <summary>
 /// A token just created: <see cref="Value"/> is shown to the user once and never stored.
@@ -118,6 +119,13 @@ public interface IClientTokenStore
     /// </summary>
     Task<NewClientToken> CreateAsync(string label, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Creates a token of <paramref name="kind"/>; otherwise like
+    /// <see cref="CreateAsync(string, CancellationToken)"/> (which creates a local one). Labels
+    /// are unique across both kinds.
+    /// </summary>
+    Task<NewClientToken> CreateAsync(string label, ClientTokenKind kind, CancellationToken cancellationToken = default);
+
     /// <summary>Removes the token; requests presenting it are refused from then on. Unknown ids are ignored.</summary>
     Task RevokeAsync(Guid id, CancellationToken cancellationToken = default);
 
@@ -158,4 +166,240 @@ public static class ClientTokenLabels
 
         return null;
     }
+}
+
+// ---------------------------------------------------------------------------------------
+// Remote (cloud) clients, Wave 5 (docs/decisions/0001-cloud-clients.md).
+// ---------------------------------------------------------------------------------------
+
+/// <summary>How a session reached the app. Recorded in the activity log and shown in approval prompts.</summary>
+public enum ClientOrigin
+{
+    /// <summary>The stdio bridge over the named pipe (SPEC 4.1).</summary>
+    Pipe,
+
+    /// <summary>Streamable HTTP on the local loopback port, with a local client token (WP 4A).</summary>
+    Http,
+
+    /// <summary>A cloud client through a tunnel to the remote listener (decision 0001).</summary>
+    Remote,
+}
+
+/// <summary>Which listener a client token is for. Tokens never cross: each listener refuses the other kind.</summary>
+public enum ClientTokenKind
+{
+    /// <summary>The local HTTP port (WP 4A).</summary>
+    Local,
+
+    /// <summary>The remote listener (decision 0001, phase 1).</summary>
+    Remote,
+}
+
+/// <summary>
+/// Settings of the remote listener (decision 0001, 4.3): a second loopback listener that a
+/// tunnel the user runs points at. Off by default; never bound to anything but
+/// <c>127.0.0.1</c> and <c>[::1]</c>.
+/// </summary>
+public sealed record RemoteAccessOptions
+{
+    public const int DefaultPort = 47822;
+
+    /// <summary>Whether the remote listener runs. Turning it off is the kill switch: it stops the listener and ends every remote session.</summary>
+    public bool Enabled { get; init; }
+
+    public int Port { get; init; } = DefaultPort;
+
+    /// <summary>
+    /// The public HTTPS base URL the tunnel gives, e.g. <c>https://abc-47822.euw.devtunnels.ms</c>,
+    /// without a path. Required to enable remote access: it is the allowed <c>Host</c> and the
+    /// base of the OAuth <c>resource</c> and <c>issuer</c>.
+    /// </summary>
+    public string? PublicBaseUrl { get; init; }
+
+    /// <summary>
+    /// Extra <c>Host</c> values accepted on the remote listener, for tunnels that rewrite the
+    /// header (e.g. <c>localhost:47822</c> for Dev Tunnels). Empty by default.
+    /// </summary>
+    public IReadOnlyList<string> AllowedHostRewrites { get; init; } = [];
+
+    /// <summary>A remote client's app session ends after this long without a request.</summary>
+    public TimeSpan IdleTimeout { get; init; } = TimeSpan.FromMinutes(30);
+
+    /// <summary>Problems with the values, one sentence each; empty when they are valid.</summary>
+    public IReadOnlyList<string> Check()
+    {
+        var errors = new List<string>();
+        if (Port is < HttpTransportOptions.MinPort or > HttpTransportOptions.MaxPort)
+        {
+            errors.Add($"The port must be between {HttpTransportOptions.MinPort} and {HttpTransportOptions.MaxPort}.");
+        }
+
+        if (IdleTimeout < HttpTransportOptions.MinIdleTimeout || IdleTimeout > HttpTransportOptions.MaxIdleTimeout)
+        {
+            errors.Add("The idle timeout must be between 1 minute and 24 hours.");
+        }
+
+        if (PublicBaseUrl is not null
+            && (!Uri.TryCreate(PublicBaseUrl, UriKind.Absolute, out var url)
+                || url.Scheme != Uri.UriSchemeHttps
+                || url.AbsolutePath != "/"
+                || !string.IsNullOrEmpty(url.Query)
+                || !string.IsNullOrEmpty(url.Fragment)
+                || !string.IsNullOrEmpty(url.UserInfo)))
+        {
+            errors.Add("The public URL must be an https:// address without a path, for example https://my-tunnel.example.com.");
+        }
+
+        if (Enabled && PublicBaseUrl is null)
+        {
+            errors.Add("Enter the tunnel's public URL before turning remote access on.");
+        }
+
+        return errors;
+    }
+}
+
+/// <summary>The stored remote access settings (Clients page). Implemented in Core/Clients like <see cref="IHttpTransportSettings"/>.</summary>
+public interface IRemoteAccessSettings
+{
+    /// <summary>The stored settings, or the defaults (off) when there are none or the file is unusable.</summary>
+    RemoteAccessOptions Current { get; }
+
+    /// <summary>Why the stored file is not in use, or null. The file is then left unchanged.</summary>
+    string? Problem { get; }
+
+    /// <summary>Validates and stores; invalid values fail with <see cref="ErrorCode.Usage"/>.</summary>
+    Task SaveAsync(RemoteAccessOptions options, CancellationToken cancellationToken = default);
+
+    /// <summary>Raised after a successful save.</summary>
+    event EventHandler? Changed;
+}
+
+/// <summary>
+/// What one remote client may do (decision 0001, 4.6). Local clients (pipe, local HTTP) are
+/// not restricted by a policy. A remote client without a stored policy gets <see cref="RemoteDefault"/>.
+/// </summary>
+public sealed record ClientPolicy
+{
+    /// <summary>Nothing allowed: no profiles, no writes, no shared folders.</summary>
+    public static ClientPolicy RemoteDefault { get; } = new();
+
+    /// <summary>
+    /// Profiles the client may see and use, by name (case-insensitive). Others are hidden from
+    /// <c>list_profiles</c> and refused as unknown, so their existence is not revealed.
+    /// </summary>
+    public IReadOnlyList<string> AllowedProfiles { get; init; } = [];
+
+    /// <summary>
+    /// Whether the client may write (<c>db_exec</c>, writing scripts). Not offered for remote
+    /// clients in v1 (decision 0001, 6.3); kept so the policy file need not change later.
+    /// </summary>
+    public bool AllowWrites { get; init; }
+
+    /// <summary>Whether the client may read shared folders (list, import, open a DuckDB file). Per-client opt-in (decision 0001, 6.4).</summary>
+    public bool ReadSharedFolders { get; init; }
+
+    /// <summary>Lower result caps than the profile's, or null to keep the profile's. The stricter value wins.</summary>
+    public int? MaxRows { get; init; }
+
+    /// <inheritdoc cref="MaxRows"/>
+    public long? MaxBytes { get; init; }
+
+    /// <summary>Per-call time cap; remote calls must finish inside the vendor and tunnel timeouts. The stricter value wins.</summary>
+    public TimeSpan? Timeout { get; init; } = TimeSpan.FromSeconds(25);
+
+    /// <summary>Whether <paramref name="profile"/> is on <see cref="AllowedProfiles"/>.</summary>
+    public bool AllowsProfile(string profile) =>
+        AllowedProfiles.Any(p => string.Equals(p, profile, StringComparison.OrdinalIgnoreCase));
+}
+
+/// <summary>
+/// Policies of remote clients, keyed by the principal id (a remote token's id or an OAuth
+/// client's id). Stored as JSON under <c>AppPaths.SettingsDirectory</c>.
+/// </summary>
+public interface IClientPolicyStore
+{
+    /// <summary>The policy of <paramref name="principalId"/>, or <see cref="ClientPolicy.RemoteDefault"/>.</summary>
+    ClientPolicy Get(Guid principalId);
+
+    Task SaveAsync(Guid principalId, ClientPolicy policy, CancellationToken cancellationToken = default);
+
+    /// <summary>Removes the policy (when its token or OAuth client is revoked). Unknown ids are ignored.</summary>
+    Task RemoveAsync(Guid principalId, CancellationToken cancellationToken = default);
+
+    /// <summary>Raised after a policy is saved or removed. Policies apply to running sessions at their next call.</summary>
+    event EventHandler? Changed;
+}
+
+/// <summary>
+/// A cloud client the user connected through OAuth (decision 0001, 4.4 phase 2), as the app
+/// shows it. Its <see cref="Id"/> is the principal id its policy and app session are keyed by.
+/// </summary>
+/// <param name="Id">Principal id.</param>
+/// <param name="Label">The name the user gave it at consent; the activity log shows it.</param>
+/// <param name="ClientName">The name the client registered with (CIMD or DCR), display only.</param>
+/// <param name="RedirectHost">The host of its redirect URI, e.g. <c>chatgpt.com</c>.</param>
+/// <param name="CreatedAt">When the user approved it.</param>
+/// <param name="LastUsedAt">When it last presented an access token (to the minute), or null.</param>
+public sealed record OAuthClient(Guid Id, string Label, string ClientName, string RedirectHost, DateTimeOffset CreatedAt, DateTimeOffset? LastUsedAt);
+
+/// <summary>
+/// The OAuth clients the user approved, for the Clients page. Implemented by the built-in
+/// authorization server (WP 5C), which keeps grants and refresh tokens DPAPI-protected.
+/// </summary>
+public interface IOAuthClientStore
+{
+    Task<IReadOnlyList<OAuthClient>> ListAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Revokes every grant and token of the client and ends its session. Unknown ids are ignored.</summary>
+    Task RevokeAsync(Guid id, CancellationToken cancellationToken = default);
+
+    /// <summary>Raised after a client is approved or revoked, and when a last-used time is saved.</summary>
+    event EventHandler? Changed;
+}
+
+/// <summary>
+/// The pairing window (decision 0001, 4.4): OAuth authorization is possible only while the
+/// user has opened it on the Clients page. Opening is the user's act; the window closes by
+/// itself after its duration, and after one successful consent.
+/// </summary>
+public interface IPairingWindow
+{
+    /// <summary>Default and longest duration.</summary>
+    public static readonly TimeSpan DefaultDuration = TimeSpan.FromMinutes(10);
+
+    bool IsOpen { get; }
+
+    /// <summary>When the open window closes, or null when closed.</summary>
+    DateTimeOffset? ClosesAt { get; }
+
+    /// <summary>Opens (or extends) the window for <paramref name="duration"/>, at most <see cref="DefaultDuration"/>.</summary>
+    void Open(TimeSpan duration);
+
+    void Close();
+
+    /// <summary>Raised when the window opens or closes.</summary>
+    event EventHandler? Changed;
+}
+
+/// <summary>What the user is asked when a cloud client wants to connect (decision 0001, 4.4).</summary>
+/// <param name="ClientName">The name the client registered with; not verified.</param>
+/// <param name="ClientId">The OAuth client id (for CIMD, the metadata document URL).</param>
+/// <param name="RedirectHost">The host the authorization code goes to.</param>
+/// <param name="Code">A short code the browser page also shows, so the user can match the two.</param>
+public sealed record ConsentRequest(string ClientName, string ClientId, string RedirectHost, string Code);
+
+/// <summary>The user's answer; <see cref="Label"/> and <see cref="Policy"/> are set when approved.</summary>
+public sealed record ConsentDecision(bool Approved, string? Label, ClientPolicy? Policy)
+{
+    public static ConsentDecision Denied { get; } = new(false, null, null);
+}
+
+/// <summary>
+/// Asks the user on the desktop whether a cloud client may connect, and with which name and
+/// policy (UI side: WP 5D). Cancellation closes the dialog and throws <see cref="OperationCanceledException"/>.
+/// </summary>
+public interface IConsentService
+{
+    Task<ConsentDecision> RequestAsync(ConsentRequest request, CancellationToken cancellationToken);
 }

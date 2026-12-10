@@ -35,10 +35,11 @@ internal sealed class ToolCatalog
     public IReadOnlyList<string> Names => Tools.Select(t => t.ProtocolTool.Name).ToList();
 
     /// <summary>A fresh collection for one session's server options, holding the shared tool instances.</summary>
-    public McpServerPrimitiveCollection<McpServerTool> CreateCollection()
+    /// <param name="include">Which tools (by name) the session gets; all when null.</param>
+    public McpServerPrimitiveCollection<McpServerTool> CreateCollection(Func<string, bool>? include = null)
     {
         var collection = new McpServerPrimitiveCollection<McpServerTool>();
-        foreach (var tool in Tools)
+        foreach (var tool in Tools.Where(t => include is null || include(t.ProtocolTool.Name)))
         {
             collection.Add(tool);
         }

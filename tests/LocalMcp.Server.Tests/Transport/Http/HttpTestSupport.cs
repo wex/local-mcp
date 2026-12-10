@@ -41,9 +41,12 @@ internal sealed class InMemoryTokenStore : IClientTokenStore
     public Task<IReadOnlyList<ClientToken>> ListAsync(CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyList<ClientToken>>(_tokens.Values.OrderBy(t => t.CreatedAt).ToList());
 
-    public Task<NewClientToken> CreateAsync(string label, CancellationToken cancellationToken = default)
+    public Task<NewClientToken> CreateAsync(string label, CancellationToken cancellationToken = default) =>
+        CreateAsync(label, ClientTokenKind.Local, cancellationToken);
+
+    public Task<NewClientToken> CreateAsync(string label, ClientTokenKind kind, CancellationToken cancellationToken = default)
     {
-        var token = new ClientToken(Guid.NewGuid(), label, DateTimeOffset.UnixEpoch, null);
+        var token = new ClientToken(Guid.NewGuid(), label, DateTimeOffset.UnixEpoch, null, kind);
         var value = "lmcp_test_" + Guid.NewGuid().ToString("N");
         _tokens[value] = token;
         Changed?.Invoke(this, EventArgs.Empty);

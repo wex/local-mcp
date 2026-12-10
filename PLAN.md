@@ -3,8 +3,8 @@
 This plan turns [SPEC.md](SPEC.md) into work packages that several agents can
 build at the same time. Section numbers such as "SPEC 7.2" refer to that file.
 
-Status: Waves 0-3 done; v0.1.0 released (unsigned). Wave 4: 4A, 4C, 4D, 4E and 4F done;
-4B (cloud clients) waits for its spike (section 7b).
+Status: Waves 0-4 done; v0.2.0 released (unsigned). Wave 5 (cloud clients, decision
+0001) in progress: contracts done, 5A-5D running (section 7c).
 
 ## 1. How the work is organised
 
@@ -562,6 +562,11 @@ so Setup.exe and the shortcuts use it. Done when: the published exe, Setup.exe a
 Start menu shortcut show the icon (check the published files; the installer itself is
 checked by hand).
 
+### 4B outcome
+
+Spike done: docs/decisions/0001-cloud-clients.md, accepted with the user's decisions on
+2026-12-10. Built as Wave 5 (section 7c).
+
 ### Signing (not a work package)
 
 Code-signing keys for publicly trusted certificates must live in hardware since June 2023,
@@ -571,6 +576,39 @@ for everyone who does not trust that certificate). Public trust needs a cloud si
 service: Azure Artifact Signing (organisations in the EU qualify; individual developers
 only in the USA and Canada), or a CA's cloud HSM (for example DigiCert KeyLocker,
 SSL.com eSigner). See docs/release.md, "Signing".
+
+## 7c. Wave 5: cloud clients (decision 0001)
+
+Remote access for cloud clients through a tunnel the user runs, to a second loopback
+listener, with remote static tokens (phase 1) and a built-in OAuth 2.1 authorization server
+(phase 2), and a per-client policy. First-class clients: Claude.ai and ChatGPT (the user's
+test accounts); Copilot Studio and Microsoft 365 Copilot follow the same standards but are
+unverified. Read the decision record before starting a package.
+
+**Step 5-0 (done, coordinator).** Contracts: `ClientOrigin`, `ClientTokenKind` (on
+`ClientToken`; `IClientTokenStore.CreateAsync(label, kind)`), `RemoteAccessOptions` and
+`IRemoteAccessSettings`, `ClientPolicy` and `IClientPolicyStore`, `OAuthClient` and
+`IOAuthClientStore`, `IPairingWindow` (implemented: `Core/Clients/PairingWindow.cs`),
+`ConsentRequest`/`ConsentDecision`/`IConsentService` in `Core/Contracts/Clients.cs`;
+`ActivityEntry.Origin` and `ActivityFilter.Origin`; `ErrorCode.NotAllowedForClient`;
+`ApprovalRequest.Origin`. In the server: `SessionIdentity`, `ClientSession.Origin` and
+`PrincipalId`, `McpSessionRunner.OpenSession(identity)` and
+`ConfigureServerOptions(options, identity)` filtered by every registered `IToolVisibility`,
+`IRemoteAuthExtension` and `RemotePrincipal` (`Server/Transport/Remote/IRemoteAuthExtension.cs`).
+Fakes in `tests/LocalMcp.Testing/Wave5Fakes.cs`. These files are shared: report a needed
+change instead of making it.
+
+| WP | Name | Owned paths |
+| --- | --- | --- |
+| 5A | Remote listener and sessions | `Server/Transport/Remote/` (not `OAuth/`, not `IRemoteAuthExtension.cs`), `Server/Transport/Http/`, `Server/Sessions/` (not `SessionIdentity.cs`, `IToolVisibility.cs`), `Core/Clients/` (not `OAuth/`, not `PairingWindow.cs`), tests under `Server.Tests/Transport/`, `Server.Tests/Sessions/`, `Core.Tests/Clients/` |
+| 5B | Client policy | `Server/Policy/` (new), `Server/Approval/`, `Server/Tools/`, `Core/Policy/` (new: the policy store), `Core/Activity/` (origin column and filter), tests under `Server.Tests/Policy/`, `Server.Tests/Tools/`, `Server.Tests/Approval/`, `Core.Tests/Policy/`, `Core.Tests/Activity/` |
+| 5C | OAuth authorization server | `Server/Transport/Remote/OAuth/`, `Core/Clients/OAuth/`, tests under `Server.Tests/Transport/Remote/OAuth/`, `Core.Tests/Clients/OAuth/` |
+| 5D | Clients, activity and consent UI | `App/Features/Clients/`, `App/Features/Activity/`, `App/Features/Approval/`, `App/Shell/Tray/`, `App/Shell/TrayMenuViewModel.cs`, tests under `App.Tests/Features/`, `App.Tests/Shell/` |
+
+Done when, per package: the "Done when" column of decision 0001 section 7. After them:
+integration 5 (merge, SPEC 4.1, 7, 10, 12, 13, client setup notes, release), then 5E: the
+user with an agent verifies Claude.ai and ChatGPT against the integrated build (decision
+0001 section 5), and findings go back into the record.
 
 ## 8. Risks that can change the plan
 

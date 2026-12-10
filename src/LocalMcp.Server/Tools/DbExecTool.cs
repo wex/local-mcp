@@ -55,7 +55,7 @@ internal static class DbExecTool
                     ToolArguments.Limits(timeoutSeconds: timeout_seconds));
 
                 await gate.AuthorizeAsync(
-                    new ApprovalRequest(session.DisplayName, session.SessionId, Name, request.Profile, request.Sql, parametersJson ?? "[]"),
+                    new ApprovalRequest(session.DisplayName, session.SessionId, Name, request.Profile, request.Sql, parametersJson ?? "[]", session.Origin),
                     ct).ConfigureAwait(false);
 
                 var result = await runner.ExecAsync(request, ct).ConfigureAwait(false);
