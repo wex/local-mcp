@@ -1,6 +1,7 @@
 using LocalMcp.Core.Contracts;
 using LocalMcp.Core.Runtime;
 using LocalMcp.Core.Workspace;
+using LocalMcp.Testing;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace LocalMcp.Core.Tests.Workspace;
@@ -75,6 +76,47 @@ public sealed class WorkspaceManagerTests
         await writer.DisposeAsync();
         await closing;
         Assert.Empty(Directory.GetDirectories(fx.Paths.WorkspacesDirectory));
+    }
+
+    [Fact]
+    public async Task New_workspaces_take_the_current_settings_and_open_ones_keep_theirs()
+    {
+        var first = new WorkspaceOptions
+        {
+            MemoryLimitBytes = 128L * 1024 * 1024,
+            Threads = 1,
+            MaxBytesPerWorkspace = 200L * 1024 * 1024,
+            QueryLimits = new QueryLimits(7, 32 * 1024, TimeSpan.FromSeconds(30)),
+        };
+        var settings = new InMemoryWorkspaceSettings(first);
+        await using var fx = new WorkspaceFixture(settings, engine: null);
+
+        var before = await fx.GetAsync("before");
+        var second = first with
+        {
+            MemoryLimitBytes = 256L * 1024 * 1024,
+            Threads = Math.Min(2, Environment.ProcessorCount),
+            MaxBytesPerWorkspace = 300L * 1024 * 1024,
+            QueryLimits = first.QueryLimits with { MaxRows = 3 },
+        };
+        await settings.SaveAsync(second, Ct);
+        var after = await fx.GetAsync("after");
+
+        // The engine settings (DuckDB memory_limit and threads) and the app-side limits.
+        Assert.Equal(1, (await before.ScalarAsync("SELECT current_setting('threads')"))!.GetValue<long>());
+        Assert.Equal(second.Threads, (await after.ScalarAsync("SELECT current_setting('threads')"))!.GetValue<long>());
+        Assert.Equal("128.0 MiB", (await before.ScalarAsync("SELECT current_setting('memory_limit')"))!.GetValue<string>());
+        Assert.Equal("256.0 MiB", (await after.ScalarAsync("SELECT current_setting('memory_limit')"))!.GetValue<string>());
+        Assert.Equal(first, ((DuckDbWorkspace)before).Options);
+        Assert.Equal(second, ((DuckDbWorkspace)after).Options);
+        Assert.Equal(7, (await before.QueryAsync("SELECT * FROM range(100)")).RowCount);
+        Assert.Equal(3, (await after.QueryAsync("SELECT * FROM range(100)")).RowCount);
+
+        // The same session keeps its workspace (and settings) until it ends.
+        Assert.Same(before, await fx.GetAsync("before"));
+        await fx.Manager.CloseAsync("before");
+        var reopened = await fx.GetAsync("before");
+        Assert.Equal(second, ((DuckDbWorkspace)reopened).Options);
     }
 
     [Fact]
@@ -178,7 +220,7 @@ public sealed class WorkspaceManagerTests
         var manager = provider.GetRequiredService<IWorkspaceManager>();
         Assert.IsType<WorkspaceManager>(manager);
         Assert.Contains(provider.GetServices<ISessionObserver>(), o => ReferenceEquals(o, manager));
-        Assert.NotNull(provider.GetRequiredService<WorkspaceOptions>());
+        Assert.IsType<JsonWorkspaceSettings>(provider.GetRequiredService<IWorkspaceSettings>());
         Assert.NotNull(provider.GetRequiredService<IWorkspaceLoader>());
     }
 }

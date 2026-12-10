@@ -1,0 +1,140 @@
+<UserControl x:Class="LocalMcp.App.Features.Workspace.WorkspaceView"
+             x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:LocalMcp.App.Features.Workspace">
+    <UserControl.Resources>
+        <Style x:Key="Label" TargetType="TextBlock">
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="0,10,0,3" />
+        </Style>
+        <Style x:Key="Hint" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{x:Static SystemColors.GrayTextBrush}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Margin" Value="0,2,0,0" />
+        </Style>
+        <Style x:Key="Section" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="0,20,0,0" />
+        </Style>
+        <Style x:Key="Unit" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{x:Static SystemColors.GrayTextBrush}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="6,0,0,0" />
+        </Style>
+        <!-- Collapsed while the bound text is null. -->
+        <Style x:Key="ShownWhenSet" TargetType="FrameworkElement">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="{x:Null}">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style TargetType="TextBox">
+            <Setter Property="Padding" Value="3,2" />
+            <Setter Property="Width" Value="110" />
+            <Setter Property="HorizontalContentAlignment" Value="Right" />
+        </Style>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="0,0,12,12" MaxWidth="680" HorizontalAlignment="Left">
+            <TextBlock Text="Workspace" FontSize="20" FontWeight="SemiBold" />
+            <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0"
+                       Text="Each agent session gets its own DuckDB workspace for data loaded from a profile or imported from a shared folder. The workspace is deleted when the session ends." />
+
+            <Border BorderBrush="Firebrick" BorderThickness="1" Background="#FFFDF0F0" Padding="8" Margin="0,12,0,0"
+                    Tag="{Binding FileProblem}" Style="{StaticResource ShownWhenSet}">
+                <TextBlock Text="{Binding FileProblem}" Foreground="Firebrick" TextWrapping="Wrap" />
+            </Border>
+            <Border BorderBrush="DarkOrange" BorderThickness="1" Background="#FFFFF8EC" Padding="8" Margin="0,12,0,0"
+                    Tag="{Binding Adjustment}" Style="{StaticResource ShownWhenSet}">
+                <TextBlock Text="{Binding Adjustment}" TextWrapping="Wrap" />
+            </Border>
+
+            <Border BorderBrush="{x:Static SystemColors.ActiveBorderBrush}" BorderThickness="1" Padding="8" Margin="0,12,0,0">
+                <TextBlock Text="{x:Static local:WorkspaceSettingsViewModel.OpenSessionsNote}" TextWrapping="Wrap" />
+            </Border>
+
+            <!-- Resources -->
+            <TextBlock Style="{StaticResource Section}" Text="Resources of one workspace" />
+
+            <TextBlock Style="{StaticResource Label}" Text="Memory limit" />
+            <StackPanel Orientation="Horizontal">
+                <TextBox Text="{Binding MemoryLimitMiBText, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBlock Style="{StaticResource Unit}" Text="MiB" />
+                <TextBlock Style="{StaticResource Unit}" Text="{Binding MemoryLimitDisplay}" />
+            </StackPanel>
+            <TextBlock Style="{StaticResource Hint}" Text="{Binding MemoryLimitHint, Mode=OneWay}" />
+
+            <TextBlock Style="{StaticResource Label}" Text="Threads" />
+            <TextBox Text="{Binding ThreadsText, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Left" />
+            <TextBlock Style="{StaticResource Hint}" Text="{Binding ThreadsHint, Mode=OneWay}" />
+
+            <TextBlock Style="{StaticResource Label}" Text="Size cap" />
+            <StackPanel Orientation="Horizontal">
+                <TextBox Text="{Binding MaxSizeMiBText, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBlock Style="{StaticResource Unit}" Text="MiB" />
+                <TextBlock Style="{StaticResource Unit}" Text="{Binding MaxSizeDisplay}" />
+            </StackPanel>
+            <TextBlock Style="{StaticResource Hint}" Text="{x:Static local:WorkspaceSettingsViewModel.MaxSizeHint}" />
+
+            <!-- workspace_query -->
+            <TextBlock Style="{StaticResource Section}" Text="workspace_query results" />
+            <TextBlock Style="{StaticResource Hint}" Text="{x:Static local:WorkspaceSettingsViewModel.QueryLimitsHint}" />
+            <Grid Margin="0,4,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition />
+                    <RowDefinition />
+                    <RowDefinition />
+                </Grid.RowDefinitions>
+                <TextBlock Grid.Row="0" Text="Max rows" VerticalAlignment="Center" Margin="0,6,12,0" />
+                <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding QueryMaxRowsText, UpdateSourceTrigger=PropertyChanged}" Margin="0,6,0,0" />
+                <TextBlock Grid.Row="0" Grid.Column="2" Style="{StaticResource Unit}" Text="rows" Margin="6,6,0,0" />
+
+                <TextBlock Grid.Row="1" Text="Max result size" VerticalAlignment="Center" Margin="0,6,12,0" />
+                <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding QueryMaxKiBText, UpdateSourceTrigger=PropertyChanged}" Margin="0,6,0,0" />
+                <TextBlock Grid.Row="1" Grid.Column="2" Style="{StaticResource Unit}" Text="KiB" Margin="6,6,0,0" />
+
+                <TextBlock Grid.Row="2" Text="Timeout" VerticalAlignment="Center" Margin="0,6,12,0" />
+                <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding QueryTimeoutSecondsText, UpdateSourceTrigger=PropertyChanged}" Margin="0,6,0,0" />
+                <TextBlock Grid.Row="2" Grid.Column="2" Style="{StaticResource Unit}" Text="seconds" Margin="6,6,0,0" />
+            </Grid>
+
+            <!-- Files -->
+            <TextBlock Style="{StaticResource Section}" Text="Import and export" />
+            <TextBlock Style="{StaticResource Label}" Text="Timeout" />
+            <StackPanel Orientation="Horizontal">
+                <TextBox Text="{Binding FileTimeoutMinutesText, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBlock Style="{StaticResource Unit}" Text="minutes" />
+            </StackPanel>
+            <TextBlock Style="{StaticResource Hint}" Text="{x:Static local:WorkspaceSettingsViewModel.FileTimeoutHint}" />
+
+            <Border BorderBrush="Firebrick" BorderThickness="1" Background="#FFFDF0F0" Padding="8" Margin="0,16,0,0"
+                    Tag="{Binding ErrorMessage}" Style="{StaticResource ShownWhenSet}">
+                <TextBlock Text="{Binding ErrorMessage}" Foreground="Firebrick" TextWrapping="Wrap" />
+            </Border>
+            <TextBlock Text="{Binding InfoMessage}" Foreground="ForestGreen" TextWrapping="Wrap" Margin="0,12,0,0"
+                       Tag="{Binding InfoMessage}" Style="{StaticResource ShownWhenSet}" />
+
+            <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+                <Button Content="Save" Command="{Binding SaveCommand}" Padding="18,4" IsDefault="True" />
+                <Button Content="Reset to defaults" Command="{Binding ResetToDefaultsCommand}" Padding="12,4" Margin="8,0,0,0" />
+            </StackPanel>
+
+            <!-- Disk use -->
+            <TextBlock Style="{StaticResource Section}" Text="Disk use now" />
+            <DockPanel Margin="0,6,0,0">
+                <Button DockPanel.Dock="Right" Content="Refresh" Command="{Binding RefreshUsageCommand}" Padding="10,2" Margin="8,0,0,0" VerticalAlignment="Top" />
+                <TextBlock Text="{Binding FolderUsage}" TextWrapping="Wrap" VerticalAlignment="Center" />
+            </DockPanel>
+            <TextBlock Style="{StaticResource Hint}" Text="{Binding WorkspacesFolder, Mode=OneWay}" ToolTip="The workspaces folder" />
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -2,6 +2,7 @@ using LocalMcp.Core.Contracts;
 using LocalMcp.Core.Runtime;
 using LocalMcp.Core.Sql;
 using LocalMcp.Core.Workspace;
+using LocalMcp.Testing;
 
 namespace LocalMcp.Core.Tests.Workspace;
 
@@ -9,6 +10,12 @@ namespace LocalMcp.Core.Tests.Workspace;
 internal sealed class WorkspaceFixture : IAsyncDisposable
 {
     public WorkspaceFixture(WorkspaceOptions? options = null, WorkspaceEngineSettings? settings = null)
+        : this(new InMemoryWorkspaceSettings(options), settings ?? WorkspaceEngineSettings.Default)
+    {
+    }
+
+    /// <param name="engine">Null: memory and threads come from the settings, as in the app.</param>
+    public WorkspaceFixture(IWorkspaceSettings settings, WorkspaceEngineSettings? engine)
     {
         Paths = AppPaths.ForTemp();
         Directory.CreateDirectory(Paths.DataDirectory);
@@ -17,15 +24,18 @@ internal sealed class WorkspaceFixture : IAsyncDisposable
         Directory.CreateDirectory(FolderPath);
         Directory.CreateDirectory(OutsidePath);
         Folder = new SharedFolder { Name = "shared", Path = FolderPath, Access = FolderAccess.ReadWrite };
-        Options = options ?? new WorkspaceOptions();
-        Manager = new WorkspaceManager(Paths, Options, settings ?? WorkspaceEngineSettings.Default, new SqlPreparer(), Pause, TimeProvider.System);
+        Settings = settings;
+        Manager = new WorkspaceManager(Paths, settings, engine, new SqlPreparer(), Pause, TimeProvider.System);
     }
 
     public static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     public AppPaths Paths { get; }
 
-    public WorkspaceOptions Options { get; }
+    public IWorkspaceSettings Settings { get; }
+
+    /// <summary>The settings a workspace created now would take.</summary>
+    public WorkspaceOptions Options => Settings.Current;
 
     public PauseState Pause { get; } = new();
 
