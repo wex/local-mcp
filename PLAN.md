@@ -7,7 +7,8 @@ Status: Waves 0-6 done; v0.4.0 released (unsigned). Wave 6 (tunnel automation, F
 UI, project packages): the whole UI is in English and Finnish, ngrok and Cloudflare
 tunnels run from the app, and projects are shared as packages (section 7d). Open hand
 checks: 5E (real Claude.ai and ChatGPT accounts), real ngrok and Cloudflare accounts, a
-package shared with a second user.
+package shared with a second user. Wave 7 (remote writes, OAuth settings, script review,
+Core messages in Finnish) is planned in section 7e.
 
 ## 1. How the work is organised
 
@@ -352,9 +353,9 @@ conflicts. Integration 2 then:
 - **Not yet verified:** the manual check with Claude Code; the Linux CI run (shared
   folder parsing, workspace tests on Linux); PostgreSQL and MySQL sources into the
   workspace (needs Docker).
-- **Open for later:** a failed script loses its `console.log` output (needs a
-  contract change so the error can carry it); workspace settings have no page in
-  the app yet.
+- **Open for later (both done since):** a failed script lost its `console.log` output
+  (now carried by `LocalMcpException.Details`); workspace settings had no page in the
+  app (now on the Workspace page).
 
 ## 7. Wave 3: Script library and release (parallel)
 
@@ -741,6 +742,138 @@ checked by hand; 6B, export/preview/import round trip, every untrusted-input ref
 nothing secret in a package, remote saved-workspace access by source profile; 6C-6E,
 every page in Finnish under `fi-FI` and English under `en-US`, screenshots of both, the
 literal test green with no exceptions.
+
+## 7e. Wave 7: remote writes, OAuth settings, script review, Core messages in Finnish (planned)
+
+Open technical items from Waves 5 and 6, chosen by the user on 2026-12-10. Wave 2's two
+"open for later" items are already done (a failed script's `console` reaches the agent
+through `LocalMcpException.Details`, and workspace settings have a page), so they are
+not in this wave. The user has decided:
+
+- **Remote writes** are offered, per client, with **wait, then retry** for `db_exec`: the
+  call waits about 20 s for the user; if the user has not answered, the prompt stays
+  open for 10 minutes and the agent is told to call again with the same statement.
+  The approval then lets that one identical call run once.
+- **Scripts of remote clients may write** (`run_js`, saved scripts), each write asked
+  with the **short window only**: unanswered, it is denied and the script fails. A
+  script cannot be resumed, so there is no retry.
+- **Microsoft redirect hosts** come as ready-made choices that are **off by default**,
+  next to a list of the user's own hosts.
+
+### Remote writes (SPEC 7.4)
+
+The policy already has `AllowWrites`, `db_exec` is hidden and refused without it, and
+for remote clients `allow` becomes `ask` and saved-script pre-approvals do not apply.
+What is missing:
+
+- **The switch.** The client policy editor gets "Allow writes (each one asks)"; turning
+  it on shows that the user must be at the desktop to approve and that approved changes
+  are made by an agent in the vendor's cloud.
+- **Wait, then retry (`db_exec`).** A pending-approval registry in the server, keyed by
+  the client's principal (not the MCP session, which cloud clients change), the
+  profile's id, the statement and the parameters. The first call opens the prompt and
+  waits `min(20 s, the call's time cap - 5 s)`; an answer inside that time is used at
+  once. Otherwise the call fails with the new `APPROVAL_PENDING` and a message that tells
+  the agent to ask the user and call again with exactly the same profile, `sql` and
+  `params`. The prompt stays open for 10 minutes. An identical retry waits for the answer
+  the same way (or uses one already given); "allow" lets one identical call run once,
+  "deny" makes the next retry fail with `APPROVAL_DENIED`, and expiry with
+  `APPROVAL_TIMEOUT`. Each retry still goes through every check (profile enabled, write
+  mode, policy, validation), so a change in the app between the calls wins. Pending
+  approvals of a client end when its grant or token is revoked, its policy loses
+  writes, or remote access is turned off.
+- **Short window (scripts).** A write from a remote client's script asks with the same
+  wait (20 s, within the cap) and is denied when unanswered (`APPROVAL_TIMEOUT`, with a
+  message saying the user was not at the desktop); the prompt closes.
+- **Desktop notification.** A remote approval also shows a Windows notification from
+  the tray icon (it reaches the user when the window is hidden) and flashes the prompt
+  on the taskbar. The prompt shows the client, "remote", the time left, and for a
+  retry-style prompt that approving lets the agent's next identical call run.
+- **Activity log.** `APPROVAL_PENDING` is logged like any other refused call; the
+  approved retry is logged as approved by the user.
+- Local clients (pipe, local HTTP) keep today's 2-minute prompt unchanged.
+
+### OAuth and listener settings
+
+- **Refresh-rotation grace period.** Today a client that retries a refresh after a
+  network drop presents the token it just rotated and revokes its own grant. New: the
+  immediately previous refresh token is accepted once within 2 minutes of its rotation,
+  only while the newer one has not been used; it issues a new pair and kills the unused
+  one. Any other reuse still revokes the family. Fixed values, not settings.
+- **Lockout thresholds as settings.** `RemoteAccessOptions` gets the failure count
+  (default 10), window (1 min) and lock duration (5 min), with ranges in `Check()`; the
+  listener applies a change without a restart. Shown in an "Advanced" part of the
+  Clients page's remote section.
+- **Redirect hosts.** Built in stay `chatgpt.com`, `claude.ai` and `claude.com`.
+  Microsoft's documented hosts (to be confirmed from Microsoft's documentation in 7B:
+  Copilot Studio custom connectors `global.consent.azure-apim.net`, Microsoft 365
+  Copilot / Teams `teams.microsoft.com`) are listed as choices, off by default, and the
+  user can add exact hosts (HTTPS only, no IP addresses, `localhost` or wildcards).
+  Registration (CIMD and DCR) and `/authorize` both check the current list, so turning a
+  host off stops its clients at their next authorization; the consent dialog shows when
+  a client's host is not a built-in one.
+
+### Review of imported scripts
+
+Scripts from a project package arrive disabled and without pre-approval. New:
+`SavedScript.NeedsReview`. Import sets it; the Scripts page shows "Needs review" and a
+review view (the source, the profiles it opens, whether it writes) with "Approve and
+enable". A script that needs review cannot be enabled for agents any other way; saving
+it from the editor counts as review. The Sharing page's import summary says how many
+scripts wait for review. Agents never see a script that needs review.
+
+### Core messages in Finnish
+
+The UI shows some text built in Core as it is, in English: settings-file and store
+problems (`Problem`), validation sentences (`Check()`), the tunnel's detail line and
+signature problems, saved-workspace problems, and project package refusals. Design:
+
+- Core gets resources (`Core/Localization/`, `Strings.resx` + `Strings.fi.resx`, with a
+  small accessor like the App's `T`), and the Finnish satellite of Core ships with the
+  app.
+- **Only text that the user reads moves to resources.** A message that reaches an agent
+  (every `LocalMcpException` a tool returns, server instructions, tool descriptions)
+  stays English, whatever the UI language: the server runs in the same process, under
+  the same UI culture. Where one message goes both ways, the agent's copy is looked up
+  with the invariant culture.
+- A test runs tool calls under `fi-FI` and fails on any non-English agent message; the
+  key and placeholder tests are extended to Core's resources.
+- The glossary is extended with the new terms.
+
+### Work packages
+
+**Step 7-0 (coordinator).** Contracts and shared files:
+`ErrorCode.ApprovalPending` ("APPROVAL_PENDING"); `ApprovalRequest.Deadline` (when an
+unanswered prompt closes) and `ApprovalRequest.RunsOnRetry`; `RemoteAccessOptions`
+lockout fields and extra redirect hosts, with their `Check()` rules;
+`SavedScript.NeedsReview`; Core localization infrastructure (empty resources, accessor,
+the satellite setting in the csproj); fakes updated in `tests/LocalMcp.Testing/`.
+
+Phase 1, in parallel:
+
+| WP | Name | Owned paths |
+| --- | --- | --- |
+| 7A | Remote writes | `Server/Approval/`, `Server/Policy/`, `Server/Tools/DbExecTool.cs`, `Server/Tools/Scripting/`, `App/Features/Approval/`, `App/Shell/Tray/`, in `App/Features/Clients/` only `ClientPolicyEditor*`, tests under `Server.Tests/Approval/`, `Server.Tests/Policy/`, `Server.Tests/Tools/`, `App.Tests/Features/Approval/` |
+| 7B | OAuth and listener settings | `Core/Clients/` (remote access settings), `Core/Clients/OAuth/`, `Server/Transport/Remote/` (with `OAuth/`), in `App/Features/Clients/` everything except `ClientPolicyEditor*`, tests under `Core.Tests/Clients/`, `Server.Tests/Transport/Remote/`, `App.Tests/Features/Clients/` |
+| 7C | Review of imported scripts | `Core/Scripts/`, `Core/Packages/` (import), `Server/Tools/Library/`, `App/Features/Scripts/`, `App/Features/Sharing/`, tests under `Core.Tests/Scripts/`, `Core.Tests/Packages/`, `App.Tests/Features/Scripts/`, `App.Tests/Features/Sharing/` |
+
+7A and 7B both add keys to `App/Features/Clients/Strings*.resx`; the integration merges
+them. Phase 2, after phase 1 is merged, because it touches messages across Core:
+
+| WP | Name | Owned paths |
+| --- | --- | --- |
+| 7D | Core messages in Finnish | `Core/Localization/`, message text in `Core/` and `Server/` (no behaviour changes), the App pages that show those messages, `docs/glossary-fi.md`, `tests/LocalMcp.App.Tests/Localization/`, the new culture test |
+
+Done when: 7A, every path of the pending registry with a fake clock (answer inside the
+wait, pending then allow, deny, expiry, different parameters or client, one run per
+approval, revoke and switch-off clearing it), script writes denied when unanswered, local
+prompts unchanged; 7B, the grace period (one retry accepted, a second reuse revokes, an
+old token revokes), lockout values applied live, redirect hosts checked at registration
+and authorization; 7C, import sets the flag, enabling needs review, agents never see an
+unreviewed script; 7D, the culture test green, every page's Core text in Finnish under
+`fi-FI`. Integration 7: merge, SPEC 7.2, 7.4, 9.4, 9.6, 10 and 12, release. Then by hand:
+a remote write from Claude.ai and ChatGPT, to see whether each agent retries after
+`APPROVAL_PENDING` as told (part of 5E).
 
 ## 8. Risks that can change the plan
 
