@@ -4,6 +4,7 @@ using LocalMcp.Testing;
 
 namespace LocalMcp.App.Tests.Features.Profiles;
 
+[EnglishUi]
 public sealed class ProfilesViewModelTests
 {
     private readonly InMemoryProfileStore _store = new();

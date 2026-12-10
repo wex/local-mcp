@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LocalMcp.App.Features.Profiles;
+using LocalMcp.App.Localization;
 using LocalMcp.Core.Contracts;
 
 namespace LocalMcp.App.Features.Scripts;
@@ -31,11 +32,6 @@ internal sealed partial class ScriptParameterRow : ObservableObject
 /// </remarks>
 internal sealed partial class ScriptEditorViewModel : ObservableObject
 {
-    public const string AllowWritesWarning =
-        "When this is on, the script's conn.exec calls run without the approval prompt on profiles in 'ask' mode: " +
-        "you approve this exact source by saving it. Profiles in 'never' mode still refuse every write. " +
-        "If the source changes later, you are asked to confirm this again.";
-
     private readonly IScriptLibrary _library;
     private readonly IConfirmationPrompt _confirm;
 
@@ -71,7 +67,7 @@ internal sealed partial class ScriptEditorViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(Heading))]
     public partial bool IsNew { get; private set; }
 
-    public string Heading => IsNew ? "New script" : "Edit script";
+    public string Heading => T.Get(IsNew ? "Scripts.HeadingNew" : "Scripts.HeadingEdit");
 
     [ObservableProperty]
     public partial string Name { get; set; }
@@ -132,14 +128,14 @@ internal sealed partial class ScriptEditorViewModel : ObservableObject
         var name = Name.Trim();
         if (name.Length == 0)
         {
-            errors.Add("Name is required.");
+            errors.Add(T.Get("Scripts.NameRequired"));
         }
 
         for (var i = 0; i < Parameters.Count; i++)
         {
             if (string.IsNullOrWhiteSpace(Parameters[i].Name))
             {
-                errors.Add($"Parameter {i + 1} (args[{i}]) needs a name.");
+                errors.Add(T.Format("Scripts.ParameterNeedsName", i + 1, i));
             }
         }
 
@@ -151,11 +147,10 @@ internal sealed partial class ScriptEditorViewModel : ObservableObject
 
         var writesTurnedOff = false;
         if (SourceChangedSinceApproval && !_confirm.Confirm(
-            "Allow writes without asking",
-            "The source changed after 'Allow writes without asking' was turned on. Keep allowing this script's " +
-            "conn.exec calls without the approval prompt for the new source?" + Environment.NewLine + Environment.NewLine +
-            "Yes: keep it for the source you are saving." + Environment.NewLine +
-            "No: save the script with the setting turned off, so its writes ask for approval again."))
+            T.Get("Scripts.AllowWritesWithoutAsking"),
+            T.Get("Scripts.ConfirmWritesQuestion") + Environment.NewLine + Environment.NewLine +
+            T.Get("Scripts.ConfirmWritesYes") + Environment.NewLine +
+            T.Get("Scripts.ConfirmWritesNo")))
         {
             AllowWritesWithoutAsking = false;
             writesTurnedOff = true;
@@ -180,7 +175,7 @@ internal sealed partial class ScriptEditorViewModel : ObservableObject
         {
             var message = ex.Code == ErrorCode.Usage ? ex.Message : $"{ex.Code.ToWire()}: {ex.Message}";
             ErrorMessage = writesTurnedOff
-                ? message + Environment.NewLine + "'Allow writes without asking' was turned off because the source changed."
+                ? message + Environment.NewLine + T.Get("Scripts.WritesTurnedOff")
                 : message;
             return;
         }
@@ -191,9 +186,7 @@ internal sealed partial class ScriptEditorViewModel : ObservableObject
         Name = name;
         IsNew = false;
         Notice = null;
-        InfoMessage = writesTurnedOff
-            ? "Saved. 'Allow writes without asking' was turned off because the source changed: this script's writes ask for approval again."
-            : "Saved.";
+        InfoMessage = T.Get(writesTurnedOff ? "Scripts.SavedWritesTurnedOff" : "Scripts.Saved");
         Saved?.Invoke(this, script);
     }
 }

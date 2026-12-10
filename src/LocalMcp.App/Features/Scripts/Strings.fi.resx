@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve"><value>Skriptit</value></data>
+  <data name="Unavailable" xml:space="preserve"><value>Skriptit-sivu ei ole käytettävissä: skriptikirjasto ei kuulu tähän versioon.</value></data>
+  <data name="Intro" xml:space="preserve"><value>Skriptit, jotka olet tallentanut tarkistettuasi ne. Agentit voivat ajaa niitä nimellä ja argumenteilla, mutta eivät voi luoda tai muuttaa niitä.</value></data>
+  <data name="AddScript" xml:space="preserve"><value>Lisää skripti</value></data>
+  <data name="Remove" xml:space="preserve"><value>Poista</value></data>
+  <data name="WritesWithoutAsking" xml:space="preserve"><value>Kirjoittaa kysymättä</value></data>
+  <data name="WritesWithoutAskingTip" xml:space="preserve"><value>Tämän skriptin conn.exec-kutsut ohittavat hyväksyntäkyselyn profiileissa, joiden kirjoitustila on Kysy.</value></data>
+  <data name="DisabledForAgents" xml:space="preserve"><value>Ei agenttien käytössä</value></data>
+  <data name="NoScripts" xml:space="preserve"><value>Skriptejä ei ole vielä tallennettu.</value></data>
+  <data name="SelectOrAdd" xml:space="preserve"><value>Valitse skripti tai napsauta 'Lisää skripti'. Voit myös tallentaa run_js-kutsun skriptiksi toimintalokista.</value></data>
+  <data name="Updated" xml:space="preserve"><value>Muokattu {0:g}</value></data>
+  <data name="HeadingNew" xml:space="preserve"><value>Uusi skripti</value></data>
+  <data name="HeadingEdit" xml:space="preserve"><value>Muokkaa skriptiä</value></data>
+  <data name="Name" xml:space="preserve"><value>Nimi</value></data>
+  <data name="NameHint" xml:space="preserve"><value>Kirjaimet, numerot sekä '.', '_' ja '-'. Agentit ajavat skriptin tällä nimellä.</value></data>
+  <data name="Description" xml:space="preserve"><value>Kuvaus</value></data>
+  <data name="DescriptionHint" xml:space="preserve"><value>Agentit näkevät tämän tekstin. Kerro, mitä skripti tekee, mitä se palauttaa ja milloin sitä kannattaa käyttää.</value></data>
+  <data name="Parameters" xml:space="preserve"><value>Parametrit</value></data>
+  <data name="ParametersHint" xml:space="preserve"><value>Agentit näkevät myös nämä. Ne antavat arvot args-taulukossa: ensimmäinen parametri on args[0], toinen args[1] ja niin edelleen.</value></data>
+  <data name="NoParameters" xml:space="preserve"><value>Ei parametreja.</value></data>
+  <data name="Required" xml:space="preserve"><value>Pakollinen</value></data>
+  <data name="AddParameter" xml:space="preserve"><value>Lisää parametri</value></data>
+  <data name="Source" xml:space="preserve"><value>Lähdekoodi</value></data>
+  <data name="SourceHint" xml:space="preserve"><value>Ajetaan täsmälleen kuten run_js: sama hiekkalaatikko, samat rajat ja sama isäntä-API (open, conn.query, conn.exec, workspace.query, args, output, console.log).</value></data>
+  <data name="Availability" xml:space="preserve"><value>Saatavuus</value></data>
+  <data name="EnabledForAgents" xml:space="preserve"><value>Agenttien käytössä</value></data>
+  <data name="EnabledForAgentsHint" xml:space="preserve"><value>Kun tämä on pois päältä, agentit eivät näe skriptiä eivätkä voi ajaa sitä.</value></data>
+  <data name="AllowWritesWithoutAsking" xml:space="preserve"><value>Salli kirjoitukset kysymättä</value></data>
+  <data name="AllowWritesWarning" xml:space="preserve"><value>Kun tämä on päällä, skriptin conn.exec-kutsut ajetaan ilman hyväksyntäkyselyä profiileissa, joiden kirjoitustila on Kysy: hyväksyt juuri tämän lähdekoodin tallentamalla sen. Profiilit, joiden kirjoitustila on Ei koskaan, torjuvat edelleen jokaisen kirjoituksen. Jos lähdekoodi muuttuu myöhemmin, sinulta kysytään tätä uudelleen.</value></data>
+  <data name="SourceChangedSinceApproval" xml:space="preserve"><value>Lähdekoodi on muuttunut sen jälkeen, kun tämä otettiin käyttöön. Tallennettaessa sinua pyydetään vahvistamaan asetus uudelle lähdekoodille; muuten se poistetaan käytöstä.</value></data>
+  <data name="DraftNotice" xml:space="preserve"><value>Esitäytetty toimintalokin run_js-kutsusta. Tarkista lähdekoodi, anna skriptille nimi ja kuvaa se ja sen parametrit agenteille.</value></data>
+  <data name="LoadFailed" xml:space="preserve"><value>Tallennettuja skriptejä ei voitu lukea: {0}</value></data>
+  <data name="RemoveTitle" xml:space="preserve"><value>Poista skripti</value></data>
+  <data name="RemoveQuestion" xml:space="preserve"><value>Poistetaanko skripti '{0}'? Agentit eivät voi enää ajaa sitä. Poistoa ei voi perua.</value></data>
+  <data name="NameRequired" xml:space="preserve"><value>Nimi on pakollinen.</value></data>
+  <data name="ParameterNeedsName" xml:space="preserve"><value>Parametrilta {0} (args[{1}]) puuttuu nimi.</value></data>
+  <data name="ConfirmWritesQuestion" xml:space="preserve"><value>Lähdekoodi muuttui sen jälkeen, kun 'Salli kirjoitukset kysymättä' otettiin käyttöön. Sallitaanko tämän skriptin conn.exec-kutsut edelleen ilman hyväksyntäkyselyä myös uudella lähdekoodilla?</value></data>
+  <data name="ConfirmWritesYes" xml:space="preserve"><value>Kyllä: asetus säilyy tallennettavalle lähdekoodille.</value></data>
+  <data name="ConfirmWritesNo" xml:space="preserve"><value>Ei: skripti tallennetaan asetus pois päältä, joten sen kirjoitukset vaativat taas hyväksynnän.</value></data>
+  <data name="WritesTurnedOff" xml:space="preserve"><value>'Salli kirjoitukset kysymättä' poistettiin käytöstä, koska lähdekoodi muuttui.</value></data>
+  <data name="SavedWritesTurnedOff" xml:space="preserve"><value>Tallennettu. 'Salli kirjoitukset kysymättä' poistettiin käytöstä, koska lähdekoodi muuttui: skriptin kirjoitukset vaativat taas hyväksynnän.</value></data>
+  <data name="Saved" xml:space="preserve"><value>Tallennettu.</value></data>
+</root>

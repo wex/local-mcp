@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve"><value>Profiilit</value></data>
+  <data name="Unavailable" xml:space="preserve"><value>Profiilit-sivu ei ole käytettävissä: {0}</value></data>
+  <data name="AddProfile" xml:space="preserve"><value>Lisää profiili</value></data>
+  <data name="Remove" xml:space="preserve"><value>Poista</value></data>
+  <data name="ListWriteMode" xml:space="preserve"><value>kirjoitus: {0}</value></data>
+  <data name="WriteModeNever" xml:space="preserve"><value>Ei koskaan</value></data>
+  <data name="WriteModeAsk" xml:space="preserve"><value>Kysy</value></data>
+  <data name="WriteModeAllow" xml:space="preserve"><value>Salli</value></data>
+  <data name="DisabledForAgents" xml:space="preserve"><value>Ei agenttien käytössä</value></data>
+  <data name="SelectOrAdd" xml:space="preserve"><value>Valitse profiili tai lisää uusi.</value></data>
+  <data name="HeadingNew" xml:space="preserve"><value>Uusi profiili</value></data>
+  <data name="HeadingEdit" xml:space="preserve"><value>Muokkaa profiilia</value></data>
+  <data name="Name" xml:space="preserve"><value>Nimi</value></data>
+  <data name="NameHint" xml:space="preserve"><value>Kirjaimet, numerot sekä '.', '_' ja '-'. Agentit valitsevat tietokannan tällä nimellä.</value></data>
+  <data name="Description" xml:space="preserve"><value>Kuvaus</value></data>
+  <data name="DescriptionHint" xml:space="preserve"><value>Agentit näkevät tämän tekstin. Kerro, mitä tietokanta sisältää ja mihin sitä käytetään.</value></data>
+  <data name="Connection" xml:space="preserve"><value>Yhteys</value></data>
+  <data name="DatabaseKind" xml:space="preserve"><value>Tietokannan tyyppi</value></data>
+  <data name="ConnectionString" xml:space="preserve"><value>Yhteysmerkkijono</value></data>
+  <data name="ConnectionStringExample" xml:space="preserve"><value>Esimerkki: {0}</value></data>
+  <data name="ConnectionStringHint" xml:space="preserve"><value>Ilman salasanoja: kirjoita ne alle (liittämäsi URL-osoite tai yhteysmerkkijono jaetaan automaattisesti). Agentit eivät koskaan näe yhteysmerkkijonoa.</value></data>
+  <data name="Password" xml:space="preserve"><value>Salasana</value></data>
+  <data name="PasswordHintStored" xml:space="preserve"><value>Salasana on tallennettu. Jätä kenttä tyhjäksi, niin se säilyy.</value></data>
+  <data name="PasswordHintNone" xml:space="preserve"><value>Salasanaa ei ole tallennettu. Jätä kenttä tyhjäksi, jos tietokanta ei tarvitse salasanaa.</value></data>
+  <data name="RemoveStoredPassword" xml:space="preserve"><value>Poista tallennettu salasana tallennettaessa</value></data>
+  <data name="ClientKeyPassword" xml:space="preserve"><value>Asiakasvarmenteen avaimen salasana</value></data>
+  <data name="ClientKeyHintMySql" xml:space="preserve"><value>Vain salasanalla suojatulle asiakasvarmennetiedostolle (Certificate File).</value></data>
+  <data name="ClientKeyHintPostgreSql" xml:space="preserve"><value>Vain salatulle asiakasvarmenteen avaimelle (SSL Key).</value></data>
+  <data name="ClientKeyHintStored" xml:space="preserve"><value>Avaimen salasana on tallennettu. Jätä kenttä tyhjäksi, niin se säilyy.</value></data>
+  <data name="ClientKeyHintNone" xml:space="preserve"><value>Avaimen salasanaa ei ole tallennettu. Jätä kenttä tyhjäksi, jos avaimella ei ole salasanaa.</value></data>
+  <data name="RemoveStoredClientKeyPassword" xml:space="preserve"><value>Poista tallennettu avaimen salasana tallennettaessa</value></data>
+  <data name="TestConnection" xml:space="preserve"><value>Testaa yhteys</value></data>
+  <data name="Connecting" xml:space="preserve"><value>Yhdistetään...</value></data>
+  <data name="ConnectionSucceeded" xml:space="preserve"><value>Yhteys onnistui.</value></data>
+  <data name="TestTimedOut" xml:space="preserve"><value>{0}: Yhteyden muodostus ei valmistunut ajoissa.</value></data>
+  <data name="TestUnexpectedError" xml:space="preserve"><value>{0}: Odottamaton virhe ({1}).</value></data>
+  <data name="Writing" xml:space="preserve"><value>Kirjoittaminen</value></data>
+  <data name="WriteNeverTitle" xml:space="preserve"><value>Ei koskaan (vain luku)</value></data>
+  <data name="WriteNeverExplanation" xml:space="preserve"><value>Agentit voivat vain lukea. Jokainen kirjoittava lause epäonnistuu virheellä WRITE_NOT_ALLOWED.</value></data>
+  <data name="WriteAskTitle" xml:space="preserve"><value>Kysy joka kerta</value></data>
+  <data name="WriteAskExplanation" xml:space="preserve"><value>Jokainen kirjoittava lause odottaa, kunnes hyväksyt tai hylkäät sen ikkunassa, joka näyttää lauseen ja sen parametrit. Pyynnöt, joihin ei vastata, hylätään 2 minuutin kuluttua.</value></data>
+  <data name="WriteAllowTitle" xml:space="preserve"><value>Salli kysymättä</value></data>
+  <data name="WriteAllowExplanation" xml:space="preserve"><value>Agentit saavat muuttaa tämän tietokannan tietoja kysymättä sinulta. Käytä vain tietokannoille, joiden menettäminen ei haittaa.</value></data>
+  <data name="Limits" xml:space="preserve"><value>Rajat</value></data>
+  <data name="LimitsHint" xml:space="preserve"><value>Tämän profiilin ylärajat. Työkalukutsu voi pyytää vähemmän, ei koskaan enemmän.</value></data>
+  <data name="QueryResults" xml:space="preserve"><value>Kyselyn tulokset</value></data>
+  <data name="WorkspaceLoad" xml:space="preserve"><value>Lataus työtilaan</value></data>
+  <data name="MaxRows" xml:space="preserve"><value>Rivejä enintään</value></data>
+  <data name="MaxSizeKiB" xml:space="preserve"><value>Koko enintään (KiB)</value></data>
+  <data name="TimeoutSeconds" xml:space="preserve"><value>Aikaraja (s)</value></data>
+  <data name="LoadMaxRows" xml:space="preserve"><value>Rivejä enintään (tyhjä: ei rajaa)</value></data>
+  <data name="MaxSizeMiB" xml:space="preserve"><value>Koko enintään (MiB)</value></data>
+  <data name="TimeoutMinutes" xml:space="preserve"><value>Aikaraja (min)</value></data>
+  <data name="Availability" xml:space="preserve"><value>Saatavuus</value></data>
+  <data name="EnabledForAgents" xml:space="preserve"><value>Agenttien käytössä</value></data>
+  <data name="EnabledForAgentsHint" xml:space="preserve"><value>Kun tämä on pois päältä, agentit eivät näe profiilia eivätkä voi käyttää sitä.</value></data>
+  <data name="MovedBothPasswords" xml:space="preserve"><value>Salasana ja asiakasvarmenteen avaimen salasana siirrettiin yhteysmerkkijonosta omiin kenttiinsä. Ne tallennetaan salattuina, kun tallennat.</value></data>
+  <data name="MovedPassword" xml:space="preserve"><value>Salasana siirrettiin yhteysmerkkijonosta salasanakenttään. Se tallennetaan salattuna, kun tallennat.</value></data>
+  <data name="MovedClientKeyPassword" xml:space="preserve"><value>Asiakasvarmenteen avaimen salasana siirrettiin yhteysmerkkijonosta omaan kenttäänsä. Se tallennetaan salattuna, kun tallennat.</value></data>
+  <data name="PasswordNotStored" xml:space="preserve"><value>Profiili tallennettiin, mutta salasanaa ei voitu tallentaa: {0}</value></data>
+  <data name="ClientKeyPasswordNotStored" xml:space="preserve"><value>Profiili tallennettiin, mutta asiakasvarmenteen avaimen salasanaa ei voitu tallentaa: {0}</value></data>
+  <data name="Saved" xml:space="preserve"><value>Tallennettu.</value></data>
+  <data name="NameRequired" xml:space="preserve"><value>Nimi on pakollinen.</value></data>
+  <data name="ConnectionStringRequired" xml:space="preserve"><value>Yhteysmerkkijono on pakollinen.</value></data>
+  <data name="FieldMaxResultKiB" xml:space="preserve"><value>Tuloksen enimmäiskoko (KiB)</value></data>
+  <data name="FieldQueryTimeout" xml:space="preserve"><value>Kyselyn aikaraja (sekuntia)</value></data>
+  <data name="FieldLoadRows" xml:space="preserve"><value>Työtilaan ladattavat rivit</value></data>
+  <data name="FieldLoadMiB" xml:space="preserve"><value>Työtilaan ladattavan datan koko (MiB)</value></data>
+  <data name="FieldLoadTimeout" xml:space="preserve"><value>Työtilaan latauksen aikaraja (minuuttia)</value></data>
+  <data name="MustBePositive" xml:space="preserve"><value>{0}: arvon on oltava kokonaisluku, joka on suurempi kuin 0.</value></data>
+  <data name="AtMost" xml:space="preserve"><value>{0}: arvo voi olla enintään {1:N0}.</value></data>
+  <data name="RemoveTitle" xml:space="preserve"><value>Poista profiili</value></data>
+  <data name="RemoveQuestion" xml:space="preserve"><value>Poistetaanko profiili '{0}' ja sen tallennetut salasanat? Agentit eivät voi enää käyttää sitä.</value></data>
+  <data name="StoredPasswordUnreadable" xml:space="preserve"><value>Tallennettua salasanaa ei voitu lukea: {0}</value></data>
+  <data name="StoredClientKeyPasswordUnreadable" xml:space="preserve"><value>Tallennettua asiakasvarmenteen avaimen salasanaa ei voitu lukea: {0}</value></data>
+</root>

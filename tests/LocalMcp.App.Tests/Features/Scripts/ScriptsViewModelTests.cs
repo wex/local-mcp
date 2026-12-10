@@ -1,7 +1,9 @@
+using System.Globalization;
 using System.Windows.Controls;
 using LocalMcp.App.Features.Activity;
 using LocalMcp.App.Features.Profiles;
 using LocalMcp.App.Features.Scripts;
+using LocalMcp.App.Tests.Features.Profiles;
 using LocalMcp.App.Tests.Shell;
 using LocalMcp.Core.Contracts;
 using LocalMcp.Testing;
@@ -9,6 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace LocalMcp.App.Tests.Features.Scripts;
 
+[EnglishUi]
 public sealed class ScriptsViewModelTests
 {
     private const string WritingSource = "const db = open('shop');\ndb.exec('UPDATE orders SET status = ? WHERE id = ?', [args[1], args[0]]);";
@@ -61,7 +64,7 @@ public sealed class ScriptsViewModelTests
         Assert.Equal("Order totals per month.", totals.DescriptionPreview);
         Assert.True(totals.EnabledForAgents);
         Assert.False(totals.AllowWritesWithoutAsking);
-        Assert.StartsWith("Updated 2026-12-", totals.UpdatedText, StringComparison.Ordinal);
+        Assert.Equal("Updated " + totals.Script.Updated.ToLocalTime().ToString("g", CultureInfo.CurrentCulture), totals.UpdatedText);
         Assert.True(vm.Scripts[0].AllowWritesWithoutAsking);
         Assert.False(vm.Scripts[2].EnabledForAgents);
         Assert.Null(vm.Editor);
@@ -376,11 +379,18 @@ public sealed class ScriptsViewModelTests
     }
 
     [Fact]
-    public void Missing_script_library_shows_a_message_instead_of_the_page() => ShellTestSupport.RunOnSta(() =>
+    public void Missing_script_library_shows_a_message_instead_of_the_page()
+    {
+        Assert.Equal("Scripts", new ScriptsFeature().Title);
+        Assert.Equal(280, new ScriptsFeature().Order);
+
+        // The STA thread has the process's UI culture: compare with the text in that culture.
+        ShellTestSupport.RunOnSta(ShowsTheUnavailableMessage);
+    }
+
+    private void ShowsTheUnavailableMessage()
     {
         var feature = new ScriptsFeature();
-        Assert.Equal("Scripts", feature.Title);
-        Assert.Equal(280, feature.Order);
 
         var services = new ServiceCollection();
         feature.ConfigureServices(services);
@@ -391,7 +401,7 @@ public sealed class ScriptsViewModelTests
 
         var text = Assert.IsType<TextBlock>(view);
         Assert.Equal(ScriptsFeature.UnavailableMessage, text.Text);
-    });
+    }
 
     [Fact]
     public async Task The_feature_wires_save_as_script_into_the_activity_page()

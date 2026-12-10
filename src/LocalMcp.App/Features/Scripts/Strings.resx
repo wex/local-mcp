@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve"><value>Scripts</value></data>
+  <data name="Unavailable" xml:space="preserve"><value>The Scripts page is not available: the script library is not part of this build.</value></data>
+  <data name="Intro" xml:space="preserve"><value>Scripts you saved after reviewing them. Agents can run them by name with arguments, but cannot create or change them.</value></data>
+  <data name="AddScript" xml:space="preserve"><value>Add script</value></data>
+  <data name="Remove" xml:space="preserve"><value>Remove</value></data>
+  <data name="WritesWithoutAsking" xml:space="preserve"><value>Writes without asking</value></data>
+  <data name="WritesWithoutAskingTip" xml:space="preserve"><value>conn.exec calls of this script skip the approval prompt on profiles in 'ask' mode.</value></data>
+  <data name="DisabledForAgents" xml:space="preserve"><value>Disabled for agents</value></data>
+  <data name="NoScripts" xml:space="preserve"><value>No scripts saved yet.</value></data>
+  <data name="SelectOrAdd" xml:space="preserve"><value>Select a script, or click 'Add script'. You can also save a run_js call from the Activity page with 'Save as script...'.</value></data>
+  <data name="Updated" xml:space="preserve"><value>Updated {0:g}</value></data>
+  <data name="HeadingNew" xml:space="preserve"><value>New script</value></data>
+  <data name="HeadingEdit" xml:space="preserve"><value>Edit script</value></data>
+  <data name="Name" xml:space="preserve"><value>Name</value></data>
+  <data name="NameHint" xml:space="preserve"><value>Letters, digits, '.', '_' and '-'. Agents run the script by this name.</value></data>
+  <data name="Description" xml:space="preserve"><value>Description</value></data>
+  <data name="DescriptionHint" xml:space="preserve"><value>Agents see this text. Say what the script does, what it returns and when to use it.</value></data>
+  <data name="Parameters" xml:space="preserve"><value>Parameters</value></data>
+  <data name="ParametersHint" xml:space="preserve"><value>Agents see these too. They pass the values in the args array: the first parameter is args[0], the second args[1], and so on.</value></data>
+  <data name="NoParameters" xml:space="preserve"><value>No parameters.</value></data>
+  <data name="Required" xml:space="preserve"><value>Required</value></data>
+  <data name="AddParameter" xml:space="preserve"><value>Add parameter</value></data>
+  <data name="Source" xml:space="preserve"><value>Source</value></data>
+  <data name="SourceHint" xml:space="preserve"><value>Runs exactly like run_js: the same sandbox, limits and host API (open, conn.query, conn.exec, workspace.query, args, output, console.log).</value></data>
+  <data name="Availability" xml:space="preserve"><value>Availability</value></data>
+  <data name="EnabledForAgents" xml:space="preserve"><value>Enabled for agents</value></data>
+  <data name="EnabledForAgentsHint" xml:space="preserve"><value>When off, agents do not see this script and cannot run it.</value></data>
+  <data name="AllowWritesWithoutAsking" xml:space="preserve"><value>Allow writes without asking</value></data>
+  <data name="AllowWritesWarning" xml:space="preserve"><value>When this is on, the script's conn.exec calls run without the approval prompt on profiles in 'ask' mode: you approve this exact source by saving it. Profiles in 'never' mode still refuse every write. If the source changes later, you are asked to confirm this again.</value></data>
+  <data name="SourceChangedSinceApproval" xml:space="preserve"><value>The source changed since this was turned on. Saving asks you to confirm it for the new source; otherwise it is turned off.</value></data>
+  <data name="DraftNotice" xml:space="preserve"><value>Pre-filled from a run_js call in the activity log. Review the source, give the script a name and describe it and its parameters for agents.</value></data>
+  <data name="LoadFailed" xml:space="preserve"><value>The saved scripts could not be read: {0}</value></data>
+  <data name="RemoveTitle" xml:space="preserve"><value>Remove script</value></data>
+  <data name="RemoveQuestion" xml:space="preserve"><value>Remove the script '{0}'? Agents will no longer be able to run it. This cannot be undone.</value></data>
+  <data name="NameRequired" xml:space="preserve"><value>Name is required.</value></data>
+  <data name="ParameterNeedsName" xml:space="preserve"><value>Parameter {0} (args[{1}]) needs a name.</value></data>
+  <data name="ConfirmWritesQuestion" xml:space="preserve"><value>The source changed after 'Allow writes without asking' was turned on. Keep allowing this script's conn.exec calls without the approval prompt for the new source?</value></data>
+  <data name="ConfirmWritesYes" xml:space="preserve"><value>Yes: keep it for the source you are saving.</value></data>
+  <data name="ConfirmWritesNo" xml:space="preserve"><value>No: save the script with the setting turned off, so its writes ask for approval again.</value></data>
+  <data name="WritesTurnedOff" xml:space="preserve"><value>'Allow writes without asking' was turned off because the source changed.</value></data>
+  <data name="SavedWritesTurnedOff" xml:space="preserve"><value>Saved. 'Allow writes without asking' was turned off because the source changed: this script's writes ask for approval again.</value></data>
+  <data name="Saved" xml:space="preserve"><value>Saved.</value></data>
+</root>

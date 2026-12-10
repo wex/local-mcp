@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using LocalMcp.App.Localization;
 using LocalMcp.Core.Contracts;
 
 namespace LocalMcp.App.Features.Folders;
@@ -17,7 +18,7 @@ internal sealed record SharedFolderItem(SharedFolder Folder)
 
     public bool IsReadWrite => Folder.Access == FolderAccess.ReadWrite;
 
-    public string AccessLabel => IsReadWrite ? "Read-write" : "Read-only";
+    public string AccessLabel => T.Get(IsReadWrite ? "Folders.AccessReadWrite" : "Folders.AccessReadOnly");
 }
 
 /// <summary>
@@ -27,12 +28,6 @@ internal sealed record SharedFolderItem(SharedFolder Folder)
 /// </summary>
 internal sealed partial class FoldersViewModel : ObservableObject
 {
-    public const string ReadOnlyExplanation =
-        "Agents can read the files in this folder and its subfolders, for example to import a CSV or Parquet file into their workspace. They cannot create or change anything here.";
-
-    public const string ReadWriteExplanation =
-        "Agents can read files here and also create new files, for example to export query results. An existing file is replaced only when the agent explicitly asks to overwrite it. Agents cannot delete files.";
-
     private readonly ISharedFolders _folders;
     private readonly IFolderDialogs _dialogs;
     private Guid _editId;
@@ -110,14 +105,14 @@ internal sealed partial class FoldersViewModel : ObservableObject
         }
     }
 
-    public string Heading => IsNew ? "Share a folder" : $"Shared folder '{Name}'";
+    public string Heading => IsNew ? T.Get("Folders.HeadingNew") : T.Format("Folders.HeadingEdit", Name);
 
     /// <summary>How agents refer to a file in this folder.</summary>
-    public string AgentPathPattern => $"{DisplayName}/<path inside the folder>";
+    public string AgentPathPattern => DisplayName + "/" + T.Get("Folders.PathInsideFolder");
 
     public string AgentPathExample => $"{DisplayName}/orders.csv";
 
-    private string DisplayName => string.IsNullOrWhiteSpace(Name) ? "<name>" : Name.Trim();
+    private string DisplayName => string.IsNullOrWhiteSpace(Name) ? T.Get("Folders.NamePlaceholder") : Name.Trim();
 
     [RelayCommand]
     public async Task LoadAsync()
@@ -216,9 +211,7 @@ internal sealed partial class FoldersViewModel : ObservableObject
 
         IsNew = false;
         Name = folder.Name;
-        InfoMessage = folder.Access == FolderAccess.ReadWrite
-            ? $"Saved. Agents can now read and create files in '{folder.Name}'."
-            : $"Saved. Agents can now read files in '{folder.Name}'.";
+        InfoMessage = T.Format(folder.Access == FolderAccess.ReadWrite ? "Folders.SavedReadWrite" : "Folders.SavedReadOnly", folder.Name);
         await LoadAsync().ConfigureAwait(true);
 
         // Show the stored (normalised) path.
@@ -240,8 +233,8 @@ internal sealed partial class FoldersViewModel : ObservableObject
 
         var name = SelectedFolder?.Name ?? Name;
         if (!_dialogs.Confirm(
-            "Stop sharing folder",
-            $"Stop sharing '{name}'? Agents will no longer be able to read or write files there. The folder and its files are not touched."))
+            T.Get("Folders.StopSharingTitle"),
+            T.Format("Folders.StopSharingQuestion", name)))
         {
             return;
         }

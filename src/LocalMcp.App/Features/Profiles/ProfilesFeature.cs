@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using LocalMcp.App.Composition;
+using LocalMcp.App.Localization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -9,7 +10,7 @@ namespace LocalMcp.App.Features.Profiles;
 /// <summary>The Profiles page (WP 1J, SPEC 8.1, 8.2).</summary>
 internal sealed class ProfilesFeature : IFeatureModule
 {
-    public string Title => "Profiles";
+    public string Title => T.Get("Profiles.Title");
 
     public int Order => 100;
 
@@ -31,7 +32,7 @@ internal sealed class ProfilesFeature : IFeatureModule
         {
             // A store is not registered (e.g. a branch without WP 1E). Show why instead of
             // taking the whole window down.
-            return new TextBlock { Text = $"The Profiles page is not available: {ex.Message}", TextWrapping = TextWrapping.Wrap };
+            return new TextBlock { Text = T.Format("Profiles.Unavailable", ex.Message), TextWrapping = TextWrapping.Wrap };
         }
 
         var view = new ProfilesView(viewModel);
