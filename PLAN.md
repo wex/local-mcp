@@ -3,12 +3,12 @@
 This plan turns [SPEC.md](SPEC.md) into work packages that several agents can
 build at the same time. Section numbers such as "SPEC 7.2" refer to that file.
 
-Status: Waves 0-6 done; v0.4.0 released (unsigned). Wave 6 (tunnel automation, Finnish
-UI, project packages): the whole UI is in English and Finnish, ngrok and Cloudflare
-tunnels run from the app, and projects are shared as packages (section 7d). Open hand
-checks: 5E (real Claude.ai and ChatGPT accounts), real ngrok and Cloudflare accounts, a
-package shared with a second user. Wave 7 (remote writes, OAuth settings, script review,
-Core messages in Finnish) is planned in section 7e.
+Status: Waves 0-7 done; v0.4.0 released (unsigned), Wave 7 not released yet. Wave 7
+(section 7e): remote clients can write with a short approval window and an identical
+retry, OAuth lockout and redirect hosts are settings, imported scripts need review, and
+Core's user-facing text is in Finnish. Open hand checks: 5E (real Claude.ai and ChatGPT
+accounts, now including a remote write and its retry), real ngrok and Cloudflare
+accounts, a package shared with a second user.
 
 ## 1. How the work is organised
 
@@ -743,7 +743,7 @@ nothing secret in a package, remote saved-workspace access by source profile; 6C
 every page in Finnish under `fi-FI` and English under `en-US`, screenshots of both, the
 literal test green with no exceptions.
 
-## 7e. Wave 7: remote writes, OAuth settings, script review, Core messages in Finnish (planned)
+## 7e. Wave 7: remote writes, OAuth settings, script review, Core messages in Finnish (done)
 
 Open technical items from Waves 5 and 6, chosen by the user on 2026-12-10. Wave 2's two
 "open for later" items are already done (a failed script's `console` reaches the agent
@@ -878,6 +878,31 @@ unreviewed script; 7D, the culture test green, every page's Core text in Finnish
 `fi-FI`. Integration 7: merge, SPEC 7.2, 7.4, 9.4, 9.6, 10 and 12, release. Then by hand:
 a remote write from Claude.ai and ChatGPT, to see whether each agent retries after
 `APPROVAL_PENDING` as told (part of 5E).
+
+### Outcome
+
+All four packages were merged; SPEC 4.1, 4.2, 6, 7.2, 7.3, 7.4, 9.5, 9.6 and 12 describe
+the result.
+
+- **7A** as designed: a pending-approval registry keyed by client, profile id, statement
+  and canonical JSON parameters; the tray notification, taskbar flash and time left on the
+  prompt; script writes with the short window only. An unused Allow lapses at the
+  10-minute deadline; a Deny or expiry is remembered 10 more minutes so the retry can be
+  told. Outside its paths: `ToolCall.Note` (an approved remote write is noted in the
+  activity log) and a lock in the App tests' STA helper, which fixed WPF tests that
+  deadlocked intermittently when run in parallel.
+- **7B** as designed. Turning a redirect host off stops new authorizations only; grants
+  already given keep refreshing until the user revokes them. A grace retry from another
+  client or for another resource revokes the family; old access tokens without a recorded
+  refresh hash survive a grace retry until they expire.
+- **7C** as designed; the review view's list of profiles a script names is best-effort.
+- **7D**: Core strings stay English; `CoreText.Message` attaches the UI-language copy to
+  the string object and the App shows it with `CoreText.ForUser`, so a message that can
+  reach both an agent and the UI needs no special handling. Database and driver errors,
+  agent-only paths and the activity log stay English. A culture test runs tool calls under
+  fi-FI and fails on Finnish agent text.
+- Integration: the remote client's policy summary now says whether it may write; the
+  native memory cap test allows 2 MiB of extra peak charge (a CI runner went 1 MiB over).
 
 ## 8. Risks that can change the plan
 

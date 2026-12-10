@@ -132,8 +132,10 @@ the kill switch that ends every remote session. The listener accepts a request o
 rewrite it, such as Dev Tunnels' `localhost:47822`) and `Origin` is absent or the public
 origin. Credentials are either a remote client token (created on the Clients page,
 `Authorization: Bearer` or `X-Api-Key`, never in a URL) or an OAuth 2.1 access token from
-the app's built-in authorization server (below); local tokens are refused. Ten failed
-credentials in a minute lock the listener for five minutes. The listener serves RFC 9728
+the app's built-in authorization server (below); local tokens are refused. Failed credentials
+lock the listener: by default ten in a minute lock it for five minutes. The count
+(3-1000), the counting window (10 s-1 h) and the lock (1 min-24 h) are advanced settings
+on the Clients page and apply without a restart. The listener serves RFC 9728
 protected resource metadata and a `401` challenge naming it, all built from the configured
 public URL. Both MCP revisions work (`initialize`-based sessions and the sessionless
 2026-07-28 revision): each remote credential maps to one app session, shared by all its
@@ -146,12 +148,21 @@ ID metadata document (HTTPS, fetched with size and time caps, public addresses o
 pinned against DNS rebinding) or by dynamic registration (public, or confidential with a
 secret). Authorization needs PKCE S256 and `resource` (the public URL + `/mcp`), and
 works only while the user has opened a ten-minute pairing window on the Clients page;
-redirect hosts must be `chatgpt.com`, `claude.ai` or `claude.com`. The browser shows a
+a redirect URI must be `https` on the default port, and its host exactly (no subdomains)
+`chatgpt.com`, `claude.ai` or `claude.com`, a Microsoft host the user has turned on
+(`global.consent.azure-apim.net` for Power Platform and Copilot Studio custom connectors,
+`teams.microsoft.com` for Microsoft 365 Copilot; both off by default), or one of up to 20
+hosts the user adds (lower-case DNS names, no wildcards). Hosts are checked at
+registration and again at authorization. Turning a host off stops new authorizations
+through it; grants already given keep working until the user revokes them. The browser shows a
 short code; the user approves on the desktop in a dialog showing the same code, the
-client's (unverified) name, its redirect host, a label and the client's policy (7.4).
+client's (unverified) name, its redirect host (with a notice when that host is not built
+in), a label and the client's policy (7.4).
 Responses carry `iss` (RFC 9207). Access tokens last an hour and are bound to the
 resource; refresh tokens last 30 days and rotate on every use, and reusing a rotated one
-revokes the grant. Codes, tokens and secrets are stored only as SHA-256 hashes in a
+revokes the grant. One exception covers a refresh response lost on the way: the token
+just rotated is accepted once more within 2 minutes, from the same client for the same
+resource, while its successor is unused; that issues a new pair and kills the unused one. Codes, tokens and secrets are stored only as SHA-256 hashes in a
 DPAPI-protected file. Revoking a client on the Clients page ends its session.
 
 An agent running inside WSL can launch the Windows `bridge.exe` through WSL interop.
@@ -169,8 +180,14 @@ This is expected to work and is tested before it is documented as supported.
 - Optional start with Windows.
 - The UI is in English and Finnish. It follows Windows' display language unless the user
   picks one on the About page (applied at the next start); dates and numbers follow the
-  regional settings. Text agents see (tool descriptions, errors, server instructions) and
-  the activity log's data stay English. Terms: `docs/glossary-fi.md`.
+  regional settings. Text that Core builds for the user (settings and store problems,
+  validation sentences, the tunnel's status detail and signature problems, saved-workspace
+  problems, project package refusals, and the OAuth pages shown in the browser) is in the
+  UI language too. What an agent reads is always English: tool results and errors, server
+  instructions and tool descriptions, and the activity log. A Core message that can reach
+  both is English as a string, and only the app's pages show its copy in the UI language.
+  Database and driver errors and the tunnel agents' own output are shown as they are.
+  Terms: `docs/glossary-fi.md`.
 - The app never needs administrator rights. Started elevated, it says so in its window,
   and it starts script workers with a normal-user, Medium-integrity token (Safer "normal
   user" level), so agent-written code never runs elevated.
@@ -313,6 +330,8 @@ had to be killed). Codes:
 | `READ_ONLY_VIOLATION` | A write was attempted through a read-only tool |
 | `WRITE_NOT_ALLOWED` | The profile's write mode is `never` |
 | `APPROVAL_DENIED`, `APPROVAL_TIMEOUT` | The user refused, or did not answer in time |
+| `APPROVAL_PENDING` | A remote client's write is waiting for the user; repeat the same call (7.4) |
+| `NOT_ALLOWED_FOR_CLIENT` | A remote client's policy does not allow this (7.4) |
 | `LIMIT_EXCEEDED` | A workspace or export limit was reached |
 | `CONNECTION_FAILED` | Cannot connect or authenticate |
 | `TIMEOUT`, `CANCELLED` | The call ran out of time or was cancelled |
@@ -361,7 +380,8 @@ Each profile has a write mode, set by the user:
 
 - The statement is run through the lexer and its parameter count checked before the
   user is asked, so the user never approves a statement that would be rejected.
-- An unanswered approval is denied after 2 minutes (`APPROVAL_TIMEOUT`).
+- An unanswered approval is denied after 2 minutes (`APPROVAL_TIMEOUT`) for local
+  clients. Remote clients follow 7.4.
 - Approval is per call. "Allow for this session" is not part of the baseline.
 - Limits apply to writes as well.
 
@@ -376,7 +396,8 @@ profile, SQL text or script source, parameters and the other arguments (table, s
 path, script name) including the limit arguments a call asked for (`max_rows`,
 `max_bytes`, `timeout_seconds`), row count, duration and outcome. Result data is
 not stored. Each entry records how the session arrived (pipe, local HTTP or remote), and
-the Activity page filters by it. Entries are kept for 30 days by default. The log is the
+the Activity page filters by it. `APPROVAL_PENDING` is recorded like any refused call,
+and a remote write the user approved is noted as approved by the user. Entries are kept for 30 days by default. The log is the
 user's view of what agents did; it is not exposed as an MCP tool.
 
 ### 7.4 Remote clients
@@ -388,11 +409,22 @@ tools a widened policy adds appear in the client's next MCP session.
 
 - **Profiles:** only allowed profiles are listed (none by default); any other is refused
   with `UNKNOWN_PROFILE`, exactly as a missing profile.
-- **Writes:** remote clients cannot write in this version: `db_exec` is hidden and
-  refused (`NOT_ALLOWED_FOR_CLIENT`), and writes from scripts are refused. Approval
-  prompts would outlast cloud clients' and tunnels' time limits (30-125 s). The policy
-  keeps an `AllowWrites` flag for later; when on, every write asks (`allow` becomes `ask`,
-  saved-script pre-approvals do not apply) and the prompt marks the client as remote.
+- **Writes:** a remote client writes only when its policy allows writes (off by
+  default). Otherwise `db_exec` is hidden and refused (`NOT_ALLOWED_FOR_CLIENT`), and
+  writes from scripts are refused. With writes on, every write asks (`allow` becomes
+  `ask`, saved-script pre-approvals do not apply); the prompt marks the client as remote,
+  shows the time left, flashes on the taskbar and shows a Windows notification from the
+  tray icon. A remote call must finish inside the client's time cap and the vendor's and
+  tunnel's limits (30-125 s), so a write waits for the user at most `min(20 s, cap - 5 s)`.
+  - `db_exec`: unanswered, the call fails with `APPROVAL_PENDING` and the prompt stays
+    open for 10 minutes. An identical call (same client, profile, statement and
+    parameters, from any of the client's sessions) waits again or uses the answer: Allow
+    lets one identical call run once, Deny makes the next fail with `APPROVAL_DENIED`,
+    expiry with `APPROVAL_TIMEOUT`. Each retry passes every check again (profile, write
+    mode, policy, validation). Pending approvals end when the client's policy loses
+    writes, remote access is turned off, or its token or OAuth grant is revoked.
+  - A write from a script asks in the same short window only: unanswered, the prompt
+    closes and the write fails with `APPROVAL_TIMEOUT`.
 - **Shared folders:** never written (`workspace_export` is not offered). Reading them
   (`list_shared_folders`, `list_shared_files`, `workspace_import`) is a per-client opt-in,
   because what a cloud agent reads leaves the machine.
@@ -625,6 +657,11 @@ arguments instead of sending new code each time.
 - Agents cannot create or change saved scripts.
 - An approval prompt for a saved script's write names the script
   (`run_saved_script: <name>`).
+- A script imported from a project package (9.6) needs review: agents never see it, and
+  it can be enabled only from the review view on the Scripts page, which shows its
+  source, the profiles it names (best-effort) and whether it writes. "Approve and enable"
+  enables it without pre-approval; editing and saving it in the app also clears the mark.
+  The Scripts and Sharing pages show how many scripts wait for review.
 
 ### 9.6 Project packages
 
@@ -640,8 +677,8 @@ export dialog says that the data inside leaves the computer with the file.
   duplicate names; the manifest and its version are checked; unknown entries are
   ignored; nothing is run. The DuckDB file is read like a shared-folder file.
 - The user sees a preview and imports only what they tick. Tables become a new saved
-  workspace (written by the app, of unknown origin). Scripts arrive disabled for agents
-  without pre-approval. Profiles arrive disabled for agents, with write mode Never and no
+  workspace (written by the app, of unknown origin). Scripts arrive disabled for agents,
+  without pre-approval and marked for review (9.5). Profiles arrive disabled for agents, with write mode Never and no
   secret. Name conflicts need new names; nothing is replaced.
 
 ### 9.3 Python (later phase)
@@ -711,9 +748,9 @@ token that is valid for that run.
 
 ## 12. Later
 
-- Remote writes, with a short approval window and a desktop notification (7.4).
 - Microsoft 365 Copilot and Copilot Studio: built to the same standards, unverified until
-  an account is available; their OAuth redirect hosts are not on the list yet.
+  an account is available; their OAuth redirect hosts can be turned on (4.1) but are
+  untested.
 - Per-client permissions for local clients.
 - More databases (SQL Server, Oracle, ClickHouse). SQL Server has no read-only
   transaction, so its read-only story needs its own design.
