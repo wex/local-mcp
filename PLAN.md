@@ -3,9 +3,9 @@
 This plan turns [SPEC.md](SPEC.md) into work packages that several agents can
 build at the same time. Section numbers such as "SPEC 7.2" refer to that file.
 
-Status: Waves 0-5 done; v0.2.0 released (unsigned). Wave 5 (cloud clients, decision
-0001) is integrated; 5E, verification with real Claude.ai and ChatGPT accounts, is next
-(section 7c).
+Status: Waves 0-5 done; v0.3.0 released (unsigned). 5E (real Claude.ai and ChatGPT
+accounts) is the user's next check. Wave 6 (tunnel automation, Finnish UI, project
+packages) is planned, waiting for the user's decisions (section 7d).
 
 ## 1. How the work is organised
 
@@ -621,6 +621,99 @@ Done when, per package: the "Done when" column of decision 0001 section 7. After
 integration 5 (merge, SPEC 4.1, 7, 10, 12, 13, client setup notes, release), then 5E: the
 user with an agent verifies Claude.ai and ChatGPT against the integrated build (decision
 0001 section 5), and findings go back into the record.
+
+## 7d. Wave 6: tunnel automation, Finnish UI, project packages (planned)
+
+Three features the user asked for on 2026-12-10. The user has decided: sharing is a
+**package file**; the UI language follows **Windows' display language with a setting to
+change it**, and text agents see (tool descriptions, errors, server instructions) stays
+in English. Tunnel automation waits for the decisions in decision 0002 section 5.
+
+### Tunnel automation (decision 0002)
+
+Research: docs/decisions/0002-tunnel-automation.md. Dev Tunnels would fit best, but its
+licence allows use only with Visual Studio-family products for development and testing,
+so the app cannot automate it unless Microsoft says otherwise. Recommended: **ngrok**
+first (fixed free dev domain; the user installs the agent, pastes an authtoken), and
+**Cloudflare named tunnel** for users with their own domain on Cloudflare (the app
+creates the tunnel and DNS record through the API and runs cloudflared). The app runs
+the agent as a child process (Job Object, only while remote access is on), never
+bundles it, checks its Authenticode signature before every start, keeps the token with
+DPAPI and passes it only in the environment, turns the agent's local inspector off,
+takes the public URL from the agent and warns if it ever changes.
+
+### Finnish UI
+
+About 550 UI strings: 273 in 12 XAML files and about 280 in view models; the Clients
+page alone has over a third. Design:
+
+- Resources per feature folder (`Features/<X>/Strings.resx` and `Strings.fi.resx`, with
+  generated accessors), so parallel packages never edit the same resource file. XAML
+  uses `{x:Static}`; changing the language takes effect at the next start.
+- `ShellSettings.Language`: `null` (follow Windows), `en` or `fi`; applied at start-up to
+  the UI culture before any window is created; dates and numbers follow it.
+- What the agent sees stays English. Messages from Core that the UI shows (for example
+  validation of a profile) are English today and shared with agents. v1: the UI
+  translates the ones it shows by their error code and context where it builds them
+  itself; the rest stay English and are listed as a follow-up.
+- `docs/glossary-fi.md`: one Finnish term per concept (profiili, työtila, jaettu kansio,
+  hyväksyntä, etäyhteys, tunneli, asiakas, tallennettu skripti), written in 6-0 so every
+  package uses the same words. The user reviews it.
+- A test that fails on literal text in XAML (`Text="..."` and the like) and on a key
+  missing from the Finnish resources, so new UI cannot regress.
+
+### Project packages
+
+A `.lmcp` file (zip) the user exports from the app and the recipient imports:
+
+- **Contents, chosen per item on export:** a saved workspace's tables (the DuckDB file,
+  through the existing untrusted-file path on import); saved scripts (their pre-approvals
+  never travel: imported scripts need the recipient's review); profile templates (kind,
+  host, port, database, options; never passwords or key passwords; usernames optional);
+  a manifest (format version, app version, created at, created by label, the profiles
+  each table came from, a note).
+- **Export** from the Workspace page (saved workspaces) and the Scripts and Profiles
+  pages; the dialog says plainly that the data inside leaves the machine with the file.
+- **Import** shows a preview (tables with row counts, scripts, profile templates,
+  conflicts) and imports only what the user ticks: tables become a saved workspace;
+  scripts arrive unreviewed and disabled for agents; profiles arrive disabled for agents
+  with write mode `Never` until the user enters credentials and sets them up.
+- **Untrusted input:** size caps, entry count caps, no path traversal or links, ZIP64
+  and compression-ratio limits, manifest schema checked, the DuckDB file handled exactly
+  like a shared-folder `.duckdb` (decision for 4C), scripts never run on import.
+- **Saved workspaces record their source profiles** (sidecar metadata, kept on save and
+  in packages). That also closes Wave 5's open item: remote clients may then open a
+  saved workspace whose source profiles are all on their allowlist.
+- No agent tool in v1: sharing is the user's act.
+
+### Work packages
+
+**Step 6-0 (coordinator, serial).** Localization infrastructure (resource pattern,
+language setting, culture at start-up, the XAML literal test with an allow-list of
+files not yet converted, the glossary draft); contracts for tunnel providers
+(`ITunnelProvider`, status, settings), project packages (`ProjectPackage` manifest,
+`IProjectPackageService` export/preview/import) and saved-workspace source profiles
+(`Workspace.cs`).
+
+Phase 1, in parallel:
+
+| WP | Name | Owned paths |
+| --- | --- | --- |
+| 6A | Tunnel automation (ngrok, Cloudflare) | `Core/Tunnels/` (new), `Server/Transport/Remote/` (public URL from the provider), `App/Features/Clients/Tunnel/` (new sub-folder: its own view and strings) |
+| 6B | Project packages + saved-workspace source profiles | `Core/Packages/` (new), `Core/Workspace/` (source profiles), `Server/Policy/` (saved workspaces for remote clients by source profile), `App/Features/Sharing/` (new: export and import dialogs) |
+| 6C | Finnish UI: Profiles, Folders, Scripts | those feature folders |
+| 6D | Finnish UI: Activity, Approval, About, Shell, Tray | those folders |
+
+Phase 2, after phase 1 is merged: **6E** Finnish UI for Clients and Workspace (the pages
+6A and 6B add to), and the final sweep (the XAML literal test with an empty allow-list).
+New UI in 6A and 6B is written with resources and Finnish from the start.
+
+Done when: 6A, ngrok and Cloudflare paths from "Sign in" to a reachable fixed URL with
+a fake agent process in tests, signature and token handling tested, the real agents
+checked by hand; 6B, export/preview/import round trip, every untrusted-input refusal,
+nothing secret in a package, remote saved-workspace access by source profile; 6C-6E,
+every page in Finnish under `fi-FI` and English under `en-US`, screenshots of both, the
+literal test green with no exceptions.
 
 ## 8. Risks that can change the plan
 
