@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve"><value>APIs</value></data>
+  <data name="Unavailable" xml:space="preserve"><value>The APIs page is not available: {0}</value></data>
+  <data name="FileProblem" xml:space="preserve"><value>The API sources file cannot be used, so nothing can be changed here until it is fixed. {0}</value></data>
+  <data name="AddApi" xml:space="preserve"><value>Add API</value></data>
+  <data name="Remove" xml:space="preserve"><value>Remove</value></data>
+  <data name="ListWriteMode" xml:space="preserve"><value>write: {0}</value></data>
+  <data name="DisabledForAgents" xml:space="preserve"><value>Disabled for agents</value></data>
+  <data name="SelectOrAdd" xml:space="preserve"><value>Select an API, or add one.</value></data>
+  <data name="HeadingNew" xml:space="preserve"><value>New API</value></data>
+  <data name="HeadingEdit" xml:space="preserve"><value>Edit API</value></data>
+  <data name="Name" xml:space="preserve"><value>Name</value></data>
+  <data name="NameHint" xml:space="preserve"><value>Letters, digits, '.', '_' and '-'. Agents use this name to pick the API. Profiles and APIs share names, so one cannot have the name of the other.</value></data>
+  <data name="Description" xml:space="preserve"><value>Description</value></data>
+  <data name="DescriptionHint" xml:space="preserve"><value>Agents see this text. Say what the API offers and what it is for.</value></data>
+  <data name="Connection" xml:space="preserve"><value>Connection</value></data>
+  <data name="Kind" xml:space="preserve"><value>API kind</value></data>
+  <data name="BaseUrlRest" xml:space="preserve"><value>Base URL</value></data>
+  <data name="BaseUrlGraphQl" xml:space="preserve"><value>Endpoint</value></data>
+  <data name="BaseUrlRestHint" xml:space="preserve"><value>Every path an agent asks for is under this URL, for example https://api.example.com/v1. An https address (http only to this computer), without a query or user name.</value></data>
+  <data name="BaseUrlGraphQlHint" xml:space="preserve"><value>The GraphQL endpoint, for example https://api.example.com/graphql. An https address (http only to this computer), without a query or user name.</value></data>
+  <data name="Authentication" xml:space="preserve"><value>Authentication</value></data>
+  <data name="ReadOnlyKeyHint" xml:space="preserve"><value>Use a read-only API key where the API offers one: what the key may do is the real limit of what agents can do.</value></data>
+  <data name="AuthKind" xml:space="preserve"><value>Authentication method</value></data>
+  <data name="AuthNone" xml:space="preserve"><value>None</value></data>
+  <data name="AuthApiKeyHeader" xml:space="preserve"><value>API key in a header</value></data>
+  <data name="AuthApiKeyQuery" xml:space="preserve"><value>API key in a query parameter</value></data>
+  <data name="AuthBearer" xml:space="preserve"><value>Bearer token</value></data>
+  <data name="AuthBasic" xml:space="preserve"><value>Basic (user name and password)</value></data>
+  <data name="AuthClientCredentials" xml:space="preserve"><value>OAuth 2 client credentials</value></data>
+  <data name="AuthHeaderName" xml:space="preserve"><value>Header name</value></data>
+  <data name="AuthQueryParameterName" xml:space="preserve"><value>Query parameter name</value></data>
+  <data name="AuthUserName" xml:space="preserve"><value>User name</value></data>
+  <data name="AuthClientId" xml:space="preserve"><value>Client ID</value></data>
+  <data name="AuthTokenUrl" xml:space="preserve"><value>Token URL</value></data>
+  <data name="AuthTokenUrlHint" xml:space="preserve"><value>Where the app gets an access token. The token is kept in memory only, until shortly before it expires.</value></data>
+  <data name="AuthScope" xml:space="preserve"><value>Scope</value></data>
+  <data name="AuthAudience" xml:space="preserve"><value>Audience</value></data>
+  <data name="AuthScopeHint" xml:space="preserve"><value>Optional. Leave empty unless the API's documentation asks for them.</value></data>
+  <data name="SecretApiKey" xml:space="preserve"><value>API key</value></data>
+  <data name="SecretToken" xml:space="preserve"><value>Token</value></data>
+  <data name="SecretPassword" xml:space="preserve"><value>Password</value></data>
+  <data name="SecretClientSecret" xml:space="preserve"><value>Client secret</value></data>
+  <data name="SecretHintStored" xml:space="preserve"><value>A secret is stored encrypted. Leave empty to keep it. Agents never see it.</value></data>
+  <data name="SecretHintNone" xml:space="preserve"><value>No secret is stored. It is stored encrypted when you save, and agents never see it.</value></data>
+  <data name="TestPath" xml:space="preserve"><value>Path to test</value></data>
+  <data name="Test" xml:space="preserve"><value>Test</value></data>
+  <data name="TestHintRest" xml:space="preserve"><value>Sends a GET to the path above with the saved secret, and shows the status, content type, time and the start of the answer.</value></data>
+  <data name="TestHintGraphQl" xml:space="preserve"><value>Sends the query {0} with the saved secret, and shows the status, content type, time and the start of the answer.</value></data>
+  <data name="Testing" xml:space="preserve"><value>Sending...</value></data>
+  <data name="TestResult" xml:space="preserve"><value>HTTP {0}  ·  {1}  ·  {2} ms</value></data>
+  <data name="TestNoContentType" xml:space="preserve"><value>no content type</value></data>
+  <data name="TestTimedOut" xml:space="preserve"><value>{0}: The API did not answer in time.</value></data>
+  <data name="TestUnexpectedError" xml:space="preserve"><value>{0}: Unexpected error ({1}).</value></data>
+  <data name="TestSaveSecretFirst" xml:space="preserve"><value>Save first: the test uses the saved secret, not the one typed here.</value></data>
+  <data name="Requests" xml:space="preserve"><value>Requests</value></data>
+  <data name="AllowedPaths" xml:space="preserve"><value>Allowed paths</value></data>
+  <data name="AllowedPathsHint" xml:space="preserve"><value>One path prefix per line, for example /v1/customers. Empty allows every path under the base URL.</value></data>
+  <data name="ReadPostPaths" xml:space="preserve"><value>POST paths that only read</value></data>
+  <data name="ReadPostPathsHint" xml:space="preserve"><value>One path prefix per line, for APIs that search with POST. Other POST requests are writes.</value></data>
+  <data name="DefaultHeaders" xml:space="preserve"><value>Headers sent with every request</value></data>
+  <data name="DefaultHeadersHint" xml:space="preserve"><value>One "Name: value" per line, for example Accept-Version: 2. Not for keys or tokens: use the authentication above.</value></data>
+  <data name="AllowedRequestHeaders" xml:space="preserve"><value>Headers agents may set</value></data>
+  <data name="AllowedRequestHeadersHint" xml:space="preserve"><value>One header name per line, in addition to Accept, Accept-Language and If-None-Match.</value></data>
+  <data name="OpenApiUrl" xml:space="preserve"><value>OpenAPI document</value></data>
+  <data name="OpenApiUrlHint" xml:space="preserve"><value>Optional: a path under the base URL or a URL on the same host. Agents read a summary of it to find the API's operations.</value></data>
+  <data name="Writing" xml:space="preserve"><value>Writing</value></data>
+  <data name="ReadConventionHint" xml:space="preserve"><value>GET, HEAD and GraphQL queries count as reads, but that is only a convention: a badly designed API can still change data on a GET. The API key's rights are the real boundary.</value></data>
+  <data name="WriteNeverTitle" xml:space="preserve"><value>Never (read-only)</value></data>
+  <data name="WriteNeverExplanation" xml:space="preserve"><value>Agents can only read: GET, the POST paths that only read, and GraphQL queries. Every other request and every mutation fails with WRITE_NOT_ALLOWED.</value></data>
+  <data name="WriteAskTitle" xml:space="preserve"><value>Ask every time</value></data>
+  <data name="WriteAskExplanation" xml:space="preserve"><value>Each writing request waits until you allow or deny it in a window that shows the method, the URL and the body. Unanswered requests are denied after 2 minutes.</value></data>
+  <data name="WriteAllowTitle" xml:space="preserve"><value>Allow without asking</value></data>
+  <data name="WriteAllowExplanation" xml:space="preserve"><value>Agents may change data through this API without asking you. Use only for APIs and accounts whose data you can afford to lose.</value></data>
+  <data name="Limits" xml:space="preserve"><value>Limits</value></data>
+  <data name="LimitsHint" xml:space="preserve"><value>Ceilings for this API. A tool call can ask for less, never for more.</value></data>
+  <data name="Responses" xml:space="preserve"><value>Responses</value></data>
+  <data name="WorkspaceLoad" xml:space="preserve"><value>Workspace load</value></data>
+  <data name="MaxSizeKiB" xml:space="preserve"><value>Max size (KiB)</value></data>
+  <data name="TimeoutSeconds" xml:space="preserve"><value>Timeout (s)</value></data>
+  <data name="RequestsPerMinute" xml:space="preserve"><value>Requests per minute</value></data>
+  <data name="LoadMaxRows" xml:space="preserve"><value>Max rows (empty: no limit)</value></data>
+  <data name="MaxSizeMiB" xml:space="preserve"><value>Max size (MiB)</value></data>
+  <data name="TimeoutMinutes" xml:space="preserve"><value>Timeout (min)</value></data>
+  <data name="Availability" xml:space="preserve"><value>Availability</value></data>
+  <data name="EnabledForAgents" xml:space="preserve"><value>Enabled for agents</value></data>
+  <data name="EnabledForAgentsHint" xml:space="preserve"><value>When off, agents do not see this API and cannot use it.</value></data>
+  <data name="SecretNotStored" xml:space="preserve"><value>The API was saved, but its secret could not be stored: {0}</value></data>
+  <data name="Saved" xml:space="preserve"><value>Saved.</value></data>
+  <data name="NameRequired" xml:space="preserve"><value>Name is required.</value></data>
+  <data name="BaseUrlRequired" xml:space="preserve"><value>The URL of the API is required.</value></data>
+  <data name="FieldRequired" xml:space="preserve"><value>{0} is required.</value></data>
+  <data name="UrlInvalid" xml:space="preserve"><value>{0} must be a full https:// address.</value></data>
+  <data name="UrlNotHttps" xml:space="preserve"><value>{0} must use https (http only to this computer).</value></data>
+  <data name="HeaderNameInvalid" xml:space="preserve"><value>'{0}' is not a valid header name.</value></data>
+  <data name="ParameterNameInvalid" xml:space="preserve"><value>'{0}' is not a valid query parameter name.</value></data>
+  <data name="HeaderLineInvalid" xml:space="preserve"><value>'{0}' is not a header: write "Name: value".</value></data>
+  <data name="HeaderTwice" xml:space="preserve"><value>The header {0} is given twice.</value></data>
+  <data name="FieldMaxResponseKiB" xml:space="preserve"><value>Max response size (KiB)</value></data>
+  <data name="FieldTimeout" xml:space="preserve"><value>Request timeout (seconds)</value></data>
+  <data name="FieldRequestsPerMinute" xml:space="preserve"><value>Requests per minute</value></data>
+  <data name="FieldLoadRows" xml:space="preserve"><value>Workspace load rows</value></data>
+  <data name="FieldLoadMiB" xml:space="preserve"><value>Workspace load size (MiB)</value></data>
+  <data name="FieldLoadTimeout" xml:space="preserve"><value>Workspace load timeout (minutes)</value></data>
+  <data name="MustBePositive" xml:space="preserve"><value>{0} must be a whole number greater than 0.</value></data>
+  <data name="AtMost" xml:space="preserve"><value>{0} can be at most {1:N0}.</value></data>
+  <data name="RemoveTitle" xml:space="preserve"><value>Remove API</value></data>
+  <data name="RemoveQuestion" xml:space="preserve"><value>Remove the API '{0}' and its stored secret? Agents will no longer be able to use it.</value></data>
+  <data name="StoredSecretUnreadable" xml:space="preserve"><value>The stored secret could not be read: {0}</value></data>
+</root>

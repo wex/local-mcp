@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve"><value>Rajapinnat</value></data>
+  <data name="Unavailable" xml:space="preserve"><value>Rajapinnat-sivu ei ole käytettävissä: {0}</value></data>
+  <data name="FileProblem" xml:space="preserve"><value>Rajapintojen tiedostoa ei voi käyttää, joten tällä sivulla ei voi muuttaa mitään ennen kuin tiedosto on korjattu. {0}</value></data>
+  <data name="AddApi" xml:space="preserve"><value>Lisää rajapinta</value></data>
+  <data name="Remove" xml:space="preserve"><value>Poista</value></data>
+  <data name="ListWriteMode" xml:space="preserve"><value>kirjoitus: {0}</value></data>
+  <data name="DisabledForAgents" xml:space="preserve"><value>Ei agenttien käytössä</value></data>
+  <data name="SelectOrAdd" xml:space="preserve"><value>Valitse rajapinta tai lisää uusi.</value></data>
+  <data name="HeadingNew" xml:space="preserve"><value>Uusi rajapinta</value></data>
+  <data name="HeadingEdit" xml:space="preserve"><value>Muokkaa rajapintaa</value></data>
+  <data name="Name" xml:space="preserve"><value>Nimi</value></data>
+  <data name="NameHint" xml:space="preserve"><value>Kirjaimet, numerot sekä '.', '_' ja '-'. Agentit valitsevat rajapinnan tällä nimellä. Profiileilla ja rajapinnoilla on yhteiset nimet, joten rajapinnalla ei voi olla profiilin nimeä eikä päinvastoin.</value></data>
+  <data name="Description" xml:space="preserve"><value>Kuvaus</value></data>
+  <data name="DescriptionHint" xml:space="preserve"><value>Agentit näkevät tämän tekstin. Kerro, mitä rajapinta tarjoaa ja mihin sitä käytetään.</value></data>
+  <data name="Connection" xml:space="preserve"><value>Yhteys</value></data>
+  <data name="Kind" xml:space="preserve"><value>Rajapinnan tyyppi</value></data>
+  <data name="BaseUrlRest" xml:space="preserve"><value>Perusosoite</value></data>
+  <data name="BaseUrlGraphQl" xml:space="preserve"><value>Päätepiste</value></data>
+  <data name="BaseUrlRestHint" xml:space="preserve"><value>Jokainen polku, jota agentti pyytää, on tämän osoitteen alla, esimerkiksi https://api.example.com/v1. https-osoite (http vain tähän tietokoneeseen) ilman kyselyä tai käyttäjänimeä.</value></data>
+  <data name="BaseUrlGraphQlHint" xml:space="preserve"><value>GraphQL-päätepiste, esimerkiksi https://api.example.com/graphql. https-osoite (http vain tähän tietokoneeseen) ilman kyselyä tai käyttäjänimeä.</value></data>
+  <data name="Authentication" xml:space="preserve"><value>Todennus</value></data>
+  <data name="ReadOnlyKeyHint" xml:space="preserve"><value>Käytä vain lukuun oikeuttavaa API-avainta, jos rajapinta tarjoaa sellaisen: avaimen oikeudet ovat todellinen raja sille, mitä agentit voivat tehdä.</value></data>
+  <data name="AuthKind" xml:space="preserve"><value>Todennustapa</value></data>
+  <data name="AuthNone" xml:space="preserve"><value>Ei todennusta</value></data>
+  <data name="AuthApiKeyHeader" xml:space="preserve"><value>API-avain otsakkeessa</value></data>
+  <data name="AuthApiKeyQuery" xml:space="preserve"><value>API-avain kyselyparametrissa</value></data>
+  <data name="AuthBearer" xml:space="preserve"><value>Bearer-tunnus (token)</value></data>
+  <data name="AuthBasic" xml:space="preserve"><value>Basic (käyttäjänimi ja salasana)</value></data>
+  <data name="AuthClientCredentials" xml:space="preserve"><value>OAuth 2 -asiakastunnistetiedot (client credentials)</value></data>
+  <data name="AuthHeaderName" xml:space="preserve"><value>Otsakkeen nimi</value></data>
+  <data name="AuthQueryParameterName" xml:space="preserve"><value>Kyselyparametrin nimi</value></data>
+  <data name="AuthUserName" xml:space="preserve"><value>Käyttäjänimi</value></data>
+  <data name="AuthClientId" xml:space="preserve"><value>Asiakkaan tunniste (client ID)</value></data>
+  <data name="AuthTokenUrl" xml:space="preserve"><value>Tunnuksen osoite (token URL)</value></data>
+  <data name="AuthTokenUrlHint" xml:space="preserve"><value>Osoite, josta sovellus hakee käyttötunnuksen. Tunnus pidetään vain muistissa, kunnes se on vähällä vanhentua.</value></data>
+  <data name="AuthScope" xml:space="preserve"><value>Käyttöalue (scope)</value></data>
+  <data name="AuthAudience" xml:space="preserve"><value>Vastaanottaja (audience)</value></data>
+  <data name="AuthScopeHint" xml:space="preserve"><value>Valinnaisia. Jätä tyhjiksi, ellei rajapinnan dokumentaatio vaadi niitä.</value></data>
+  <data name="SecretApiKey" xml:space="preserve"><value>API-avain</value></data>
+  <data name="SecretToken" xml:space="preserve"><value>Tunnus</value></data>
+  <data name="SecretPassword" xml:space="preserve"><value>Salasana</value></data>
+  <data name="SecretClientSecret" xml:space="preserve"><value>Asiakkaan salaisuus (client secret)</value></data>
+  <data name="SecretHintStored" xml:space="preserve"><value>Salaisuus on tallennettu salattuna. Jätä kenttä tyhjäksi, niin se säilyy. Agentit eivät koskaan näe sitä.</value></data>
+  <data name="SecretHintNone" xml:space="preserve"><value>Salaisuutta ei ole tallennettu. Se tallennetaan salattuna, kun tallennat, eivätkä agentit koskaan näe sitä.</value></data>
+  <data name="TestPath" xml:space="preserve"><value>Testattava polku</value></data>
+  <data name="Test" xml:space="preserve"><value>Testaa</value></data>
+  <data name="TestHintRest" xml:space="preserve"><value>Lähettää GET-pyynnön yllä olevaan polkuun tallennetulla salaisuudella ja näyttää tilakoodin, sisältötyypin, keston ja vastauksen alun.</value></data>
+  <data name="TestHintGraphQl" xml:space="preserve"><value>Lähettää kyselyn {0} tallennetulla salaisuudella ja näyttää tilakoodin, sisältötyypin, keston ja vastauksen alun.</value></data>
+  <data name="Testing" xml:space="preserve"><value>Lähetetään...</value></data>
+  <data name="TestResult" xml:space="preserve"><value>HTTP {0}  ·  {1}  ·  {2} ms</value></data>
+  <data name="TestNoContentType" xml:space="preserve"><value>ei sisältötyyppiä</value></data>
+  <data name="TestTimedOut" xml:space="preserve"><value>{0}: Rajapinta ei vastannut ajoissa.</value></data>
+  <data name="TestUnexpectedError" xml:space="preserve"><value>{0}: Odottamaton virhe ({1}).</value></data>
+  <data name="TestSaveSecretFirst" xml:space="preserve"><value>Tallenna ensin: testi käyttää tallennettua salaisuutta, ei tähän kirjoitettua.</value></data>
+  <data name="Requests" xml:space="preserve"><value>Pyynnöt</value></data>
+  <data name="AllowedPaths" xml:space="preserve"><value>Sallitut polut</value></data>
+  <data name="AllowedPathsHint" xml:space="preserve"><value>Yksi polun alku riviä kohti, esimerkiksi /v1/customers. Tyhjä sallii kaikki perusosoitteen alla olevat polut.</value></data>
+  <data name="ReadPostPaths" xml:space="preserve"><value>Vain lukevat POST-polut</value></data>
+  <data name="ReadPostPathsHint" xml:space="preserve"><value>Yksi polun alku riviä kohti rajapinnoille, jotka hakevat POST-pyynnöllä. Muut POST-pyynnöt ovat kirjoituksia.</value></data>
+  <data name="DefaultHeaders" xml:space="preserve"><value>Jokaisen pyynnön otsakkeet</value></data>
+  <data name="DefaultHeadersHint" xml:space="preserve"><value>Yksi "Nimi: arvo" riviä kohti, esimerkiksi Accept-Version: 2. Ei avaimille eikä tunnuksille: käytä niille yllä olevaa todennusta.</value></data>
+  <data name="AllowedRequestHeaders" xml:space="preserve"><value>Otsakkeet, joita agentit saavat asettaa</value></data>
+  <data name="AllowedRequestHeadersHint" xml:space="preserve"><value>Yksi otsakkeen nimi riviä kohti, Accept-, Accept-Language- ja If-None-Match-otsakkeiden lisäksi.</value></data>
+  <data name="OpenApiUrl" xml:space="preserve"><value>OpenAPI-kuvaus</value></data>
+  <data name="OpenApiUrlHint" xml:space="preserve"><value>Valinnainen: polku perusosoitteen alla tai osoite samalla palvelimella. Agentit lukevat siitä tiivistelmän löytääkseen rajapinnan toiminnot.</value></data>
+  <data name="Writing" xml:space="preserve"><value>Kirjoittaminen</value></data>
+  <data name="ReadConventionHint" xml:space="preserve"><value>GET- ja HEAD-pyynnöt sekä GraphQL-kyselyt lasketaan lukemiseksi, mutta se on vain sopimus: huonosti suunniteltu rajapinta voi muuttaa tietoja GET-pyynnölläkin. API-avaimen oikeudet ovat todellinen raja.</value></data>
+  <data name="WriteNeverTitle" xml:space="preserve"><value>Ei koskaan (vain luku)</value></data>
+  <data name="WriteNeverExplanation" xml:space="preserve"><value>Agentit voivat vain lukea: GET, vain lukevat POST-polut ja GraphQL-kyselyt. Jokainen muu pyyntö ja jokainen mutaatio epäonnistuu virheellä WRITE_NOT_ALLOWED.</value></data>
+  <data name="WriteAskTitle" xml:space="preserve"><value>Kysy joka kerta</value></data>
+  <data name="WriteAskExplanation" xml:space="preserve"><value>Jokainen kirjoittava pyyntö odottaa, kunnes hyväksyt tai hylkäät sen ikkunassa, joka näyttää metodin, osoitteen ja sisällön. Pyynnöt, joihin ei vastata, hylätään 2 minuutin kuluttua.</value></data>
+  <data name="WriteAllowTitle" xml:space="preserve"><value>Salli kysymättä</value></data>
+  <data name="WriteAllowExplanation" xml:space="preserve"><value>Agentit saavat muuttaa tietoja tämän rajapinnan kautta kysymättä sinulta. Käytä vain rajapinnoille ja tileille, joiden tietojen menettäminen ei haittaa.</value></data>
+  <data name="Limits" xml:space="preserve"><value>Rajat</value></data>
+  <data name="LimitsHint" xml:space="preserve"><value>Tämän rajapinnan ylärajat. Työkalukutsu voi pyytää vähemmän, ei koskaan enemmän.</value></data>
+  <data name="Responses" xml:space="preserve"><value>Vastaukset</value></data>
+  <data name="WorkspaceLoad" xml:space="preserve"><value>Lataus työtilaan</value></data>
+  <data name="MaxSizeKiB" xml:space="preserve"><value>Koko enintään (KiB)</value></data>
+  <data name="TimeoutSeconds" xml:space="preserve"><value>Aikaraja (s)</value></data>
+  <data name="RequestsPerMinute" xml:space="preserve"><value>Pyyntöjä minuutissa</value></data>
+  <data name="LoadMaxRows" xml:space="preserve"><value>Rivejä enintään (tyhjä: ei rajaa)</value></data>
+  <data name="MaxSizeMiB" xml:space="preserve"><value>Koko enintään (MiB)</value></data>
+  <data name="TimeoutMinutes" xml:space="preserve"><value>Aikaraja (min)</value></data>
+  <data name="Availability" xml:space="preserve"><value>Saatavuus</value></data>
+  <data name="EnabledForAgents" xml:space="preserve"><value>Agenttien käytössä</value></data>
+  <data name="EnabledForAgentsHint" xml:space="preserve"><value>Kun tämä on pois päältä, agentit eivät näe rajapintaa eivätkä voi käyttää sitä.</value></data>
+  <data name="SecretNotStored" xml:space="preserve"><value>Rajapinta tallennettiin, mutta sen salaisuutta ei voitu tallentaa: {0}</value></data>
+  <data name="Saved" xml:space="preserve"><value>Tallennettu.</value></data>
+  <data name="NameRequired" xml:space="preserve"><value>Nimi on pakollinen.</value></data>
+  <data name="BaseUrlRequired" xml:space="preserve"><value>Rajapinnan osoite on pakollinen.</value></data>
+  <data name="FieldRequired" xml:space="preserve"><value>{0}: kenttä on pakollinen.</value></data>
+  <data name="UrlInvalid" xml:space="preserve"><value>{0}: arvon on oltava täydellinen https://-osoite.</value></data>
+  <data name="UrlNotHttps" xml:space="preserve"><value>{0}: osoitteen on käytettävä https:ää (http vain tähän tietokoneeseen).</value></data>
+  <data name="HeaderNameInvalid" xml:space="preserve"><value>'{0}' ei ole kelvollinen otsakkeen nimi.</value></data>
+  <data name="ParameterNameInvalid" xml:space="preserve"><value>'{0}' ei ole kelvollinen kyselyparametrin nimi.</value></data>
+  <data name="HeaderLineInvalid" xml:space="preserve"><value>'{0}' ei ole otsake: kirjoita "Nimi: arvo".</value></data>
+  <data name="HeaderTwice" xml:space="preserve"><value>Otsake {0} on annettu kahdesti.</value></data>
+  <data name="FieldMaxResponseKiB" xml:space="preserve"><value>Vastauksen enimmäiskoko (KiB)</value></data>
+  <data name="FieldTimeout" xml:space="preserve"><value>Pyynnön aikaraja (sekuntia)</value></data>
+  <data name="FieldRequestsPerMinute" xml:space="preserve"><value>Pyyntöjä minuutissa</value></data>
+  <data name="FieldLoadRows" xml:space="preserve"><value>Työtilaan ladattavat rivit</value></data>
+  <data name="FieldLoadMiB" xml:space="preserve"><value>Työtilaan ladattavan datan koko (MiB)</value></data>
+  <data name="FieldLoadTimeout" xml:space="preserve"><value>Työtilaan latauksen aikaraja (minuuttia)</value></data>
+  <data name="MustBePositive" xml:space="preserve"><value>{0}: arvon on oltava kokonaisluku, joka on suurempi kuin 0.</value></data>
+  <data name="AtMost" xml:space="preserve"><value>{0}: arvo voi olla enintään {1:N0}.</value></data>
+  <data name="RemoveTitle" xml:space="preserve"><value>Poista rajapinta</value></data>
+  <data name="RemoveQuestion" xml:space="preserve"><value>Poistetaanko rajapinta '{0}' ja sen tallennettu salaisuus? Agentit eivät voi enää käyttää sitä.</value></data>
+  <data name="StoredSecretUnreadable" xml:space="preserve"><value>Tallennettua salaisuutta ei voitu lukea: {0}</value></data>
+</root>
