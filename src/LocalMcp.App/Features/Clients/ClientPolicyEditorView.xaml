@@ -1,0 +1,68 @@
+<UserControl x:Class="LocalMcp.App.Features.Clients.ClientPolicyEditorView"
+             x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:LocalMcp.App.Features.Clients">
+    <!-- DataContext: a ClientPolicyEditorViewModel. -->
+    <UserControl.Resources>
+        <Style x:Key="Hint" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{x:Static SystemColors.GrayTextBrush}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+    </UserControl.Resources>
+    <StackPanel>
+        <TextBlock Text="Profiles it may use" FontWeight="SemiBold" />
+        <TextBlock Style="{StaticResource Hint}" Text="Other profiles are hidden from it, as if they did not exist." Margin="0,1,0,4" />
+        <TextBlock Text="There are no profiles yet. Add one on the Profiles page." Margin="0,2,0,0">
+            <TextBlock.Style>
+                <Style TargetType="TextBlock" BasedOn="{StaticResource Hint}">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding HasProfiles}" Value="True">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </TextBlock.Style>
+        </TextBlock>
+        <ItemsControl ItemsSource="{Binding Profiles}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <WrapPanel />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <CheckBox Content="{Binding DisplayName}" IsChecked="{Binding IsAllowed}" Margin="0,2,16,2" />
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <CheckBox IsChecked="{Binding ReadSharedFolders}" Margin="0,10,0,0">
+            <TextBlock TextWrapping="Wrap" Text="May read shared folders (list them, import files, open DuckDB files). What it reads goes to the cloud too." />
+        </CheckBox>
+
+        <TextBlock Margin="0,10,0,0" TextWrapping="Wrap">
+            <Run Text="Writes:" FontWeight="SemiBold" /> <Run Text="{x:Static local:ClientPolicyEditorViewModel.ReadOnlyText}" />
+        </TextBlock>
+
+        <TextBlock Text="Caps" FontWeight="SemiBold" Margin="0,10,0,4" />
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="80" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="100" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="50" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="0" Text="Rows" VerticalAlignment="Center" Margin="0,0,6,0" />
+            <TextBox Grid.Column="1" Text="{Binding MaxRowsText, UpdateSourceTrigger=PropertyChanged}" Padding="2" />
+            <TextBlock Grid.Column="2" Text="Bytes" VerticalAlignment="Center" Margin="14,0,6,0" />
+            <TextBox Grid.Column="3" Text="{Binding MaxBytesText, UpdateSourceTrigger=PropertyChanged}" Padding="2" />
+            <TextBlock Grid.Column="4" Text="Seconds" VerticalAlignment="Center" Margin="14,0,6,0" />
+            <TextBox Grid.Column="5" Text="{Binding TimeoutSecondsText, UpdateSourceTrigger=PropertyChanged}" Padding="2" />
+        </Grid>
+        <TextBlock Style="{StaticResource Hint}" Text="{x:Static local:ClientPolicyEditorViewModel.CapsHint}" Margin="0,4,0,0" />
+    </StackPanel>
+</UserControl>

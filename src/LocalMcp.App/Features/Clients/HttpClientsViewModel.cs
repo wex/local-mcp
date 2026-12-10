@@ -278,8 +278,9 @@ internal sealed partial class HttpClientsViewModel : ObservableObject, IDisposab
             tokens = [];
         }
 
+        // Remote tokens are listed in the remote access section; they do not work on this port.
         Tokens.Clear();
-        foreach (var token in tokens)
+        foreach (var token in tokens.Where(t => t.Kind == ClientTokenKind.Local))
         {
             Tokens.Add(new ClientTokenRow(token));
         }

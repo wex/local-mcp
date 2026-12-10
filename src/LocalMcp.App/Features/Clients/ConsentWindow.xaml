@@ -1,0 +1,85 @@
+<Window x:Class="LocalMcp.App.Features.Clients.ConsentWindow"
+        x:ClassModifier="internal"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:LocalMcp.App.Features.Clients"
+        Title="local-mcp: connect a cloud client"
+        Width="620" Height="740" MinWidth="460" MinHeight="480"
+        Topmost="True" ShowInTaskbar="True" ResizeMode="CanResizeWithGrip">
+    <Window.Resources>
+        <Style x:Key="Key" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{x:Static SystemColors.GrayTextBrush}" />
+            <Setter Property="Margin" Value="0,1,12,1" />
+        </Style>
+        <Style x:Key="Value" TargetType="TextBlock">
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="0,1" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        </Style>
+    </Window.Resources>
+
+    <DockPanel Margin="16">
+        <StackPanel DockPanel.Dock="Bottom">
+            <TextBlock Text="{Binding ErrorMessage}" Foreground="Firebrick" TextWrapping="Wrap" Margin="0,8,0,0">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding ErrorMessage}" Value="{x:Null}">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+            <TextBlock TextWrapping="Wrap" Margin="0,8,0,0" Foreground="{x:Static SystemColors.GrayTextBrush}"
+                       Text="Closing this window denies the request. You can change the profiles and caps later on the Clients page, or revoke the client there." />
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+                <Button Content="Deny" Command="{Binding DenyCommand}" IsCancel="True" MinWidth="90" Padding="12,4" />
+                <Button Content="Approve" Command="{Binding ApproveCommand}" MinWidth="90" Padding="12,4" Margin="10,0,0,0" />
+            </StackPanel>
+        </StackPanel>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <TextBlock Text="{Binding Title}" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap" />
+                <TextBlock TextWrapping="Wrap" Margin="0,4,0,10" Foreground="{x:Static SystemColors.GrayTextBrush}"
+                           Text="A cloud client is signing in through your tunnel. Approve only if you started this yourself and the code below matches the one in the browser." />
+
+                <Grid Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Grid.Row="0" Style="{StaticResource Key}" Text="Code" VerticalAlignment="Center" />
+                    <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding Code}" FontFamily="Consolas" FontSize="24" FontWeight="Bold" Margin="0,0,0,4" />
+                    <TextBlock Grid.Row="1" Style="{StaticResource Key}" Text="Client name" />
+                    <TextBlock Grid.Row="1" Grid.Column="1" Style="{StaticResource Value}" Text="{Binding ClientName}" ToolTip="As the client registered itself; not verified." />
+                    <TextBlock Grid.Row="2" Style="{StaticResource Key}" Text="Sign-in returns to" />
+                    <TextBlock Grid.Row="2" Grid.Column="1" Style="{StaticResource Value}" Text="{Binding RedirectHost}" />
+                    <TextBlock Grid.Row="3" Style="{StaticResource Key}" Text="Client id" />
+                    <TextBlock Grid.Row="3" Grid.Column="1" Style="{StaticResource Value}" Text="{Binding ClientId}" FontWeight="Normal" ToolTip="{Binding ClientId}" />
+                    <TextBlock Grid.Row="4" Style="{StaticResource Key}" Text="Requested at" />
+                    <TextBlock Grid.Row="4" Grid.Column="1" Style="{StaticResource Value}" Text="{Binding RequestedAt}" FontWeight="Normal" />
+                </Grid>
+
+                <Border Background="#FFFFF8E1" BorderBrush="#FFE0C060" BorderThickness="1" Padding="8">
+                    <TextBlock TextWrapping="Wrap" Text="{x:Static local:ClientPolicyEditorViewModel.DataLeavesNotice}" />
+                </Border>
+
+                <TextBlock Text="Name in local-mcp" FontWeight="SemiBold" Margin="0,12,0,3" />
+                <TextBox Text="{Binding Label, UpdateSourceTrigger=PropertyChanged}" Padding="2" />
+                <TextBlock Foreground="{x:Static SystemColors.GrayTextBrush}" TextWrapping="Wrap" Margin="0,2,0,0"
+                           Text="Shown in the activity log and approval prompts. Letters A-Z, digits, '.', '_' and '-'." />
+
+                <local:ClientPolicyEditorView DataContext="{Binding Policy}" Margin="0,12,0,0" />
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

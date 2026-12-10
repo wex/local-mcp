@@ -135,6 +135,18 @@ public sealed class HttpClientsViewModelTests
         Assert.Equal("other", Assert.Single(vm.Tokens).Label);
     }
 
+    [Fact]
+    public async Task Remote_tokens_are_not_listed_in_the_HTTP_section()
+    {
+        using var vm = NewViewModel();
+        await vm.LoadAsync();
+
+        await _tokens.CreateAsync("claude-ai", ClientTokenKind.Remote, TestContext.Current.CancellationToken);
+        await _tokens.CreateAsync("vscode", TestContext.Current.CancellationToken);
+
+        Assert.Equal("vscode", Assert.Single(vm.Tokens).Label);
+    }
+
     private sealed class FakeSettings : IHttpTransportSettings
     {
         public HttpTransportOptions Current { get; private set; } = new();
