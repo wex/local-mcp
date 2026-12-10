@@ -5,7 +5,13 @@
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="ModelContextProtocol" />
-    <PackageReference Include="Microsoft.Extensions.Hosting" />
+    <!-- Streamable HTTP on loopback (WP 4A, SPEC 4.1). -->
+    <PackageReference Include="ModelContextProtocol.AspNetCore" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Kestrel for the HTTP transport. The shared framework also brings
+         Microsoft.Extensions.Hosting, so no separate package reference for it. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="LocalMcp.Server.Tests" />
