@@ -178,6 +178,13 @@ internal sealed partial class LoopbackMcpEndpoint : IAsyncDisposable
             return HttpRequestGuard.Verdict.Unauthorized;
         }
 
+        if (token.Kind != ClientTokenKind.Local)
+        {
+            // Credentials do not cross (decision 0001, 4.3): a remote token works only on the remote listener.
+            LogRemoteTokenRefused(logger, token.Label);
+            return HttpRequestGuard.Verdict.Unauthorized;
+        }
+
         context.User = HttpRequestGuard.Principal(token);
         return HttpRequestGuard.Verdict.Allowed;
     }
@@ -190,6 +197,9 @@ internal sealed partial class LoopbackMcpEndpoint : IAsyncDisposable
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Refused an HTTP request ({Verdict}): {Method} {Path}.")]
     private static partial void LogRefused(ILogger logger, HttpRequestGuard.Verdict verdict, string method, string path);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Refused the remote client token of {Client} on the local HTTP port: remote tokens work only through the remote listener.")]
+    private static partial void LogRemoteTokenRefused(ILogger logger, string client);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "The client token store cannot be used; HTTP requests are refused.")]
     private static partial void LogTokenStoreFailed(ILogger logger, Exception exception);
