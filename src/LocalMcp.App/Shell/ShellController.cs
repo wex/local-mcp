@@ -6,45 +6,26 @@ namespace LocalMcp.App.Shell;
 /// </summary>
 public interface IShellCommands
 {
-    /// <summary>Shows, restores and activates the main window.</summary>
+    /// <summary>Shows, restores and activates the main window, also when it is hidden in the tray.</summary>
     void ShowMainWindow();
 
     /// <summary>Ends the app: stops the host and every session (SPEC 4.2).</summary>
     void Exit();
 }
 
-/// <summary>What closing the main window does.</summary>
-public enum WindowCloseAction
-{
-    /// <summary>The app is exiting: let the window close.</summary>
-    Close,
-
-    /// <summary>Hide the window; the app keeps running in the tray.</summary>
-    HideToTray,
-
-    /// <summary>Hide the window and tell the user, once, that the app is still in the tray.</summary>
-    HideToTrayWithHint,
-}
-
 /// <summary>
-/// Shell decisions that need no window: the lifetime state and close-to-tray. The window glue
-/// (<see cref="ShellHost"/>) and the app subscribe to its requests.
+/// Shell decisions that need no window: the lifetime state, closing the main window and
+/// minimizing it (SPEC 4.2). The window glue (<see cref="MainWindowPresenter"/>,
+/// <see cref="ShellHost"/>) and the app subscribe to its requests.
 /// </summary>
 public sealed class ShellController : IShellCommands
 {
-    private readonly ShellSettingsStore _settings;
     private int _exiting;
-
-    public ShellController(ShellSettingsStore settings)
-    {
-        ArgumentNullException.ThrowIfNull(settings);
-        _settings = settings;
-    }
 
     /// <summary>Raised when the main window should be shown. Handlers run on the caller's thread.</summary>
     public event EventHandler? ShowMainWindowRequested;
 
-    /// <summary>Raised once, when the user asks to exit.</summary>
+    /// <summary>Raised once, when the user asks to exit. Handlers run on the caller's thread.</summary>
     public event EventHandler? ExitRequested;
 
     public bool IsExiting => Volatile.Read(ref _exiting) != 0;
@@ -68,20 +49,16 @@ public sealed class ShellController : IShellCommands
     /// <summary>Marks the app as exiting without raising <see cref="ExitRequested"/> (Windows is ending the session).</summary>
     public void MarkExiting() => Interlocked.Exchange(ref _exiting, 1);
 
-    /// <summary>Decides what closing the main window does. The tray notice is given only once per user.</summary>
-    public WindowCloseAction OnMainWindowClosing()
-    {
-        if (IsExiting)
-        {
-            return WindowCloseAction.Close;
-        }
+    /// <summary>
+    /// The user closed the main window (the X, Alt+F4, the system menu): the app exits at once,
+    /// exactly like the tray's "Exit", without asking. A no-op when the app is already exiting,
+    /// for example because Windows is ending the session or the exit itself closed the window.
+    /// </summary>
+    public void OnMainWindowClosed() => Exit();
 
-        if (_settings.Load().TrayHintShown)
-        {
-            return WindowCloseAction.HideToTray;
-        }
-
-        _settings.Update(s => s with { TrayHintShown = true });
-        return WindowCloseAction.HideToTrayWithHint;
-    }
+    /// <summary>
+    /// Decides what minimizing the main window does: true hides the window and its taskbar
+    /// button, leaving the tray icon to bring it back. False once the app is exiting.
+    /// </summary>
+    public bool OnMainWindowMinimized() => !IsExiting;
 }

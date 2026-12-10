@@ -21,7 +21,7 @@ public sealed class TrayTunnelTests : IDisposable
     {
         _pause = new PauseSwitchViewModel(_state);
         _tray = new TrayMenuViewModel(
-            new ShellController(ShellTestSupport.NewSettingsStore()),
+            new ShellController(),
             _pause,
             ShellTestSupport.NewStartWithWindows(new FakeRunKey()),
             _remote,

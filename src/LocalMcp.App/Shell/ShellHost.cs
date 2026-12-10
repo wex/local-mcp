@@ -1,7 +1,5 @@
 using System.IO;
-using System.ComponentModel;
 using System.Windows;
-using LocalMcp.App.Localization;
 using LocalMcp.App.Shell.Tray;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -9,7 +7,8 @@ using Microsoft.Extensions.Logging;
 namespace LocalMcp.App.Shell;
 
 /// <summary>
-/// Window glue of the shell: the tray icon, the main window and close-to-tray. The decisions
+/// Window glue of the shell: the tray icon and the main window (through
+/// <see cref="MainWindowPresenter"/>: closing exits, minimizing hides to the tray). The decisions
 /// live in <see cref="ShellController"/> and the view models; this class only connects them to
 /// Win32 and WPF. Create, use and dispose it on the UI thread.
 /// </summary>
@@ -24,7 +23,7 @@ internal sealed partial class ShellHost : IDisposable
     private NotifyIcon? _notifyIcon;
     private IconHandle? _runningIcon;
     private IconHandle? _pausedIcon;
-    private MainWindow? _window;
+    private MainWindowPresenter? _window;
 
     public ShellHost(
         IServiceProvider services,
@@ -60,25 +59,17 @@ internal sealed partial class ShellHost : IDisposable
         }
     }
 
+    /// <summary>Shows, restores and activates the main window, also from the tray (hidden and minimized).</summary>
     public void ShowMainWindow()
     {
-        var window = GetOrCreateWindow();
-        if (!window.IsVisible)
+        // A request queued from another thread may arrive after the exit closed the window.
+        if (_controller.IsExiting)
         {
-            window.Show();
+            return;
         }
 
-        if (window.WindowState == WindowState.Minimized)
-        {
-            window.WindowState = WindowState.Normal;
-        }
-
-        window.Activate();
-
-        // Activate alone may only flash the taskbar button when another process had the focus.
-        window.Topmost = true;
-        window.Topmost = false;
-        window.Focus();
+        _window ??= new MainWindowPresenter(CreateWindow, _controller);
+        _window.Show();
     }
 
     public void Dispose()
@@ -86,12 +77,8 @@ internal sealed partial class ShellHost : IDisposable
         _controller.ShowMainWindowRequested -= OnShowMainWindowRequested;
         _tray.AppearanceChanged -= OnTrayAppearanceChanged;
 
-        if (_window is not null)
-        {
-            _window.Closing -= OnWindowClosing;
-            _window.Close();
-            _window = null;
-        }
+        _window?.Dispose();
+        _window = null;
 
         _notifyIcon?.Dispose();
         _notifyIcon = null;
@@ -99,32 +86,11 @@ internal sealed partial class ShellHost : IDisposable
         _pausedIcon?.Dispose();
     }
 
-    private MainWindow GetOrCreateWindow()
+    private MainWindow CreateWindow()
     {
-        if (_window is null)
-        {
-            _window = _services.GetRequiredService<MainWindow>();
-            _window.Icon = AppIcon.Render(64, paused: false);
-            _window.Closing += OnWindowClosing;
-        }
-
-        return _window;
-    }
-
-    private void OnWindowClosing(object? sender, CancelEventArgs e)
-    {
-        var action = _controller.OnMainWindowClosing();
-        if (action == WindowCloseAction.Close)
-        {
-            return;
-        }
-
-        e.Cancel = true;
-        _window?.Hide();
-        if (action == WindowCloseAction.HideToTrayWithHint)
-        {
-            _notifyIcon?.ShowNotification(T.Get("Tray.StillRunningTitle"), T.Get("Tray.StillRunningText"));
-        }
+        var window = _services.GetRequiredService<MainWindow>();
+        window.Icon = AppIcon.Render(64, paused: false);
+        return window;
     }
 
     private void OnTrayClick(object? sender, EventArgs e) => _tray.OpenCommand.Execute(null);

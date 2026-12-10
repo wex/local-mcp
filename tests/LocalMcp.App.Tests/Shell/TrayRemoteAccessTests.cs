@@ -23,7 +23,7 @@ public sealed class TrayRemoteAccessTests : IDisposable
     public TrayRemoteAccessTests()
     {
         _pause = new PauseSwitchViewModel(_state);
-        _controller = new ShellController(ShellTestSupport.NewSettingsStore());
+        _controller = new ShellController();
         _tray = new TrayMenuViewModel(_controller, _pause, ShellTestSupport.NewStartWithWindows(new FakeRunKey()), _remote, _page, _pairing);
     }
 
