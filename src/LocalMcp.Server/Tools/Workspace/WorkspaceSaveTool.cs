@@ -26,7 +26,8 @@ internal static class WorkspaceSaveTool
         <folder name>/<relative path>.duckdb in a read_write folder from list_shared_folders. Pass exactly one of
         the two. Every table is saved with its columns and rows; views, macros, indexes and constraints are not,
         and a table with a generated column is refused. An existing saved workspace or file of that name fails with
-        USAGE unless 'overwrite' is true, which replaces it. Saved workspaces share a total size limit set by the
+        USAGE unless 'overwrite' is true, which replaces it. The saved workspace records which profiles its tables
+        were loaded from (list_saved_workspaces shows them). Saved workspaces share a total size limit set by the
         user; reaching it fails with LIMIT_EXCEEDED. You cannot delete or rename saved workspaces; the user does
         that in the app. A name is 1-64 letters, digits, '.', '_' or '-', starting with a letter or digit, and is
         case-insensitive. Returns name or path, tables (table, row_count), bytes and elapsed_ms.
@@ -36,6 +37,7 @@ internal static class WorkspaceSaveTool
         ClientSession session,
         IWorkspaceManager workspaces,
         ISharedFolders folders,
+        IProfileStore profiles,
         ClientPolicies policies,
         McpServer server,
         [Description("Name of the saved workspace to write, for example 'sales_2026'. Leave out when giving 'path'.")] string? name = null,
@@ -61,7 +63,10 @@ internal static class WorkspaceSaveTool
                 }
 
                 var target = await WorkspaceArguments.SavedLocationAsync(name, path, folders, FileIntent.Write, overwrite, ct).ConfigureAwait(false);
-                var result = await workspaces.SaveAsync(session.SessionId, target, overwrite, ct).ConfigureAwait(false);
+
+                // A remote client replaces only a saved workspace it may open (SPEC 7.4).
+                var access = await SavedWorkspaceAccess.ForAsync(policies.For(session), profiles, ct).ConfigureAwait(false);
+                var result = await workspaces.SaveAsync(session.SessionId, target, overwrite, access.Filter, ct).ConfigureAwait(false);
                 call.RowCount = result.Tables.Sum(t => t.RowCount);
                 return new SaveOutput(
                     target.Name,

@@ -62,7 +62,7 @@ internal sealed class SavedWorkspaceStore : ISavedWorkspaces
             }
 
             var (tables, problem) = await ReadTablesAsync(name, file, cancellationToken).ConfigureAwait(false);
-            result.Add(new SavedWorkspaceInfo(name, size, tables, modified, problem));
+            result.Add(new SavedWorkspaceInfo(name, size, tables, modified, problem) { Sources = problem is null ? SavedWorkspaceSources.Read(file.FullName) : [] });
         }
 
         return result;
@@ -80,6 +80,7 @@ internal sealed class SavedWorkspaceStore : ISavedWorkspaces
             {
                 File.Delete(path);
                 File.Delete(path + ".wal");
+                SavedWorkspaceSources.Delete(SavedWorkspaceSources.PathFor(path));
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
@@ -126,7 +127,19 @@ internal sealed class SavedWorkspaceStore : ISavedWorkspaces
 
                 try
                 {
+                    // The sidecar follows the file; one left under the new name by anything else goes first.
+                    var sourceSidecar = SavedWorkspaceSources.PathFor(source);
+                    var targetSidecar = SavedWorkspaceSources.PathFor(target);
+                    if (!sameName)
+                    {
+                        SavedWorkspaceSources.Delete(targetSidecar);
+                    }
+
                     File.Move(source, target);
+                    if (File.Exists(sourceSidecar))
+                    {
+                        File.Move(sourceSidecar, targetSidecar, overwrite: true);
+                    }
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
                 {
@@ -189,6 +202,49 @@ internal sealed class SavedWorkspaceStore : ISavedWorkspaces
         }
 
         return new Lease(gate);
+    }
+
+    /// <summary>
+    /// The listing entry of the saved workspace in <paramref name="path"/>, with its recorded
+    /// sources, for a caller that holds the name's lock (<see cref="AcquireAsync"/>).
+    /// </summary>
+    public async Task<SavedWorkspaceInfo> DescribeHeldAsync(string path, CancellationToken cancellationToken)
+    {
+        var file = new FileInfo(path);
+        var name = Path.GetFileNameWithoutExtension(file.Name);
+        var key = new CacheKey(file.Length, file.LastWriteTimeUtc.Ticks);
+        IReadOnlyList<string> tables;
+        string? problem;
+        if (_tables.TryGetValue(name, out var cached) && cached.Key == key)
+        {
+            (tables, problem) = (cached.Tables, cached.Problem);
+        }
+        else
+        {
+            (tables, problem) = await Task.Run(() => Probe(file.FullName, name), cancellationToken).ConfigureAwait(false);
+            _tables[name] = new CachedTables(key, tables, problem);
+        }
+
+        return new SavedWorkspaceInfo(name, DuckDbWorkspace.FileSize(file.FullName), tables, new DateTimeOffset(file.LastWriteTimeUtc, TimeSpan.Zero), problem)
+        {
+            Sources = problem is null ? SavedWorkspaceSources.Read(file.FullName) : [],
+        };
+    }
+
+    /// <summary>
+    /// Records where the tables of the saved workspace just written to <paramref name="path"/>
+    /// came from. Best effort: without the record every table is of unknown origin.
+    /// </summary>
+    public static void WriteSources(string path, IReadOnlyList<TableSource> sources)
+    {
+        try
+        {
+            SavedWorkspaceSources.Write(path, sources);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Unknown origin is the safe default.
+        }
     }
 
     /// <summary>Total size of the saved workspaces, without <paramref name="except"/> (a name) when given.</summary>

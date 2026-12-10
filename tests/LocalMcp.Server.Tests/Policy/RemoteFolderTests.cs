@@ -63,27 +63,10 @@ public sealed class RemoteFolderTests : IDisposable
         await using var harness = await StartAsync(new ClientPolicy { ReadSharedFolders = true, AllowWrites = true });
         var remote = await harness.RemoteAsync(Ct);
 
-        // workspace_save is not offered to remote clients at all (saved workspaces), so the
-        // call is refused before the path is looked at.
-        await AssertRefusedAsync(() => remote.Client.CallToolAsync("workspace_save", Args(("path", path)), cancellationToken: Ct));
+        // Saving by name is allowed (WP 6B); a path is refused before it is looked at, with the
+        // same answer whether the folder or file exists or not.
+        Assert.Equal(SessionPolicy.FolderWriteRefused, Error(await remote.Client.CallToolAsync("workspace_save", Args(("path", path)), cancellationToken: Ct), "NOT_ALLOWED_FOR_CLIENT"));
         Assert.False(File.Exists(Path.Combine(_folder.Path, "copy.duckdb")));
-    }
-
-    [Fact]
-    public async Task Saved_workspaces_are_not_offered_to_remote_clients()
-    {
-        // A saved workspace does not record its source profiles, so a remote client could
-        // otherwise open data from a profile outside its allowlist.
-        await using var harness = await StartAsync(new ClientPolicy { ReadSharedFolders = true, AllowWrites = true });
-        var remote = await harness.RemoteAsync(Ct);
-
-        var names = await remote.ToolNamesAsync(Ct);
-        Assert.DoesNotContain("list_saved_workspaces", names);
-        Assert.DoesNotContain("workspace_save", names);
-        Assert.DoesNotContain("workspace_open", names);
-        await AssertRefusedAsync(() => remote.Client.CallToolAsync("list_saved_workspaces", cancellationToken: Ct));
-        await AssertRefusedAsync(() => remote.Client.CallToolAsync("workspace_save", Args(("name", "sales_2026")), cancellationToken: Ct));
-        await AssertRefusedAsync(() => remote.Client.CallToolAsync("workspace_open", Args(("name", "sales_2026")), cancellationToken: Ct));
     }
 
     [Fact]

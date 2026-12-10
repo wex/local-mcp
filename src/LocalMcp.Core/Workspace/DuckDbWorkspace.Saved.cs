@@ -38,7 +38,7 @@ internal sealed partial class DuckDbWorkspace
     /// <param name="display">Names the target in messages.</param>
     /// <param name="maxBytes">The most the file may grow to, or null.</param>
     /// <param name="limitError">The error when <paramref name="maxBytes"/> is reached.</param>
-    internal Task<IReadOnlyList<WorkspaceTableInfo>> SaveToFileAsync(
+    internal Task<SavedTables> SaveToFileAsync(
         string path,
         string display,
         long? maxBytes,
@@ -71,6 +71,7 @@ internal sealed partial class DuckDbWorkspace
                 }
 
                 var described = tables.Select(t => DescribeTable(agent, t.Schema, t.Name, ctx.Token)).ToList();
+                var sources = tables.Select(t => OriginOf(t.Schema, t.Name).ToSource(TableDisplay(t.Schema, t.Name))).ToList();
 
                 var alias = DuckDbSql.Identifier("local_mcp_target_" + Guid.NewGuid().ToString("N"));
                 var connection = FileConnection(DuckDbEngine.AllowedFor(path));
@@ -107,7 +108,7 @@ internal sealed partial class DuckDbWorkspace
                     throw limitError(null);
                 }
 
-                return (IReadOnlyList<WorkspaceTableInfo>)described;
+                return new SavedTables(described, sources);
             },
             cancellationToken,
             Redactions(path, display),
@@ -122,8 +123,10 @@ internal sealed partial class DuckDbWorkspace
     /// renamed in one transaction). The workspace size cap applies.
     /// </summary>
     /// <param name="display">Names the source in messages.</param>
-    internal Task<IReadOnlyList<WorkspaceTableInfo>> OpenFromFileAsync(string path, string display, bool replace, CancellationToken cancellationToken)
+    /// <param name="originOf">Where each table's rows came from, by its name (<c>schema.table</c> outside <c>main</c>).</param>
+    internal Task<IReadOnlyList<WorkspaceTableInfo>> OpenFromFileAsync(string path, string display, bool replace, Func<string, TableOrigin> originOf, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(originOf);
         ArgumentException.ThrowIfNullOrEmpty(path);
         var redactions = Redactions(path, display);
         LocalMcpException TooLarge(Exception? inner) => new(
@@ -222,6 +225,11 @@ internal sealed partial class DuckDbWorkspace
                     }
 
                     PublishAll(agent, staged, replace);
+                    foreach (var (schema, _, table) in staged)
+                    {
+                        RecordOrigin(schema, table, originOf(TableDisplay(schema, table)));
+                    }
+
                     return (IReadOnlyList<WorkspaceTableInfo>)staged
                         .Select(t => DescribeTable(agent, t.Schema, t.Table, ctx.Token))
                         .ToList();
@@ -253,3 +261,6 @@ internal sealed partial class DuckDbWorkspace
     private static string TableDisplay(string schema, string name) =>
         string.Equals(schema, "main", StringComparison.Ordinal) ? name : schema + "." + name;
 }
+
+/// <summary>What a save wrote: the tables, and where each table's rows came from.</summary>
+internal sealed record SavedTables(IReadOnlyList<WorkspaceTableInfo> Tables, IReadOnlyList<TableSource> Sources);

@@ -12,14 +12,18 @@ public sealed class ListSavedWorkspacesToolTests
     {
         var ct = TestContext.Current.CancellationToken;
         await using var server = await TestServer.StartAsync();
-        server.Workspaces.SavedStore.Add(new SavedWorkspaceInfo("monthly", 8192, ["orders", "stats.daily"], Saved));
+        var local = (await server.Profiles.ListAsync(ct)).Single();
+        server.Workspaces.SavedStore.Add(new SavedWorkspaceInfo("monthly", 8192, ["orders", "stats.daily"], Saved)
+        {
+            Sources = [new TableSource("orders", [new SourceProfile(local.Id, local.Name)], false), new TableSource("stats.daily", [], true)],
+        });
         server.Workspaces.SavedStore.Add(new SavedWorkspaceInfo("broken", 10, [], Saved, "Not a DuckDB database file."));
         var client = await server.ConnectAsync("claude-code", ct);
 
         var json = Success(await client.CallToolAsync("list_saved_workspaces", cancellationToken: ct));
 
         Assert.Equal(
-            """{"workspaces":[{"name":"broken","bytes":10,"table_count":0,"tables":[],"modified":"2026-11-30T06:15:00Z","problem":"Not a DuckDB database file."},{"name":"monthly","bytes":8192,"table_count":2,"tables":["orders","stats.daily"],"modified":"2026-11-30T06:15:00Z"}],"total_bytes":8202}""",
+            """{"workspaces":[{"name":"broken","bytes":10,"table_count":0,"tables":[],"source_profiles":[],"modified":"2026-11-30T06:15:00Z","problem":"Not a DuckDB database file."},{"name":"monthly","bytes":8192,"table_count":2,"tables":["orders","stats.daily"],"source_profiles":["local"],"unknown_origin":true,"modified":"2026-11-30T06:15:00Z"}],"total_bytes":8202}""",
             json.GetRawText());
         Assert.DoesNotContain(server.Workspaces.SavedStore.Directory, json.GetRawText(), StringComparison.OrdinalIgnoreCase);
 

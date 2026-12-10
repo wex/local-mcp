@@ -50,14 +50,14 @@ internal static class RemoteToolRules
         [WorkspaceQueryTool.Name] = RemoteToolRule.Always,
         [WorkspaceTablesTool.Name] = RemoteToolRule.Always,
 
-        // Saved workspaces are not offered to remote clients: a saved workspace does not record
-        // which profiles its tables came from, so opening one a local agent saved could hand a
-        // cloud client data from a profile outside its allowlist. Saving alone would be
-        // useless without opening. (Integration 5; revisit when saved workspaces record their
-        // source profiles.)
-        [ListSavedWorkspacesTool.Name] = RemoteToolRule.Never,
-        [WorkspaceSaveTool.Name] = RemoteToolRule.Never,
-        [WorkspaceOpenTool.Name] = RemoteToolRule.Never,
+        // Saved workspaces record the profiles their tables came from (WP 6B). A remote client
+        // lists, opens and replaces only those whose sources are all on its allowlist and that
+        // hold no rows of unknown origin (SavedWorkspaceAccess); others are unknown to it, as a
+        // hidden profile is. The path forms keep the shared-folder rules: saving to a folder is
+        // refused, opening a file from one needs the read opt-in.
+        [ListSavedWorkspacesTool.Name] = RemoteToolRule.Always,
+        [WorkspaceSaveTool.Name] = RemoteToolRule.Always,
+        [WorkspaceOpenTool.Name] = RemoteToolRule.Always,
 
         // A file sent to a cloud agent leaves the machine: reading is a per-client opt-in.
         [ListSharedFoldersTool.Name] = RemoteToolRule.ReadSharedFolders,
