@@ -38,6 +38,18 @@ public enum FileIntent
 /// </param>
 public sealed record ResolvedPath(string FullPath, SharedFolder Folder, bool Overwrite = false);
 
+public enum SharedEntryKind
+{
+    File,
+    Folder,
+}
+
+/// <summary>An entry of a shared folder listing. <paramref name="Size"/> is null for folders.</summary>
+public sealed record SharedEntry(string Name, SharedEntryKind Kind, long? Size, DateTimeOffset Modified);
+
+/// <summary>A listing of one folder inside a shared folder; <see cref="Path"/> is the agent-facing path.</summary>
+public sealed record SharedListing(string Path, IReadOnlyList<SharedEntry> Entries, bool Truncated);
+
 /// <summary>
 /// The user's shared folders and the only way agent-supplied paths become file paths
 /// (WP 2B). Stored under <c>AppPaths.SettingsDirectory</c>.
@@ -75,4 +87,16 @@ public interface ISharedFolders
     /// message never reveals anything about paths outside the shared folders.
     /// </summary>
     Task<ResolvedPath> ResolveAsync(string path, FileIntent intent, bool overwrite, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Lists one folder: <paramref name="path"/> is <c>&lt;folder name&gt;</c> or
+    /// <c>&lt;folder name&gt;/&lt;relative folder&gt;</c>, with the same textual and link rules as
+    /// <see cref="ResolveAsync"/>. Not recursive. Folders come first, then files, each by name.
+    /// Entries an agent could not use are left out without a trace: links leading outside the
+    /// shared folder or nowhere, files with several hard links, hidden and system entries, and
+    /// names that are not valid path segments. At most <paramref name="maxEntries"/> entries;
+    /// <see cref="SharedListing.Truncated"/> says whether more exist. Failures are
+    /// <see cref="ErrorCode.Usage"/>, as for <see cref="ResolveAsync"/>.
+    /// </summary>
+    Task<SharedListing> ListFilesAsync(string path, int maxEntries, CancellationToken cancellationToken = default);
 }

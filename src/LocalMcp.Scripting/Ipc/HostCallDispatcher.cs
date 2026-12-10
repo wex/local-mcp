@@ -29,6 +29,13 @@ internal static class HostCallDispatcher
         var method = IpcMessage.RequiredString(message, "method");
         switch (method)
         {
+            case IpcProtocol.Open:
+            {
+                IpcMessage.AllowOnly(message, "id", "method", "profile");
+                var profile = IpcMessage.RequiredString(message, "profile");
+                return new HostCall(id, method, async (h, ct) => Serialize(await h.OpenAsync(profile, ct).ConfigureAwait(false)));
+            }
+
             case IpcProtocol.Query:
             {
                 IpcMessage.AllowOnly(message, "id", "method", "profile", "sql", "params");

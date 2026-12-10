@@ -73,7 +73,13 @@ internal static class AgentPathParser
         0xFE55, // SMALL COLON
     ];
 
-    public static AgentPath Parse(string? path)
+    public static AgentPath Parse(string? path) => Parse(path, directory: false);
+
+    /// <summary>
+    /// Parses a file path, or with <paramref name="directory"/> a folder path: then the folder
+    /// name alone is allowed and a trailing slash is ignored.
+    /// </summary>
+    public static AgentPath Parse(string? path, bool directory)
     {
         if (string.IsNullOrWhiteSpace(path))
         {
@@ -105,6 +111,8 @@ internal static class AgentPathParser
             var part = parts[i];
             switch (part)
             {
+                case "" when directory && i == parts.Length - 1:
+                    continue;
                 case "":
                     throw Usage(i == parts.Length - 1
                         ? "The path ends with a slash. Name a file, not a folder."
@@ -126,7 +134,7 @@ internal static class AgentPathParser
             }
         }
 
-        if (segments.Count == 0)
+        if (segments.Count == 0 && !directory)
         {
             throw Usage("Name a file inside the shared folder, not the folder itself. " + Shape);
         }
@@ -191,7 +199,7 @@ internal static class AgentPathParser
         }
     }
 
-    private static void CheckSegment(string segment)
+    internal static void CheckSegment(string segment)
     {
         if (segment.Length > MaxSegmentLength)
         {

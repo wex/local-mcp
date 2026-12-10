@@ -21,6 +21,9 @@ internal sealed class WorkerHostProxy : IScriptHost
         _channel = channel;
     }
 
+    public Task<string> OpenAsync(string profile, CancellationToken cancellationToken) =>
+        Task.FromResult(Call<string>(IpcProtocol.Open, m => m["profile"] = profile));
+
     public Task<QueryResult> QueryAsync(string profile, string sql, IReadOnlyList<object?> parameters, CancellationToken cancellationToken) =>
         Task.FromResult(Call<QueryResult>(IpcProtocol.Query, m =>
         {

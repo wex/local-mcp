@@ -59,6 +59,14 @@ internal sealed partial class SessionScriptHost : IScriptHost
         _logger = logger;
     }
 
+    public async Task<string> OpenAsync(string profile, CancellationToken cancellationToken)
+    {
+        var found = string.IsNullOrWhiteSpace(profile)
+            ? null
+            : await _services.GetRequiredService<IProfileStore>().FindAsync(profile, cancellationToken).ConfigureAwait(false);
+        return found is { EnabledForAgents: true } ? found.Name : throw WriteGate.UnknownProfile(profile);
+    }
+
     public Task<QueryResult> QueryAsync(string profile, string sql, IReadOnlyList<object?> parameters, CancellationToken cancellationToken) =>
         RecordAsync(
             QueryTool,

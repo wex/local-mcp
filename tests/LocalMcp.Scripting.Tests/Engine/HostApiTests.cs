@@ -315,4 +315,36 @@ public sealed class HostApiTests
 
         Assert.True(result.ElapsedMs >= 0);
     }
+
+    [Fact]
+    public async Task Open_checks_the_profile_at_once()
+    {
+        var host = new FakeScriptHost
+        {
+            OnOpen = (name, _) => name == "shop"
+                ? Task.FromResult("Shop")
+                : throw new LocalMcpException(ErrorCode.UnknownProfile, $"There is no profile named '{name}'."),
+        };
+
+        var result = await RunAsync(
+            "let line = 0; try { line = 1; open('typo'); line = 2; } catch (e) { output({ line, code: e.code }) }",
+            host);
+
+        Assert.Equal("{\"line\":1,\"code\":\"UNKNOWN_PROFILE\"}", Json(result.Output));
+        Assert.Empty(host.Calls);
+    }
+
+    [Fact]
+    public async Task Open_uses_the_canonical_profile_name()
+    {
+        var host = new FakeScriptHost
+        {
+            OnOpen = (_, _) => Task.FromResult("Shop"),
+            OnQuery = (_, _, _, _) => Task.FromResult(new QueryResult([], [], 0, false, 0)),
+        };
+
+        await RunAsync("open('SHOP').query('SELECT 1')", host);
+
+        Assert.Equal(["query:Shop:SELECT 1"], host.Calls);
+    }
 }

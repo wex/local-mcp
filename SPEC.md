@@ -130,6 +130,7 @@ Tool names are stable; an agent sees nothing else.
 | `db_describe` | Columns, keys and indexes of one table | Yes |
 | `db_schema` | Tables, columns, keys and indexes of a schema | Yes |
 | `list_shared_folders` | Names and access of the folders the user shared (8.3) | Yes |
+| `list_shared_files` | Files and subfolders of one shared folder (name, type, size, modified), not recursive | Yes |
 | `workspace_tables` | Tables in the session's workspace, with columns and row counts | Yes |
 | `workspace_load` | Run a read-only statement and store the result as a workspace table | Yes (source) |
 | `workspace_query` | Run SQL against the workspace | Yes (source) |
@@ -324,6 +325,9 @@ added in the app, each marked read-only or read-write. Agents name files as
 - Drive and share roots, system folders, the user profile (and AppData, Program
   Files, ProgramData) and local-mcp's own folders cannot be shared. A read-only
   folder cannot sit inside a read-write one.
+- `list_shared_files` shows only what an agent could use: links leading outside the
+  folder or nowhere, files with several hard links, hidden and system entries, and
+  names that are not valid path segments are left out without a trace.
 - Paths are resolved with Windows' own final path of the opened file (links,
   junctions and 8.3 names followed) and must stay inside the shared folder. UNC and
   device paths, alternate data streams, reserved device names, trailing dots and
@@ -359,7 +363,7 @@ Host API (everything else is absent):
 
 | Name | Purpose |
 | --- | --- |
-| `open(profile)` | Connection bound to a profile, same guardrails as the tools |
+| `open(profile)` | Connection bound to a profile, same guardrails as the tools; a wrong name fails here with `UNKNOWN_PROFILE` |
 | `conn.query(sql, params)` | Array of row objects, subject to the `db_query` limits |
 | `conn.exec(sql, params)` | Subject to the profile's write mode and approval |
 | `conn.tables()`, `conn.describe(t)` | Introspection |

@@ -48,6 +48,7 @@ internal static class IpcProtocol
     public const string Failed = "failed";
 
     // Host call methods (SPEC 9.1 host API).
+    public const string Open = "open";
     public const string Query = "query";
     public const string Exec = "exec";
     public const string Tables = "tables";

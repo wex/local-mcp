@@ -71,7 +71,14 @@ internal sealed class HostApi
 
     // Arguments are converted before the host is called: converting can run script (getters
     // on a params array), whose own failures and limit exceptions must not pass through Call.
-    private JsObject Open(string profile) => Frozen(
+    private JsObject Open(string requested)
+    {
+        // Fails at the open() line for a wrong name, with the host's UNKNOWN_PROFILE.
+        var profile = Call(ct => _host.OpenAsync(requested, ct));
+        return Connection(profile);
+    }
+
+    private JsObject Connection(string profile) => Frozen(
         ("profile", new JsString(profile)),
         ("query", Function("query", 2, (_, a) =>
         {

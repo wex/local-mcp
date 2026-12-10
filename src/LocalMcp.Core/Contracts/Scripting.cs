@@ -52,6 +52,13 @@ public sealed record ScriptResult(JsonNode? Output, string Console, bool Console
 /// </summary>
 public interface IScriptHost
 {
+    /// <summary>
+    /// Checks a profile when a script calls <c>open(profile)</c>, so a wrong name fails at that
+    /// line. Returns the profile's canonical name; a missing profile, or one not enabled for
+    /// agents, throws <see cref="ErrorCode.UnknownProfile"/>.
+    /// </summary>
+    Task<string> OpenAsync(string profile, CancellationToken cancellationToken);
+
     Task<QueryResult> QueryAsync(string profile, string sql, IReadOnlyList<object?> parameters, CancellationToken cancellationToken);
 
     Task<ExecResult> ExecAsync(string profile, string sql, IReadOnlyList<object?> parameters, CancellationToken cancellationToken);

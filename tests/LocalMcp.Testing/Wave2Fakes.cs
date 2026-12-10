@@ -166,6 +166,33 @@ public sealed class InMemorySharedFolders : ISharedFolders
 
         return Task.FromResult(new ResolvedPath(full, folder, Overwrite: intent == FileIntent.Write && overwrite && File.Exists(full)));
     }
+
+    /// <summary>Lists real files under the folder's path without link checks.</summary>
+    public Task<SharedListing> ListFilesAsync(string path, int maxEntries, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        var normalized = path.Replace('\\', '/').TrimEnd('/');
+        var slash = normalized.IndexOf('/', StringComparison.Ordinal);
+        var name = slash < 0 ? normalized : normalized[..slash];
+        var folder = _folders.Values.FirstOrDefault(f => string.Equals(f.Name, name, StringComparison.OrdinalIgnoreCase))
+            ?? throw new LocalMcpException(ErrorCode.Usage, $"There is no shared folder named '{name}'.");
+        var dir = Path.GetFullPath(Path.Combine(folder.Path, slash < 0 ? string.Empty : normalized[(slash + 1)..]));
+        if (!Directory.Exists(dir))
+        {
+            throw new LocalMcpException(ErrorCode.Usage, $"'{normalized}' does not exist.");
+        }
+
+        var entries = new DirectoryInfo(dir).EnumerateFileSystemInfos()
+            .Select(i => new SharedEntry(
+                i.Name,
+                i is DirectoryInfo ? SharedEntryKind.Folder : SharedEntryKind.File,
+                i is FileInfo f ? f.Length : null,
+                new DateTimeOffset(i.LastWriteTimeUtc, TimeSpan.Zero)))
+            .OrderBy(e => e.Kind == SharedEntryKind.Folder ? 0 : 1)
+            .ThenBy(e => e.Name, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        return Task.FromResult(new SharedListing(normalized, entries.Take(maxEntries).ToList(), entries.Count > maxEntries));
+    }
 }
 
 /// <summary><see cref="IScriptHost"/> with per-test handlers; records every call as "method:profile:sql".</summary>
@@ -174,6 +201,9 @@ public sealed class FakeScriptHost : IScriptHost
     private readonly ConcurrentQueue<string> _calls = new();
 
     public IReadOnlyList<string> Calls => _calls.ToArray();
+
+    /// <summary>Checks <c>open(profile)</c>; unset accepts every name as it is.</summary>
+    public Func<string, CancellationToken, Task<string>>? OnOpen { get; set; }
 
     public Func<string, string, IReadOnlyList<object?>, CancellationToken, Task<QueryResult>>? OnQuery { get; set; }
 
@@ -184,6 +214,9 @@ public sealed class FakeScriptHost : IScriptHost
     public Func<string, string, CancellationToken, Task<TableDescription>>? OnDescribe { get; set; }
 
     public Func<string, IReadOnlyList<object?>, CancellationToken, Task<QueryResult>>? OnWorkspaceQuery { get; set; }
+
+    public Task<string> OpenAsync(string profile, CancellationToken cancellationToken) =>
+        OnOpen is { } open ? open(profile, cancellationToken) : Task.FromResult(profile);
 
     public Task<QueryResult> QueryAsync(string profile, string sql, IReadOnlyList<object?> parameters, CancellationToken cancellationToken)
     {

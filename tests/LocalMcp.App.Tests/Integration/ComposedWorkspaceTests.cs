@@ -25,14 +25,14 @@ public sealed class ComposedWorkspaceTests : IAsyncLifetime
 {
     private static readonly string[] AllTools =
     [
-        "db_describe", "db_exec", "db_query", "db_schema", "db_tables", "list_profiles", "list_shared_folders", "run_js",
+        "db_describe", "db_exec", "db_query", "db_schema", "db_tables", "list_profiles", "list_shared_files", "list_shared_folders", "run_js",
         "workspace_export", "workspace_import", "workspace_load", "workspace_query", "workspace_tables",
     ];
 
     private static readonly HashSet<string> KnownArguments =
     [
         "profile", "sql", "params", "max_rows", "max_bytes", "timeout_seconds", "schema", "table",
-        "replace", "path", "format", "overwrite", "script", "args",
+        "replace", "path", "format", "overwrite", "script", "args", "max_entries",
     ];
 
     private readonly AppPaths _paths = AppPaths.ForTemp();
@@ -156,6 +156,9 @@ public sealed class ComposedWorkspaceTests : IAsyncLifetime
             cancellationToken: ct);
         Assert.Equal("USAGE", ErrorCodeOf(again));
 
+        var files = await CallAsync(client, "list_shared_files", ct, ("path", "share"));
+        Assert.Equal("orders.parquet", Assert.Single(files.GetProperty("entries").EnumerateArray()).GetProperty("name").GetString());
+
         var import = await CallAsync(client, "workspace_import", ct, ("path", "share/orders.parquet"), ("table", "orders_copy"));
         Assert.Equal(3, import.GetProperty("row_count").GetInt64());
 
@@ -203,6 +206,17 @@ public sealed class ComposedWorkspaceTests : IAsyncLifetime
         Assert.Contains(log, e => e.Tool == "run_js" && e.Error is null);
         Assert.Contains(log, e => e.Tool == "run_js/query" && e.Profile == "shop");
         Assert.Contains(log, e => e.Tool == "run_js/workspace_query");
+    }
+
+    [Fact]
+    public async Task A_script_open_with_a_wrong_profile_fails_at_that_line()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var client = await ConnectAsync(ct);
+
+        var run = await CallAsync(client, "run_js", ct, ("script", "try { open('nope'); output('opened') } catch (e) { output(e.code) }"));
+
+        Assert.Equal("UNKNOWN_PROFILE", run.GetProperty("output").GetString());
     }
 
     [Fact]

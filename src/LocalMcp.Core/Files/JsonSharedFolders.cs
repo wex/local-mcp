@@ -186,7 +186,38 @@ internal sealed class JsonSharedFolders : ISharedFolders, IDisposable
         return SharedPathResolver.Resolve(parsed, folder, intent, overwrite, _rules);
     }
 
+    public async Task<SharedListing> ListFilesAsync(string path, int maxEntries, CancellationToken cancellationToken = default)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(maxEntries);
+        var parsed = AgentPathParser.Parse(path, directory: true);
+        var folder = await FindFolderAsync(parsed.FolderName, cancellationToken).ConfigureAwait(false);
+        cancellationToken.ThrowIfCancellationRequested();
+        return SharedPathResolver.List(parsed, folder, _rules, maxEntries);
+    }
+
     public void Dispose() => _gate.Dispose();
+
+    private async Task<SharedFolder> FindFolderAsync(string name, CancellationToken cancellationToken)
+    {
+        IReadOnlyList<SharedFolder> folders;
+        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            folders = await LoadAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (LocalMcpException ex) when (ex.Code == ErrorCode.Internal)
+        {
+            // The message names the settings file, which is outside the shared folders.
+            throw Usage("The shared folder settings cannot be read right now. The user can check them in the app.");
+        }
+        finally
+        {
+            _gate.Release();
+        }
+
+        return folders.FirstOrDefault(f => NamesEqual(f.Name, name))
+            ?? throw Usage($"There is no shared folder named '{name}'. Call list_shared_folders to see the folders the user has shared.");
+    }
 
     /// <summary>A fully qualified, normal (not device or stream) path without a trailing separator.</summary>
     internal static string NormalizeFolderPath(string? path)

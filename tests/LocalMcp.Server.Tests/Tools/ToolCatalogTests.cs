@@ -15,7 +15,7 @@ public sealed class ToolCatalogTests
         var catalog = new ToolCatalog(services);
 
         Assert.Equal(
-            ["db_describe", "db_exec", "db_query", "db_schema", "db_tables", "list_profiles", "list_shared_folders", "run_js",
+            ["db_describe", "db_exec", "db_query", "db_schema", "db_tables", "list_profiles", "list_shared_files", "list_shared_folders", "run_js",
              "workspace_export", "workspace_import", "workspace_load", "workspace_query", "workspace_tables"],
             catalog.Names);
         Assert.All(catalog.Tools, t => Assert.IsType<ToolErrorGuard>(t));

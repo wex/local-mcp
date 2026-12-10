@@ -77,6 +77,16 @@ internal sealed class ScriptableSharedFolders : ISharedFolders
 
     public Task<ResolvedPath> ResolveAsync(string path, FileIntent intent, bool overwrite, CancellationToken cancellationToken = default) =>
         _inner.ResolveAsync(path, intent, overwrite, cancellationToken);
+
+    public async Task<SharedListing> ListFilesAsync(string path, int maxEntries, CancellationToken cancellationToken = default)
+    {
+        if (OnList is { } onList)
+        {
+            await onList(cancellationToken);
+        }
+
+        return await _inner.ListFilesAsync(path, maxEntries, cancellationToken);
+    }
 }
 
 /// <summary>

@@ -263,5 +263,8 @@ public sealed class FoldersViewModelTests
 
         public Task<ResolvedPath> ResolveAsync(string path, FileIntent intent, bool overwrite, CancellationToken cancellationToken = default) =>
             _inner.ResolveAsync(path, intent, overwrite, cancellationToken);
+
+        public Task<SharedListing> ListFilesAsync(string path, int maxEntries, CancellationToken cancellationToken = default) =>
+            _inner.ListFilesAsync(path, maxEntries, cancellationToken);
     }
 }
