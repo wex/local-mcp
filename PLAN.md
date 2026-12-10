@@ -361,6 +361,17 @@ conflicts. Integration 2 then:
 
 3B and 3C wait on the open questions in SPEC 13. 3A does not.
 
+**3A, as run.** A serial step added the contract (`Core/Contracts/ScriptLibrary.cs`:
+`SavedScript`, `ScriptParameter`, `IScriptLibrary`), `InMemoryScriptLibrary` in the
+test fakes and its registration on the test server, and SPEC 9.5. Then two agents:
+
+- **3A-1 store and tools:** `Core/Scripts/` (JSON store), `Server/Tools/Library/`
+  (`list_saved_scripts`, `run_saved_script`), and the change in
+  `Server/Tools/Scripting/` and `Server/Approval/` that lets a saved script skip the
+  approval prompt.
+- **3A-2 app:** `App/Features/Scripts/` (the Scripts page) and "Save as script" in
+  `App/Features/Activity/`.
+
 ## 8. Risks that can change the plan
 
 - **MCP SDK over a named pipe.** Checked first, in WP 0. If it does not work, the

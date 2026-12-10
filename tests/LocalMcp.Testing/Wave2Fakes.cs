@@ -268,3 +268,53 @@ public sealed class FakeScriptRunner : IScriptRunner
         return (OnRun ?? throw new NotImplementedException("Set OnRun on FakeScriptRunner in this test."))(request, host, cancellationToken);
     }
 }
+
+/// <summary>In-memory <see cref="IScriptLibrary"/> with the name rule's uniqueness check.</summary>
+public sealed class InMemoryScriptLibrary : IScriptLibrary
+{
+    private readonly ConcurrentDictionary<Guid, SavedScript> _scripts = new();
+
+    public InMemoryScriptLibrary(params SavedScript[] scripts)
+    {
+        foreach (var s in scripts)
+        {
+            _scripts[s.Id] = s;
+        }
+    }
+
+    public event EventHandler? Changed;
+
+    public Task<IReadOnlyList<SavedScript>> ListAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<SavedScript>>(_scripts.Values.OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCase).ToList());
+
+    public Task<SavedScript?> FindAsync(string name, CancellationToken cancellationToken = default) =>
+        Task.FromResult(_scripts.Values.FirstOrDefault(s => string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase)));
+
+    public Task SaveAsync(SavedScript script, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(script);
+        if (_scripts.Values.Any(s => s.Id != script.Id && string.Equals(s.Name, script.Name, StringComparison.OrdinalIgnoreCase)))
+        {
+            throw new LocalMcpException(ErrorCode.Usage, $"A script named '{script.Name}' already exists.");
+        }
+
+        if (string.IsNullOrWhiteSpace(script.Source))
+        {
+            throw new LocalMcpException(ErrorCode.Usage, "The script has no source.");
+        }
+
+        _scripts[script.Id] = script with { Updated = DateTimeOffset.UtcNow };
+        Changed?.Invoke(this, EventArgs.Empty);
+        return Task.CompletedTask;
+    }
+
+    public Task RemoveAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        if (_scripts.TryRemove(id, out _))
+        {
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
+
+        return Task.CompletedTask;
+    }
+}

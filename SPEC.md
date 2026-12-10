@@ -137,6 +137,8 @@ Tool names are stable; an agent sees nothing else.
 | `workspace_import` | Load a CSV or Parquet file from a shared folder into a workspace table | Yes (source) |
 | `workspace_export` | Write a workspace query result to a file in a shared folder | Writes a file |
 | `run_js` | Run a JavaScript script (section 9.1) | Depends |
+| `list_saved_scripts` | Scripts the user saved: name, description, parameters (section 9.5) | Yes |
+| `run_saved_script` | Run a saved script by name with arguments (section 9.5) | Depends |
 
 Rules for the database tools:
 
@@ -443,6 +445,23 @@ Rules:
 - Calls within one session are serialised.
 - The source database's types are mapped to DuckDB types without losing precision
   (DECIMAL stays DECIMAL, timestamps keep their zone).
+
+### 9.5 Script library
+
+The user saves scripts they have reviewed under a name, and agents run them with
+arguments instead of sending new code each time.
+
+- Scripts are created and edited only in the app: by hand on the Scripts page, or from
+  a `run_js` entry in the activity log ("Save as script"). Each has a name, a
+  description and documented parameters that agents see, and the source.
+- `list_saved_scripts` shows the enabled scripts; `run_saved_script` runs one with
+  `args`, exactly like `run_js` (same worker, limits, host API and activity log; the
+  activity entry names the script and records its source).
+- A saved script may be marked "allow writes without asking": its `conn.exec` calls
+  then skip the approval prompt on profiles in `ask` mode, because the user approved
+  that exact source. Profiles in `never` mode still refuse writes. Changing the source
+  in the app keeps the marking only if the user confirms it again.
+- Agents cannot create or change saved scripts.
 
 ### 9.3 Python (later phase)
 

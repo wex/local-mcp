@@ -45,6 +45,7 @@ internal sealed class TestServer : IAsyncDisposable
         services.TryAddSingleton<IWorkspaceLoader>(Loader);
         services.TryAddSingleton<ISharedFolders>(Folders);
         services.TryAddSingleton<IScriptRunner>(Scripts);
+        services.TryAddSingleton<IScriptLibrary>(Library);
         services.TryAddSingleton(new PipeServerOptions { PipeName = $"local-mcp-test-{Guid.NewGuid():N}" });
         services.AddServiceModules(typeof(ServerAssembly).Assembly);
         _provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
@@ -69,6 +70,8 @@ internal sealed class TestServer : IAsyncDisposable
     public InMemorySharedFolders Folders { get; } = new();
 
     public FakeScriptRunner Scripts { get; } = new();
+
+    public InMemoryScriptLibrary Library { get; } = new();
 
     public PauseState Pause { get; } = new();
 
