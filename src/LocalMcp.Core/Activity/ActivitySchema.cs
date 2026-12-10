@@ -15,7 +15,8 @@ internal static class ActivitySchema
     /// Columns: <c>ts</c> is the timestamp as UTC ticks and <c>offset_min</c> its original
     /// offset, so filters compare instants and the entry round-trips unchanged.
     /// <c>profile_key</c> is the profile name upper-cased (invariant) for the case-insensitive
-    /// profile filter. <c>error</c> is the wire form of <see cref="ErrorCode"/>. There is no
+    /// profile filter. <c>error</c> is the wire form of <see cref="ErrorCode"/>; <c>origin</c>
+    /// is <see cref="ClientOrigin"/> in lower case (<see cref="OriginToText"/>). There is no
     /// column for result data on purpose (SPEC 7.3).
     /// </summary>
     private static readonly string[] Migrations =
@@ -50,9 +51,34 @@ internal static class ActivitySchema
         """
         ALTER TABLE activity ADD COLUMN arguments_json TEXT;
         """,
+
+        // Version 3 (decision 0001): how the session reached the app, as 'pipe', 'http' or
+        // 'remote'. Older rows keep NULL and read back without an origin.
+        """
+        ALTER TABLE activity ADD COLUMN origin TEXT;
+        CREATE INDEX ix_activity_origin_ts ON activity (origin, ts);
+        """,
     ];
 
     public static int CurrentVersion => Migrations.Length;
+
+    /// <summary>The stored form of an origin: <c>pipe</c>, <c>http</c> or <c>remote</c>.</summary>
+    public static string OriginToText(ClientOrigin origin) => origin switch
+    {
+        ClientOrigin.Pipe => "pipe",
+        ClientOrigin.Http => "http",
+        ClientOrigin.Remote => "remote",
+        _ => throw new ArgumentOutOfRangeException(nameof(origin), origin, null),
+    };
+
+    /// <summary>The origin stored as <paramref name="text"/>; null for a value this build does not know.</summary>
+    public static ClientOrigin? OriginFromText(string text) => text switch
+    {
+        "pipe" => ClientOrigin.Pipe,
+        "http" => ClientOrigin.Http,
+        "remote" => ClientOrigin.Remote,
+        _ => null,
+    };
 
     /// <summary>Switches the file to WAL and brings the schema to <see cref="CurrentVersion"/>.</summary>
     /// <exception cref="LocalMcpException">The file was written by a newer version of local-mcp.</exception>

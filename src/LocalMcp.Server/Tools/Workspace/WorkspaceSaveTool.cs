@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using LocalMcp.Core.Contracts;
+using LocalMcp.Server.Policy;
 using LocalMcp.Server.Sessions;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
@@ -35,6 +36,7 @@ internal static class WorkspaceSaveTool
         ClientSession session,
         IWorkspaceManager workspaces,
         ISharedFolders folders,
+        ClientPolicies policies,
         McpServer server,
         [Description("Name of the saved workspace to write, for example 'sales_2026'. Leave out when giving 'path'.")] string? name = null,
         [Description("A .duckdb file to write in a read_write shared folder, as <folder name>/<relative path>.duckdb. Leave out when giving 'name'.")] string? path = null,
@@ -51,6 +53,13 @@ internal static class WorkspaceSaveTool
             server,
             async ct =>
             {
+                // Remote clients never write to shared folders. Refused before the path is
+                // resolved, so the answer says nothing about which folders or files exist.
+                if (ToolArguments.Optional(path) is not null)
+                {
+                    policies.For(session).CheckWriteSharedFolders();
+                }
+
                 var target = await WorkspaceArguments.SavedLocationAsync(name, path, folders, FileIntent.Write, overwrite, ct).ConfigureAwait(false);
                 var result = await workspaces.SaveAsync(session.SessionId, target, overwrite, ct).ConfigureAwait(false);
                 call.RowCount = result.Tables.Sum(t => t.RowCount);

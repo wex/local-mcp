@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Text.Json;
 using LocalMcp.Core.Contracts;
 using LocalMcp.Server.Approval;
+using LocalMcp.Server.Policy;
 using LocalMcp.Server.Sessions;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
@@ -27,6 +28,7 @@ internal static class DbExecTool
         WriteGate gate,
         ClientSession session,
         IQueryRunner runner,
+        ClientPolicies policies,
         McpServer server,
         [Description("Profile name from list_profiles.")] string profile,
         [Description("One SQL statement in the profile's dialect, with ? placeholders for values.")] string sql,
@@ -54,11 +56,18 @@ internal static class DbExecTool
                     ToolArguments.ConvertParameters(@params),
                     ToolArguments.Limits(timeoutSeconds: timeout_seconds));
 
+                // A remote client needs writes in its policy (the executor already refused the
+                // call otherwise), and a profile outside it fails as the gate fails a missing one,
+                // before anyone is asked.
+                var policy = policies.For(session);
+                policy.CheckWrites();
+                policy.CheckProfileAsGate(request.Profile);
+
                 await gate.AuthorizeAsync(
                     new ApprovalRequest(session.DisplayName, session.SessionId, Name, request.Profile, request.Sql, parametersJson ?? "[]", session.Origin),
                     ct).ConfigureAwait(false);
 
-                var result = await runner.ExecAsync(request, ct).ConfigureAwait(false);
+                var result = await policies.Queries(session, runner).ExecAsync(request, ct).ConfigureAwait(false);
                 call.RowCount = result.RowsAffected;
                 return new ExecOutput(result.RowsAffected, result.ElapsedMs);
             },

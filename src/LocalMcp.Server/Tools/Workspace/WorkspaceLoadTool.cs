@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Text.Json;
 using LocalMcp.Core.Contracts;
+using LocalMcp.Server.Policy;
 using LocalMcp.Server.Sessions;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
@@ -41,6 +42,7 @@ internal static class WorkspaceLoadTool
         ClientSession session,
         IWorkspaceManager workspaces,
         IWorkspaceLoader loader,
+        ClientPolicies policies,
         McpServer server,
         [Description("Profile name from list_profiles; the source database.")] string profile,
         [Description("One read-only SQL statement in the profile's dialect, with ? placeholders for values.")] string sql,
@@ -74,6 +76,13 @@ internal static class WorkspaceLoadTool
                     WorkspaceArguments.LoadLimits(max_rows, max_bytes, timeout_seconds));
 
                 var workspace = await workspaces.GetAsync(session.SessionId, ct).ConfigureAwait(false);
+
+                // Where the loader resolves the profile: one outside a remote client's policy
+                // fails as a missing one does there, and the client's caps lower the limits.
+                var policy = policies.For(session);
+                policy.CheckProfile(request.Profile);
+                request = request with { Limits = policy.Cap(request.Limits) };
+
                 var result = await loader.LoadAsync(workspace, request, ct).ConfigureAwait(false);
                 call.RowCount = result.Table.RowCount;
                 return LoadOutput.From(result);

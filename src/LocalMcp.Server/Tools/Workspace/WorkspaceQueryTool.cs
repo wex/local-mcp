@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Text.Json;
 using LocalMcp.Core.Contracts;
+using LocalMcp.Server.Policy;
 using LocalMcp.Server.Sessions;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
@@ -33,6 +34,7 @@ internal static class WorkspaceQueryTool
         ToolExecutor executor,
         ClientSession session,
         IWorkspaceManager workspaces,
+        ClientPolicies policies,
         McpServer server,
         [Description("One DuckDB SQL statement, with ? placeholders for values.")] string sql,
         [Description("Values for the ? placeholders, in order. Each is a string, number, boolean or null.")] JsonElement[]? @params = null,
@@ -55,7 +57,7 @@ internal static class WorkspaceQueryTool
             {
                 var statement = ToolArguments.Required(sql, nameof(sql));
                 var parameters = ToolArguments.ConvertParameters(@params);
-                var limits = ToolArguments.Limits(max_rows, max_bytes, timeout_seconds);
+                var limits = policies.For(session).Cap(ToolArguments.Limits(max_rows, max_bytes, timeout_seconds));
 
                 var workspace = await workspaces.GetAsync(session.SessionId, ct).ConfigureAwait(false);
                 var result = await workspace.QueryAsync(statement, parameters, limits, ct).ConfigureAwait(false);

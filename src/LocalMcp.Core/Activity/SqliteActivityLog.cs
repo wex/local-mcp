@@ -37,7 +37,8 @@ namespace LocalMcp.Core.Activity;
 /// <para>
 /// Only the fields of <see cref="ActivityEntry"/> are stored: statement text, parameters and
 /// arguments, never result data. <see cref="ActivityFilter.Text"/> matches the statement and the
-/// arguments JSON.
+/// arguments JSON. <see cref="ActivityEntry.Origin"/> is stored since schema version 3; entries
+/// written before it read back with a null origin and never match an origin filter.
 /// </para>
 /// </remarks>
 public sealed partial class SqliteActivityLog : IActivityLog, IDisposable
@@ -100,9 +101,9 @@ public sealed partial class SqliteActivityLog : IActivityLog, IDisposable
             using var connection = Open();
             using var command = connection.CreateCommand();
             command.CommandText = """
-                INSERT INTO activity (id, ts, offset_min, client, session_id, tool, profile, profile_key,
+                INSERT INTO activity (id, ts, offset_min, client, session_id, origin, tool, profile, profile_key,
                                       statement, parameters_json, arguments_json, row_count, elapsed_ms, error, message)
-                VALUES ($id, $ts, $offset, $client, $session, $tool, $profile, $profileKey,
+                VALUES ($id, $ts, $offset, $client, $session, $origin, $tool, $profile, $profileKey,
                         $statement, $parameters, $arguments, $rows, $elapsed, $error, $message);
                 """;
             command.Parameters.AddWithValue("$id", entry.Id.ToString("D"));
@@ -110,6 +111,7 @@ public sealed partial class SqliteActivityLog : IActivityLog, IDisposable
             command.Parameters.AddWithValue("$offset", (int)entry.Timestamp.Offset.TotalMinutes);
             command.Parameters.AddWithValue("$client", entry.Client);
             command.Parameters.AddWithValue("$session", entry.SessionId);
+            command.Parameters.AddWithValue("$origin", entry.Origin is { } origin ? ActivitySchema.OriginToText(origin) : (object)DBNull.Value);
             command.Parameters.AddWithValue("$tool", entry.Tool);
             command.Parameters.AddWithValue("$profile", (object?)entry.Profile ?? DBNull.Value);
             command.Parameters.AddWithValue("$profileKey", (object?)Fold(entry.Profile) ?? DBNull.Value);
@@ -175,6 +177,13 @@ public sealed partial class SqliteActivityLog : IActivityLog, IDisposable
                 command.Parameters.AddWithValue("$tool", tool);
             }
 
+            if (filter.Origin is { } origin)
+            {
+                // Rows written before the origin was recorded hold NULL and never match.
+                where.Add("origin = $origin");
+                command.Parameters.AddWithValue("$origin", ActivitySchema.OriginToText(origin));
+            }
+
             if (filter.Profile is { } profile)
             {
                 where.Add("profile_key = $profileKey");
@@ -199,7 +208,7 @@ public sealed partial class SqliteActivityLog : IActivityLog, IDisposable
 
             var sql = new StringBuilder("""
                 SELECT id, ts, offset_min, client, session_id, tool, profile, statement,
-                       parameters_json, row_count, elapsed_ms, error, message, arguments_json
+                       parameters_json, row_count, elapsed_ms, error, message, arguments_json, origin
                 FROM activity
                 """);
             if (where.Count > 0)
@@ -296,6 +305,7 @@ public sealed partial class SqliteActivityLog : IActivityLog, IDisposable
             Error = reader.IsDBNull(11) ? null : ParseError(reader.GetString(11)),
             Message = reader.IsDBNull(12) ? null : reader.GetString(12),
             ArgumentsJson = reader.IsDBNull(13) ? null : reader.GetString(13),
+            Origin = reader.IsDBNull(14) ? null : ActivitySchema.OriginFromText(reader.GetString(14)),
         };
     }
 

@@ -10,6 +10,10 @@ namespace LocalMcp.Server.Approval;
 /// at most <see cref="ApprovalTimeout"/>, <see cref="WriteMode.Allow"/> lets it through.
 /// Used by <c>db_exec</c> and by writing scripts. A saved script the user marked "allow writes
 /// without asking" passes a <see cref="WritePreApproval"/>, which skips only the prompt.
+/// A request with <see cref="ClientOrigin.Remote"/> always asks: <see cref="WriteMode.Allow"/>
+/// is treated as <see cref="WriteMode.Ask"/> and a pre-approval is ignored (decision 0001,
+/// 4.6). Whether a remote client may write at all is its policy's question, checked by the
+/// callers before they come here.
 /// </summary>
 internal sealed class WriteGate
 {
@@ -45,7 +49,7 @@ internal sealed class WriteGate
     /// As <see cref="AuthorizeAsync(ApprovalRequest, CancellationToken)"/>, but with a saved
     /// script's standing approval: when <paramref name="preApproval"/> is given, a profile in
     /// <see cref="WriteMode.Ask"/> lets the write through without a prompt (the statement is
-    /// still validated). <see cref="WriteMode.Never"/> still refuses.
+    /// still validated). <see cref="WriteMode.Never"/> still refuses. Ignored for a remote request.
     /// </summary>
     /// <param name="request">What the user would be asked to approve.</param>
     /// <param name="preApproval">The saved script's pre-approval; null for every other caller.</param>
@@ -61,7 +65,16 @@ internal sealed class WriteGate
             throw UnknownProfile(request.Profile);
         }
 
-        switch (profile.WriteMode)
+        // A remote client's write is always shown to the user: 'allow' asks, and a saved
+        // script's standing approval does not apply (decision 0001, 4.6).
+        var remote = request.Origin == ClientOrigin.Remote;
+        var mode = remote && profile.WriteMode == WriteMode.Allow ? WriteMode.Ask : profile.WriteMode;
+        if (remote)
+        {
+            preApproval = null;
+        }
+
+        switch (mode)
         {
             case WriteMode.Allow:
                 Validate(profile, request);

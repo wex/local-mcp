@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using LocalMcp.Core.Contracts;
+using LocalMcp.Server.Policy;
 using LocalMcp.Server.Sessions;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
@@ -33,6 +34,7 @@ internal static class WorkspaceOpenTool
         ClientSession session,
         IWorkspaceManager workspaces,
         ISharedFolders folders,
+        ClientPolicies policies,
         McpServer server,
         [Description("Name of a saved workspace from list_saved_workspaces. Leave out when giving 'path'.")] string? name = null,
         [Description("A .duckdb file in a shared folder, as <folder name>/<relative path>.duckdb. Leave out when giving 'name'.")] string? path = null,
@@ -49,6 +51,13 @@ internal static class WorkspaceOpenTool
             server,
             async ct =>
             {
+                // Reading a shared folder is a per-client opt-in for remote clients. Refused
+                // before the path is resolved, so the answer says nothing about what exists.
+                if (ToolArguments.Optional(path) is not null)
+                {
+                    policies.For(session).CheckReadSharedFolders();
+                }
+
                 var source = await WorkspaceArguments.SavedLocationAsync(name, path, folders, FileIntent.Read, overwrite: false, ct).ConfigureAwait(false);
                 var result = await workspaces.OpenAsync(session.SessionId, source, replace, ct).ConfigureAwait(false);
                 call.RowCount = result.Tables.Sum(t => t.RowCount);
