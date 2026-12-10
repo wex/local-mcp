@@ -24,9 +24,11 @@ namespace LocalMcp.Core.Sql;
 /// <item>SQLite: <c>'...'</c> strings; <c>"..."</c>, <c>[...]</c> and <c>`...`</c> identifiers;
 /// <c>--</c> and non-nested <c>/* */</c> comments.</item>
 /// </list>
-/// Statements whose body contains <c>;</c> outside quotes (SQLite <c>CREATE TRIGGER ... BEGIN
-/// ...; END</c>, PostgreSQL <c>BEGIN ATOMIC</c>, MySQL compound statements) are rejected as
-/// multiple statements.
+/// A <c>;</c> inside the body of a routine or trigger (SQLite <c>CREATE TRIGGER ... BEGIN ...;
+/// END</c>, PostgreSQL <c>BEGIN ATOMIC ... END</c>, MySQL and MariaDB <c>CREATE
+/// PROCEDURE|FUNCTION|TRIGGER|EVENT</c> with <c>BEGIN ... END</c> and the blocks inside it) does
+/// not end the statement; <see cref="StatementBodyTracker"/> has the rule. Anywhere else a
+/// <c>;</c> followed by more SQL is a second statement.
 /// </remarks>
 public sealed class SqlPreparer : ISqlPreparer
 {
@@ -45,6 +47,7 @@ public sealed class SqlPreparer : ISqlPreparer
     private sealed class Lexer(string sql, SqlDialect dialect)
     {
         private readonly StringBuilder _text = new(sql.Length + 16);
+        private StatementBodyTracker _body = null!;
         private int _pos;
         private int _parameters;
         private bool _hasContent;
@@ -55,6 +58,7 @@ public sealed class SqlPreparer : ISqlPreparer
 
         public PreparedSql Run()
         {
+            _body = new StatementBodyTracker(sql, dialect, Location);
             while (_pos < sql.Length)
             {
                 var c = sql[_pos];
@@ -73,9 +77,13 @@ public sealed class SqlPreparer : ISqlPreparer
 
                 if (_terminator >= 0)
                 {
+                    var hint = _body.StartsWithCreate
+                        ? " A ';' is part of the statement only inside the BEGIN ... END body of CREATE PROCEDURE, FUNCTION, TRIGGER or EVENT "
+                          + "(PostgreSQL: BEGIN ATOMIC ... END or a $$ body)."
+                        : string.Empty;
                     throw Usage(
                         $"Only one statement is allowed, but more SQL follows the ';' at {Location(_terminator)}. "
-                        + "Send each statement in its own call; one trailing ';' is fine.");
+                        + "Send each statement in its own call; one trailing ';' is fine." + hint);
                 }
 
                 if (c == ';')
@@ -83,6 +91,14 @@ public sealed class SqlPreparer : ISqlPreparer
                     if (!_hasContent)
                     {
                         throw Usage($"Empty statement before the ';' at {Location(_pos)}. Send exactly one statement.");
+                    }
+
+                    var inside = _body.Semicolon(_pos);
+                    ThrowIfBodyProblem();
+                    if (inside)
+                    {
+                        Copy(1);
+                        continue;
                     }
 
                     _terminator = _pos;
@@ -93,11 +109,17 @@ public sealed class SqlPreparer : ISqlPreparer
 
                 _hasContent = true;
                 Token(c);
+                ThrowIfBodyProblem();
             }
 
             if (!_hasContent)
             {
                 throw Usage("No SQL statement found: the text is empty or contains only whitespace and comments.");
+            }
+
+            if (_body.Finish() is { } problem)
+            {
+                throw Usage(problem.Message);
             }
 
             if (_textLengthAtTerminator >= 0)
@@ -108,29 +130,60 @@ public sealed class SqlPreparer : ISqlPreparer
             return new PreparedSql(_text.ToString().TrimEnd(), _parameters);
         }
 
+        private void ThrowIfBodyProblem()
+        {
+            if (_body.Problem is { } problem)
+            {
+                throw Usage(problem.Message);
+            }
+        }
+
         private void Token(char c)
         {
+            var start = _pos;
             switch (c)
             {
                 case '\'':
-                    Copy(QuotedLength(_pos, '\'', backslash: dialect == SqlDialect.MySql, "string literal"));
+                    CopyQuoted(QuotedLength(_pos, '\'', backslash: dialect == SqlDialect.MySql, "string literal"));
                     break;
                 case '"':
-                    Copy(dialect == SqlDialect.MySql
+                    CopyQuoted(dialect == SqlDialect.MySql
                         ? QuotedLength(_pos, '"', backslash: true, "string literal")
                         : QuotedLength(_pos, '"', backslash: false, "quoted identifier"));
                     break;
                 case '`' when dialect != SqlDialect.PostgreSql:
-                    Copy(QuotedLength(_pos, '`', backslash: false, "quoted identifier"));
+                    CopyQuoted(QuotedLength(_pos, '`', backslash: false, "quoted identifier"));
                     break;
                 case '[' when dialect == SqlDialect.Sqlite:
-                    Copy(QuotedLength(_pos, ']', backslash: false, "quoted identifier", doubled: false));
+                    CopyQuoted(QuotedLength(_pos, ']', backslash: false, "quoted identifier", doubled: false));
                     break;
                 case '$' when dialect == SqlDialect.PostgreSql:
-                    Copy(DollarQuoteLength());
+                    var dollar = DollarQuoteLength();
+                    if (dollar > 1)
+                    {
+                        CopyQuoted(dollar);
+                    }
+                    else
+                    {
+                        _body.Punctuation(_pos);
+                        Copy(1);
+                    }
+
                     break;
                 case '?':
                     Placeholder();
+                    _body.Other(start, _pos);
+                    break;
+                case '@' or ':' or '#' when IsVariable(c):
+                    // MySQL @user_variable and SQLite @name / :name / #name parameters: never keywords.
+                    var end = _pos + 1;
+                    while (end < sql.Length && (IsWordChar(sql[end]) || (dialect == SqlDialect.MySql && sql[end] == '.')))
+                    {
+                        end++;
+                    }
+
+                    _body.Other(start, end);
+                    Copy(end - start);
                     break;
                 default:
                     if (IsWordStart(c))
@@ -139,11 +192,23 @@ public sealed class SqlPreparer : ISqlPreparer
                     }
                     else
                     {
+                        _body.Punctuation(_pos);
                         Copy(1);
                     }
 
                     break;
             }
+        }
+
+        private bool IsVariable(char c) =>
+            _pos + 1 < sql.Length
+            && IsWordChar(sql[_pos + 1])
+            && (dialect == SqlDialect.Sqlite || (dialect == SqlDialect.MySql && c == '@'));
+
+        private void CopyQuoted(int length)
+        {
+            _body.Quoted(_pos, _pos + length);
+            Copy(length);
         }
 
         private void Placeholder()
@@ -170,6 +235,7 @@ public sealed class SqlPreparer : ISqlPreparer
                 end++;
             }
 
+            _body.Word(start, end);
             Copy(end - start);
 
             // PostgreSQL E'...' (or e'...'): the E must be a word of its own, so date'...' stays a plain string.
@@ -179,7 +245,7 @@ public sealed class SqlPreparer : ISqlPreparer
                 && _pos < sql.Length
                 && sql[_pos] == '\'')
             {
-                Copy(QuotedLength(_pos, '\'', backslash: true, "escape string literal"));
+                CopyQuoted(QuotedLength(_pos, '\'', backslash: true, "escape string literal"));
             }
         }
 

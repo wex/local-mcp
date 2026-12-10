@@ -1,3 +1,7 @@
+using System.Globalization;
+using LocalMcp.Core.Contracts;
+using LocalMcp.Core.Sql;
+
 namespace LocalMcp.Core.Data.MySql;
 
 /// <summary>What <see cref="MySqlStatementScanner"/> found wrong with a statement.</summary>
@@ -8,7 +12,10 @@ internal enum StatementProblem
     /// <summary>A bare <c>?</c>: MySqlConnector would bind it to the parameter at the same ordinal.</summary>
     PositionalPlaceholder,
 
-    /// <summary>A <c>;</c> followed by more SQL: the server would run a second statement.</summary>
+    /// <summary>
+    /// A <c>;</c> followed by more SQL outside a routine body, SQL after the END that closes a
+    /// body, or a body that is not closed: the server might run a second statement.
+    /// </summary>
     StatementSeparator,
 
     /// <summary><c>/*! ... */</c> or <c>/*M! ... */</c>: the server runs the content as SQL.</summary>
@@ -36,6 +43,11 @@ internal readonly record struct StatementScan(StatementProblem Problem, int Inde
 /// <c>--</c> followed by whitespace or a control character, <c>#</c> and <c>/* */</c>
 /// comments; <c>?</c> or <c>@</c> followed by a name character is a named parameter or
 /// variable.</para>
+/// <para>A <c>;</c> inside the body of <c>CREATE PROCEDURE|FUNCTION|TRIGGER|EVENT ... BEGIN
+/// ... END</c> does not end the statement: the server parses the whole compound statement as
+/// one (MySqlConnector sends the text as one COM_QUERY; <c>DELIMITER</c> exists only in the
+/// mysql command-line client). Bodies follow <see cref="StatementBodyTracker"/>, the rule the
+/// SQL lexer uses, so the two agree.</para>
 /// </remarks>
 internal static class MySqlStatementScanner
 {
@@ -44,14 +56,19 @@ internal static class MySqlStatementScanner
     {
         ArgumentNullException.ThrowIfNull(sql);
 
+        // The same body rule as the SQL lexer: a ';' inside CREATE PROCEDURE ... BEGIN ... END
+        // and the other routine forms is part of the statement.
+        var body = new StatementBodyTracker(sql, SqlDialect.MySql, Position);
         var i = 0;
         while (i < sql.Length)
         {
             var c = sql[i];
+            var start = i;
             switch (c)
             {
                 case '\'' or '"' or '`':
                     i = SkipQuoted(sql, i, c);
+                    body.Quoted(start, i);
                     break;
 
                 case '#':
@@ -72,6 +89,17 @@ internal static class MySqlStatementScanner
                     break;
 
                 case ';':
+                    if (body.Semicolon(i))
+                    {
+                        i++;
+                        break;
+                    }
+
+                    if (body.Finish() is { } bodyProblem)
+                    {
+                        return new StatementScan(StatementProblem.StatementSeparator, bodyProblem.Index);
+                    }
+
                     if (!OnlyCommentsFollow(sql, i + 1))
                     {
                         return new StatementScan(StatementProblem.StatementSeparator, i);
@@ -83,6 +111,7 @@ internal static class MySqlStatementScanner
                     if (i + 1 < sql.Length && IsNameChar(sql[i + 1]))
                     {
                         i = SkipName(sql, i + 1);
+                        body.Other(start, i);
                     }
                     else
                     {
@@ -93,16 +122,47 @@ internal static class MySqlStatementScanner
 
                 case '@' when i + 1 < sql.Length && IsNameChar(sql[i + 1]):
                     i = SkipName(sql, i + 1);
+                    body.Other(start, i);
                     break;
 
                 default:
-                    i++;
+                    if (char.IsWhiteSpace(c))
+                    {
+                        i++;
+                    }
+                    else if (IsWordChar(c))
+                    {
+                        while (++i < sql.Length && IsWordChar(sql[i]))
+                        {
+                        }
+
+                        body.Word(start, i);
+                    }
+                    else
+                    {
+                        body.Punctuation(i);
+                        i++;
+                    }
+
                     break;
+            }
+
+            if (body.Problem is { } problem)
+            {
+                return new StatementScan(StatementProblem.StatementSeparator, problem.Index);
             }
         }
 
-        return StatementScan.Clean;
+        return body.Finish() is { } unclosed
+            ? new StatementScan(StatementProblem.StatementSeparator, unclosed.Index)
+            : StatementScan.Clean;
     }
+
+    private static string Position(int index) => "position " + index.ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>Word characters as the SQL lexer reads them (keywords, identifiers, numbers).</summary>
+    private static bool IsWordChar(char c) =>
+        char.IsAsciiLetterOrDigit(c) || c is '_' or '$' || c >= '\u0080';
 
     private static bool IsExecutableComment(string sql, int start) =>
         start + 2 < sql.Length
