@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using LocalMcp.Core.Contracts;
 using LocalMcp.Server.Approval;
+using LocalMcp.Server.Policy;
 using LocalMcp.Server.Sessions;
 using Microsoft.Extensions.Logging;
 
@@ -23,6 +24,7 @@ internal sealed class ScriptRunService
     private readonly TimeProvider _time;
     private readonly IServiceProvider _services;
     private readonly ScriptLimits _limits;
+    private readonly ClientPolicies _policies;
     private readonly ILogger<SessionScriptHost> _hostLogger;
 
     public ScriptRunService(
@@ -34,6 +36,7 @@ internal sealed class ScriptRunService
         TimeProvider time,
         IServiceProvider services,
         ScriptLimits limits,
+        ClientPolicies policies,
         ILogger<SessionScriptHost> hostLogger)
     {
         _runner = runner;
@@ -44,6 +47,7 @@ internal sealed class ScriptRunService
         _time = time;
         _services = services;
         _limits = limits;
+        _policies = policies;
         _hostLogger = hostLogger;
     }
 
@@ -55,7 +59,7 @@ internal sealed class ScriptRunService
     {
         ArgumentNullException.ThrowIfNull(session);
         var source = ToolArguments.Required(script, nameof(script));
-        return RunCoreAsync(source, args, timeoutSeconds, CreateHost(session), cancellationToken);
+        return RunCoreAsync(session, source, args, timeoutSeconds, CreateHost(session), cancellationToken);
     }
 
     /// <summary>
@@ -73,16 +77,24 @@ internal sealed class ScriptRunService
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(script);
-        var host = CreateHost(session, Library.RunSavedScriptTool.Name, script.Name, WritePreApproval.For(script));
-        return RunCoreAsync(script.Source, args, timeoutSeconds, host, cancellationToken);
+        // A remote session never gets a pre-approval (decision 0001, 4.6); the write gate
+        // ignores one for remote requests too.
+        var preApproval = session.Origin == ClientOrigin.Remote ? null : WritePreApproval.For(script);
+        var host = CreateHost(session, Library.RunSavedScriptTool.Name, script.Name, preApproval);
+        return RunCoreAsync(session, script.Source, args, timeoutSeconds, host, cancellationToken);
     }
 
+    /// <summary>
+    /// A host for <paramref name="session"/>. For a remote session its database calls go through
+    /// the policy's view of the query runner (profiles, caps, writes).
+    /// </summary>
     private SessionScriptHost CreateHost(ClientSession session, string tool, string? scriptName, WritePreApproval? preApproval) =>
-        new(session, tool, scriptName, preApproval, _queries, _gate, _activity, _pause, _time, _services, _hostLogger);
+        new(session, tool, scriptName, preApproval, _policies.Queries(session, _queries), _gate, _activity, _pause, _time, _services, _policies, _hostLogger);
 
-    private async Task<RunJsOutput> RunCoreAsync(string source, IReadOnlyList<JsonElement>? args, int? timeoutSeconds, IScriptHost host, CancellationToken cancellationToken)
+    private async Task<RunJsOutput> RunCoreAsync(ClientSession session, string source, IReadOnlyList<JsonElement>? args, int? timeoutSeconds, IScriptHost host, CancellationToken cancellationToken)
     {
-        var limits = _limits;
+        // A remote client's caps lower the timeout and the output size; the call may lower the timeout further.
+        var limits = _policies.For(session).Cap(_limits);
         if (ToolArguments.Limits(timeoutSeconds: timeoutSeconds)?.Timeout is { } timeout && timeout < limits.Timeout)
         {
             limits = limits with { Timeout = timeout };

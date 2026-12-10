@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using LocalMcp.Core.Contracts;
 using LocalMcp.Server.Approval;
+using LocalMcp.Server.Policy;
 using LocalMcp.Server.Sessions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -51,8 +52,10 @@ internal sealed partial class SessionScriptHost : IScriptHost
     private readonly IPauseState _pause;
     private readonly TimeProvider _time;
     private readonly IServiceProvider _services;
+    private readonly ClientPolicies _policies;
     private readonly ILogger _logger;
 
+    /// <param name="queries">For a remote session, the policy's view of the query runner (<see cref="ClientPolicies.Queries"/>).</param>
     public SessionScriptHost(
         ClientSession session,
         string tool,
@@ -64,8 +67,10 @@ internal sealed partial class SessionScriptHost : IScriptHost
         IPauseState pause,
         TimeProvider time,
         IServiceProvider services,
+        ClientPolicies policies,
         ILogger logger)
     {
+        _policies = policies;
         _session = session;
         _tool = tool;
         _scriptName = scriptName;
@@ -81,7 +86,8 @@ internal sealed partial class SessionScriptHost : IScriptHost
 
     public async Task<string> OpenAsync(string profile, CancellationToken cancellationToken)
     {
-        var found = string.IsNullOrWhiteSpace(profile)
+        // A profile outside a remote client's policy fails exactly as a missing one.
+        var found = string.IsNullOrWhiteSpace(profile) || !_policies.For(_session).AllowsProfile(profile)
             ? null
             : await _services.GetRequiredService<IProfileStore>().FindAsync(profile, cancellationToken).ConfigureAwait(false);
         return found is { EnabledForAgents: true } ? found.Name : throw WriteGate.UnknownProfile(profile);
@@ -124,6 +130,13 @@ internal sealed partial class SessionScriptHost : IScriptHost
             async ct =>
             {
                 var request = new StatementRequest(Required(profile, "profile"), Required(sql, "sql"), parameters ?? []);
+
+                // Before the gate, so a remote client's write never reaches a prompt: refused
+                // without writes in its policy, and a profile outside it fails as a missing one.
+                var policy = _policies.For(_session);
+                policy.CheckWrites();
+                policy.CheckProfileAsGate(request.Profile);
+
                 var authorization = await _gate.AuthorizeAsync(
                     new ApprovalRequest(_session.DisplayName, _session.SessionId, PromptTool, request.Profile, request.Sql, ParametersJson(parameters) ?? "[]", _session.Origin),
                     _preApproval,
@@ -176,7 +189,7 @@ internal sealed partial class SessionScriptHost : IScriptHost
                 var manager = _services.GetService<IWorkspaceManager>()
                     ?? throw new LocalMcpException(ErrorCode.Internal, "The workspace is not available in this version of local-mcp.");
                 var workspace = await manager.GetAsync(_session.SessionId, ct).ConfigureAwait(false);
-                return await workspace.QueryAsync(sql, parameters ?? [], limits: null, ct).ConfigureAwait(false);
+                return await workspace.QueryAsync(sql, parameters ?? [], _policies.For(_session).Cap((RequestedLimits?)null), ct).ConfigureAwait(false);
             },
             r => r.RowCount,
             cancellationToken).ConfigureAwait(false));
@@ -262,6 +275,7 @@ internal sealed partial class SessionScriptHost : IScriptHost
             Timestamp = startedAt,
             Client = _session.DisplayName,
             SessionId = _session.SessionId,
+            Origin = _session.Origin,
             Tool = tool,
             Profile = profile,
             Statement = statement,

@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using LocalMcp.Core.Contracts;
+using LocalMcp.Server.Policy;
 using LocalMcp.Server.Sessions;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
@@ -23,6 +24,7 @@ internal static class ListProfilesTool
         ToolExecutor executor,
         ClientSession session,
         IProfileStore profiles,
+        ClientPolicies policies,
         McpServer server,
         CancellationToken cancellationToken) =>
         executor.RunAsync(
@@ -30,11 +32,18 @@ internal static class ListProfilesTool
             server,
             async ct =>
             {
+                // A remote client sees only the profiles its policy allows, with the write mode
+                // and limits it actually gets.
+                var policy = policies.For(session);
                 var all = await profiles.ListAsync(ct).ConfigureAwait(false);
                 var visible = all
-                    .Where(p => p.EnabledForAgents)
+                    .Where(p => p.EnabledForAgents && policy.AllowsProfile(p.Name))
                     .OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase)
-                    .Select(ProfileSummary.From)
+                    .Select(p => ProfileSummary.From(p with
+                    {
+                        WriteMode = policy.EffectiveWriteMode(p.WriteMode),
+                        QueryCeiling = policy.Cap(p.QueryCeiling),
+                    }))
                     .ToList();
                 return new ProfileList(visible);
             },

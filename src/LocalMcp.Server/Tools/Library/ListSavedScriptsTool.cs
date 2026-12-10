@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using LocalMcp.Core.Contracts;
+using LocalMcp.Server.Policy;
 using LocalMcp.Server.Sessions;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
@@ -25,6 +26,8 @@ internal static class ListSavedScriptsTool
         ToolExecutor executor,
         ClientSession session,
         IScriptLibrary library,
+        IProfileStore profiles,
+        ClientPolicies policies,
         McpServer server,
         CancellationToken cancellationToken) =>
         executor.RunAsync(
@@ -32,11 +35,15 @@ internal static class ListSavedScriptsTool
             server,
             async ct =>
             {
+                // A remote session sees only scripts that name no profile hidden from it, and
+                // never a pre-approval, which does not apply to it.
+                var policy = policies.For(session);
+                var filter = await SavedScriptFilter.ForAsync(policy, profiles, ct).ConfigureAwait(false);
                 var all = await library.ListAsync(ct).ConfigureAwait(false);
                 var visible = all
-                    .Where(s => s.EnabledForAgents)
+                    .Where(s => s.EnabledForAgents && filter.Allows(s))
                     .OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCase)
-                    .Select(SavedScriptSummary.From)
+                    .Select(s => SavedScriptSummary.From(policy.IsRemote ? s with { AllowWritesWithoutAsking = false } : s))
                     .ToList();
                 return new SavedScriptList(visible);
             },

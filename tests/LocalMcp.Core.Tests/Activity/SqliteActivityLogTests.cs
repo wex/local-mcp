@@ -330,7 +330,7 @@ public sealed class SqliteActivityLogTests : ActivityLogFixture
         command.CommandText = "PRAGMA journal_mode;";
         Assert.Equal("wal", command.ExecuteScalar());
         command.CommandText = "SELECT count(*) FROM sqlite_master WHERE type = 'index' AND name LIKE 'ix_activity_%';";
-        Assert.Equal(5L, command.ExecuteScalar());
+        Assert.Equal(6L, command.ExecuteScalar());
     }
 
     [Fact]
@@ -380,6 +380,7 @@ public sealed class SqliteActivityLogTests : ActivityLogFixture
         Assert.Equal(oldId, old.Id);
         Assert.Equal("orders", old.Statement);
         Assert.Null(old.ArgumentsJson);
+        Assert.Null(old.Origin);
         Assert.Equal(T0.ToOffset(TimeSpan.FromHours(2)), old.Timestamp);
 
         var added = Entry(T0.AddSeconds(1), tool: "db_describe", statement: null) with { ArgumentsJson = """{"table":"orders"}""" };
@@ -391,12 +392,12 @@ public sealed class SqliteActivityLogTests : ActivityLogFixture
         using var check = OpenRaw();
         using var query = check.CreateCommand();
         query.CommandText = "PRAGMA user_version;";
-        Assert.Equal(2, Convert.ToInt32(query.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture));
-        Assert.Equal(2, ActivitySchema.CurrentVersion);
+        Assert.Equal(ActivitySchema.CurrentVersion, Convert.ToInt32(query.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture));
+        Assert.Equal(3, ActivitySchema.CurrentVersion);
         query.CommandText = "SELECT count(*) FROM pragma_table_info('activity') WHERE name = 'arguments_json';";
         Assert.Equal(1L, query.ExecuteScalar());
         query.CommandText = "SELECT count(*) FROM sqlite_master WHERE type = 'index' AND name LIKE 'ix_activity_%';";
-        Assert.Equal(5L, query.ExecuteScalar());
+        Assert.Equal(6L, query.ExecuteScalar());
     }
 
     [Fact]

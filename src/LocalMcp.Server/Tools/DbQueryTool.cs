@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using LocalMcp.Core.Contracts;
+using LocalMcp.Server.Policy;
 using LocalMcp.Server.Sessions;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
@@ -28,6 +29,7 @@ internal static class DbQueryTool
         ToolExecutor executor,
         ClientSession session,
         IQueryRunner runner,
+        ClientPolicies policies,
         McpServer server,
         [Description("Profile name from list_profiles.")] string profile,
         [Description("One SQL statement in the profile's dialect, with ? placeholders for values.")] string sql,
@@ -56,7 +58,7 @@ internal static class DbQueryTool
                     ToolArguments.ConvertParameters(@params),
                     ToolArguments.Limits(max_rows, max_bytes, timeout_seconds));
 
-                var result = await runner.QueryAsync(request, ct).ConfigureAwait(false);
+                var result = await policies.Queries(session, runner).QueryAsync(request, ct).ConfigureAwait(false);
                 call.RowCount = result.RowCount;
                 return QueryOutput.From(result, TruncationNote(result, server));
             },

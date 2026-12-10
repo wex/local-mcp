@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Runtime.ExceptionServices;
 using System.Text.Json;
 using LocalMcp.Core.Contracts;
+using LocalMcp.Server.Policy;
 using LocalMcp.Server.Sessions;
 using LocalMcp.Server.Tools.Scripting;
 using ModelContextProtocol.Protocol;
@@ -34,6 +35,8 @@ internal static class RunSavedScriptTool
         ClientSession session,
         IScriptLibrary library,
         ScriptRunService scripts,
+        IProfileStore profiles,
+        ClientPolicies policies,
         McpServer server,
         [Description("Name of the saved script, as list_saved_scripts shows it.")] string name,
         [Description("The script's parameter values in order (args[0] is the first parameter). Any JSON values.")] JsonElement[]? args = null,
@@ -50,6 +53,13 @@ internal static class RunSavedScriptTool
             try
             {
                 script = await library.FindAsync(name, cancellationToken).ConfigureAwait(false);
+
+                // A script hidden from a remote session's list is unknown to it, like a missing one.
+                if (script is not null)
+                {
+                    var filter = await SavedScriptFilter.ForAsync(policies.For(session), profiles, cancellationToken).ConfigureAwait(false);
+                    script = filter.Allows(script) ? script : null;
+                }
             }
 #pragma warning disable CA1031 // Rethrown unchanged inside the executor below.
             catch (Exception ex)
