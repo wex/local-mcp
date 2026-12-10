@@ -149,3 +149,30 @@ messages, server instructions) stays English and is not translated.
 | source code | lähdekoodi | "Lähdekoodi GitHubissa" |
 | releases and release notes | julkaisut ja julkaisutiedot | |
 | GitHub profile | GitHub-profiili | "Käyttäjän {0} GitHub-profiili" |
+| API, API source | rajapinta | page "Rajapinnat"; "kirjoitus rajapintaan ”x”" |
+| API key | API-avain | in a header / query parameter: otsakkeessa / kyselyparametrissa |
+| base URL (REST) | perusosoite | |
+| endpoint (GraphQL) | päätepiste | |
+| authentication / authentication method | todennus / todennustapa | API sources; "No authentication" = "Ei todennusta" |
+| Basic authentication | Basic-todennus | user name and password |
+| bearer token | Bearer-tunnus (token) | |
+| OAuth 2 client credentials | OAuth 2 -asiakastunnistetiedot (client credentials) | |
+| client ID / client secret | asiakkaan tunniste (client ID) / asiakkaan salaisuus (client secret) | not "asiakastunnus", which is a client token |
+| token URL / token endpoint | tunnuksen osoite (token URL) / tunnuspalvelu | |
+| access token | käyttötunnus | |
+| scope / audience | käyttöalue (scope) / vastaanottaja (audience) | OAuth |
+| request / response | pyyntö / vastaus | "API request" = rajapintapyyntö |
+| request body | sisältö | "(no body)" = "(ei sisältöä)" |
+| method (HTTP) | metodi | "pyyntö (metodi ja osoite)" |
+| status code | tilakoodi | the column stays "HTTP" |
+| content type | sisältötyyppi | |
+| query parameter | kyselyparametri | |
+| requests per minute | pyyntöjä minuutissa | |
+| allowed paths / path prefix | sallitut polut / polun alku | |
+| POST paths that only read | vain lukevat POST-polut | |
+| OpenAPI document | OpenAPI-kuvaus | |
+| GraphQL mutation / variables | mutaatio, GraphQL-mutaatio / muuttujat | "(no variables)" = "(ei muuttujia)" |
+| allowed APIs | sallitut rajapinnat | client policy |
+| "Profile or API" | Profiili tai rajapinta | activity page |
+| proxy | välityspalvelin | |
+| URL fragment | ankkuri | `#...` |

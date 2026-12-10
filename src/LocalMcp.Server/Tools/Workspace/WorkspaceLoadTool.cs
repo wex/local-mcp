@@ -86,6 +86,7 @@ internal static class WorkspaceLoadTool
                 Statement = ToolArguments.Optional(graphql) ?? $"{(string.IsNullOrWhiteSpace(method) ? "GET" : method.Trim().ToUpperInvariant())} {path}",
                 ParametersJson = ToolArguments.Optional(graphql) is not null ? ApiArguments.CompactJson(variables) : ApiArguments.CompactJson(body),
                 ArgumentsJson = ApiArguments.LogArguments(
+                    ("api", api),
                     ("table", table),
                     ("query", query),
                     ("headers", headers),

@@ -3,14 +3,14 @@
 This plan turns [SPEC.md](SPEC.md) into work packages that several agents can
 build at the same time. Section numbers such as "SPEC 7.2" refer to that file.
 
-Status: Waves 0-7 done; v0.5.0 released (signed with a self-signed certificate). Wave 7
+Status: Waves 0-9 done; v0.6.0 released (signed with a self-signed certificate); Wave 9 (APIs) not released yet. Wave 7
 (section 7e): remote clients can write with a short approval window and an identical
 retry, OAuth lockout and redirect hosts are settings, imported scripts need review, and
 Core's user-facing text is in Finnish. Open hand checks: 5E (real Claude.ai and ChatGPT
 accounts, now including a remote write and its retry), real ngrok and Cloudflare
 accounts, a package shared with a second user. Planned: Wave 8 (window and tray, About
 page, signing checks, Dev Tunnels hidden, file formats; section 7f) and Wave 9 (HTTP and
-GraphQL APIs as data sources; section 7g).
+GraphQL APIs as data sources; section 7g). Both done; Wave 9 not released yet.
 
 ## 1. How the work is organised
 
@@ -1049,7 +1049,7 @@ describe the result.
 - Integration: a race in the Wave 7 remote retry tests (the call counted as waiting
   just before its prompt opened) fixed in the tests.
 
-## 7g. Wave 9: HTTP and GraphQL APIs as data sources (planned)
+## 7g. Wave 9: HTTP and GraphQL APIs as data sources (done)
 
 The rest of SPEC 12's "other data sources". Decisions (2026-12-10): REST APIs and
 GraphQL; writes allowed like `db_exec` (write mode `never`, `ask` or `allow`, `never` by
@@ -1195,6 +1195,34 @@ short window and retry, allowed APIs, the load's source record, scripts; 9D, the
 activity entries and the policy list. Integration 9: merge, SPEC 5, 6, 7, 8 (API sources
 as their own section), 9.2 and 12, glossary, release. Then by hand: a real public API
 (read) and a test API with writes.
+
+### Outcome
+
+All four packages were merged; SPEC 5, 6, 7.2-7.4, 8.4 (new), 9.1, 9.2 and 12 describe the
+result.
+
+- **9A**: `Core/Apis/` with one `SocketsHttpHandler` per process (no automatic redirects,
+  no cookies, system proxy, two-minute pooled connections), a token bucket per source on
+  `TimeProvider`, a client-credentials token cache keyed by a hash of its settings (form
+  credentials first, then HTTP Basic on `invalid_client`), a recursive-descent GraphQL
+  parser, OpenAPI (JSON only: YAML would need a new dependency) and introspection
+  summaries, and the loader's typing. The API store refuses a profile's name; the
+  Profiles page refuses an API's name (9D), because the profile store cannot see API
+  sources without a DI cycle.
+- **9B**: the APIs page tests with the saved secret only; a secret typed but not saved
+  asks to save first (the client reads secrets from the store).
+- **9C**: `IScriptHost` gained the API calls (a contract addendum with refusing defaults),
+  the worker protocol is version 2, and `workspace_load` now requires only `table`.
+  `ApiAccess` mirrors the client's header rules so a bad request is refused before the
+  prompt; the header-value length and body size are still checked only after approval.
+- **9D**: the approval prompt, the Activity page (HTTP column, "Profile or API"), allowed
+  APIs in the client policy editor and the summary, and the Profiles page's name check.
+  It changed `RemoteAccessViewModel` and the consent service outside its paths, to pass the
+  API names to the editor.
+- Integration: the prompt shows the agent's own headers and the chosen GraphQL operation
+  (both part of the retry key); an API load logs its `api` argument so the Activity page
+  recognises it; Core's Finnish texts use the APIs page's terms (todennus, tunnuksen
+  osoite, käyttötunnus); the glossary has the API terms.
 
 ## 8. Risks that can change the plan
 

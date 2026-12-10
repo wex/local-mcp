@@ -229,7 +229,7 @@ internal sealed class ApiAccess
             session.SessionId,
             write.PromptTool,
             source.Name,
-            $"{method} {url}",
+            HttpStatement(method, url, request.Headers),
             ApiArguments.BodyJson(request.Body) ?? "null",
             session.Origin,
             Kind: ApprovalKind.Http);
@@ -265,7 +265,7 @@ internal sealed class ApiAccess
                     session.SessionId,
                     call.PromptTool,
                     source.Name,
-                    request.Query,
+                    GraphQlStatement(request),
                     request.Variables?.ToJsonString() ?? "null",
                     session.Origin,
                     Kind: ApprovalKind.GraphQl);
@@ -279,6 +279,21 @@ internal sealed class ApiAccess
         var response = await Client.GraphQlAsync(source, request, Options(policy, source, call.Limits), cancellationToken).ConfigureAwait(false);
         return (response, authorization);
     }
+
+    /// <summary>
+    /// What the user approves for an HTTP write: the method and URL, then the agent's own
+    /// headers one per line (sorted), so nothing that is sent is hidden from the prompt.
+    /// </summary>
+    internal static string HttpStatement(string method, string url, IReadOnlyDictionary<string, string> headers) =>
+        $"{method} {url}" + string.Concat(headers
+            .OrderBy(h => h.Key, StringComparer.OrdinalIgnoreCase)
+            .Select(h => $"\n{h.Key}: {h.Value}"));
+
+    /// <summary>The document, with the chosen operation named in a leading comment when the agent named one.</summary>
+    internal static string GraphQlStatement(GraphQlRequest request) =>
+        request.OperationName is { Length: > 0 } operation
+            ? $"# operation: {operation}\n{request.Query}"
+            : request.Query;
 
     internal static string Shorten(string? value, int max = 80) =>
         value is null ? string.Empty : value.Length <= max ? value : string.Concat(value.AsSpan(0, max), "...");
