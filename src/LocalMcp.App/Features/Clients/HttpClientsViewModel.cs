@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.Input;
 using LocalMcp.App.Features.Profiles;
 using LocalMcp.App.Localization;
 using LocalMcp.Core.Contracts;
+using LocalMcp.Core.Localization;
 using LocalMcp.Server.Transport.Http;
 
 namespace LocalMcp.App.Features.Clients;
@@ -132,7 +133,7 @@ internal sealed partial class HttpClientsViewModel : ObservableObject, IDisposab
     public async Task LoadAsync()
     {
         Fill(_settings.Current);
-        ErrorMessage = _settings.Problem;
+        ErrorMessage = CoreText.ForUser(_settings.Problem);
         InfoMessage = null;
         ReadStatus();
         await ReloadTokensAsync().ConfigureAwait(true);
@@ -168,7 +169,7 @@ internal sealed partial class HttpClientsViewModel : ObservableObject, IDisposab
         }
         catch (LocalMcpException ex)
         {
-            ErrorMessage = ex.Message;
+            ErrorMessage = CoreText.ForUser(ex);
             return;
         }
 
@@ -197,7 +198,7 @@ internal sealed partial class HttpClientsViewModel : ObservableObject, IDisposab
         catch (LocalMcpException ex)
         {
             TokenMessageIsError = true;
-            TokenMessage = ex.Message;
+            TokenMessage = CoreText.ForUser(ex);
         }
 
         await ReloadTokensAsync().ConfigureAwait(true);
@@ -243,7 +244,7 @@ internal sealed partial class HttpClientsViewModel : ObservableObject, IDisposab
         catch (LocalMcpException ex)
         {
             TokenMessageIsError = true;
-            TokenMessage = ex.Message;
+            TokenMessage = CoreText.ForUser(ex);
         }
 
         await ReloadTokensAsync().ConfigureAwait(true);
@@ -265,7 +266,7 @@ internal sealed partial class HttpClientsViewModel : ObservableObject, IDisposab
         catch (LocalMcpException ex)
         {
             TokenMessageIsError = true;
-            TokenMessage = ex.Message;
+            TokenMessage = CoreText.ForUser(ex);
             tokens = [];
         }
 
@@ -313,7 +314,7 @@ internal sealed partial class HttpClientsViewModel : ObservableObject, IDisposab
     {
         HttpTransportState.Listening => T.Format("Clients.HttpListening", status.EndpointUrl ?? settings.Current.EndpointUrl),
         HttpTransportState.Failed => T.Format("Clients.HttpFailed", settings.Current.Port),
-        _ => settings.Problem ?? T.Get("Clients.HttpOff"),
+        _ => CoreText.ForUser(settings.Problem) ?? T.Get("Clients.HttpOff"),
     };
 
     private void OnStatusChanged(object? sender, EventArgs e) => OnUiThread(ReadStatus);

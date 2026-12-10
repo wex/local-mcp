@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LocalMcp.App.Localization;
 using LocalMcp.Core.Contracts;
+using LocalMcp.Core.Localization;
 
 namespace LocalMcp.App.Features.Scripts;
 
@@ -87,7 +88,7 @@ internal sealed partial class ScriptReviewViewModel : ObservableObject
         }
         catch (LocalMcpException ex)
         {
-            ErrorMessage = ex.Code == ErrorCode.Usage ? ex.Message : $"{ex.Code.ToWire()}: {ex.Message}";
+            ErrorMessage = ex.Code == ErrorCode.Usage ? CoreText.ForUser(ex) : $"{ex.Code.ToWire()}: {CoreText.ForUser(ex)}";
             return;
         }
         finally

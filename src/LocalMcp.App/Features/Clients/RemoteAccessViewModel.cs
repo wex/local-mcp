@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.Input;
 using LocalMcp.App.Features.Profiles;
 using LocalMcp.App.Localization;
 using LocalMcp.Core.Contracts;
+using LocalMcp.Core.Localization;
 
 namespace LocalMcp.App.Features.Clients;
 
@@ -195,7 +196,7 @@ internal sealed partial class RemoteAccessViewModel : ObservableObject, IDisposa
     public bool HasPolicyStore => _policies is not null;
 
     /// <summary>Why the stored client policies are not in use (remote clients then get nothing), or null.</summary>
-    public string? PolicyProblem => _policies?.Problem;
+    public string? PolicyProblem => CoreText.ForUser(_policies?.Problem);
 
     public bool HasPolicyProblem => PolicyProblem is not null;
 
@@ -251,7 +252,7 @@ internal sealed partial class RemoteAccessViewModel : ObservableObject, IDisposa
     {
         Fill(_settings.Current);
         Advanced.Fill(_settings.Current);
-        ErrorMessage = _settings.Problem;
+        ErrorMessage = CoreText.ForUser(_settings.Problem);
         InfoMessage = null;
         await ReloadProfileNamesAsync().ConfigureAwait(true);
         await ReloadClientsAsync().ConfigureAwait(true);
@@ -322,7 +323,7 @@ internal sealed partial class RemoteAccessViewModel : ObservableObject, IDisposa
             }
             catch (LocalMcpException ex)
             {
-                ErrorMessage = ex.Message;
+                ErrorMessage = CoreText.ForUser(ex);
             }
 
             return;
@@ -409,7 +410,7 @@ internal sealed partial class RemoteAccessViewModel : ObservableObject, IDisposa
         catch (LocalMcpException ex)
         {
             ClientMessageIsError = true;
-            ClientMessage = ex.Message;
+            ClientMessage = CoreText.ForUser(ex);
             return;
         }
 
@@ -477,7 +478,7 @@ internal sealed partial class RemoteAccessViewModel : ObservableObject, IDisposa
         catch (LocalMcpException ex)
         {
             ClientMessageIsError = true;
-            ClientMessage = ex.Message;
+            ClientMessage = CoreText.ForUser(ex);
         }
 
         await ReloadClientsAsync().ConfigureAwait(true);
@@ -508,7 +509,7 @@ internal sealed partial class RemoteAccessViewModel : ObservableObject, IDisposa
         catch (LocalMcpException ex)
         {
             PolicyMessageIsError = true;
-            PolicyMessage = ex.Message;
+            PolicyMessage = CoreText.ForUser(ex);
             return;
         }
 
@@ -584,7 +585,7 @@ internal sealed partial class RemoteAccessViewModel : ObservableObject, IDisposa
         }
         catch (LocalMcpException ex)
         {
-            ErrorMessage = ex.Message;
+            ErrorMessage = CoreText.ForUser(ex);
             ReadSaved(_settings.Current);
             return false;
         }
@@ -670,10 +671,10 @@ internal sealed partial class RemoteAccessViewModel : ObservableObject, IDisposa
             errors.Add(T.Get("Clients.EnterUrlBeforeOn"));
         }
 
-        // Any rule added to the contract later still stops the save, in its own (English) words.
+        // Any rule added to the contract later still stops the save, in its own words.
         if (errors.Count == 0)
         {
-            errors.AddRange(options.Check());
+            errors.AddRange(options.Check().Select(e => CoreText.ForUser(e)));
         }
 
         return errors;
@@ -747,7 +748,7 @@ internal sealed partial class RemoteAccessViewModel : ObservableObject, IDisposa
         LocalMcp.Server.Transport.Remote.RemoteAccessState.Listening =>
             T.Format("Clients.ListenerOn", status.PublicEndpointUrl ?? EndpointUrl, status.LocalUrl ?? $"http://127.0.0.1:{options.Port.ToString(CultureInfo.InvariantCulture)}"),
         LocalMcp.Server.Transport.Remote.RemoteAccessState.Failed => T.Format("Clients.ListenerFailed", options.Port),
-        _ => _settings.Problem ?? T.Get("Clients.ListenerOff"),
+        _ => CoreText.ForUser(_settings.Problem) ?? T.Get("Clients.ListenerOff"),
     };
 
     /// <summary>
@@ -782,7 +783,7 @@ internal sealed partial class RemoteAccessViewModel : ObservableObject, IDisposa
         catch (LocalMcpException ex)
         {
             PolicyMessageIsError = true;
-            PolicyMessage = T.Format("Clients.ProfilesUnreadable", ex.Message);
+            PolicyMessage = T.Format("Clients.ProfilesUnreadable", CoreText.ForUser(ex));
         }
     }
 
@@ -810,7 +811,7 @@ internal sealed partial class RemoteAccessViewModel : ObservableObject, IDisposa
         catch (LocalMcpException ex)
         {
             ClientMessageIsError = true;
-            ClientMessage = ex.Message;
+            ClientMessage = CoreText.ForUser(ex);
         }
 
         var selected = SelectedClient?.Id;

@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.Input;
 using LocalMcp.App.Features.Profiles;
 using LocalMcp.App.Localization;
 using LocalMcp.Core.Contracts;
+using LocalMcp.Core.Localization;
 using LocalMcp.Core.Workspace;
 
 namespace LocalMcp.App.Features.Workspace;
@@ -26,7 +27,7 @@ internal sealed record SavedWorkspaceItem(SavedWorkspaceInfo Info)
         {
             if (Info.Problem is { } problem)
             {
-                return problem;
+                return CoreText.ForUser(problem);
             }
 
             var count = Info.Tables.Count;
@@ -93,7 +94,7 @@ internal sealed partial class SavedWorkspacesViewModel : ObservableObject
         }
         catch (Exception ex) when (ex is LocalMcpException or IOException or UnauthorizedAccessException)
         {
-            ErrorMessage = T.Format("Workspace.SavedUnreadable", ex.Message);
+            ErrorMessage = T.Format("Workspace.SavedUnreadable", CoreText.ForUser(ex));
             Summary = T.Get("Workspace.Unknown");
             return;
         }
@@ -140,7 +141,7 @@ internal sealed partial class SavedWorkspacesViewModel : ObservableObject
         }
         catch (LocalMcpException ex)
         {
-            ErrorMessage = ex.Message;
+            ErrorMessage = CoreText.ForUser(ex);
             return;
         }
 
@@ -174,7 +175,7 @@ internal sealed partial class SavedWorkspacesViewModel : ObservableObject
         }
         catch (LocalMcpException ex)
         {
-            ErrorMessage = ex.Message;
+            ErrorMessage = CoreText.ForUser(ex);
             return;
         }
 

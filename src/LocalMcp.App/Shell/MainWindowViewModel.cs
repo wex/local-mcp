@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
 using LocalMcp.App.Composition;
 using LocalMcp.App.Localization;
+using LocalMcp.Core.Localization;
 using Microsoft.Extensions.Logging;
 
 namespace LocalMcp.App.Shell;
@@ -110,7 +111,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             LogViewFailed(feature.Title, ex);
             return new TextBlock
             {
-                Text = T.Format("Shell.PageFailed", feature.Title, ex.Message),
+                Text = T.Format("Shell.PageFailed", feature.Title, CoreText.ForUser(ex)),
                 TextWrapping = TextWrapping.Wrap,
             };
         }

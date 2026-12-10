@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using LocalMcp.App.Features.Profiles;
 using LocalMcp.App.Localization;
 using LocalMcp.Core.Contracts;
+using LocalMcp.Core.Localization;
 
 namespace LocalMcp.App.Features.Scripts;
 
@@ -112,7 +113,7 @@ internal sealed partial class ScriptsViewModel : ObservableObject
         }
         catch (LocalMcpException ex)
         {
-            ErrorMessage = T.Format("Scripts.LoadFailed", ex.Message);
+            ErrorMessage = T.Format("Scripts.LoadFailed", CoreText.ForUser(ex));
             list = [];
         }
 
@@ -198,7 +199,7 @@ internal sealed partial class ScriptsViewModel : ObservableObject
         }
         catch (LocalMcpException ex)
         {
-            ErrorMessage = $"{ex.Code.ToWire()}: {ex.Message}";
+            ErrorMessage = $"{ex.Code.ToWire()}: {CoreText.ForUser(ex)}";
             return;
         }
 

@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using LocalMcp.App.Localization;
 using LocalMcp.Core.Clients.OAuth;
 using LocalMcp.Core.Contracts;
+using LocalMcp.Core.Localization;
 
 namespace LocalMcp.App.Features.Clients;
 
@@ -285,7 +286,7 @@ internal sealed partial class RemoteAccessAdvancedViewModel : ObservableObject
         }
         catch (LocalMcpException ex)
         {
-            fail(ex.Message);
+            fail(CoreText.ForUser(ex));
             return false;
         }
     }

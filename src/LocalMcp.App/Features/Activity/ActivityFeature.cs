@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using LocalMcp.App.Composition;
 using LocalMcp.App.Localization;
+using LocalMcp.Core.Localization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -27,7 +28,7 @@ internal sealed class ActivityFeature : IFeatureModule
         catch (InvalidOperationException ex)
         {
             // The activity log is not registered (e.g. a branch without WP 1F).
-            return new TextBlock { Text = T.Format("Activity.Unavailable", ex.Message), TextWrapping = TextWrapping.Wrap };
+            return new TextBlock { Text = T.Format("Activity.Unavailable", CoreText.ForUser(ex)), TextWrapping = TextWrapping.Wrap };
         }
 
         var view = new ActivityView(viewModel);
