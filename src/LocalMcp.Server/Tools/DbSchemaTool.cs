@@ -28,7 +28,7 @@ internal static class DbSchemaTool
         [Description("Cap on the size of the result in bytes. Can only lower the profile's limit.")] long? max_bytes = null,
         CancellationToken cancellationToken = default)
     {
-        var call = new ToolCall(session, Name) { Profile = profile, ArgumentsJson = ToolArguments.ArgumentsJson(("schema", schema)) };
+        var call = new ToolCall(session, Name) { Profile = profile, ArgumentsJson = ToolArguments.ArgumentsJson(("schema", schema), ("max_bytes", max_bytes)) };
         return executor.RunAsync(
             call,
             server,

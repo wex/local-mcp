@@ -32,7 +32,7 @@ namespace LocalMcp.Core.Workspace;
 /// derives from PostgreSQL's, with the same literals, dollar quoting and nested comments)
 /// rejects them before DuckDB sees the text and rewrites <c>?</c> to <c>$1</c>, <c>$2</c>, ...</para>
 /// </remarks>
-internal sealed class DuckDbWorkspace : IWorkspace, IAsyncDisposable
+internal sealed partial class DuckDbWorkspace : IWorkspace, IAsyncDisposable
 {
     /// <summary>The longest delay a <see cref="CancellationTokenSource"/> timer accepts.</summary>
     private static readonly TimeSpan MaxTimerDelay = TimeSpan.FromMilliseconds(uint.MaxValue - 1);
@@ -104,24 +104,7 @@ internal sealed class DuckDbWorkspace : IWorkspace, IAsyncDisposable
             ctx =>
             {
                 var connection = AgentConnection();
-                var names = new List<(string Schema, string Name)>();
-                using (var command = connection.CreateCommand())
-                {
-                    command.CommandText = "SELECT schema_name, table_name FROM duckdb_tables() WHERE database_name = $1 AND NOT temporary ORDER BY schema_name, table_name";
-                    command.Parameters.Add(new DuckDBParameter(DuckDbSql.Catalog));
-                    using var registration = ctx.Token.Register(command.Cancel);
-                    using var reader = command.ExecuteReader();
-                    while (reader.Read())
-                    {
-                        var name = reader.GetString(1);
-                        if (!name.StartsWith(DuckDbSql.StagingPrefix, StringComparison.OrdinalIgnoreCase))
-                        {
-                            names.Add((reader.GetString(0), name));
-                        }
-                    }
-                }
-
-                return (IReadOnlyList<WorkspaceTableInfo>)names
+                return (IReadOnlyList<WorkspaceTableInfo>)BaseTables(connection, DuckDbSql.Catalog)
                     .Select(n => DescribeTable(connection, n.Schema, n.Name, ctx.Token))
                     .ToList();
             },
@@ -232,31 +215,40 @@ internal sealed class DuckDbWorkspace : IWorkspace, IAsyncDisposable
                 var connection = FileConnection([file.FullPath]);
                 try
                 {
-                    using (var monitor = SizeMonitor.Start(this, guard, ctx.SizeExceeded))
-                    {
-                        // App-built SQL; the path is the one ISharedFolders resolved for this call.
-                        ExecuteCancellable(connection, ctx, $"CREATE TABLE {DuckDbSql.MainTable(staging)} AS SELECT * FROM {reader}({DuckDbSql.Literal(file.FullPath)})");
-                    }
+                    using var monitor = SizeMonitor.Start(this, guard, ctx.SizeExceeded);
 
+                    // App-built SQL; the path is the one ISharedFolders resolved for this call, and
+                    // the reader is named with its catalog so no agent macro can stand in for it.
+                    ExecuteCancellable(connection, ctx, $"CREATE TABLE {DuckDbSql.MainTable(staging)} AS SELECT * FROM {DuckDbSql.System}{reader}({DuckDbSql.Literal(file.FullPath)})");
+                }
+                catch
+                {
+                    DropQuietly(connection, staging);
+                    CloseConnection();
+                    throw;
+                }
+
+                // Back to agent mode before anything else touches the catalog.
+                CloseConnection();
+                agent = AgentConnection();
+                try
+                {
                     if (guard.Exceeded(SizeBytes))
                     {
                         throw LimitExceeded();
                     }
 
-                    Publish(connection, staging, table, replace);
-                    return DescribeTable(connection, "main", table, ctx.Token);
+                    Publish(agent, staging, table, replace);
+                    return DescribeTable(agent, "main", table, ctx.Token);
                 }
                 catch
                 {
-                    DropQuietly(connection, staging);
+                    DropQuietly(agent, staging);
                     throw;
                 }
-                finally
-                {
-                    CloseConnection();
-                }
             },
-            cancellationToken);
+            cancellationToken,
+            Redactions(file.FullPath, AgentPath(file, Path.GetFullPath(file.FullPath)), file.Folder.Path, file.Folder.Name));
     }
 
     public Task<ExportResult> ExportAsync(string sql, IReadOnlyList<object?> parameters, ResolvedPath file, FileFormat format, CancellationToken cancellationToken)
@@ -298,9 +290,10 @@ internal sealed class DuckDbWorkspace : IWorkspace, IAsyncDisposable
                         throw LimitExceeded();
                     }
 
+                    var rows = CountRows(agent, "main", staging);
+
                     // 2. Only app-built SQL runs with access to the one temporary file.
                     var connection = FileConnection([temp]);
-                    var rows = DuckDbSql.ScalarLong(connection, $"SELECT count(*) FROM {DuckDbSql.MainTable(staging)}");
                     ExecuteCancellable(connection, ctx, $"COPY {DuckDbSql.MainTable(staging)} TO {DuckDbSql.Literal(temp)} ({options})");
                     DropQuietly(connection, staging);
                     CloseConnection();
@@ -343,7 +336,8 @@ internal sealed class DuckDbWorkspace : IWorkspace, IAsyncDisposable
                     throw;
                 }
             },
-            cancellationToken);
+            cancellationToken,
+            Redactions(temp, AgentPath(file, target), target, AgentPath(file, target), file.Folder.Path, file.Folder.Name));
     }
 
     public async ValueTask DisposeAsync()
@@ -398,59 +392,94 @@ internal sealed class DuckDbWorkspace : IWorkspace, IAsyncDisposable
     /// <summary>Name, columns and exact row count of one table, read in agent or file mode.</summary>
     internal static WorkspaceTableInfo DescribeTable(DuckDBConnection connection, string schema, string table, CancellationToken token)
     {
+        // Built-in functions only, named with their catalog (DuckDbSql.System); the table name is
+        // matched case-insensitively here rather than with lower(), which a macro could replace.
         var columns = new List<ColumnInfo>();
-        string name = table;
+        string? name = null;
         using (var command = connection.CreateCommand())
         {
-            command.CommandText = "SELECT table_name, column_name, upper(data_type) FROM duckdb_columns() WHERE database_name = $1 AND schema_name = $2 AND lower(table_name) = lower($3) ORDER BY column_index";
+            command.CommandText = $"SELECT table_name, column_name, data_type FROM {DuckDbSql.System}duckdb_columns() WHERE database_name = $1 AND schema_name = $2 ORDER BY table_name, column_index";
             command.Parameters.Add(new DuckDBParameter(DuckDbSql.Catalog));
             command.Parameters.Add(new DuckDBParameter(schema));
-            command.Parameters.Add(new DuckDBParameter(table));
             using var reader = command.ExecuteReader();
             while (reader.Read())
             {
-                name = reader.GetString(0);
-                columns.Add(new ColumnInfo(reader.GetString(1), reader.GetString(2)));
+                var tableName = reader.GetString(0);
+                if (string.Equals(tableName, table, StringComparison.OrdinalIgnoreCase))
+                {
+                    name = tableName;
+                    columns.Add(new ColumnInfo(reader.GetString(1), reader.GetString(2).ToUpperInvariant()));
+                }
             }
         }
 
-        long rows;
-        using (var command = connection.CreateCommand())
-        {
-#pragma warning disable CA2100 // Identifiers come from the catalog and are quoted.
-            command.CommandText = $"SELECT count(*) FROM {DuckDbSql.Table(schema, name)}";
-#pragma warning restore CA2100
-            using var registration = token.Register(command.Cancel);
-            rows = Convert.ToInt64(command.ExecuteScalar(), CultureInfo.InvariantCulture);
-        }
-
+        name ??= table;
+        var rows = CountRows(connection, schema, name, token);
         var display = string.Equals(schema, "main", StringComparison.Ordinal) ? name : schema + "." + name;
         return new WorkspaceTableInfo(display, columns, rows);
+    }
+
+    /// <summary>Exact row count of a workspace table.</summary>
+    internal static long CountRows(DuckDBConnection connection, string schema, string table, CancellationToken token = default)
+    {
+        using var command = connection.CreateCommand();
+#pragma warning disable CA2100 // Identifiers come from the catalog and are quoted.
+        command.CommandText = $"SELECT {DuckDbSql.System}count_star() FROM {DuckDbSql.Table(schema, table)}";
+#pragma warning restore CA2100
+        using var registration = token.Register(command.Cancel);
+        return Convert.ToInt64(command.ExecuteScalar(), CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>
+    /// The base tables of an attached catalog (schema, name, the CREATE statement DuckDB keeps),
+    /// without the app's staging tables, ordered by schema and name.
+    /// </summary>
+    internal static List<(string Schema, string Name, string? Sql)> BaseTables(DuckDBConnection connection, string catalog)
+    {
+        var tables = new List<(string Schema, string Name, string? Sql)>();
+        using var command = connection.CreateCommand();
+        command.CommandText = $"SELECT schema_name, table_name, sql FROM {DuckDbSql.System}duckdb_tables() WHERE database_name = $1 AND NOT temporary ORDER BY schema_name, table_name";
+        command.Parameters.Add(new DuckDBParameter(catalog));
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            var name = reader.GetString(1);
+            if (!name.StartsWith(DuckDbSql.StagingPrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                tables.Add((reader.GetString(0), name, reader.IsDBNull(2) ? null : reader.GetString(2)));
+            }
+        }
+
+        return tables;
     }
 
     /// <summary>
     /// Replaces or creates <paramref name="table"/> from <paramref name="staging"/> in one
     /// transaction. The caller holds the gate and has checked the replace rule.
     /// </summary>
-    internal static void Publish(DuckDBConnection connection, string staging, string table, bool replace)
+    internal static void Publish(DuckDBConnection connection, string staging, string table, bool replace) =>
+        PublishAll(connection, [("main", staging, table)], replace);
+
+    /// <summary>
+    /// Renames each staging table to its final name in one transaction, dropping an existing
+    /// table or view of that name first when <paramref name="replace"/>. The caller holds the
+    /// gate and has checked the replace rule.
+    /// </summary>
+    internal static void PublishAll(DuckDBConnection connection, IReadOnlyList<(string Schema, string Staging, string Table)> tables, bool replace)
     {
         DuckDbSql.Execute(connection, "BEGIN TRANSACTION");
         try
         {
-            if (replace)
+            foreach (var (schema, staging, table) in tables)
             {
-                switch (ExistingKind(connection, table))
+                if (replace && Existing(connection, schema, table) is { } existing)
                 {
-                    case "VIEW":
-                        DuckDbSql.Execute(connection, "DROP VIEW " + DuckDbSql.MainTable(ExistingName(connection, table)!));
-                        break;
-                    case "TABLE":
-                        DuckDbSql.Execute(connection, "DROP TABLE " + DuckDbSql.MainTable(ExistingName(connection, table)!));
-                        break;
+                    DuckDbSql.Execute(connection, $"DROP {existing.Kind} {DuckDbSql.Table(schema, existing.Name)}");
                 }
+
+                DuckDbSql.Execute(connection, $"ALTER TABLE {DuckDbSql.Table(schema, staging)} RENAME TO {DuckDbSql.Identifier(table)}");
             }
 
-            DuckDbSql.Execute(connection, $"ALTER TABLE {DuckDbSql.MainTable(staging)} RENAME TO {DuckDbSql.Identifier(table)}");
             DuckDbSql.Execute(connection, "COMMIT");
         }
         catch
@@ -461,7 +490,42 @@ internal sealed class DuckDbWorkspace : IWorkspace, IAsyncDisposable
     }
 
     internal static void DropQuietly(DuckDBConnection connection, string staging) =>
-        TryExecute(connection, "DROP TABLE IF EXISTS " + DuckDbSql.MainTable(staging));
+        DropQuietly(connection, "main", staging);
+
+    internal static void DropQuietly(DuckDBConnection connection, string schema, string staging) =>
+        TryExecute(connection, "DROP TABLE IF EXISTS " + DuckDbSql.Table(schema, staging));
+
+    /// <summary>
+    /// The table or view named <paramref name="table"/> (case-insensitively) in a schema of the
+    /// workspace: its kind (<c>TABLE</c> or <c>VIEW</c>) and its name as stored, or null.
+    /// </summary>
+    internal static (string Kind, string Name)? Existing(DuckDBConnection connection, string schema, string table)
+    {
+        foreach (var (kind, sql) in new[]
+        {
+            ("TABLE", $"SELECT table_name FROM {DuckDbSql.System}duckdb_tables() WHERE database_name = $1 AND schema_name = $2 AND NOT temporary"),
+            ("VIEW", $"SELECT view_name FROM {DuckDbSql.System}duckdb_views() WHERE database_name = $1 AND schema_name = $2 AND NOT temporary AND NOT internal"),
+        })
+        {
+            using var command = connection.CreateCommand();
+#pragma warning disable CA2100 // App-built SQL with bound values.
+            command.CommandText = sql;
+#pragma warning restore CA2100
+            command.Parameters.Add(new DuckDBParameter(DuckDbSql.Catalog));
+            command.Parameters.Add(new DuckDBParameter(schema));
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                var name = reader.GetString(0);
+                if (string.Equals(name, table, StringComparison.OrdinalIgnoreCase))
+                {
+                    return (kind, name);
+                }
+            }
+        }
+
+        return null;
+    }
 
     /// <summary>The agent-mode connection, opened (or reopened after file mode) on demand. Caller holds the gate.</summary>
     private DuckDBConnection AgentConnection()
@@ -491,37 +555,11 @@ internal sealed class DuckDbWorkspace : IWorkspace, IAsyncDisposable
         var connection = _connection;
         _connection = null;
         _fileMode = false;
-        if (connection is null)
+        if (connection is not null)
         {
-            return;
-        }
-
-        if (IsHealthy(connection))
-        {
-            connection.Dispose();
-        }
-        else
-        {
-            // See DuckDbEngine: an instance whose log storage points at a file it may not write
-            // fails every statement, and closing it terminates the process (DuckDB 1.5.6). Such
-            // an instance is never closed; its directory is removed by the next start's orphan
-            // clean-up.
-            Quarantine.Add(connection);
-        }
-    }
-
-    /// <summary>Connections that must never be closed (see <see cref="CloseConnection"/>). Kept reachable so no finalizer closes them.</summary>
-    private static readonly System.Collections.Concurrent.ConcurrentBag<DuckDBConnection> Quarantine = [];
-
-    private static bool IsHealthy(DuckDBConnection connection)
-    {
-        try
-        {
-            return DuckDbSql.ScalarLong(connection, "SELECT 42") == 42;
-        }
-        catch (DuckDBException)
-        {
-            return false;
+            // A broken instance is never closed (DuckDbEngine.CloseSafely); its directory is
+            // removed by the next start's orphan clean-up.
+            DuckDbEngine.CloseSafely(connection);
         }
     }
 
@@ -530,7 +568,18 @@ internal sealed class DuckDbWorkspace : IWorkspace, IAsyncDisposable
     /// token, the pause switch and the workspace's lifetime, and maps failures to
     /// <see cref="LocalMcpException"/>.
     /// </summary>
-    private async Task<T> RunAsync<T>(TimeSpan timeout, string what, Func<OperationContext, T> body, CancellationToken cancellationToken)
+    /// <param name="redactions">
+    /// Absolute paths a DuckDB error message may contain, each with the text the agent sees
+    /// instead. The workspace's own directory is always replaced.
+    /// </param>
+    /// <param name="sizeError">The error when the size monitor stops the call; the workspace size cap by default.</param>
+    private async Task<T> RunAsync<T>(
+        TimeSpan timeout,
+        string what,
+        Func<OperationContext, T> body,
+        CancellationToken cancellationToken,
+        IReadOnlyList<(string Path, string Display)>? redactions = null,
+        Func<Exception, LocalMcpException>? sizeError = null)
     {
         var pauseToken = _pause.RunningToken;
         using var timeoutSource = timeout < MaxTimerDelay ? new CancellationTokenSource(timeout, _time) : new CancellationTokenSource();
@@ -560,7 +609,7 @@ internal sealed class DuckDbWorkspace : IWorkspace, IAsyncDisposable
 
             if (sizeSource.IsCancellationRequested)
             {
-                throw LimitExceeded(ex);
+                throw sizeError?.Invoke(ex) ?? LimitExceeded(ex);
             }
 
             if (_lifetime.IsCancellationRequested)
@@ -578,7 +627,7 @@ internal sealed class DuckDbWorkspace : IWorkspace, IAsyncDisposable
         }
         catch (DuckDBException ex)
         {
-            throw new LocalMcpException(ErrorCode.QueryError, ex.Message, ex);
+            throw new LocalMcpException(ErrorCode.QueryError, Redact(ex.Message, redactions), ex);
         }
         catch (ObjectDisposedException ex)
         {
@@ -757,32 +806,50 @@ internal sealed class DuckDbWorkspace : IWorkspace, IAsyncDisposable
 
     private static void CheckReplace(DuckDBConnection connection, string table, bool replace)
     {
-        var kind = ExistingKind(connection, table);
-        if (kind is not null && !replace)
+        if (!replace && Existing(connection, "main", table) is { } existing)
         {
             throw new LocalMcpException(
                 ErrorCode.Usage,
-                $"The workspace already has a {kind.ToLowerInvariant()} named '{ExistingName(connection, table)}'. Pass replace to overwrite it or choose another name.");
+                $"The workspace already has a {existing.Kind.ToLowerInvariant()} named '{existing.Name}'. Pass replace to overwrite it or choose another name.");
         }
     }
 
-    /// <summary>"TABLE", "VIEW" or null for a name in the workspace's main schema, case-insensitively.</summary>
-    private static string? ExistingKind(DuckDBConnection connection, string table)
+    /// <summary>Pairs of absolute path and agent-facing text for <see cref="RunAsync{T}"/>.</summary>
+    private static (string Path, string Display)[] Redactions(params string[] pairs)
     {
-        using var command = connection.CreateCommand();
-        command.CommandText = "SELECT CASE WHEN table_type = 'VIEW' THEN 'VIEW' ELSE 'TABLE' END FROM information_schema.tables WHERE table_catalog = $1 AND table_schema = 'main' AND lower(table_name) = lower($2) LIMIT 1";
-        command.Parameters.Add(new DuckDBParameter(DuckDbSql.Catalog));
-        command.Parameters.Add(new DuckDBParameter(table));
-        return command.ExecuteScalar() as string;
+        var result = new (string, string)[pairs.Length / 2];
+        for (var i = 0; i < result.Length; i++)
+        {
+            result[i] = (pairs[2 * i], pairs[(2 * i) + 1]);
+        }
+
+        return result;
     }
 
-    private static string? ExistingName(DuckDBConnection connection, string table)
+    /// <summary>
+    /// Replaces absolute paths in a DuckDB message with what the agent may see (SPEC 5: errors
+    /// never contain absolute paths): the given paths, the workspace's own directory, and the
+    /// user profile (DuckDB names its extension directory under it, for example when
+    /// <c>duckdb_extensions()</c> is refused).
+    /// </summary>
+    private string Redact(string message, IReadOnlyList<(string Path, string Display)>? redactions)
     {
-        using var command = connection.CreateCommand();
-        command.CommandText = "SELECT table_name FROM information_schema.tables WHERE table_catalog = $1 AND table_schema = 'main' AND lower(table_name) = lower($2) LIMIT 1";
-        command.Parameters.Add(new DuckDBParameter(DuckDbSql.Catalog));
-        command.Parameters.Add(new DuckDBParameter(table));
-        return command.ExecuteScalar() as string;
+        var pairs = (redactions ?? [])
+            .Concat([(Directory, "<workspace>"), (Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "<user profile>")])
+            .OrderByDescending(p => p.Item1.Length);
+        foreach (var (path, display) in pairs)
+        {
+            if (string.IsNullOrEmpty(path))
+            {
+                continue;
+            }
+
+            message = message
+                .Replace(path, display, StringComparison.OrdinalIgnoreCase)
+                .Replace(path.Replace('\\', '/'), display, StringComparison.OrdinalIgnoreCase);
+        }
+
+        return message;
     }
 
     private static void RequireTableName(string table)
@@ -796,7 +863,7 @@ internal sealed class DuckDbWorkspace : IWorkspace, IAsyncDisposable
     }
 
     /// <summary>The path as the agent names it, <c>&lt;folder&gt;/&lt;relative path&gt;</c>, when it lies under the folder.</summary>
-    private static string AgentPath(ResolvedPath file, string target)
+    internal static string AgentPath(ResolvedPath file, string target)
     {
         try
         {

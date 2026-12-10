@@ -60,8 +60,20 @@ internal sealed record WorkspaceEngineSettings
 /// export file next to it), then external access off and the configuration locked. Only SQL
 /// the app builds runs here: <c>CREATE TABLE ... AS SELECT * FROM read_csv('path')</c> and
 /// <c>COPY staging_table TO 'path'</c>. An export first materialises the agent's query into a
-/// staging table in agent mode, so not even the export's query runs with file access.</item>
+/// staging table in agent mode, so not even the export's query runs with file access. Saved
+/// workspaces (<c>workspace_save</c>, <c>workspace_open</c>) work the same way: <c>ATTACH</c> of
+/// exactly one DuckDB file (read-only for an open), <c>CREATE TABLE ... AS SELECT * FROM</c> a
+/// table named with its catalog, <c>DETACH</c>. DuckDB checks an attached file's WAL
+/// (<c>file.wal</c>) and, when checkpointing, <c>file.wal.checkpoint</c> against
+/// <c>allowed_paths</c> too, so those two names are allowed with the file
+/// (<see cref="AllowedFor"/>).</item>
 /// </list>
+/// <para>Macros: agent SQL can create macros named like built-in functions
+/// (<c>CREATE MACRO count(x)</c>, a table macro <c>read_csv</c> or <c>duckdb_tables</c>), and an
+/// unqualified call then runs the macro on any instance opened on the workspace file, file mode
+/// included, and also inside system views such as <c>information_schema.tables</c>. App SQL
+/// therefore calls every function as <c>system.main.name</c> (<see cref="DuckDbSql.System"/>) and
+/// uses no system views.</para>
 /// <para>Switching modes closes the database instance and reopens the same file; calls of a
 /// session are serialised, so agent SQL never runs while a file-mode instance is open. If the
 /// instance could not be closed (a leaked connection), the setup statements fail on the locked
@@ -75,7 +87,7 @@ internal sealed record WorkspaceEngineSettings
 /// and <i>closing</i> the instance then terminates the process (fail-fast in the native
 /// destructor, seen as exit code 0xC0000409). The workspace therefore probes an instance before
 /// closing it and keeps a broken one open for the rest of the process
-/// (<see cref="DuckDbWorkspace"/>, <c>CloseConnection</c>); the session's workspace is
+/// (<see cref="CloseSafely"/>); the session's workspace is
 /// unusable, the app survives, and the next start's orphan clean-up removes the files. The
 /// plain spelling is also refused up front with <c>USAGE</c>.</para>
 /// </remarks>
@@ -92,6 +104,31 @@ internal static class DuckDbEngine
         }
 
         return Open(databasePath, tempDirectory, maxTempBytes, settings, allowedPaths);
+    }
+
+    /// <summary>
+    /// The paths file mode allows for one attached DuckDB file: the file, its WAL and the WAL's
+    /// checkpoint file.
+    /// </summary>
+    public static IReadOnlyList<string> AllowedFor(string databaseFile) =>
+        [databaseFile, databaseFile + ".wal", databaseFile + ".wal.checkpoint"];
+
+    /// <summary>
+    /// Closes a connection unless its instance is broken: an instance whose log storage points at
+    /// a file it may not write fails every statement, and closing it terminates the process (see
+    /// the remarks above). Such an instance is kept open for the rest of the process instead.
+    /// </summary>
+    public static void CloseSafely(DuckDBConnection connection)
+    {
+        ArgumentNullException.ThrowIfNull(connection);
+        if (IsHealthy(connection))
+        {
+            connection.Dispose();
+        }
+        else
+        {
+            Quarantine.Add(connection);
+        }
     }
 
     /// <summary>The statements that lock an instance down, in the order DuckDB requires.</summary>
@@ -125,6 +162,21 @@ internal static class DuckDbEngine
         statements.Add("SET enable_external_access = false");
         statements.Add("SET lock_configuration = true");
         return statements;
+    }
+
+    /// <summary>Connections that must never be closed (see <see cref="CloseSafely"/>). Kept reachable so no finalizer closes them.</summary>
+    private static readonly System.Collections.Concurrent.ConcurrentBag<DuckDBConnection> Quarantine = [];
+
+    private static bool IsHealthy(DuckDBConnection connection)
+    {
+        try
+        {
+            return DuckDbSql.ScalarLong(connection, "SELECT 42") == 42;
+        }
+        catch (DuckDBException)
+        {
+            return false;
+        }
     }
 
     private static DuckDBConnection Open(string databasePath, string tempDirectory, long maxTempBytes, WorkspaceEngineSettings settings, IReadOnlyList<string> allowedPaths)

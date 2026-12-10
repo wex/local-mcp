@@ -23,6 +23,7 @@ internal sealed partial class WorkspaceManager : IWorkspaceManager, ISessionObse
     private readonly IPauseState _pause;
     private readonly TimeProvider _time;
     private readonly ILogger _logger;
+    private readonly SavedWorkspaceStore _saved;
     private readonly ConcurrentDictionary<string, Lazy<Task<DuckDbWorkspace>>> _workspaces = new(StringComparer.Ordinal);
 
     /// <summary>Directory names in use or being created; the orphan clean-up leaves them alone.</summary>
@@ -63,9 +64,13 @@ internal sealed partial class WorkspaceManager : IWorkspaceManager, ISessionObse
         _pause = pause;
         _time = time;
         _logger = (ILogger?)logger ?? NullLogger.Instance;
+        _saved = new SavedWorkspaceStore(paths, settings);
     }
 
-    public async Task<IWorkspace> GetAsync(string sessionId, CancellationToken cancellationToken)
+    public async Task<IWorkspace> GetAsync(string sessionId, CancellationToken cancellationToken) =>
+        await GetWorkspaceAsync(sessionId, cancellationToken).ConfigureAwait(false);
+
+    private async Task<DuckDbWorkspace> GetWorkspaceAsync(string sessionId, CancellationToken cancellationToken)
     {
         if (string.IsNullOrEmpty(sessionId))
         {
@@ -111,8 +116,151 @@ internal sealed partial class WorkspaceManager : IWorkspaceManager, ISessionObse
 
     public ValueTask SessionEndedAsync(string sessionId) => CloseAsync(sessionId);
 
+    public ISavedWorkspaces Saved => _saved;
+
+    public async Task<WorkspaceSaveResult> SaveAsync(string sessionId, SavedWorkspaceLocation target, bool overwrite, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        var started = _time.GetTimestamp();
+        if (target.Name is { } name)
+        {
+            SavedWorkspaceStore.RequireName(name);
+            var workspace = await GetWorkspaceAsync(sessionId, cancellationToken).ConfigureAwait(false);
+            using var lease = await _saved.AcquireAsync(name, workspace.Options.FileTimeout, cancellationToken).ConfigureAwait(false);
+            var existing = _saved.ExistingPath(name);
+            var final = existing ?? _saved.PathFor(name);
+            var exists = existing is not null;
+            if (exists && !overwrite)
+            {
+                throw new LocalMcpException(
+                    ErrorCode.Usage,
+                    $"A saved workspace named '{_saved.ActualName(final)}' already exists. Pass overwrite true to replace it, or choose another name (list_saved_workspaces shows the names).");
+            }
+
+            var cap = _saved.MaxTotalBytes;
+            var others = _saved.TotalBytes(except: name);
+            LocalMcpException Full(Exception? inner) => new(
+                ErrorCode.LimitExceeded,
+                $"The saved workspaces would exceed their total size limit set in the app ({WorkspaceSettingsRules.FormatBytes(cap)}; {WorkspaceSettingsRules.FormatBytes(others)} used by other saved workspaces). Ask the user to delete saved workspaces they no longer need on the Workspace page, or drop tables before saving.",
+                inner);
+            if (others >= cap)
+            {
+                throw Full(null);
+            }
+
+            var temp = _saved.NewTempPath(name);
+            try
+            {
+                var tables = await workspace.SaveToFileAsync(temp, name, cap - others, Full, cancellationToken).ConfigureAwait(false);
+                try
+                {
+                    File.Move(temp, final, overwrite: exists);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    throw new LocalMcpException(ErrorCode.Internal, $"The saved workspace '{name}' could not be written; see the app log.", ex);
+                }
+
+                _saved.Saved(name);
+                return new WorkspaceSaveResult(tables, DuckDbWorkspace.FileSize(final), ElapsedMs(started));
+            }
+            finally
+            {
+                _saved.ReleaseTemp(temp);
+            }
+        }
+
+        var file = target.File!;
+        var workspaceForFile = await GetWorkspaceAsync(sessionId, cancellationToken).ConfigureAwait(false);
+        var path = Path.GetFullPath(file.FullPath);
+        var display = DuckDbWorkspace.AgentPath(file, path);
+        var tempFile = Path.Combine(Path.GetDirectoryName(path)!, "." + Path.GetFileName(path) + "." + Guid.NewGuid().ToString("N") + ".tmp");
+        try
+        {
+            var tables = await workspaceForFile.SaveToFileAsync(
+                tempFile,
+                display,
+                maxBytes: null,
+                inner => new LocalMcpException(ErrorCode.LimitExceeded, "The file grew past its limit.", inner),
+                cancellationToken).ConfigureAwait(false);
+            try
+            {
+                // Replace an existing file only when the resolver saw it and the agent asked.
+                File.Move(tempFile, path, overwrite: file.Overwrite);
+            }
+            catch (IOException ex) when (!file.Overwrite && File.Exists(path))
+            {
+                throw new LocalMcpException(
+                    ErrorCode.Usage,
+                    $"'{display}' was created by someone else while the save ran. Pass overwrite true to replace it, or choose another name.",
+                    ex);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                throw new LocalMcpException(ErrorCode.Usage, $"'{display}' could not be written.", ex);
+            }
+
+            return new WorkspaceSaveResult(tables, DuckDbWorkspace.FileSize(path), ElapsedMs(started));
+        }
+        finally
+        {
+            foreach (var leftover in DuckDbEngine.AllowedFor(tempFile))
+            {
+                TryDeleteFile(leftover);
+            }
+        }
+    }
+
+    public async Task<WorkspaceOpenResult> OpenAsync(string sessionId, SavedWorkspaceLocation source, bool replace, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        var started = _time.GetTimestamp();
+        if (source.Name is { } name)
+        {
+            SavedWorkspaceStore.RequireName(name);
+            var workspace = await GetWorkspaceAsync(sessionId, cancellationToken).ConfigureAwait(false);
+            using var lease = await _saved.AcquireAsync(name, workspace.Options.FileTimeout, cancellationToken).ConfigureAwait(false);
+            var path = _saved.ExistingPath(name);
+            if (path is null)
+            {
+                throw new LocalMcpException(ErrorCode.Usage, $"There is no saved workspace named '{name}'. list_saved_workspaces shows the saved workspaces.");
+            }
+
+            RequireFits(DuckDbWorkspace.FileSize(path), name, workspace);
+            DuckDbFile.CheckHeader(path, name);
+            var tables = await workspace.OpenFromFileAsync(path, name, replace, cancellationToken).ConfigureAwait(false);
+            return new WorkspaceOpenResult(tables, ElapsedMs(started));
+        }
+
+        // A file from a shared folder is copied first into the session's own directory: DuckDB
+        // then reads a private file that cannot change underneath, and no WAL or other file next
+        // to the user's file is ever opened.
+        var file = source.File!;
+        var target = await GetWorkspaceAsync(sessionId, cancellationToken).ConfigureAwait(false);
+        var display = DuckDbWorkspace.AgentPath(file, Path.GetFullPath(file.FullPath));
+        var copy = Path.Combine(target.Directory, "open-" + Guid.NewGuid().ToString("N") + SavedWorkspaceNames.FileExtension);
+        try
+        {
+            await CopyBoundedAsync(file.FullPath, copy, display, target, cancellationToken).ConfigureAwait(false);
+            DuckDbFile.CheckHeader(copy, display);
+            var tables = await target.OpenFromFileAsync(copy, display, replace, cancellationToken).ConfigureAwait(false);
+            return new WorkspaceOpenResult(tables, ElapsedMs(started));
+        }
+        finally
+        {
+            foreach (var leftover in DuckDbEngine.AllowedFor(copy))
+            {
+                TryDeleteFile(leftover);
+            }
+        }
+    }
+
     public async Task CleanUpOrphansAsync(CancellationToken cancellationToken)
     {
+        // Saved workspaces live in their own folder and are never removed; only the temporary
+        // files of saves that did not finish are.
+        _saved.CleanUpTempFiles();
+
         var root = _paths.WorkspacesDirectory;
         if (!Directory.Exists(root))
         {
@@ -172,6 +320,67 @@ internal sealed partial class WorkspaceManager : IWorkspaceManager, ISessionObse
             throw;
         }
     }
+
+    /// <summary>Fails with <see cref="ErrorCode.LimitExceeded"/> when a file is larger than the workspace may become.</summary>
+    private static void RequireFits(long bytes, string display, DuckDbWorkspace workspace)
+    {
+        if (bytes > workspace.Options.MaxBytesPerWorkspace)
+        {
+            throw new LocalMcpException(
+                ErrorCode.LimitExceeded,
+                $"'{display}' ({WorkspaceSettingsRules.FormatBytes(bytes)}) is larger than the workspace size limit set in the app ({WorkspaceSettingsRules.FormatBytes(workspace.Options.MaxBytesPerWorkspace)}).");
+        }
+    }
+
+    /// <summary>
+    /// Copies a file from a shared folder to <paramref name="copy"/>, refusing one larger than
+    /// the workspace may become, within the import/export timeout.
+    /// </summary>
+    private async Task CopyBoundedAsync(string source, string copy, string display, DuckDbWorkspace workspace, CancellationToken cancellationToken)
+    {
+        var limit = workspace.Options.MaxBytesPerWorkspace;
+        using var timeout = new CancellationTokenSource(workspace.Options.FileTimeout, _time);
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeout.Token, _pause.RunningToken);
+        try
+        {
+            await using var input = new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 16, FileOptions.Asynchronous | FileOptions.SequentialScan);
+            RequireFits(input.Length, display, workspace);
+            await using var output = new FileStream(copy, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1 << 16, FileOptions.Asynchronous);
+            var buffer = new byte[1 << 16];
+            long total = 0;
+            int read;
+            while ((read = await input.ReadAsync(buffer, linked.Token).ConfigureAwait(false)) > 0)
+            {
+                total += read;
+                RequireFits(total, display, workspace);
+                await output.WriteAsync(buffer.AsMemory(0, read), linked.Token).ConfigureAwait(false);
+            }
+        }
+        catch (OperationCanceledException ex) when (!cancellationToken.IsCancellationRequested)
+        {
+            throw _pause.RunningToken.IsCancellationRequested
+                ? new LocalMcpException(ErrorCode.Paused, "The user paused the server; opening the file was cancelled.", ex)
+                : new LocalMcpException(ErrorCode.Timeout, $"Reading '{display}' did not finish in time.", ex);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            throw new LocalMcpException(ErrorCode.Usage, $"'{display}' could not be read.", ex);
+        }
+    }
+
+    private static void TryDeleteFile(string path)
+    {
+        try
+        {
+            File.Delete(path);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // A leftover in a session directory goes with the session; one in a shared folder is a hidden .tmp file.
+        }
+    }
+
+    private long ElapsedMs(long started) => (long)_time.GetElapsedTime(started).TotalMilliseconds;
 
     /// <summary>Deletes a directory, retrying briefly: Windows may hold a just-closed file for a moment.</summary>
     private async Task DeleteDirectoryAsync(string directory)

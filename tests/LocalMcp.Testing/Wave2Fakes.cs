@@ -38,6 +38,113 @@ public sealed class FakeWorkspaceManager : IWorkspaceManager, ISessionObserver
     public Task CleanUpOrphansAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
     public ValueTask SessionEndedAsync(string sessionId) => CloseAsync(sessionId);
+
+    public InMemorySavedWorkspaces SavedStore { get; } = new();
+
+    public ISavedWorkspaces Saved => SavedStore;
+
+    /// <summary>Handles <see cref="SaveAsync"/>; unset throws <see cref="NotImplementedException"/>.</summary>
+    public Func<string, SavedWorkspaceLocation, bool, CancellationToken, Task<WorkspaceSaveResult>>? OnSave { get; set; }
+
+    /// <summary>Handles <see cref="OpenAsync"/>; unset throws <see cref="NotImplementedException"/>.</summary>
+    public Func<string, SavedWorkspaceLocation, bool, CancellationToken, Task<WorkspaceOpenResult>>? OnOpen { get; set; }
+
+    public Task<WorkspaceSaveResult> SaveAsync(string sessionId, SavedWorkspaceLocation target, bool overwrite, CancellationToken cancellationToken) =>
+        (OnSave ?? throw new NotImplementedException("Set OnSave on FakeWorkspaceManager in this test."))(sessionId, target, overwrite, cancellationToken);
+
+    public Task<WorkspaceOpenResult> OpenAsync(string sessionId, SavedWorkspaceLocation source, bool replace, CancellationToken cancellationToken) =>
+        (OnOpen ?? throw new NotImplementedException("Set OnOpen on FakeWorkspaceManager in this test."))(sessionId, source, replace, cancellationToken);
+}
+
+/// <summary>
+/// In-memory <see cref="ISavedWorkspaces"/>: a list of entries the test sets, with the name
+/// rule and case-insensitive uniqueness of the real store. <see cref="OnList"/> can make the
+/// listing fail or block.
+/// </summary>
+public sealed class InMemorySavedWorkspaces : ISavedWorkspaces
+{
+    private readonly Lock _lock = new();
+    private readonly List<SavedWorkspaceInfo> _items = [];
+
+    public InMemorySavedWorkspaces(params SavedWorkspaceInfo[] items)
+    {
+        _items.AddRange(items);
+    }
+
+    public event EventHandler? Changed;
+
+    public string Directory { get; set; } = @"C:\data\local-mcp\workspaces-saved";
+
+    /// <summary>Runs before each listing.</summary>
+    public Func<CancellationToken, Task>? OnList { get; set; }
+
+    public void Add(SavedWorkspaceInfo item)
+    {
+        lock (_lock)
+        {
+            _items.Add(item);
+        }
+
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    public async Task<IReadOnlyList<SavedWorkspaceInfo>> ListAsync(CancellationToken cancellationToken = default)
+    {
+        if (OnList is { } onList)
+        {
+            await onList(cancellationToken);
+        }
+
+        lock (_lock)
+        {
+            return _items.OrderBy(i => i.Name, StringComparer.OrdinalIgnoreCase).ToList();
+        }
+    }
+
+    public Task DeleteAsync(string name, CancellationToken cancellationToken = default)
+    {
+        lock (_lock)
+        {
+            var index = _items.FindIndex(i => string.Equals(i.Name, name, StringComparison.OrdinalIgnoreCase));
+            if (index < 0)
+            {
+                throw new LocalMcpException(ErrorCode.Usage, $"There is no saved workspace named '{name}'.");
+            }
+
+            _items.RemoveAt(index);
+        }
+
+        Changed?.Invoke(this, EventArgs.Empty);
+        return Task.CompletedTask;
+    }
+
+    public Task RenameAsync(string name, string newName, CancellationToken cancellationToken = default)
+    {
+        lock (_lock)
+        {
+            if (!SavedWorkspaceNames.IsValid(newName))
+            {
+                throw new LocalMcpException(ErrorCode.Usage, $"'{newName}' is not a valid name. {SavedWorkspaceNames.Rule}");
+            }
+
+            var index = _items.FindIndex(i => string.Equals(i.Name, name, StringComparison.OrdinalIgnoreCase));
+            if (index < 0)
+            {
+                throw new LocalMcpException(ErrorCode.Usage, $"There is no saved workspace named '{name}'.");
+            }
+
+            if (!string.Equals(name, newName, StringComparison.OrdinalIgnoreCase)
+                && _items.Exists(i => string.Equals(i.Name, newName, StringComparison.OrdinalIgnoreCase)))
+            {
+                throw new LocalMcpException(ErrorCode.Usage, $"A saved workspace named '{newName}' already exists.");
+            }
+
+            _items[index] = _items[index] with { Name = newName };
+        }
+
+        Changed?.Invoke(this, EventArgs.Empty);
+        return Task.CompletedTask;
+    }
 }
 
 /// <summary><see cref="IWorkspace"/> whose behaviour is set per test. Unset members throw <see cref="NotImplementedException"/>.</summary>

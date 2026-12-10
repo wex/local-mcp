@@ -34,6 +34,12 @@ public sealed record WorkspaceOptions
 
     /// <summary>DuckDB <c>threads</c> of one workspace.</summary>
     public int Threads { get; init; } = Math.Clamp(Environment.ProcessorCount / 2, 1, 4);
+
+    /// <summary>
+    /// Cap on all saved workspaces together (<see cref="ISavedWorkspaces"/>). A
+    /// <c>workspace_save</c> that would go above it fails with <see cref="ErrorCode.LimitExceeded"/>.
+    /// </summary>
+    public long MaxBytesSavedWorkspaces { get; init; } = 20L * 1024 * 1024 * 1024;
 }
 
 /// <summary>
@@ -76,6 +82,115 @@ public static class WorkspaceNames
 }
 
 /// <summary>
+/// Saved workspace names: 1-64 characters from <c>[A-Za-z0-9._-]</c>, starting with a letter or
+/// digit, not ending with a dot, case-insensitive. Names that Windows reserves for devices
+/// (<c>CON</c>, <c>NUL</c>, <c>COM1</c>, ... also before a dot) are refused. The file is
+/// <c>&lt;name&gt;.duckdb</c>.
+/// </summary>
+public static class SavedWorkspaceNames
+{
+    public const int MaxLength = 64;
+
+    /// <summary>Extension of saved workspace files and of DuckDB files in shared folders.</summary>
+    public const string FileExtension = ".duckdb";
+
+    private static readonly string[] DeviceNames =
+        ["CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$", "COM0", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9", "LPT0", "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9"];
+
+    public static bool IsValid(string? name)
+    {
+        if (string.IsNullOrEmpty(name) || name.Length > MaxLength || !char.IsAsciiLetterOrDigit(name[0]) || name[^1] == '.')
+        {
+            return false;
+        }
+
+        foreach (var c in name)
+        {
+            if (!(char.IsAsciiLetterOrDigit(c) || c is '.' or '_' or '-'))
+            {
+                return false;
+            }
+        }
+
+        var stem = name.Split('.')[0];
+        return !DeviceNames.Contains(stem, StringComparer.OrdinalIgnoreCase);
+    }
+
+    /// <summary>Why <paramref name="name"/> is not valid, for a <see cref="ErrorCode.Usage"/> message.</summary>
+    public static string Rule =>
+        $"Use 1-{MaxLength} letters, digits, dots, underscores or hyphens, starting with a letter or digit and not ending with a dot (for example 'sales_2026').";
+}
+
+/// <summary>A saved workspace as listed for the user and agents.</summary>
+/// <param name="Name">The name, in the case it was saved with.</param>
+/// <param name="SizeBytes">Size of the file.</param>
+/// <param name="Tables">Its tables (<c>schema.table</c> outside <c>main</c>), empty when <paramref name="Problem"/> is set.</param>
+/// <param name="Modified">When it was last saved.</param>
+/// <param name="Problem">Why the file could not be read, or null.</param>
+public sealed record SavedWorkspaceInfo(string Name, long SizeBytes, IReadOnlyList<string> Tables, DateTimeOffset Modified, string? Problem = null);
+
+/// <summary>
+/// Where <c>workspace_save</c> writes or <c>workspace_open</c> reads: a saved workspace by
+/// name, or a DuckDB file in a shared folder that <see cref="ISharedFolders"/> resolved.
+/// Exactly one of <see cref="Name"/> and <see cref="File"/> is set.
+/// </summary>
+public sealed record SavedWorkspaceLocation
+{
+    private SavedWorkspaceLocation(string? name, ResolvedPath? file)
+    {
+        Name = name;
+        File = file;
+    }
+
+    public string? Name { get; }
+
+    public ResolvedPath? File { get; }
+
+    /// <summary>A saved workspace; the name is checked by the store (<see cref="SavedWorkspaceNames"/>).</summary>
+    public static SavedWorkspaceLocation Saved(string name) => new(name ?? throw new ArgumentNullException(nameof(name)), null);
+
+    /// <summary>
+    /// A file in a shared folder, resolved for <see cref="FileIntent.Write"/> (save, with the
+    /// overwrite decision) or <see cref="FileIntent.Read"/> (open).
+    /// </summary>
+    public static SavedWorkspaceLocation InFile(ResolvedPath file) => new(null, file ?? throw new ArgumentNullException(nameof(file)));
+}
+
+/// <summary>Result of a save: the tables written, the file's size and the time taken.</summary>
+public sealed record WorkspaceSaveResult(IReadOnlyList<WorkspaceTableInfo> Tables, long Bytes, long ElapsedMs);
+
+/// <summary>Result of an open: the tables created in the session's workspace.</summary>
+public sealed record WorkspaceOpenResult(IReadOnlyList<WorkspaceTableInfo> Tables, long ElapsedMs);
+
+/// <summary>
+/// The saved, named workspaces (WP 4C): DuckDB files under the app's data directory that
+/// outlive sessions and restarts, within their own total size cap
+/// (<see cref="WorkspaceOptions.MaxBytesSavedWorkspaces"/>). Agents save and open them through
+/// <see cref="IWorkspaceManager"/>; deleting and renaming is for the user only (the Workspace
+/// page) and is not exposed as an MCP tool.
+/// </summary>
+public interface ISavedWorkspaces
+{
+    /// <summary>The folder holding the saved workspaces, shown to the user.</summary>
+    string Directory { get; }
+
+    /// <summary>The saved workspaces by name. A file that cannot be read is listed with a <see cref="SavedWorkspaceInfo.Problem"/>.</summary>
+    Task<IReadOnlyList<SavedWorkspaceInfo>> ListAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Deletes a saved workspace; an unknown name fails with <see cref="ErrorCode.Usage"/>.</summary>
+    Task DeleteAsync(string name, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Renames a saved workspace. Fails with <see cref="ErrorCode.Usage"/> for an unknown or
+    /// invalid name or when <paramref name="newName"/> is taken (a change of case only is allowed).
+    /// </summary>
+    Task RenameAsync(string name, string newName, CancellationToken cancellationToken = default);
+
+    /// <summary>Raised after a save, delete or rename.</summary>
+    event EventHandler? Changed;
+}
+
+/// <summary>
 /// One workspace per MCP session (WP 2A). Also an <see cref="ISessionObserver"/>: the
 /// workspace of a session is closed and its file deleted when the session ends.
 /// </summary>
@@ -87,8 +202,35 @@ public interface IWorkspaceManager
     /// <summary>Closes and deletes the session's workspace, if it has one. Never throws.</summary>
     ValueTask CloseAsync(string sessionId);
 
-    /// <summary>Deletes workspace files left by a crash (no live session owns them). Called once at start-up.</summary>
+    /// <summary>
+    /// Deletes workspace files left by a crash (no live session owns them), and temporary files
+    /// of saves that did not finish. Saved workspaces are never removed. Called once at start-up.
+    /// </summary>
     Task CleanUpOrphansAsync(CancellationToken cancellationToken);
+
+    /// <summary>The saved workspaces (list, and the user's delete and rename).</summary>
+    ISavedWorkspaces Saved { get; }
+
+    /// <summary>
+    /// Writes the tables of the session's workspace (columns and rows; not views, macros,
+    /// constraints or indexes) to a new DuckDB file: a saved workspace, replacing one of that
+    /// name only when <paramref name="overwrite"/>, within
+    /// <see cref="WorkspaceOptions.MaxBytesSavedWorkspaces"/>; or a file in a shared folder,
+    /// replacing it only when the <see cref="ResolvedPath"/> says so. Fails with
+    /// <see cref="ErrorCode.Usage"/> when the workspace has no tables.
+    /// </summary>
+    Task<WorkspaceSaveResult> SaveAsync(string sessionId, SavedWorkspaceLocation target, bool overwrite, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Copies the tables of a saved workspace or of a DuckDB file in a shared folder into the
+    /// session's workspace. The source is untrusted: it is read only in file mode, read-only,
+    /// with nothing else allowed, and only its tables' rows are copied (views, macros and settings
+    /// in it are ignored). A table name that exists in the workspace fails with
+    /// <see cref="ErrorCode.Usage"/> unless <paramref name="replace"/>; nothing is changed then.
+    /// The workspace size cap applies. A file written by a newer DuckDB fails with
+    /// <see cref="ErrorCode.Usage"/>.
+    /// </summary>
+    Task<WorkspaceOpenResult> OpenAsync(string sessionId, SavedWorkspaceLocation source, bool replace, CancellationToken cancellationToken);
 }
 
 /// <summary>

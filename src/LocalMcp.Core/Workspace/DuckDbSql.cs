@@ -18,6 +18,21 @@ internal static class DuckDbSql
     /// </summary>
     public const string StagingPrefix = "__local_mcp_";
 
+    /// <summary>
+    /// Prefix for every function app SQL calls: <c>system.main.count(*)</c>,
+    /// <c>system.main.duckdb_tables()</c>, <c>system.main.read_csv(...)</c>.
+    /// </summary>
+    /// <remarks>
+    /// Verified on DuckDB 1.5.6: agent SQL can create macros in the workspace with the names of
+    /// built-in functions (<c>CREATE MACRO count(x) AS ...</c>, a table macro
+    /// <c>duckdb_tables()</c>, <c>read_csv</c>, <c>lower</c>), and an unqualified call then runs
+    /// the macro, also on a file-mode instance and inside system views such as
+    /// <c>information_schema.tables</c>. A function named with the <c>system</c> catalog always
+    /// resolves to the built-in (agent SQL cannot attach a catalog). Operators (<c>=</c>,
+    /// <c>NOT</c>) are not looked up as macros.
+    /// </remarks>
+    public const string System = "system.main.";
+
     public static string Identifier(string name) => "\"" + name.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"";
 
     public static string Literal(string value) => "'" + value.Replace("'", "''", StringComparison.Ordinal) + "'";

@@ -25,8 +25,8 @@ public sealed class ComposedWorkspaceTests : IAsyncLifetime
 {
     private static readonly string[] AllTools =
     [
-        "db_describe", "db_exec", "db_query", "db_schema", "db_tables", "list_profiles", "list_saved_scripts", "list_shared_files", "list_shared_folders", "run_js", "run_saved_script",
-        "workspace_export", "workspace_import", "workspace_load", "workspace_query", "workspace_tables",
+        "db_describe", "db_exec", "db_query", "db_schema", "db_tables", "list_profiles", "list_saved_scripts", "list_saved_workspaces", "list_shared_files", "list_shared_folders", "run_js",
+        "run_saved_script", "workspace_export", "workspace_import", "workspace_load", "workspace_open", "workspace_query", "workspace_save", "workspace_tables",
     ];
 
     private static readonly HashSet<string> KnownArguments =
@@ -308,6 +308,84 @@ public sealed class ComposedWorkspaceTests : IAsyncLifetime
     {
         var result = await CallAsync(client, "db_query", ct, ("profile", "shop"), ("sql", "SELECT total FROM orders ORDER BY id"));
         return result.GetProperty("rows").EnumerateArray().Select(r => r.GetProperty("total").GetString()).ToList();
+    }
+
+    [Fact]
+    public async Task A_saved_workspace_outlives_its_session_and_opens_in_the_next()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var (first, pipe) = await ConnectWithPipeAsync(ct);
+        await CallAsync(first, "workspace_load", ct, ("profile", "shop"), ("sql", "SELECT id, total FROM orders ORDER BY id"), ("table", "orders"), ("max_rows", 2), ("timeout_seconds", 30));
+        var saved = await CallAsync(first, "workspace_save", ct, ("name", "Shop-Orders"));
+        Assert.Equal("Shop-Orders", saved.GetProperty("name").GetString());
+        Assert.Equal(2, Assert.Single(saved.GetProperty("tables").EnumerateArray()).GetProperty("row_count").GetInt64());
+
+        var again = await first.CallToolAsync("workspace_save", Args(("name", "shop-orders")), cancellationToken: ct);
+        Assert.Equal("USAGE", ErrorCodeOf(again));
+
+        // The session ends; its workspace goes, the saved one stays.
+        await first.DisposeAsync();
+        await pipe.DisposeAsync();
+        var deadline = DateTime.UtcNow.AddSeconds(10);
+        while (Directory.EnumerateFileSystemEntries(_paths.WorkspacesDirectory).Any() && DateTime.UtcNow < deadline)
+        {
+            await Task.Delay(100, ct);
+        }
+
+        await using var second = await ConnectAsync(ct);
+        var list = await CallAsync(second, "list_saved_workspaces", ct);
+        var entry = Assert.Single(list.GetProperty("workspaces").EnumerateArray());
+        Assert.Equal("Shop-Orders", entry.GetProperty("name").GetString());
+        Assert.Equal(["orders"], entry.GetProperty("tables").EnumerateArray().Select(t => t.GetString()));
+        Assert.DoesNotContain(Path.GetFileName(Path.GetDirectoryName(_paths.DataDirectory)!), list.GetRawText(), StringComparison.OrdinalIgnoreCase);
+
+        var opened = await CallAsync(second, "workspace_open", ct, ("name", "shop-orders"));
+        Assert.Equal("orders", Assert.Single(opened.GetProperty("tables").EnumerateArray()).GetProperty("name").GetString());
+        var sum = await CallAsync(second, "workspace_query", ct, ("sql", "SELECT sum(total) AS s FROM orders"));
+        Assert.Equal("30.50", Assert.Single(sum.GetProperty("rows").EnumerateArray()).GetProperty("s").GetString());
+
+        // The user, not the agent, removes it.
+        Assert.DoesNotContain((await second.ListToolsAsync(cancellationToken: ct)).Select(t => t.Name), n => n.Contains("delete", StringComparison.Ordinal));
+        await Services.GetRequiredService<ISavedWorkspaces>().DeleteAsync("Shop-Orders", ct);
+        Assert.Empty((await CallAsync(second, "list_saved_workspaces", ct)).GetProperty("workspaces").EnumerateArray());
+
+        // 4F: the load's limit arguments are in the activity log.
+        var log = await Services.GetRequiredService<IActivityLog>().QueryAsync(new ActivityFilter { Tool = "workspace_load" }, ct);
+        Assert.Contains(log, e => e.ArgumentsJson == """{"table":"orders","max_rows":2,"timeout_seconds":30}""");
+        var saves = await Services.GetRequiredService<IActivityLog>().QueryAsync(new ActivityFilter { Tool = "workspace_save" }, ct);
+        Assert.Contains(saves, e => e.Error is null && e.ArgumentsJson == """{"name":"Shop-Orders"}""" && e.RowCount == 2);
+    }
+
+    [Fact]
+    public async Task A_workspace_saved_to_a_shared_folder_opens_from_there_and_nothing_outside_is_reachable()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var client = await ConnectAsync(ct);
+        await CallAsync(client, "workspace_load", ct, ("profile", "shop"), ("sql", "SELECT id, total FROM orders"), ("table", "orders"));
+
+        var saved = await CallAsync(client, "workspace_save", ct, ("path", "share/handover.duckdb"));
+        Assert.Equal("share/handover.duckdb", saved.GetProperty("path").GetString());
+        Assert.Equal(["handover.duckdb"], Directory.GetFiles(_shareDir).Select(Path.GetFileName));
+
+        var exists = await client.CallToolAsync("workspace_save", Args(("path", "share/handover.duckdb")), cancellationToken: ct);
+        Assert.Equal("USAGE", ErrorCodeOf(exists));
+        await CallAsync(client, "workspace_save", ct, ("path", "share/handover.duckdb"), ("overwrite", true));
+
+        var conflict = await client.CallToolAsync("workspace_open", Args(("path", "share/handover.duckdb")), cancellationToken: ct);
+        Assert.Equal("USAGE", ErrorCodeOf(conflict));
+        var opened = await CallAsync(client, "workspace_open", ct, ("path", "share/handover.duckdb"), ("replace", true));
+        Assert.Equal(3, Assert.Single(opened.GetProperty("tables").EnumerateArray()).GetProperty("row_count").GetInt64());
+
+        foreach (var outside in new[] { "share/../outside.duckdb", Path.Combine(_paths.DataDirectory, "x.duckdb"), "share/orders.csv" })
+        {
+            var refused = await client.CallToolAsync("workspace_save", Args(("path", outside)), cancellationToken: ct);
+            Assert.Equal("USAGE", ErrorCodeOf(refused));
+        }
+
+        await File.WriteAllTextAsync(Path.Combine(_shareDir, "fake.duckdb"), "not a database", ct);
+        var fake = await client.CallToolAsync("workspace_open", Args(("path", "share/fake.duckdb")), cancellationToken: ct);
+        Assert.Equal("USAGE", ErrorCodeOf(fake));
+        Assert.DoesNotContain(Path.GetFileName(Path.GetDirectoryName(_shareDir)!), JsonSerializer.Serialize(fake.StructuredContent), StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

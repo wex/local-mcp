@@ -99,6 +99,56 @@ internal static class WorkspaceArguments
         return string.Join('/', segments);
     }
 
+    /// <summary>
+    /// The <c>name</c> or <c>path</c> of <c>workspace_save</c> and <c>workspace_open</c>: exactly
+    /// one must be given. A name must follow <see cref="SavedWorkspaceNames"/>; a path is
+    /// <c>&lt;folder name&gt;/&lt;relative path&gt;.duckdb</c> and is resolved through
+    /// <paramref name="folders"/> (for <see cref="FileIntent.Write"/> with the overwrite decision,
+    /// or <see cref="FileIntent.Read"/>). Every failure is <see cref="ErrorCode.Usage"/>.
+    /// </summary>
+    public static async Task<SavedWorkspaceLocation> SavedLocationAsync(
+        string? name,
+        string? path,
+        ISharedFolders folders,
+        FileIntent intent,
+        bool overwrite,
+        CancellationToken cancellationToken)
+    {
+        var givenName = ToolArguments.Optional(name);
+        var givenPath = ToolArguments.Optional(path);
+        if ((givenName is null) == (givenPath is null))
+        {
+            throw new LocalMcpException(
+                ErrorCode.Usage,
+                "Pass either 'name' (a saved workspace, see list_saved_workspaces) or 'path' (<folder name>/<file>.duckdb in a shared folder), not both.");
+        }
+
+        if (givenName is not null)
+        {
+            if (givenName.EndsWith(SavedWorkspaceNames.FileExtension, StringComparison.OrdinalIgnoreCase) || givenName.IndexOfAny(['/', '\\']) >= 0)
+            {
+                throw new LocalMcpException(
+                    ErrorCode.Usage,
+                    $"'{Shorten(givenName)}' looks like a file. A saved workspace name has no folder or extension; for a file in a shared folder pass 'path' instead.");
+            }
+
+            if (!SavedWorkspaceNames.IsValid(givenName))
+            {
+                throw new LocalMcpException(ErrorCode.Usage, $"'{Shorten(givenName)}' is not a valid saved workspace name. {SavedWorkspaceNames.Rule}");
+            }
+
+            return SavedWorkspaceLocation.Saved(givenName);
+        }
+
+        if (!Path.GetExtension(givenPath!.Replace('\\', '/').TrimEnd()).Equals(SavedWorkspaceNames.FileExtension, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new LocalMcpException(ErrorCode.Usage, $"'path' must name a {SavedWorkspaceNames.FileExtension} file, as <folder name>/<relative path>{SavedWorkspaceNames.FileExtension}.");
+        }
+
+        var file = await folders.ResolveAsync(givenPath, intent, overwrite, cancellationToken).ConfigureAwait(false);
+        return SavedWorkspaceLocation.InFile(file);
+    }
+
     private static void RequirePositive(long? value, string name)
     {
         if (value is <= 0)

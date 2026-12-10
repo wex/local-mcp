@@ -42,6 +42,8 @@ internal sealed class WorkspaceSettingsDto
 
     public long? MaxBytesPerWorkspace { get; set; }
 
+    public long? MaxBytesSavedWorkspaces { get; set; }
+
     public WorkspaceQueryLimitsDto? QueryLimits { get; set; }
 
     public TimeSpan? FileTimeout { get; set; }
@@ -52,6 +54,7 @@ internal sealed class WorkspaceSettingsDto
         MemoryLimitBytes = options.MemoryLimitBytes,
         Threads = options.Threads,
         MaxBytesPerWorkspace = options.MaxBytesPerWorkspace,
+        MaxBytesSavedWorkspaces = options.MaxBytesSavedWorkspaces,
         QueryLimits = new WorkspaceQueryLimitsDto
         {
             MaxRows = options.QueryLimits.MaxRows,
@@ -74,6 +77,7 @@ internal sealed class WorkspaceSettingsDto
             MemoryLimitBytes = MemoryLimitBytes ?? defaults.MemoryLimitBytes,
             Threads = Threads ?? defaults.Threads,
             MaxBytesPerWorkspace = MaxBytesPerWorkspace ?? defaults.MaxBytesPerWorkspace,
+            MaxBytesSavedWorkspaces = MaxBytesSavedWorkspaces ?? defaults.MaxBytesSavedWorkspaces,
             QueryLimits = limits,
             FileTimeout = FileTimeout ?? defaults.FileTimeout,
         };

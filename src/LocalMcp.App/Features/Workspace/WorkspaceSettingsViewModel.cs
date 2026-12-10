@@ -10,8 +10,10 @@ namespace LocalMcp.App.Features.Workspace;
 
 /// <summary>
 /// The Workspace page (SPEC 9.2): the DuckDB memory limit, threads and size cap of each
-/// session's workspace, the <c>workspace_query</c> result limits and the import/export timeout.
-/// The form holds text; the store validates and its messages are shown next to the form.
+/// session's workspace, the <c>workspace_query</c> result limits, the import/export timeout and
+/// the total size cap of the saved workspaces, which are listed below the form
+/// (<see cref="Saved"/>). The form holds text; the store validates and its messages are shown
+/// next to the form.
 /// </summary>
 internal sealed partial class WorkspaceSettingsViewModel : ObservableObject
 {
@@ -59,6 +61,13 @@ internal sealed partial class WorkspaceSettingsViewModel : ObservableObject
     [ObservableProperty]
     public partial string FileTimeoutMinutesText { get; set; } = string.Empty;
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SavedMaxSizeDisplay))]
+    public partial string SavedMaxSizeMiBText { get; set; } = string.Empty;
+
+    /// <summary>The saved workspaces list; null when the page is built without it.</summary>
+    public SavedWorkspacesViewModel? Saved { get; set; }
+
     /// <summary>Why the settings file is not used (defaults in effect), or null.</summary>
     [ObservableProperty]
     public partial string? FileProblem { get; private set; }
@@ -93,7 +102,12 @@ internal sealed partial class WorkspaceSettingsViewModel : ObservableObject
         "workspace_query results go into the agent's context, like db_query results, so they are kept small. Agents can ask for less, never more. Large results belong in a table or an export.";
 
     public const string FileTimeoutHint =
-        "How long one workspace_import or workspace_export may take.";
+        "How long one workspace_import, workspace_export, workspace_save or workspace_open may take.";
+
+    public static string SavedMaxSizeHint =>
+        $"At least {WorkspaceSettingsRules.FormatBytes(WorkspaceSettingsRules.MinMaxBytesSavedWorkspaces)}, for all saved workspaces together. A workspace_save that would go above it fails with LIMIT_EXCEEDED, and the agent is told to ask you to delete some.";
+
+    public string SavedMaxSizeDisplay => Describe(SavedMaxSizeMiBText, MiB);
 
     public string MemoryLimitDisplay => Describe(MemoryLimitMiBText, MiB);
 
@@ -108,6 +122,10 @@ internal sealed partial class WorkspaceSettingsViewModel : ObservableObject
         ErrorMessage = null;
         InfoMessage = null;
         await RefreshUsageAsync().ConfigureAwait(true);
+        if (Saved is { } saved)
+        {
+            await saved.LoadAsync().ConfigureAwait(true);
+        }
     }
 
     [RelayCommand]
@@ -206,6 +224,7 @@ internal sealed partial class WorkspaceSettingsViewModel : ObservableObject
         QueryMaxKiBText = Format(DivideRoundingUp(options.QueryLimits.MaxBytes, KiB));
         QueryTimeoutSecondsText = Format((long)Math.Ceiling(options.QueryLimits.Timeout.TotalSeconds));
         FileTimeoutMinutesText = Format((long)Math.Ceiling(options.FileTimeout.TotalMinutes));
+        SavedMaxSizeMiBText = Format(DivideRoundingUp(options.MaxBytesSavedWorkspaces, MiB));
     }
 
     /// <summary>Parses the form. Range checks beyond "a positive whole number" are the store's.</summary>
@@ -219,6 +238,7 @@ internal sealed partial class WorkspaceSettingsViewModel : ObservableObject
         var kib = ParsePositive(QueryMaxKiBText, "Max result size (KiB)", errors, long.MaxValue / KiB);
         var seconds = ParsePositive(QueryTimeoutSecondsText, "Query timeout (seconds)", errors, MaxTimeoutSeconds);
         var minutes = ParsePositive(FileTimeoutMinutesText, "Import and export timeout (minutes)", errors, MaxTimeoutSeconds / 60);
+        var savedMiB = ParsePositive(SavedMaxSizeMiBText, "Saved workspaces size cap (MiB)", errors, long.MaxValue / MiB);
 
         if (errors.Count > 0)
         {
@@ -234,6 +254,7 @@ internal sealed partial class WorkspaceSettingsViewModel : ObservableObject
             MaxBytesPerWorkspace = maxSizeMiB * MiB,
             QueryLimits = new QueryLimits((int)rows, kib * KiB, TimeSpan.FromSeconds(seconds)),
             FileTimeout = TimeSpan.FromMinutes(minutes),
+            MaxBytesSavedWorkspaces = savedMiB * MiB,
         };
         error = null;
         return true;

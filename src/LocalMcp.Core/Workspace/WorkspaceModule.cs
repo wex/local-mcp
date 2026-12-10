@@ -18,6 +18,10 @@ internal sealed class WorkspaceModule : IServiceModule
         services.TryAddSingleton<WorkspaceManager>();
         services.TryAddSingleton<IWorkspaceManager>(sp => sp.GetRequiredService<WorkspaceManager>());
 
+        // The saved workspaces belong to the manager (saves and opens go through it); the
+        // Workspace page lists, renames and deletes them through this interface.
+        services.TryAddSingleton<ISavedWorkspaces>(sp => sp.GetRequiredService<IWorkspaceManager>().Saved);
+
         // Same instance: the server tells every observer when a session ends, and the manager
         // then deletes that session's workspace.
         services.TryAddEnumerable(ServiceDescriptor.Singleton<ISessionObserver, WorkspaceManager>(sp => sp.GetRequiredService<WorkspaceManager>()));
