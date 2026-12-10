@@ -26,8 +26,8 @@ public sealed class SandboxTests
         "decodeURIComponent", "encodeURI", "encodeURIComponent", "escape", "eval", "globalThis", "isFinite", "isNaN",
         "parseFloat", "parseInt", "toString", "undefined", "unescape",
 
-        // Host API (SPEC 9.1)
-        "args", "console", "open", "output", "workspace",
+        // Host API (SPEC 9.1; api: PLAN 7g)
+        "api", "args", "console", "open", "output", "workspace",
     ];
 
     [Fact]

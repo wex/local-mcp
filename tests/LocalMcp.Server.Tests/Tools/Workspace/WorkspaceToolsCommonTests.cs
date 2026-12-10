@@ -65,7 +65,9 @@ public sealed class WorkspaceToolsCommonTests
         // Injected services (session, executor, workspace manager, loader, shared folders, server) stay out of the schemas.
         Assert.Empty(Properties(tools["list_shared_folders"]));
         Assert.Empty(Properties(tools["workspace_tables"]));
-        Assert.Equal(["profile", "sql", "table", "params", "replace", "max_rows", "max_bytes", "timeout_seconds"], Properties(tools["workspace_load"]));
+        Assert.Equal(
+            ["table", "profile", "sql", "params", "api", "path", "query", "headers", "method", "body", "graphql", "variables", "paginate", "records_path", "replace", "max_rows", "max_bytes", "timeout_seconds"],
+            Properties(tools["workspace_load"]));
         Assert.Equal(["sql", "params", "max_rows", "max_bytes", "timeout_seconds"], Properties(tools["workspace_query"]));
         Assert.Equal(["path", "table", "format", "sheet", "replace"], Properties(tools["workspace_import"]));
         Assert.Equal(["sql", "path", "params", "format", "overwrite"], Properties(tools["workspace_export"]));
@@ -75,7 +77,7 @@ public sealed class WorkspaceToolsCommonTests
 
         Assert.Empty(Required(tools["list_shared_folders"]));
         Assert.Empty(Required(tools["workspace_tables"]));
-        Assert.Equal(["profile", "sql", "table"], Required(tools["workspace_load"]));
+        Assert.Equal(["table"], Required(tools["workspace_load"]));
         Assert.Equal(["sql"], Required(tools["workspace_query"]));
         Assert.Equal(["path", "table"], Required(tools["workspace_import"]));
         Assert.Equal(["sql", "path"], Required(tools["workspace_export"]));

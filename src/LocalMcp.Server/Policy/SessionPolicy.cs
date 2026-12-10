@@ -26,6 +26,16 @@ internal sealed class SessionPolicy
 
     internal const string ToolRefused = "This tool is not available to remote clients.";
 
+    internal const string ApisRefused =
+        "This client is connected remotely and is not allowed to use any of the user's APIs. Only the user can allow APIs for it, in the local-mcp app.";
+
+    internal const string ApiWritesRefused =
+        "This client is connected remotely, and remote clients may not change data: api_request, GraphQL mutations and writes from scripts are refused. Use api_get, GraphQL queries and the workspace tools to read and analyse.";
+
+    /// <summary>The <see cref="ErrorCode.UnknownApi"/> text: the same for a missing, disabled or hidden API, so a hidden one is not revealed.</summary>
+    internal static string UnknownApiMessage(string? name) =>
+        $"There is no API named '{name}' available to agents. Call list_apis to see the available APIs.";
+
     private SessionPolicy(ClientPolicy? remote)
     {
         Remote = remote;
@@ -54,6 +64,8 @@ internal sealed class SessionPolicy
         RemoteToolRule.Always => true,
         RemoteToolRule.Writes => policy.AllowWrites,
         RemoteToolRule.ReadSharedFolders => policy.ReadSharedFolders,
+        RemoteToolRule.Apis => policy.AllowedApis.Count > 0,
+        RemoteToolRule.ApiWrites => policy.AllowedApis.Count > 0 && policy.AllowWrites,
         _ => false,
     };
 
@@ -64,6 +76,9 @@ internal sealed class SessionPolicy
         {
             RemoteToolRule.Writes => WritesRefused,
             RemoteToolRule.ReadSharedFolders => FolderReadRefused,
+            RemoteToolRule.Apis => ApisRefused,
+            RemoteToolRule.ApiWrites when Remote is { AllowedApis.Count: > 0 } => ApiWritesRefused,
+            RemoteToolRule.ApiWrites => ApisRefused,
             _ when tool == Tools.Workspace.WorkspaceExportTool.Name => FolderWriteRefused,
             _ => ToolRefused,
         });
@@ -71,6 +86,10 @@ internal sealed class SessionPolicy
     /// <summary>Whether the session may see and use the profile named <paramref name="name"/>.</summary>
     public bool AllowsProfile(string? name) =>
         Remote is not { } policy || (!string.IsNullOrWhiteSpace(name) && policy.AllowsProfile(name));
+
+    /// <summary>Whether the session may see and use the API source named <paramref name="name"/> (PLAN 7g).</summary>
+    public bool AllowsApi(string? name) =>
+        Remote is not { } policy || (!string.IsNullOrWhiteSpace(name) && policy.AllowsApi(name));
 
     /// <summary>
     /// For calls that go to the query pipeline or the workspace loader: a profile outside the
@@ -103,6 +122,15 @@ internal sealed class SessionPolicy
         if (Remote is { AllowWrites: false })
         {
             throw NotAllowed(WritesRefused);
+        }
+    }
+
+    /// <summary>Throws <see cref="ErrorCode.NotAllowedForClient"/> for a remote client without writes, worded for API writes.</summary>
+    public void CheckApiWrites()
+    {
+        if (Remote is { AllowWrites: false })
+        {
+            throw NotAllowed(ApiWritesRefused);
         }
     }
 
@@ -158,6 +186,21 @@ internal sealed class SessionPolicy
             Min(requested?.MaxRows, policy.MaxRows),
             Min(requested?.MaxBytes, policy.MaxBytes),
             Min(requested?.Timeout, CallTimeout));
+    }
+
+    /// <summary>
+    /// An API call's limits with the client's caps applied: the size cap lowers the byte limit and
+    /// the time cap the timeout; the stricter value wins.
+    /// </summary>
+    public ApiLimits Cap(ApiLimits limits)
+    {
+        ArgumentNullException.ThrowIfNull(limits);
+        if (Remote is not { } policy)
+        {
+            return limits;
+        }
+
+        return limits.LowerTo(new RequestedLimits(MaxBytes: policy.MaxBytes, Timeout: CallTimeout));
     }
 
     /// <summary>A profile's query ceiling as this session meets it (for <c>list_profiles</c>).</summary>

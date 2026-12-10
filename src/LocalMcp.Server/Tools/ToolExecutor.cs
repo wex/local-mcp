@@ -148,6 +148,7 @@ internal sealed partial class ToolExecutor
             ParametersJson = call.ParametersJson,
             ArgumentsJson = call.ArgumentsJson,
             RowCount = error is null ? call.RowCount : null,
+            HttpStatus = call.HttpStatus,
             ElapsedMs = (long)elapsed.TotalMilliseconds,
             Error = error,
             Message = error is null ? call.Note : message,

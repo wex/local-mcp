@@ -4,6 +4,7 @@ using LocalMcp.Core.Contracts;
 using LocalMcp.Server.Approval;
 using LocalMcp.Server.Policy;
 using LocalMcp.Server.Sessions;
+using LocalMcp.Server.Tools.Apis;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -16,8 +17,9 @@ namespace LocalMcp.Server.Tools.Scripting;
 /// <see cref="IQueryRunner"/> with the profile's limits, writes through the
 /// <see cref="WriteGate"/> (the approval prompt names the tool and shows the statement) and
 /// then <see cref="IQueryRunner.ExecAsync"/>, workspace queries in the session's own
-/// workspace. Each call is also an activity entry (<c>run_js/query</c>,
-/// <c>run_saved_script/exec</c>, ...), so the user sees every statement a script ran.
+/// workspace, and API calls (PLAN 7g) through <see cref="ApiAccess"/> like the API tools. Each call
+/// is also an activity entry (<c>run_js/query</c>, <c>run_saved_script/exec</c>,
+/// <c>run_js/api_get</c>, ...), so the user sees every statement and request a script made.
 /// </summary>
 /// <remarks>
 /// A host created for a saved script the user marked "allow writes without asking" carries
@@ -35,6 +37,9 @@ internal sealed partial class SessionScriptHost : IScriptHost
     public const string TablesMethod = "tables";
     public const string DescribeMethod = "describe";
     public const string WorkspaceQueryMethod = "workspace_query";
+    public const string ApiGetMethod = "api_get";
+    public const string ApiRequestMethod = "api_request";
+    public const string GraphQlMethod = "graphql";
 
     private static readonly JsonSerializerOptions ParameterJson = new()
     {
@@ -42,6 +47,7 @@ internal sealed partial class SessionScriptHost : IScriptHost
     };
 
     private int _truncatedResults;
+    private int _truncatedResponses;
 
     private readonly ClientSession _session;
     private readonly string _tool;
@@ -103,6 +109,9 @@ internal sealed partial class SessionScriptHost : IScriptHost
 
     /// <summary>How many query results this run got cut at a row or byte limit (truncated: true).</summary>
     public int TruncatedResults => Volatile.Read(ref _truncatedResults);
+
+    /// <summary>How many API responses this run got cut at their byte limit (truncated: true).</summary>
+    public int TruncatedResponses => Volatile.Read(ref _truncatedResponses);
 
     public async Task<QueryResult> QueryAsync(string profile, string sql, IReadOnlyList<object?> parameters, CancellationToken cancellationToken) =>
         Count(await RecordAsync(
@@ -210,6 +219,168 @@ internal sealed partial class SessionScriptHost : IScriptHost
             r => r.RowCount,
             cancellationToken).ConfigureAwait(false));
 
+    public Task<ApiResponse> ApiGetAsync(string api, ApiRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var entry = new ApiEntry(api, $"{request.Method} {request.Path}", ApiArguments.LogBody(request.Body), QueryArguments(request));
+        return RecordApiAsync(
+            ApiGetMethod,
+            entry,
+            async (apis, policy, ct) =>
+            {
+                var source = await apis.ResolveAsync(policy, api, ct).ConfigureAwait(false);
+                entry.Profile = source.Name;
+                if (source.Kind == ApiKind.Rest)
+                {
+                    entry.Statement = $"{request.Method.Trim().ToUpperInvariant()} {apis.Client.DisplayUrl(source, request)}";
+                }
+
+                return await apis.ReadAsync(policy, source, request, null, ct).ConfigureAwait(false);
+            },
+            cancellationToken);
+    }
+
+    public Task<ApiResponse> ApiRequestAsync(string api, ApiRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var entry = new ApiEntry(api, $"{request.Method} {request.Path}", ApiArguments.LogBody(request.Body), QueryArguments(request));
+        return RecordApiAsync(
+            ApiRequestMethod,
+            entry,
+            async (apis, policy, ct) =>
+            {
+                // Before the gate, so a remote client's write never reaches a prompt: refused
+                // without writes in its policy, and an API outside it fails as a missing one.
+                policy.CheckApiWrites();
+                var source = await apis.ResolveAsync(policy, api, ct).ConfigureAwait(false);
+                entry.Profile = source.Name;
+                var verb = request.Method.Trim().ToUpperInvariant();
+                if (source.Kind == ApiKind.Rest && verb is "POST" or "PUT" or "PATCH" or "DELETE")
+                {
+                    entry.Statement = $"{verb} {apis.Client.DisplayUrl(source, request with { Method = verb })}";
+                }
+
+                // A remote client's write gets the short window only (PLAN 7e).
+                var remoteWait = policy.IsRemote ? RemoteWriteWait.ShortWindow(_session.PrincipalId ?? Guid.Empty, RunEndsAt) : null;
+                var (response, authorization) = await apis.WriteAsync(
+                    new ApiWrite(_session, policy, source, request, PromptTool, null, _preApproval, remoteWait),
+                    ct).ConfigureAwait(false);
+                entry.Note = Note(authorization, policy);
+                return response;
+            },
+            cancellationToken);
+    }
+
+    public Task<ApiResponse> ApiGraphQlAsync(string api, GraphQlRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var entry = new ApiEntry(api, request.Query, request.Variables?.ToJsonString(), ToolArguments.ArgumentsJson(("operation_name", request.OperationName)));
+        return RecordApiAsync(
+            GraphQlMethod,
+            entry,
+            async (apis, policy, ct) =>
+            {
+                var source = await apis.ResolveAsync(policy, api, ct).ConfigureAwait(false);
+                entry.Profile = source.Name;
+                var remoteWait = policy.IsRemote ? RemoteWriteWait.ShortWindow(_session.PrincipalId ?? Guid.Empty, RunEndsAt) : null;
+                var (response, authorization) = await apis.GraphQlAsync(
+                    new ApiGraphQl(_session, policy, source, request, PromptTool, null, _preApproval, remoteWait),
+                    ct).ConfigureAwait(false);
+                entry.Note = authorization is { } given ? Note(given, policy) : null;
+                return response;
+            },
+            cancellationToken);
+    }
+
+    /// <summary>What a write's activity entry adds: a saved script's pre-approval, or a remote client's approval.</summary>
+    private string? Note(WriteAuthorization authorization, SessionPolicy policy) =>
+        authorization == WriteAuthorization.PreApproved ? _preApproval?.ActivityNote
+        : policy.IsRemote ? RemoteApprovalNotes.For(authorization)
+        : null;
+
+    private static string? QueryArguments(ApiRequest request) =>
+        request.Query.Count == 0
+            ? null
+            : ToolArguments.ArgumentsJson(("query", string.Join('&', request.Query.Select(p => $"{p.Key}={p.Value}"))));
+
+    /// <summary>
+    /// Runs one API host call (PLAN 7g) with the pause rule and records it as
+    /// <c>&lt;tool&gt;/&lt;method&gt;</c>: the API, the method and checked URL (or the GraphQL
+    /// document), the body or variables, and the status; never the response body.
+    /// </summary>
+    private async Task<ApiResponse> RecordApiAsync(
+        string method,
+        ApiEntry entry,
+        Func<ApiAccess, SessionPolicy, CancellationToken, Task<ApiResponse>> body,
+        CancellationToken cancellationToken)
+    {
+        var tool = _tool + "/" + method;
+        var startedAt = _time.GetUtcNow();
+        var started = _time.GetTimestamp();
+        ErrorCode? error = null;
+        string? message = null;
+        int? status = null;
+        try
+        {
+            if (_pause.IsPaused)
+            {
+                throw new LocalMcpException(ErrorCode.Paused, ToolExecutor.PausedMessage);
+            }
+
+            var apis = _services.GetService<ApiAccess>()
+                ?? throw new LocalMcpException(ErrorCode.Internal, ApiAccess.UnavailableMessage);
+            var response = await body(apis, _policies.For(_session), cancellationToken).ConfigureAwait(false);
+            status = response.Status;
+            if (response.Truncated)
+            {
+                Interlocked.Increment(ref _truncatedResponses);
+            }
+
+            return response;
+        }
+        catch (LocalMcpException ex)
+        {
+            (error, message) = (ex.Code, ex.Message);
+            throw;
+        }
+        catch (OperationCanceledException)
+        {
+            (error, message) = _pause.IsPaused
+                ? (ErrorCode.Paused, ToolExecutor.PausedMessage)
+                : (ErrorCode.Cancelled, "The script was stopped while this call ran.");
+            throw;
+        }
+        catch (Exception ex)
+        {
+            LogHostCallFailed(_logger, ex, tool, _session.SessionId);
+            (error, message) = (ErrorCode.Internal, ToolExecutor.InternalMessage);
+            throw new LocalMcpException(ErrorCode.Internal, ToolExecutor.InternalMessage, ex);
+        }
+        finally
+        {
+            if (error is null && entry.Note is { } extra)
+            {
+                message = extra;
+            }
+
+            await AppendAsync(tool, entry.Profile, entry.Statement, null, entry.ArgumentsJson, null, startedAt, _time.GetElapsedTime(started), error, message, entry.ParametersJson, status).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>What an API host call's activity entry says; the call fills in what it learns.</summary>
+    private sealed class ApiEntry(string? profile, string? statement, string? parametersJson, string? argumentsJson)
+    {
+        public string? Profile { get; set; } = profile;
+
+        public string? Statement { get; set; } = statement;
+
+        public string? ParametersJson { get; } = parametersJson;
+
+        public string? ArgumentsJson { get; } = argumentsJson;
+
+        public string? Note { get; set; }
+    }
+
     /// <summary>
     /// Runs one host call with the pause rule and records it in the activity log as
     /// <c>&lt;tool&gt;/&lt;method&gt;</c>, whatever the outcome. <paramref name="note"/> is read
@@ -284,7 +455,9 @@ internal sealed partial class SessionScriptHost : IScriptHost
         DateTimeOffset startedAt,
         TimeSpan elapsed,
         ErrorCode? error,
-        string? message)
+        string? message,
+        string? parametersJson = null,
+        int? httpStatus = null)
     {
         var entry = new ActivityEntry
         {
@@ -295,9 +468,10 @@ internal sealed partial class SessionScriptHost : IScriptHost
             Tool = tool,
             Profile = profile,
             Statement = statement,
-            ParametersJson = ParametersJson(parameters),
+            ParametersJson = parametersJson ?? ParametersJson(parameters),
             ArgumentsJson = argumentsJson,
             RowCount = error is null ? rows : null,
+            HttpStatus = httpStatus,
             ElapsedMs = (long)elapsed.TotalMilliseconds,
             Error = error,
             Message = message,

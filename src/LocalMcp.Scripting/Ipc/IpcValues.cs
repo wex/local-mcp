@@ -6,7 +6,7 @@ using LocalMcp.Core.Contracts;
 namespace LocalMcp.Scripting.Ipc;
 
 /// <summary>
-/// Wire forms of statement parameters and script limits.
+/// Wire forms of statement parameters, script limits and API requests.
 /// </summary>
 /// <remarks>
 /// Parameters keep their CLR type across the pipe (the types
@@ -80,6 +80,132 @@ internal static class IpcValues
             MaxConsoleBytes = checked((int)Positive(limits, "max_console_bytes")),
             MaxOutputBytes = checked((int)Positive(limits, "max_output_bytes")),
         };
+    }
+
+    /// <summary>Writes an API call's REST request into a <c>call</c> message (<see cref="IpcProtocol.ApiGet"/>, <see cref="IpcProtocol.ApiRequest"/>).</summary>
+    public static void EncodeApiRequest(JsonObject message, string api, ApiRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(message);
+        ArgumentNullException.ThrowIfNull(request);
+        message["api"] = api;
+        message["http_method"] = request.Method;
+        message["path"] = request.Path;
+        message["query"] = Pairs(request.Query);
+        var headers = new JsonObject();
+        foreach (var (name, value) in request.Headers)
+        {
+            headers[name] = value;
+        }
+
+        message["headers"] = headers;
+        if (request.Body?.Json is { } json)
+        {
+            message["body"] = json.DeepClone();
+        }
+        else if (request.Body?.Form is { } form)
+        {
+            message["form"] = Pairs(form);
+        }
+    }
+
+    /// <summary>Reads what <see cref="EncodeApiRequest"/> wrote; anything else is an <see cref="IpcProtocolException"/>.</summary>
+    public static (string Api, ApiRequest Request) DecodeApiRequest(JsonObject message)
+    {
+        IpcMessage.AllowOnly(message, "id", "method", "api", "http_method", "path", "query", "headers", "body", "form");
+        if (message.ContainsKey("body") && message.ContainsKey("form"))
+        {
+            throw new IpcProtocolException("An API call has both a body and a form.");
+        }
+
+        var headers = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        if (message.ContainsKey("headers"))
+        {
+            foreach (var (name, value) in IpcMessage.RequiredObject(message, "headers"))
+            {
+                var text = value is JsonValue v && v.GetValueKind() == JsonValueKind.String
+                    ? v.GetValue<string>()
+                    : throw new IpcProtocolException("A header value is not a string.");
+                if (!headers.TryAdd(name, text))
+                {
+                    throw new IpcProtocolException("A header is given twice.");
+                }
+            }
+        }
+
+        ApiBody? body = null;
+        if (message.ContainsKey("body"))
+        {
+            body = new ApiBody { Json = IpcMessage.Detach(message, "body") ?? throw new IpcProtocolException("The body is null.") };
+        }
+        else if (message.ContainsKey("form"))
+        {
+            body = new ApiBody { Form = ReadPairs(IpcMessage.OptionalArray(message, "form"), "form") };
+        }
+
+        var request = new ApiRequest(IpcMessage.RequiredString(message, "http_method"), IpcMessage.RequiredString(message, "path"))
+        {
+            Query = ReadPairs(IpcMessage.OptionalArray(message, "query"), "query"),
+            Headers = headers,
+            Body = body,
+        };
+        return (IpcMessage.RequiredString(message, "api"), request);
+    }
+
+    /// <summary>Writes a GraphQL request into a <c>call</c> message (<see cref="IpcProtocol.ApiGraphQl"/>).</summary>
+    public static void EncodeGraphQl(JsonObject message, string api, GraphQlRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(message);
+        ArgumentNullException.ThrowIfNull(request);
+        message["api"] = api;
+        message["query"] = request.Query;
+        if (request.Variables is { } variables)
+        {
+            message["variables"] = variables.DeepClone();
+        }
+
+        if (request.OperationName is { } operation)
+        {
+            message["operation_name"] = operation;
+        }
+    }
+
+    /// <summary>Reads what <see cref="EncodeGraphQl"/> wrote.</summary>
+    public static (string Api, GraphQlRequest Request) DecodeGraphQl(JsonObject message)
+    {
+        IpcMessage.AllowOnly(message, "id", "method", "api", "query", "variables", "operation_name");
+        var variables = message.ContainsKey("variables") ? IpcMessage.RequiredObject(message, "variables") : null;
+        if (variables is not null)
+        {
+            message.Remove("variables");
+        }
+
+        var request = new GraphQlRequest(IpcMessage.RequiredString(message, "query"))
+        {
+            Variables = variables,
+            OperationName = IpcMessage.OptionalString(message, "operation_name"),
+        };
+        return (IpcMessage.RequiredString(message, "api"), request);
+    }
+
+    private static JsonArray Pairs(IEnumerable<KeyValuePair<string, string>> pairs) =>
+        new([.. pairs.Select(p => (JsonNode?)new JsonArray(JsonValue.Create(p.Key), JsonValue.Create(p.Value)))]);
+
+    private static List<KeyValuePair<string, string>> ReadPairs(JsonArray array, string name)
+    {
+        var result = new List<KeyValuePair<string, string>>(array.Count);
+        foreach (var item in array)
+        {
+            if (item is not JsonArray { Count: 2 } pair
+                || pair[0] is not JsonValue k || k.GetValueKind() != JsonValueKind.String
+                || pair[1] is not JsonValue v || v.GetValueKind() != JsonValueKind.String)
+            {
+                throw new IpcProtocolException($"An entry of '{name}' is not a pair of strings.");
+            }
+
+            result.Add(new(k.GetValue<string>(), v.GetValue<string>()));
+        }
+
+        return result;
     }
 
     private static long Positive(JsonObject limits, string name)

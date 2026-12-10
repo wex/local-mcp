@@ -8,7 +8,8 @@ namespace LocalMcp.Server.Approval;
 /// <see cref="WriteMode.Never"/> fails with <see cref="ErrorCode.WriteNotAllowed"/>,
 /// <see cref="WriteMode.Ask"/> asks the user through <see cref="IApprovalService"/> and waits
 /// at most <see cref="ApprovalTimeout"/>, <see cref="WriteMode.Allow"/> lets it through.
-/// Used by <c>db_exec</c> and by writing scripts. A saved script the user marked "allow writes
+/// Used by <c>db_exec</c> and by writing scripts, and with <see cref="AuthorizeApiAsync"/> by the
+/// API tools for HTTP writes and GraphQL mutations (PLAN 7g). A saved script the user marked "allow writes
 /// without asking" passes a <see cref="WritePreApproval"/>, which skips only the prompt.
 /// A request with <see cref="ClientOrigin.Remote"/> always asks: <see cref="WriteMode.Allow"/>
 /// is treated as <see cref="WriteMode.Ask"/> and a pre-approval is ignored (decision 0001,
@@ -119,13 +120,77 @@ internal sealed class WriteGate
                     return await AskRemoteAsync(request with { Profile = profile.Name }, profile, remoteWait, cancellationToken).ConfigureAwait(false);
                 }
 
-                await AskAsync(request with { Profile = profile.Name }, ApprovalTimeout, LocalTimeoutMessage, cancellationToken).ConfigureAwait(false);
+                await AskAsync(request with { Profile = profile.Name }, ApprovalTimeout, ApprovalTexts.LocalTimeout(request.Kind, ApprovalTimeout), cancellationToken).ConfigureAwait(false);
                 return WriteAuthorization.Approved;
 
             default:
                 throw new LocalMcpException(
                     ErrorCode.WriteNotAllowed,
                     $"Profile '{profile.Name}' does not allow writes (write mode 'never'). Only the user can change this, in the local-mcp app.");
+        }
+    }
+
+    /// <summary>
+    /// A write to an API source (PLAN 7g): an HTTP request other than a read, or a GraphQL
+    /// mutation, by the source's write mode, exactly as a statement by its profile's: 'never'
+    /// fails with <see cref="ErrorCode.WriteNotAllowed"/>, 'ask' asks (two minutes for a local
+    /// client; for a remote one as <paramref name="remoteWait"/> says, 'allow' asking too), 'allow'
+    /// lets it through. The caller has already resolved <paramref name="source"/> for this call
+    /// (enabled, on a remote client's policy) and checked the request, so nothing is asked about a
+    /// request that would be refused.
+    /// </summary>
+    /// <param name="source">The API source as it is now.</param>
+    /// <param name="request">What the user is asked: <see cref="ApprovalRequest.Kind"/> is <see cref="ApprovalKind.Http"/> or <see cref="ApprovalKind.GraphQl"/>; its profile is replaced by the source's name.</param>
+    /// <param name="retryKey">
+    /// What else, besides the statement and parameters of <paramref name="request"/>, an identical
+    /// retry must repeat (the agent's headers, the GraphQL operation name), canonical; null for nothing.
+    /// </param>
+    /// <param name="preApproval">The saved script's pre-approval; null for every other caller.</param>
+    /// <param name="remoteWait">The remote client and its call's time cap.</param>
+    /// <param name="cancellationToken">The call's token.</param>
+    /// <returns>Why the write may run.</returns>
+    public async Task<WriteAuthorization> AuthorizeApiAsync(
+        ApiSource source,
+        ApprovalRequest request,
+        string? retryKey,
+        WritePreApproval? preApproval,
+        RemoteWriteWait? remoteWait,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(request);
+        if (request.Kind == ApprovalKind.Sql)
+        {
+            throw new ArgumentException("An API write is an HTTP request or a GraphQL mutation.", nameof(request));
+        }
+
+        var remote = request.Origin == ClientOrigin.Remote;
+        var mode = remote && source.WriteMode == WriteMode.Allow ? WriteMode.Ask : source.WriteMode;
+        if (remote)
+        {
+            preApproval = null;
+        }
+
+        request = request with { Profile = source.Name };
+        switch (mode)
+        {
+            case WriteMode.Allow:
+                return WriteAuthorization.Allowed;
+
+            case WriteMode.Ask when preApproval is not null:
+                return WriteAuthorization.PreApproved;
+
+            case WriteMode.Ask when remote:
+                return await AskRemoteAsync(request, source.Id, retryKey, remoteWait, cancellationToken).ConfigureAwait(false);
+
+            case WriteMode.Ask:
+                await AskAsync(request, ApprovalTimeout, ApprovalTexts.LocalTimeout(request.Kind, ApprovalTimeout), cancellationToken).ConfigureAwait(false);
+                return WriteAuthorization.Approved;
+
+            default:
+                throw new LocalMcpException(
+                    ErrorCode.WriteNotAllowed,
+                    $"The API '{source.Name}' does not allow writes (write mode 'never'), so {(request.Kind == ApprovalKind.GraphQl ? "GraphQL mutations" : "requests other than reads")} are refused. Only the user can change this, in the local-mcp app.");
         }
     }
 
@@ -155,37 +220,38 @@ internal sealed class WriteGate
         ErrorCode.UnknownProfile,
         $"There is no profile named '{name}' available to agents. Call list_profiles to see the available profiles.");
 
-    private static readonly string LocalTimeoutMessage = string.Create(
-        System.Globalization.CultureInfo.InvariantCulture,
-        $"The user did not answer the approval prompt within {ApprovalTimeout.TotalMinutes:0} minutes, so the statement was not run.");
+    internal static readonly string NoTimeToAskMessage = ApprovalTexts.NoTimeToAsk(ApprovalKind.Sql);
 
-    internal const string NoTimeToAskMessage =
-        "There was no time left in this call to ask the user (the remote client's time limit), so the statement was not run. A write from a script cannot wait for the user to answer and be retried; for a single change, use db_exec, which waits for the approval across calls.";
-
-    internal static string ShortWindowMessage(TimeSpan window) => string.Create(
-        System.Globalization.CultureInfo.InvariantCulture,
-        $"The user did not answer the approval prompt within {Math.Ceiling(window.TotalSeconds):0} seconds (they may not be at their computer), so the prompt closed and the statement was not run. A write from a script cannot wait for the user to answer and be retried; for a single change, use db_exec, which waits for the approval across calls.");
+    internal static string ShortWindowMessage(TimeSpan window) => ApprovalTexts.ShortWindow(ApprovalKind.Sql, window);
 
     /// <summary>
     /// A remote client's write: <c>db_exec</c> waits, then is pending for a retry; a script's
     /// write asks in the short window only and is denied when unanswered.
     /// </summary>
-    private async Task<WriteAuthorization> AskRemoteAsync(ApprovalRequest request, Profile profile, RemoteWriteWait? remoteWait, CancellationToken cancellationToken)
+    private Task<WriteAuthorization> AskRemoteAsync(ApprovalRequest request, Profile profile, RemoteWriteWait? remoteWait, CancellationToken cancellationToken) =>
+        AskRemoteAsync(request, profile.Id, retryKey: null, remoteWait, cancellationToken);
+
+    /// <param name="request">What the user is asked.</param>
+    /// <param name="sourceId">The profile's or API source's id (names can change; ids cannot).</param>
+    /// <param name="retryKey">What else an identical retry repeats, or null.</param>
+    /// <param name="remoteWait">The remote client and its call's time cap.</param>
+    /// <param name="cancellationToken">The call's token.</param>
+    private async Task<WriteAuthorization> AskRemoteAsync(ApprovalRequest request, Guid sourceId, string? retryKey, RemoteWriteWait? remoteWait, CancellationToken cancellationToken)
     {
         var wait = remoteWait ?? RemoteWriteWait.ShortWindow(Guid.Empty, callEndsAt: null);
         if (wait.WaitsForRetry)
         {
-            return await _pending.AuthorizeAsync(wait, profile.Id, request, cancellationToken).ConfigureAwait(false);
+            return await _pending.AuthorizeAsync(wait, sourceId, request, retryKey, cancellationToken).ConfigureAwait(false);
         }
 
         var now = _time.GetUtcNow();
         var window = wait.WaitAt(now);
         if (window <= TimeSpan.Zero)
         {
-            throw new LocalMcpException(ErrorCode.ApprovalTimeout, NoTimeToAskMessage);
+            throw new LocalMcpException(ErrorCode.ApprovalTimeout, ApprovalTexts.NoTimeToAsk(request.Kind));
         }
 
-        await AskAsync(request with { Deadline = now + window, RunsOnRetry = false }, window, ShortWindowMessage(window), cancellationToken).ConfigureAwait(false);
+        await AskAsync(request with { Deadline = now + window, RunsOnRetry = false }, window, ApprovalTexts.ShortWindow(request.Kind, window), cancellationToken).ConfigureAwait(false);
         return WriteAuthorization.Approved;
     }
 
@@ -206,7 +272,7 @@ internal sealed class WriteGate
 
         if (decision != ApprovalDecision.Allow)
         {
-            throw new LocalMcpException(ErrorCode.ApprovalDenied, "The user denied this statement; it was not run.");
+            throw new LocalMcpException(ErrorCode.ApprovalDenied, ApprovalTexts.Denied(request.Kind));
         }
     }
 }

@@ -10,8 +10,8 @@ using LocalMcp.Core.Contracts;
 namespace LocalMcp.Scripting.Engine;
 
 /// <summary>
-/// The globals of SPEC 9.1 for one run: <c>open</c>, <c>workspace</c>, <c>args</c>,
-/// <c>output</c> and <c>console</c>. Every function is a plain JS function backed by a C#
+/// The globals of SPEC 9.1 for one run: <c>open</c>, <c>workspace</c>, <c>api</c> (PLAN 7g),
+/// <c>args</c>, <c>output</c> and <c>console</c>. Every function is a plain JS function backed by a C#
 /// lambda; no CLR object is ever handed to the script. The globals are non-writable and
 /// non-configurable, and the objects behind them are frozen.
 /// </summary>
@@ -64,6 +64,33 @@ internal sealed class HostApi
             var parameters = JsValues.ToParameters(Arg(a, 1));
             return JsValues.FromQueryResult(_engine, Call(ct => _host.WorkspaceQueryAsync(sql, parameters, ct)));
         }))));
+        Global("api", Frozen(
+            ("get", Function("get", 3, (_, a) =>
+            {
+                var api = JsValues.RequiredString(Arg(a, 0), "api.get(api, path, options): api");
+                var path = JsValues.RequiredString(Arg(a, 1), "api.get(api, path, options): path");
+                var request = ApiValues.Request(_engine, "GET", path, Arg(a, 2), "api.get(api, path, options)", allowMethod: true, allowForm: false);
+                return ApiValues.FromResponse(_engine, Call(ct => _host.ApiGetAsync(api, request, ct)));
+            })),
+            ("request", Function("request", 4, (_, a) =>
+            {
+                var api = JsValues.RequiredString(Arg(a, 0), "api.request(api, method, path, options): api");
+                var method = JsValues.RequiredString(Arg(a, 1), "api.request(api, method, path, options): method");
+                var path = JsValues.RequiredString(Arg(a, 2), "api.request(api, method, path, options): path");
+                var request = ApiValues.Request(_engine, method, path, Arg(a, 3), "api.request(api, method, path, options)", allowMethod: false, allowForm: true);
+                return ApiValues.FromResponse(_engine, Call(ct => _host.ApiRequestAsync(api, request, ct)));
+            })),
+            ("graphql", Function("graphql", 4, (_, a) =>
+            {
+                var api = JsValues.RequiredString(Arg(a, 0), "api.graphql(api, query, variables, operationName): api");
+                var query = JsValues.RequiredString(Arg(a, 1), "api.graphql(api, query, variables, operationName): query");
+                var request = new GraphQlRequest(query)
+                {
+                    Variables = ApiValues.Variables(_engine, Arg(a, 2)),
+                    OperationName = JsValues.OptionalString(Arg(a, 3), "api.graphql(api, query, variables, operationName): operationName"),
+                };
+                return ApiValues.FromResponse(_engine, Call(ct => _host.ApiGraphQlAsync(api, request, ct)));
+            }))));
         Global("args", JsValues.FromJson(_engine, JsonSerializer.Serialize(args)));
         Global("output", Function("output", 1, (_, a) => SetOutput(Arg(a, 0))));
         Global("console", Frozen(("log", Function("log", 0, (_, a) => Log(a)))));

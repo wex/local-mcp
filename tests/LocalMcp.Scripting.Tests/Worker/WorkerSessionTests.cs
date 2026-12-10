@@ -70,7 +70,7 @@ public sealed class WorkerSessionTests
         await h.App.WriteAsync(RunMessage(WorkerEngines.Probe, """[{"op":"echo"},{"op":"log","text":"hi"}]"""), ct);
 
         var done = (await h.App.ReadAsync(ct))!;
-        Assert.Equal("""{"v":1,"type":"done","output":[{"args":["a"]}],"console":"hi\n","console_truncated":false}""", done.ToJsonString());
+        Assert.Equal("""{"v":2,"type":"done","output":[{"args":["a"]}],"console":"hi\n","console_truncated":false}""", done.ToJsonString());
         Assert.Equal(WorkerSession.ExitCompleted, await h.Worker);
     }
 
@@ -83,7 +83,7 @@ public sealed class WorkerSessionTests
         await h.App.WriteAsync(RunMessage(WorkerEngines.Probe, """[{"op":"tables","profile":"p","catch":true}]"""), ct);
 
         var call = (await h.App.ReadAsync(ct))!;
-        Assert.Equal("""{"v":1,"type":"call","method":"tables","profile":"p","schema":null,"id":1}""", call.ToJsonString());
+        Assert.Equal("""{"v":2,"type":"call","method":"tables","profile":"p","schema":null,"id":1}""", call.ToJsonString());
         await h.App.WriteAsync(HostCallDispatcher.Error(1, ErrorCode.UnknownProfile, "no p"), ct);
 
         var done = (await h.App.ReadAsync(ct))!;
@@ -162,7 +162,7 @@ public sealed class WorkerSessionTests
             await h.App.WriteAsync(RunMessage("any", "", IpcValues.EncodeLimits(ScriptLimits.Default with { MaxConsoleBytes = 4 })), ct);
 
             var failed = (await h.App.ReadAsync(ct))!;
-            Assert.Equal("""{"v":1,"type":"failed","code":"SCRIPT_ERROR","message":"Error: boom","console":"0123","console_truncated":true}""", failed.ToJsonString());
+            Assert.Equal("""{"v":2,"type":"failed","code":"SCRIPT_ERROR","message":"Error: boom","console":"0123","console_truncated":true}""", failed.ToJsonString());
             Assert.Equal(WorkerSession.ExitCompleted, await h.Worker);
         }
 
@@ -172,7 +172,7 @@ public sealed class WorkerSessionTests
             await h.App.WriteAsync(RunMessage("any", ""), ct);
 
             var failed = (await h.App.ReadAsync(ct))!;
-            Assert.Equal("""{"v":1,"type":"failed","code":"TIMEOUT","message":"too slow"}""", failed.ToJsonString());
+            Assert.Equal("""{"v":2,"type":"failed","code":"TIMEOUT","message":"too slow"}""", failed.ToJsonString());
         }
     }
 

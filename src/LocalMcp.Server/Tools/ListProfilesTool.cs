@@ -18,7 +18,8 @@ internal static class ListProfilesTool
         'profile' to the other tools), its database kind (postgresql, mysql or sqlite: write SQL in that dialect),
         the user's description of what the database contains, its write mode (never: db_exec is refused; ask: every
         db_exec waits for the user's approval; allow: db_exec runs directly) and the ceilings for results
-        (max_rows, max_bytes, timeout_seconds), which tool arguments can lower but not raise.
+        (max_rows, max_bytes, timeout_seconds), which tool arguments can lower but not raise. HTTP and GraphQL APIs
+        the user set up are not profiles: list_apis lists them.
         """)]
     public static Task<CallToolResult> ListProfiles(
         ToolExecutor executor,

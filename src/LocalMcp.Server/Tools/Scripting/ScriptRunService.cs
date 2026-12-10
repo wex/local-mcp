@@ -109,7 +109,8 @@ internal sealed class ScriptRunService
         var request = new ScriptRequest(source, ConvertArgs(args), limits);
         var result = await _runner.RunAsync(request, host, cancellationToken).ConfigureAwait(false);
         var truncated = (host as SessionScriptHost)?.TruncatedResults ?? 0;
-        return new RunJsOutput(result.Output, result.Console ?? string.Empty, result.ConsoleTruncated, result.ElapsedMs, TruncationWarning(truncated));
+        var truncatedResponses = (host as SessionScriptHost)?.TruncatedResponses ?? 0;
+        return new RunJsOutput(result.Output, result.Console ?? string.Empty, result.ConsoleTruncated, result.ElapsedMs, Warning(TruncationWarning(truncated), ResponseWarning(truncatedResponses)));
     }
 
     /// <summary>
@@ -122,6 +123,17 @@ internal sealed class ScriptRunService
         1 => "1 query result in this script was cut at its row or size limit (its truncated property was true), so the output may be based on partial data. Aggregate in SQL, or load the data with workspace_load and use workspace.query.",
         _ => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{truncated} query results in this script were cut at their row or size limits (their truncated property was true), so the output may be based on partial data. Aggregate in SQL, or load the data with workspace_load and use workspace.query."),
     };
+
+    /// <summary>The same for API responses (PLAN 7g): one cut at its byte limit has no json, only the start of its body as text.</summary>
+    internal static string? ResponseWarning(int truncated) => truncated switch
+    {
+        0 => null,
+        1 => "1 API response in this script was larger than its byte limit (its truncated property was true): it has no json, only the start of the body as text, so the output may be based on partial data. Ask the API for less, or load the records with workspace_load and use workspace.query.",
+        _ => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{truncated} API responses in this script were larger than their byte limits (their truncated property was true): they have no json, only the start of the body as text, so the output may be based on partial data. Ask the API for less, or load the records with workspace_load and use workspace.query."),
+    };
+
+    private static string? Warning(string? first, string? second) =>
+        first is null ? second : second is null ? first : first + " " + second;
 
     private static List<JsonNode?> ConvertArgs(IReadOnlyList<JsonElement>? args) =>
         args is null ? [] : args.Select(a => a.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined ? null : JsonNode.Parse(a.GetRawText())).ToList();
