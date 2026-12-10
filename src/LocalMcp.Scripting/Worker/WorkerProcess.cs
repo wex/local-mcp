@@ -180,6 +180,47 @@ internal sealed class WorkerProcess : IAsyncDisposable
         }
     }
 
+    /// <summary>
+    /// A token derived from this (elevated) process's token at the Safer "normal user" level
+    /// (Administrators and other powerful groups for deny only, privileges removed) with the
+    /// Medium integrity level, as a non-elevated process of the same user would have.
+    /// </summary>
+    internal static SafeAccessTokenHandle NormalUserToken()
+    {
+        Check(NativeMethods.SaferCreateLevel(NativeMethods.SaferScopeIdUser, NativeMethods.SaferLevelIdNormalUser, NativeMethods.SaferLevelOpen, out var level, IntPtr.Zero), "SaferCreateLevel");
+        try
+        {
+            Check(NativeMethods.SaferComputeTokenFromLevel(level, IntPtr.Zero, out var token, 0, IntPtr.Zero), "SaferComputeTokenFromLevel");
+            var medium = new System.Security.Principal.SecurityIdentifier("S-1-16-8192");
+            var sid = new byte[medium.BinaryLength];
+            medium.GetBinaryForm(sid, 0);
+            var sidMemory = Marshal.AllocHGlobal(sid.Length);
+            try
+            {
+                Marshal.Copy(sid, 0, sidMemory, sid.Length);
+                var label = new NativeMethods.TokenMandatoryLabel { Sid = sidMemory, Attributes = NativeMethods.SeGroupIntegrity };
+                Check(
+                    NativeMethods.SetTokenInformation(token, NativeMethods.TokenIntegrityLevel, ref label, Marshal.SizeOf<NativeMethods.TokenMandatoryLabel>() + sid.Length),
+                    "SetTokenInformation");
+            }
+            catch
+            {
+                token.Dispose();
+                throw;
+            }
+            finally
+            {
+                Marshal.FreeHGlobal(sidMemory);
+            }
+
+            return token;
+        }
+        finally
+        {
+            NativeMethods.SaferCloseLevel(level);
+        }
+    }
+
     private static (SafeWaitHandle Process, int ProcessId) CreateSuspended(
         string executable,
         IReadOnlyDictionary<string, string> environment,
@@ -227,20 +268,44 @@ internal sealed class WorkerProcess : IAsyncDisposable
                 };
 
                 var commandLine = $"\"{executable}\"\0".ToCharArray();
-                Check(
-                    NativeMethods.CreateProcess(
-                        executable,
-                        commandLine,
-                        IntPtr.Zero,
-                        IntPtr.Zero,
-                        inheritHandles: true,
-                        NativeMethods.CreateSuspended | NativeMethods.CreateNoWindow | NativeMethods.CreateUnicodeEnvironment
-                            | NativeMethods.ExtendedStartupInfoPresent | NativeMethods.BelowNormalPriorityClass,
-                        EnvironmentBlock(environment),
-                        Path.GetDirectoryName(executable)!,
-                        ref startup,
-                        out var info),
-                    "CreateProcess");
+                const uint flags = NativeMethods.CreateSuspended | NativeMethods.CreateNoWindow | NativeMethods.CreateUnicodeEnvironment
+                    | NativeMethods.ExtendedStartupInfoPresent | NativeMethods.BelowNormalPriorityClass;
+                NativeMethods.ProcessInformation info;
+                if (Core.Runtime.ProcessElevation.IsElevated)
+                {
+                    // An elevated app must not hand administrator rights to agent-written code.
+                    using var token = NormalUserToken();
+                    Check(
+                        NativeMethods.CreateProcessAsUser(
+                            token,
+                            executable,
+                            commandLine,
+                            IntPtr.Zero,
+                            IntPtr.Zero,
+                            inheritHandles: true,
+                            flags,
+                            EnvironmentBlock(environment),
+                            Path.GetDirectoryName(executable)!,
+                            ref startup,
+                            out info),
+                        "CreateProcessAsUser");
+                }
+                else
+                {
+                    Check(
+                        NativeMethods.CreateProcess(
+                            executable,
+                            commandLine,
+                            IntPtr.Zero,
+                            IntPtr.Zero,
+                            inheritHandles: true,
+                            flags,
+                            EnvironmentBlock(environment),
+                            Path.GetDirectoryName(executable)!,
+                            ref startup,
+                            out info),
+                        "CreateProcess");
+                }
 
                 var process = new SafeWaitHandle(info.Process, ownsHandle: true);
                 using var thread = new SafeWaitHandle(info.Thread, ownsHandle: true);

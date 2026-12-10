@@ -54,7 +54,18 @@ internal static class BridgeProgram
             ? p
             : WellKnownNames.PipeNameForCurrentUser();
 
-        var pipe = await ConnectOrStartAppAsync(pipeName).ConfigureAwait(false);
+        NamedPipeClientStream? pipe;
+        try
+        {
+            pipe = await ConnectOrStartAppAsync(pipeName).ConfigureAwait(false);
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            // The pipe exists but is not owned by this user (BridgePipe): never talk to it.
+            await Console.Error.WriteLineAsync($"local-mcp bridge: {ex.Message}").ConfigureAwait(false);
+            return ExitRefused;
+        }
+
         if (pipe is null)
         {
             return ExitUnreachable;
@@ -145,21 +156,9 @@ internal static class BridgeProgram
         return pipe;
     }
 
-    private static async Task<NamedPipeClientStream?> TryConnectAsync(string pipeName, TimeSpan timeout)
-    {
-        // CurrentUserOnly also checks that the pipe's server runs as the current user.
-        var pipe = new NamedPipeClientStream(".", pipeName, PipeDirection.InOut, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
-        try
-        {
-            await pipe.ConnectAsync(timeout, CancellationToken.None).ConfigureAwait(false);
-            return pipe;
-        }
-        catch (Exception ex) when (ex is TimeoutException or IOException or UnauthorizedAccessException)
-        {
-            await pipe.DisposeAsync().ConfigureAwait(false);
-            return null;
-        }
-    }
+    /// <summary>Connects with the owner check of <see cref="BridgePipe"/>; null when there is no pipe yet.</summary>
+    private static Task<NamedPipeClientStream?> TryConnectAsync(string pipeName, TimeSpan timeout) =>
+        BridgePipe.TryConnectAsync(pipeName, timeout);
 
     internal static string? FindApp()
     {

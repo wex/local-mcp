@@ -351,7 +351,7 @@ public sealed class ComposedWorkspaceTests : IAsyncLifetime
 
     private async Task<(McpClient Client, NamedPipeClientStream Pipe)> ConnectWithPipeAsync(CancellationToken ct)
     {
-        var pipe = new NamedPipeClientStream(".", _pipeName, PipeDirection.InOut, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+        var pipe = LocalMcp.Core.Contracts.BridgePipe.CreateClient(_pipeName);
         await pipe.ConnectAsync(ct);
         await pipe.WriteAsync(Encoding.UTF8.GetBytes(BridgeHandshake.FormatHello("e2e")), ct);
 

@@ -152,7 +152,7 @@ public sealed class PipeListenerTests
         var ct = TestContext.Current.CancellationToken;
         await using var server = await TestServer.StartAsync();
 
-        await using var pipe = new NamedPipeClientStream(".", server.PipeName, PipeDirection.InOut, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+        await using var pipe = LocalMcp.Core.Contracts.BridgePipe.CreateClient(server.PipeName);
         await pipe.ConnectAsync(ct);
         await pipe.WriteAsync(Encoding.UTF8.GetBytes("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\"}\n"), ct);
 
@@ -171,7 +171,7 @@ public sealed class PipeListenerTests
         await using var server = await TestServer.StartAsync(configure: s =>
             s.AddSingleton(new PipeServerOptions { PipeName = $"local-mcp-test-{Guid.NewGuid():N}", HandshakeTimeout = TimeSpan.FromMilliseconds(200) }));
 
-        await using var pipe = new NamedPipeClientStream(".", server.PipeName, PipeDirection.InOut, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+        await using var pipe = LocalMcp.Core.Contracts.BridgePipe.CreateClient(server.PipeName);
         await pipe.ConnectAsync(ct);
 
         var reply = await TestServer.ReadLineAsync(pipe, ct);
@@ -230,7 +230,7 @@ public sealed class PipeListenerTests
         var ct = TestContext.Current.CancellationToken;
         await using var server = await TestServer.StartAsync();
 
-        await using var pipe = new NamedPipeClientStream(".", server.PipeName, PipeDirection.InOut, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+        await using var pipe = LocalMcp.Core.Contracts.BridgePipe.CreateClient(server.PipeName);
         await pipe.ConnectAsync(TimeSpan.FromMilliseconds(100), ct); // no retry needed
         Assert.True(pipe.IsConnected);
     }

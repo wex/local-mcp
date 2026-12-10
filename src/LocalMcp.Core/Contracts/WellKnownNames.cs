@@ -17,13 +17,24 @@ public static class WellKnownNames
     public const string ServerName = "local-mcp";
 
     /// <summary>
-    /// Named pipe the app listens on. The user name is part of the name so that two users
-    /// on one machine never collide; the pipe ACL (current user only) is the actual guard.
+    /// Named pipe the app listens on. The user's id is part of the name so that two users on
+    /// one machine never collide; the pipe's ACL and the peer checks on both ends are the
+    /// actual guard (SPEC 4.1).
     /// </summary>
-    public static string PipeName(string userName) => $"local-mcp.{userName}.v1";
+    public static string PipeName(string userId) => $"local-mcp.{userId}.v1";
 
     /// <summary>Pipe name for the user running the current process.</summary>
-    public static string PipeNameForCurrentUser() => PipeName(Environment.UserName);
+    public static string PipeNameForCurrentUser() => PipeName(CurrentUserId());
+
+    /// <summary>
+    /// The current user's SID on Windows: unique (unlike the user name, which two accounts
+    /// can share) and the same whether the process is elevated or not. The user name
+    /// elsewhere, where only tests run.
+    /// </summary>
+    public static string CurrentUserId() =>
+        OperatingSystem.IsWindows()
+            ? System.Security.Principal.WindowsIdentity.GetCurrent().User?.Value ?? Environment.UserName
+            : Environment.UserName;
 
     /// <summary>Command-line switch the bridge passes the client label with, e.g. <c>--client claude-code</c>.</summary>
     public const string ClientArgument = "--client";

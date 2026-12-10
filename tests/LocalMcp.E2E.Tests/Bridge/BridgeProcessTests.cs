@@ -66,11 +66,14 @@ public sealed class BridgeProcessTests
     [Fact]
     public async Task Refused_handshake_exits_non_zero_with_the_reason_on_stderr()
     {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "The bridge runs on Windows.");
         var ct = TestContext.Current.CancellationToken;
         var pipeName = $"local-mcp-e2e-{Guid.NewGuid():N}";
         string? hello = null;
 
-        await using var server = new NamedPipeServerStream(pipeName, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+#pragma warning disable CA1416 // Skipped off Windows above.
+        await using var server = LocalMcp.Server.Transport.PipeAccess.CreateServer(pipeName, firstInstance: true);
+#pragma warning restore CA1416
         var fakeApp = Task.Run(
             async () =>
             {

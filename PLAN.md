@@ -458,7 +458,14 @@ log. Per-client permissions (SPEC 12) come in only as far as remote clients need
 4D runs first because it changes the pipe both 4A and the bridge build on. Then 4A, 4C
 and 4E run in parallel; 4B starts with a spike once 4A is merged.
 
-**4D Pipe name by SID, and elevation.**
+**4D Pipe name by SID, and elevation (done).** As planned: SID in the pipe name, an explicit
+owner and DACL (`Server/Transport/PipeAccess.cs`), the client check by identification-level
+impersonation, the bridge's owner check (`Core/Contracts/BridgePipe.cs`, linked into the
+bridge and used by the tests' clients), a notice in the window when elevated, and script
+workers started with a normal-user Medium-integrity token when the app is elevated. Tests
+that need an elevated process run on GitHub's Windows runners.
+
+**4D, as planned:**
 - Pipe name `local-mcp.<user SID>.v1` instead of the user name (two accounts with the same
   name no longer collide). Bridge and app ship in one folder and update together, so no
   compatibility period is needed; `LOCALMCP_PIPE` stays for tests.

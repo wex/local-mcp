@@ -25,6 +25,8 @@ Read `PLAN.md` section 2 first and follow it. In short:
   connection string in it.
 - Shared test fakes live in `tests/LocalMcp.Testing/`.
 - Warnings are errors, including the .NET analysers.
+- Commit messages, tag annotations and release notes are in English (older history is
+  in Finnish; do not rewrite it).
 
 ## Commands
 

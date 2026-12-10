@@ -227,6 +227,56 @@ internal static class NativeMethods
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     private static extern IntPtr GetStdHandle(int stdHandle);
 
+    // A normal-user token for the worker when the app runs elevated (WorkerProcess.NormalUserToken).
+    public const uint SaferScopeIdUser = 2;
+    public const uint SaferLevelIdNormalUser = 0x20000;
+    public const uint SaferLevelOpen = 1;
+    public const int TokenIntegrityLevel = 25;
+    public const uint SeGroupIntegrity = 0x00000020;
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct TokenMandatoryLabel
+    {
+        public IntPtr Sid;
+        public uint Attributes;
+    }
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool SaferCreateLevel(uint scopeId, uint levelId, uint openFlags, out IntPtr levelHandle, IntPtr reserved);
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool SaferComputeTokenFromLevel(IntPtr levelHandle, IntPtr inAccessToken, out SafeAccessTokenHandle outAccessToken, uint flags, IntPtr reserved);
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool SaferCloseLevel(IntPtr levelHandle);
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool SetTokenInformation(SafeAccessTokenHandle token, int tokenInformationClass, ref TokenMandatoryLabel tokenInformation, int tokenInformationLength);
+
+    [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true, EntryPoint = "CreateProcessAsUserW")]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool CreateProcessAsUser(
+        SafeAccessTokenHandle token,
+        string applicationName,
+        char[] commandLine,
+        IntPtr processAttributes,
+        IntPtr threadAttributes,
+        [MarshalAs(UnmanagedType.Bool)] bool inheritHandles,
+        uint creationFlags,
+        char[] environment,
+        string currentDirectory,
+        ref StartupInfoEx startupInfo,
+        out ProcessInformation processInformation);
+
     /// <summary>Whether <paramref name="handle"/> is this process's standard input, output or error.</summary>
     public static bool IsStandardHandle(IntPtr handle) =>
         handle == GetStdHandle(StdInputHandle) || handle == GetStdHandle(StdOutputHandle) || handle == GetStdHandle(StdErrorHandle);

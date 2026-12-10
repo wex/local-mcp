@@ -91,7 +91,7 @@ internal sealed class TestServer : IAsyncDisposable
     /// <summary>Connects a pipe and completes the bridge handshake; returns the pipe ready for MCP traffic.</summary>
     public async Task<NamedPipeClientStream> ConnectPipeAsync(string label, CancellationToken ct)
     {
-        var pipe = new NamedPipeClientStream(".", PipeName, PipeDirection.InOut, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+        var pipe = LocalMcp.Core.Contracts.BridgePipe.CreateClient(PipeName);
         _clients.Add(pipe);
         await pipe.ConnectAsync(ct);
         await pipe.WriteAsync(Encoding.UTF8.GetBytes(BridgeHandshake.FormatHello(label)), ct);

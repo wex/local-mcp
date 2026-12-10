@@ -85,12 +85,15 @@ internal sealed partial class PipeListener : IHostedService, IAsyncDisposable
         _stopping?.Dispose();
     }
 
-    private NamedPipeServerStream CreateInstance(bool firstInstance) => new(
-        _options.PipeName,
-        PipeDirection.InOut,
-        NamedPipeServerStream.MaxAllowedServerInstances,
-        PipeTransmissionMode.Byte,
-        PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly | (firstInstance ? PipeOptions.FirstPipeInstance : PipeOptions.None));
+    private NamedPipeServerStream CreateInstance(bool firstInstance) =>
+        OperatingSystem.IsWindows()
+            ? PipeAccess.CreateServer(_options.PipeName, firstInstance)
+            : new(
+                _options.PipeName,
+                PipeDirection.InOut,
+                NamedPipeServerStream.MaxAllowedServerInstances,
+                PipeTransmissionMode.Byte,
+                PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly | (firstInstance ? PipeOptions.FirstPipeInstance : PipeOptions.None));
 
     private async Task AcceptLoopAsync(NamedPipeServerStream first, CancellationToken stopping)
     {
@@ -155,6 +158,13 @@ internal sealed partial class PipeListener : IHostedService, IAsyncDisposable
         {
             await using (pipe.ConfigureAwait(false))
             {
+                // The ACL already admits only this user; this is the second check.
+                if (OperatingSystem.IsWindows() && !PipeAccess.ClientIsCurrentUser(pipe))
+                {
+                    LogForeignClient(id);
+                    return;
+                }
+
                 var label = await HandshakeAsync(pipe, stopping).ConfigureAwait(false);
                 if (label is not null)
                 {
@@ -221,6 +231,9 @@ internal sealed partial class PipeListener : IHostedService, IAsyncDisposable
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Pipe connection {ConnectionId} failed.")]
     private partial void LogConnectionFailed(Exception exception, long connectionId);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Refused pipe connection {ConnectionId}: the client does not run as this user.")]
+    private partial void LogForeignClient(long connectionId);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Refused a pipe connection without a valid bridge handshake.")]
     private partial void LogHandshakeRefused();

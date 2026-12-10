@@ -240,7 +240,7 @@ public sealed class ComposedAppTests : IAsyncLifetime
 
     private async Task<McpClient> ConnectAsync(CancellationToken ct)
     {
-        var pipe = new NamedPipeClientStream(".", _pipeName, PipeDirection.InOut, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+        var pipe = LocalMcp.Core.Contracts.BridgePipe.CreateClient(_pipeName);
         await pipe.ConnectAsync(ct);
         await pipe.WriteAsync(Encoding.UTF8.GetBytes(BridgeHandshake.FormatHello(Client)), ct);
 

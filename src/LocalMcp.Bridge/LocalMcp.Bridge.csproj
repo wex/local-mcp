@@ -15,5 +15,6 @@
   <ItemGroup>
     <Compile Include="..\LocalMcp.Core\Contracts\WellKnownNames.cs" Link="Shared\WellKnownNames.cs" />
     <Compile Include="..\LocalMcp.Core\Contracts\BridgeHandshake.cs" Link="Shared\BridgeHandshake.cs" />
+    <Compile Include="..\LocalMcp.Core\Contracts\BridgePipe.cs" Link="Shared\BridgePipe.cs" />
   </ItemGroup>
 </Project>

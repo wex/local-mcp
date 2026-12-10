@@ -55,6 +55,14 @@
             <TextBlock Text="{Binding Pause.StatusDetail}" TextWrapping="Wrap" />
         </Border>
 
+        <!-- Shown only when started with "Run as administrator", which local-mcp never needs. -->
+        <Border DockPanel.Dock="Top" Background="{StaticResource PausedBannerBrush}"
+                BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,0,0,1" Padding="16,6"
+                Visibility="{Binding IsElevated, Converter={StaticResource BoolToVisibility}}">
+            <TextBlock TextWrapping="Wrap"
+                       Text="local-mcp is running as administrator. It does not need to: start it normally, so that nothing it runs for agents has administrator rights. Scripts are already started without them." />
+        </Border>
+
         <Grid>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="200" />

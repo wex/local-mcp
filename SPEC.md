@@ -77,7 +77,15 @@ MCP client ──stdio──> bridge.exe ──named pipe──> desktop app
 MCP clients start a stdio server themselves, but the desktop app is already running.
 A small bridge executable connects the two:
 
-- The app listens on a named pipe whose ACL admits only the current user.
+- The app listens on the named pipe `local-mcp.<user SID>.v1`. The SID, not the user
+  name, so two accounts never share a name, and the same SID whether a process is elevated
+  or not. The pipe is owned by the user's SID; its DACL (protected) allows only that SID
+  and denies the NETWORK logon SID, so it cannot be used over SMB. The app reads each
+  client's user by impersonating it at identification level and refuses other users; the
+  bridge connects at identification level and refuses a pipe not owned by its own SID.
+  This replaces `PipeOptions.CurrentUserOnly`, which compares owners with the token's
+  default owner (the Administrators group when elevated), so an elevated app and a normal
+  bridge could not connect.
 - `bridge.exe` is what the client launches. It copies stdin to the pipe and the pipe
   to stdout and does nothing else. It contains no tools, profiles or secrets.
 - Each pipe connection is one MCP session in the app. Several clients can be
@@ -104,6 +112,9 @@ This is expected to work and is tested before it is documented as supported.
   keeps the app in the tray; "Exit" ends it and all sessions. Started by the bridge, the app goes straight to the tray
   (`--minimized`).
 - Optional start with Windows.
+- The app never needs administrator rights. Started elevated, it says so in its window,
+  and it starts script workers with a normal-user, Medium-integrity token (Safer "normal
+  user" level), so agent-written code never runs elevated.
 - A **pause** switch in the tray and the main window makes every tool call fail with
   `PAUSED` until the user resumes. Running queries and scripts are cancelled.
 
@@ -570,7 +581,4 @@ token that is valid for that run.
   before anything is built.
 - **Code-signing certificate.** Which certificate and who holds it; the workflow is
   ready for one.
-- **Pipe name and elevation.** The pipe name uses the user name, not the SID (two
-  accounts with the same name would collide; the ACL keeps it safe), and an elevated
-  app and a non-elevated bridge do not match under `CurrentUserOnly`. Planned: PLAN 7b
-  (4D), a SID-based name and explicit ACL and peer checks.
+

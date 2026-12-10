@@ -49,6 +49,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     public StartWithWindowsViewModel StartWithWindows { get; }
 
+    /// <summary>The app runs as administrator; the window says that it does not need to.</summary>
+    public bool IsElevated { get; init; } = Core.Runtime.ProcessElevation.IsElevated;
+
     [ObservableProperty]
     public partial IFeatureModule? SelectedFeature { get; set; }
 
