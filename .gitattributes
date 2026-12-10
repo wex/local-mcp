@@ -1,0 +1,7 @@
+# Text files are stored with LF line endings; Windows tools read them fine.
+* text=auto eol=lf
+
+*.png binary
+*.ico binary
+*.parquet binary
+*.db binary
