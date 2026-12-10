@@ -116,12 +116,13 @@ public sealed class OAuthThroughRemoteListenerTests
             Assert.Equal("claude.ai", asked.RedirectHost);
             Assert.False(server.Services.GetRequiredService<IPairingWindow>().IsOpen);
 
-            // Only the approved profile, no writes, no shared folders, no saved workspaces.
+            // Only the approved profile, no writes, no shared folders; saved workspaces only
+            // from allowed profiles (6B).
             var tools = (await client.ListToolsAsync(cancellationToken: Ct)).Select(t => t.Name).ToList();
             Assert.Contains("db_query", tools);
             Assert.DoesNotContain("db_exec", tools);
             Assert.DoesNotContain("list_shared_folders", tools);
-            Assert.DoesNotContain("workspace_open", tools);
+            Assert.Contains("workspace_open", tools);
             var profiles = Success(await client.CallToolAsync("list_profiles", cancellationToken: Ct));
             var names = profiles.GetProperty("profiles").EnumerateArray().Select(p => p.GetProperty("name").GetString()).ToList();
             Assert.Equal(["main"], names);

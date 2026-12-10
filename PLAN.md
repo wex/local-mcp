@@ -5,7 +5,8 @@ build at the same time. Section numbers such as "SPEC 7.2" refer to that file.
 
 Status: Waves 0-5 done; v0.3.0 released (unsigned). 5E (real Claude.ai and ChatGPT
 accounts) is the user's next check. Wave 6 (tunnel automation, Finnish UI, project
-packages) in progress: 6-0 done, phase 1 (6A-6D) running (section 7d).
+packages) in progress: 6-0 and phase 1 (6A-6D) merged; 6E (Clients and Workspace pages,
+tunnel panel placement) running (section 7d).
 
 ## 1. How the work is organised
 
@@ -710,6 +711,16 @@ Phase 1, in parallel:
 | 6B | Project packages + saved-workspace source profiles | `Core/Packages/` (new), `Core/Contracts/Packages.cs` (new), `Core/Contracts/Workspace.cs`, `Core/Workspace/`, `Server/Policy/`, `Server/Tools/Workspace/`, `App/Features/Sharing/` (new page) |
 | 6C | Finnish UI: Profiles, Folders, Scripts | those feature folders |
 | 6D | Finnish UI: Activity, Approval, About, Shell, Tray; the language selector | those folders, `Shell/` |
+
+**Phase 1 outcome.** All four merged without conflicts. 6A: ngrok and Cloudflare
+providers (signer pinned to "ngrok, Inc." and "Cloudflare, Inc.", to confirm on real
+binaries; the Cloudflare API token is never stored; the token needs Zone Read too); its
+panel is a standalone page until 6E places it. 6B: the Sharing page (not the Workspace,
+Scripts and Profiles pages), source profiles in `<name>.sources.json`, remote clients get
+saved workspaces back by source profile. 6C and 6D: 258 strings; the language selector
+is on the About page (no "restart now": the only restart path is the update's); the shell
+remembers the last page by type. Open: a "needs review" state for imported scripts (the
+library has none, so they arrive disabled); Core messages shown in the UI stay English.
 
 Phase 2, after phase 1 is merged: **6E** Finnish UI for Clients and Workspace (the pages
 6A and 6B add to), and the final sweep (the XAML literal test with an empty allow-list).

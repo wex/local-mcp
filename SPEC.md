@@ -114,8 +114,18 @@ headers (`X-Forwarded-*`, `Forwarded`, `CF-Connecting-IP`, `X-Tunnel-*`, `ngrok-
 the like), so a tunnel pointed at it by mistake does not work.
 
 **Remote (cloud) clients** (decision 0001). ChatGPT, Claude.ai and other cloud clients
-reach the app through a tunnel the user runs (Dev Tunnels, ngrok or Cloudflare Tunnel;
-the app ships no tunnel). The tunnel points at a separate loopback listener (default port
+reach the app through a tunnel (decision 0002): the app can run ngrok (the user installs
+the agent with winget on the app's button and pastes an authtoken; free fixed dev
+domain) or a Cloudflare named tunnel (the app creates the tunnel, route and DNS record on
+the user's Cloudflare domain through the API and runs cloudflared, which it may download
+after checking its hash). Dev Tunnels stays a manual route: its licence allows only
+Visual Studio-family development and testing. The app never bundles a tunnel agent; it
+checks the agent's Authenticode signer before every start, passes the token only in the
+child's environment (DPAPI at rest; the Cloudflare API token is never stored), turns the
+agent's local inspector off, runs it in a Job Object only while remote access is on (the
+kill switch stops it too) and restarts it with back-off. The URL the agent reports
+becomes the public URL; if it later changes the app asks before switching, because
+connected OAuth clients break. The tunnel points at a separate loopback listener (default port
 47822), off by default and switched on the Clients page or the tray; switching it off is
 the kill switch that ends every remote session. The listener accepts a request only when
 `Host` is the configured public URL's host or a configured rewrite (for tunnels that
@@ -157,6 +167,10 @@ This is expected to work and is tested before it is documented as supported.
   keeps the app in the tray; "Exit" ends it and all sessions. Started by the bridge, the app goes straight to the tray
   (`--minimized`).
 - Optional start with Windows.
+- The UI is in English and Finnish. It follows Windows' display language unless the user
+  picks one on the About page (applied at the next start); dates and numbers follow the
+  regional settings. Text agents see (tool descriptions, errors, server instructions) and
+  the activity log's data stay English. Terms: `docs/glossary-fi.md`.
 - The app never needs administrator rights. Started elevated, it says so in its window,
   and it starts script workers with a normal-user, Medium-integrity token (Safer "normal
   user" level), so agent-written code never runs elevated.
@@ -382,9 +396,12 @@ tools a widened policy adds appear in the client's next MCP session.
 - **Shared folders:** never written (`workspace_export` is not offered). Reading them
   (`list_shared_folders`, `list_shared_files`, `workspace_import`) is a per-client opt-in,
   because what a cloud agent reads leaves the machine.
-- **Saved workspaces** are not offered (`list_saved_workspaces`, `workspace_save`,
-  `workspace_open`): a saved workspace does not record which profiles its tables came
-  from, so opening one could reach data outside the client's allowlist.
+- **Saved workspaces:** listed, opened and replaced only when every table's recorded
+  source profiles are on the allowlist and enabled (matched by profile id), and no table
+  has rows of unknown origin (a file import, a DuckDB file, a project package, a table
+  created with SQL, or no record). Others fail exactly as a missing one; replacing one
+  fails with `NOT_ALLOWED_FOR_CLIENT`. Saving or opening by path follows the shared-folder
+  rules.
 - **Caps:** the client's row, size and time caps (25 s by default) lower the limits of
   every query, load and script; the stricter value wins, and the time cap stops the
   whole call (`TIMEOUT`).
@@ -551,6 +568,13 @@ Rules:
   session directory, header-checked (DuckDB storage versions 64-68, others refused),
   attached read-only, and only base tables are copied; files with generated columns are
   refused, because a generated column's expression is evaluated on every read.
+- A saved workspace records where each table's rows came from in `<name>.sources.json`
+  next to it. That file holds the saved file's size; one that is missing or stale means
+  unknown origin. A load records its profile; imports, DuckDB files and packages are of
+  unknown origin. After any agent statement other than a read, CREATE or DROP, every
+  table takes on the sources of everything the workspace held; tables created by SQL are
+  of unknown origin. `list_saved_workspaces` reports `source_profiles` and
+  `unknown_origin`.
 - App SQL calls built-in functions as `system.main.<name>` and never uses
   `information_schema`, because agent macros can shadow unqualified built-ins on any
   instance opened on the workspace file. DuckDB error messages have absolute paths
@@ -601,6 +625,24 @@ arguments instead of sending new code each time.
 - Agents cannot create or change saved scripts.
 - An approval prompt for a saved script's write names the script
   (`run_saved_script: <name>`).
+
+### 9.6 Project packages
+
+A `.lmcp` zip (`manifest.json`, `workspace.duckdb`, `scripts.json`, `profiles.json`),
+exported and imported only by the user on the Sharing page; there is no agent tool. The
+export dialog says that the data inside leaves the computer with the file.
+
+- Packages never contain secrets (passwords, key passwords, pass files, certificate or
+  key paths), script approvals or enabled state; user names go in only if the user
+  chooses. Profile options come from an allow-list.
+- On import the package is untrusted: size, entry-count, per-entry and compression-ratio
+  caps (counted while unpacking); no traversal, links, drives, encrypted entries or
+  duplicate names; the manifest and its version are checked; unknown entries are
+  ignored; nothing is run. The DuckDB file is read like a shared-folder file.
+- The user sees a preview and imports only what they tick. Tables become a new saved
+  workspace (written by the app, of unknown origin). Scripts arrive disabled for agents
+  without pre-approval. Profiles arrive disabled for agents, with write mode Never and no
+  secret. Name conflicts need new names; nothing is replaced.
 
 ### 9.3 Python (later phase)
 
