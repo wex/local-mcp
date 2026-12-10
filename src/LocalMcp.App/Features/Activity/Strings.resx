@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve"><value>Activity</value></data>
+  <data name="Unavailable" xml:space="preserve"><value>The Activity page is not available: {0}</value></data>
+  <data name="Time" xml:space="preserve"><value>Time</value></data>
+  <data name="Origin" xml:space="preserve"><value>Origin</value></data>
+  <data name="OriginTip" xml:space="preserve"><value>How the client reached the app: the bridge (Pipe), local HTTP, or a cloud client through the tunnel (Remote)</value></data>
+  <data name="Client" xml:space="preserve"><value>Client</value></data>
+  <data name="Tool" xml:space="preserve"><value>Tool</value></data>
+  <data name="Profile" xml:space="preserve"><value>Profile</value></data>
+  <data name="Text" xml:space="preserve"><value>Text</value></data>
+  <data name="TextTip" xml:space="preserve"><value>Matches the statement text and the arguments (table, path, script name), case-insensitive</value></data>
+  <data name="FailuresOnly" xml:space="preserve"><value>Failures only</value></data>
+  <data name="ClearFilters" xml:space="preserve"><value>Clear filters</value></data>
+  <data name="Outcome" xml:space="preserve"><value>Outcome</value></data>
+  <data name="Rows" xml:space="preserve"><value>Rows</value></data>
+  <data name="Took" xml:space="preserve"><value>Took</value></data>
+  <data name="Statement" xml:space="preserve"><value>Statement</value></data>
+  <data name="Arguments" xml:space="preserve"><value>Arguments</value></data>
+  <data name="Parameters" xml:space="preserve"><value>Parameters</value></data>
+  <data name="Session" xml:space="preserve"><value>session</value></data>
+  <data name="SelectEntry" xml:space="preserve"><value>Select an entry to see the full statement, its arguments and its parameters.</value></data>
+  <data name="SaveAsScript" xml:space="preserve"><value>Save as script...</value></data>
+  <data name="SaveAsScriptTip" xml:space="preserve"><value>Open the Scripts page with a new script holding this source</value></data>
+  <data name="LastHour" xml:space="preserve"><value>Last hour</value></data>
+  <data name="Last24Hours" xml:space="preserve"><value>Last 24 hours</value></data>
+  <data name="Last7Days" xml:space="preserve"><value>Last 7 days</value></data>
+  <data name="Last30Days" xml:space="preserve"><value>Last 30 days</value></data>
+  <data name="AllTime" xml:space="preserve"><value>All</value></data>
+  <data name="AnyOrigin" xml:space="preserve"><value>Any</value></data>
+  <data name="OriginPipe" xml:space="preserve"><value>Pipe</value></data>
+  <data name="OriginHttp" xml:space="preserve"><value>HTTP</value></data>
+  <data name="OriginRemote" xml:space="preserve"><value>Remote</value></data>
+  <data name="OutcomeOk" xml:space="preserve"><value>OK</value></data>
+  <data name="Milliseconds" xml:space="preserve"><value>{0} ms</value></data>
+  <data name="ReadFailed" xml:space="preserve"><value>The activity log could not be read: {0}</value></data>
+  <data name="ScriptsPageFailed" xml:space="preserve"><value>The Scripts page could not be opened.</value></data>
+  <data name="StatusLimited" xml:space="preserve"><value>Showing the newest {0} entries ({1} failed). Narrow the filters to see older ones.</value></data>
+  <data name="Status" xml:space="preserve"><value>{0} entries, {1} failed.</value></data>
+</root>

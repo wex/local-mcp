@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve"><value>Toimintaloki</value></data>
+  <data name="Unavailable" xml:space="preserve"><value>Toimintaloki-sivu ei ole käytettävissä: {0}</value></data>
+  <data name="Time" xml:space="preserve"><value>Aika</value></data>
+  <data name="Origin" xml:space="preserve"><value>Yhteys</value></data>
+  <data name="OriginTip" xml:space="preserve"><value>Miten asiakas yhdisti sovellukseen: sillan kautta (Putki), paikallisella HTTP:llä tai pilviasiakkaana tunnelin kautta (Etä)</value></data>
+  <data name="Client" xml:space="preserve"><value>Asiakas</value></data>
+  <data name="Tool" xml:space="preserve"><value>Työkalu</value></data>
+  <data name="Profile" xml:space="preserve"><value>Profiili</value></data>
+  <data name="Text" xml:space="preserve"><value>Teksti</value></data>
+  <data name="TextTip" xml:space="preserve"><value>Hakee lauseen tekstistä ja argumenteista (taulu, polku, skriptin nimi) kirjainkoosta välittämättä</value></data>
+  <data name="FailuresOnly" xml:space="preserve"><value>Vain epäonnistuneet</value></data>
+  <data name="ClearFilters" xml:space="preserve"><value>Tyhjennä suodattimet</value></data>
+  <data name="Outcome" xml:space="preserve"><value>Tulos</value></data>
+  <data name="Rows" xml:space="preserve"><value>Rivit</value></data>
+  <data name="Took" xml:space="preserve"><value>Kesto</value></data>
+  <data name="Statement" xml:space="preserve"><value>Lause</value></data>
+  <data name="Arguments" xml:space="preserve"><value>Argumentit</value></data>
+  <data name="Parameters" xml:space="preserve"><value>Parametrit</value></data>
+  <data name="Session" xml:space="preserve"><value>istunto</value></data>
+  <data name="SelectEntry" xml:space="preserve"><value>Valitse merkintä, niin näet koko lauseen, sen argumentit ja parametrit.</value></data>
+  <data name="SaveAsScript" xml:space="preserve"><value>Tallenna skriptiksi...</value></data>
+  <data name="SaveAsScriptTip" xml:space="preserve"><value>Avaa Skriptit-sivu uudella skriptillä, jossa on tämä lähdekoodi</value></data>
+  <data name="LastHour" xml:space="preserve"><value>Viimeinen tunti</value></data>
+  <data name="Last24Hours" xml:space="preserve"><value>Viimeiset 24 tuntia</value></data>
+  <data name="Last7Days" xml:space="preserve"><value>Viimeiset 7 päivää</value></data>
+  <data name="Last30Days" xml:space="preserve"><value>Viimeiset 30 päivää</value></data>
+  <data name="AllTime" xml:space="preserve"><value>Kaikki</value></data>
+  <data name="AnyOrigin" xml:space="preserve"><value>Kaikki</value></data>
+  <data name="OriginPipe" xml:space="preserve"><value>Putki</value></data>
+  <data name="OriginHttp" xml:space="preserve"><value>HTTP</value></data>
+  <data name="OriginRemote" xml:space="preserve"><value>Etä</value></data>
+  <data name="OutcomeOk" xml:space="preserve"><value>OK</value></data>
+  <data name="Milliseconds" xml:space="preserve"><value>{0} ms</value></data>
+  <data name="ReadFailed" xml:space="preserve"><value>Toimintalokia ei voitu lukea: {0}</value></data>
+  <data name="ScriptsPageFailed" xml:space="preserve"><value>Skriptit-sivua ei voitu avata.</value></data>
+  <data name="StatusLimited" xml:space="preserve"><value>Näytetään uusimmat {0} merkintää, joista epäonnistuneita {1}. Rajaa suodattimilla, niin näet vanhemmat.</value></data>
+  <data name="Status" xml:space="preserve"><value>Merkintöjä {0}, epäonnistuneita {1}.</value></data>
+</root>

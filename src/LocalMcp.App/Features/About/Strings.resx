@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve"><value>About</value></data>
+  <data name="Unavailable" xml:space="preserve"><value>The About page is not available: {0}</value></data>
+  <data name="Description" xml:space="preserve"><value>A local MCP server that gives AI agents guarded access to your databases.</value></data>
+  <data name="Version" xml:space="preserve"><value>Version {0}</value></data>
+  <data name="VersionDevelopment" xml:space="preserve"><value>Version {0} (development build)</value></data>
+  <data name="UnknownVersion" xml:space="preserve"><value>unknown</value></data>
+  <data name="Updates" xml:space="preserve"><value>Updates</value></data>
+  <data name="NotInstalled" xml:space="preserve"><value>Updates are checked only when local-mcp is installed with its installer. This is a development build.</value></data>
+  <data name="Idle" xml:space="preserve"><value>Updates are checked at start-up and once a day.</value></data>
+  <data name="Checking" xml:space="preserve"><value>Checking for updates...</value></data>
+  <data name="UpToDate" xml:space="preserve"><value>local-mcp is up to date. Last checked {0}.</value></data>
+  <data name="Downloading" xml:space="preserve"><value>Downloading version {0}...</value></data>
+  <data name="ReadyToRestart" xml:space="preserve"><value>Version {0} is ready. Restart local-mcp to install it.</value></data>
+  <data name="LastChecked" xml:space="preserve"><value>Last checked {0}.</value></data>
+  <data name="Never" xml:space="preserve"><value>never</value></data>
+  <data name="CheckForUpdates" xml:space="preserve"><value>Check for updates</value></data>
+  <data name="RestartToUpdate" xml:space="preserve"><value>Restart to update</value></data>
+  <data name="RestartNote" xml:space="preserve"><value>Restarting ends every agent session. Agents reconnect when they next use local-mcp.</value></data>
+  <data name="CheckFailed" xml:space="preserve"><value>Could not check for updates: {0}</value></data>
+  <data name="ApplyFailed" xml:space="preserve"><value>The update could not be started: {0}</value></data>
+  <data name="NoUpdateReady" xml:space="preserve"><value>No update is ready to install.</value></data>
+  <data name="NoPendingUpdate" xml:space="preserve"><value>No downloaded update is waiting to be installed.</value></data>
+  <data name="NotAnInstallation" xml:space="preserve"><value>local-mcp is not running from an installation, so it cannot update itself.</value></data>
+  <data name="Language" xml:space="preserve"><value>Language / Kieli</value></data>
+  <data name="LanguageFollowWindows" xml:space="preserve"><value>Follow Windows ({0})</value></data>
+  <data name="LanguageEnglish" xml:space="preserve"><value>English</value></data>
+  <data name="LanguageFinnish" xml:space="preserve"><value>Suomi</value></data>
+</root>

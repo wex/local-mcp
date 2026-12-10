@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Reflection;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using LocalMcp.App.Localization;
 using LocalMcp.App.Shell;
 
 namespace LocalMcp.App.Features.About;
@@ -14,9 +15,8 @@ namespace LocalMcp.App.Features.About;
 /// </summary>
 internal sealed partial class AboutViewModel : ObservableObject
 {
-    public const string Description = "A local MCP server that gives AI agents guarded access to your databases.";
-
-    public const string NotInstalledText = "Updates are checked only when local-mcp is installed with its installer. This is a development build.";
+    /// <summary>The status line of a development build, where updates are off.</summary>
+    public static string NotInstalledText => T.Get("About.NotInstalled");
 
     private readonly UpdateService _updates;
     private readonly IShellCommands _shell;
@@ -24,7 +24,11 @@ internal sealed partial class AboutViewModel : ObservableObject
     private readonly SynchronizationContext? _uiContext;
     private bool _attached;
 
-    public AboutViewModel(UpdateService updates, IShellCommands shell, TimeProvider time)
+    /// <param name="updates">The updater.</param>
+    /// <param name="shell">Exits the app for "Restart to update".</param>
+    /// <param name="time">Clock and time zone for "Last checked".</param>
+    /// <param name="language">The language selector; without it the page has none.</param>
+    public AboutViewModel(UpdateService updates, IShellCommands shell, TimeProvider time, LanguageSelectorViewModel? language = null)
     {
         ArgumentNullException.ThrowIfNull(updates);
         ArgumentNullException.ThrowIfNull(shell);
@@ -33,12 +37,16 @@ internal sealed partial class AboutViewModel : ObservableObject
         _shell = shell;
         _time = time;
         _uiContext = SynchronizationContext.Current;
+        Language = language;
         Version = DisplayVersion(updates.InstalledVersion);
         Refresh();
     }
 
     /// <summary>"Version 1.2.3", or the build's version marked as a development build.</summary>
     public string Version { get; }
+
+    /// <summary>The UI language setting, or null when the page has no selector.</summary>
+    public LanguageSelectorViewModel? Language { get; }
 
     /// <summary>Whether the update controls are shown at all (false in development builds).</summary>
     [ObservableProperty]
@@ -103,15 +111,15 @@ internal sealed partial class AboutViewModel : ObservableObject
     {
         if (!string.IsNullOrWhiteSpace(installedVersion))
         {
-            return $"Version {installedVersion}";
+            return T.Format("About.Version", installedVersion);
         }
 
         var assembly = typeof(AboutViewModel).Assembly;
         var informational = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
         var version = informational is null
-            ? assembly.GetName().Version?.ToString() ?? "unknown"
+            ? assembly.GetName().Version?.ToString() ?? T.Get("About.UnknownVersion")
             : informational.Split('+')[0]; // drop the commit hash the SDK appends
-        return $"Version {version} (development build)";
+        return T.Format("About.VersionDevelopment", version);
     }
 
     private void OnStateChanged(object? sender, EventArgs e)
@@ -136,12 +144,12 @@ internal sealed partial class AboutViewModel : ObservableObject
         StatusText = state.Status switch
         {
             UpdateStatus.NotInstalled => NotInstalledText,
-            UpdateStatus.Idle => "Updates are checked at start-up and once a day.",
-            UpdateStatus.Checking => "Checking for updates...",
-            UpdateStatus.UpToDate => $"local-mcp is up to date. Last checked {FormatTime(state.LastChecked)}.",
-            UpdateStatus.Downloading => $"Downloading version {state.NewVersion}...",
-            UpdateStatus.ReadyToRestart => $"Version {state.NewVersion} is ready. Restart local-mcp to install it.",
-            UpdateStatus.Failed => $"Last checked {FormatTime(state.LastChecked)}.",
+            UpdateStatus.Idle => T.Get("About.Idle"),
+            UpdateStatus.Checking => T.Get("About.Checking"),
+            UpdateStatus.UpToDate => T.Format("About.UpToDate", FormatTime(state.LastChecked)),
+            UpdateStatus.Downloading => T.Format("About.Downloading", state.NewVersion),
+            UpdateStatus.ReadyToRestart => T.Format("About.ReadyToRestart", state.NewVersion),
+            UpdateStatus.Failed => T.Format("About.LastChecked", FormatTime(state.LastChecked)),
             _ => string.Empty,
         };
     }
@@ -149,5 +157,5 @@ internal sealed partial class AboutViewModel : ObservableObject
     private string FormatTime(DateTimeOffset? time) =>
         time is { } t
             ? TimeZoneInfo.ConvertTime(t, _time.LocalTimeZone).ToString("g", CultureInfo.CurrentCulture)
-            : "never";
+            : T.Get("About.Never");
 }

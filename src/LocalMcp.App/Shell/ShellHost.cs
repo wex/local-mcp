@@ -1,6 +1,7 @@
 using System.IO;
 using System.ComponentModel;
 using System.Windows;
+using LocalMcp.App.Localization;
 using LocalMcp.App.Shell.Tray;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -122,9 +123,7 @@ internal sealed partial class ShellHost : IDisposable
         _window?.Hide();
         if (action == WindowCloseAction.HideToTrayWithHint)
         {
-            _notifyIcon?.ShowNotification(
-                "local-mcp is still running",
-                "Agents can keep using it. Open it or exit from the tray icon.");
+            _notifyIcon?.ShowNotification(T.Get("Tray.StillRunningTitle"), T.Get("Tray.StillRunningText"));
         }
     }
 

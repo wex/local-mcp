@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using LocalMcp.App.Localization;
 using LocalMcp.Core.Contracts;
 
 namespace LocalMcp.App.Features.Approval;
@@ -21,7 +22,7 @@ internal sealed partial class ApprovalPromptViewModel : ObservableObject
     {
         ArgumentNullException.ThrowIfNull(request);
         Request = request;
-        RequestedAt = requestedAt.ToLocalTime().ToString("HH:mm:ss", CultureInfo.CurrentCulture);
+        RequestedAt = requestedAt.ToLocalTime().ToString("T", CultureInfo.CurrentCulture);
         Parameters = FormatParameters(request.ParametersJson);
     }
 
@@ -49,20 +50,17 @@ internal sealed partial class ApprovalPromptViewModel : ObservableObject
     /// <summary>How the client reached the app, for the details.</summary>
     public string OriginText => Request.Origin switch
     {
-        ClientOrigin.Remote => "Remote client (cloud, through the tunnel)",
-        ClientOrigin.Http => "Local HTTP",
-        _ => "Bridge (this computer)",
+        ClientOrigin.Remote => T.Get("Approval.OriginRemote"),
+        ClientOrigin.Http => T.Get("Approval.OriginHttp"),
+        _ => T.Get("Approval.OriginBridge"),
     };
 
-    public string Title => IsRemote
-        ? $"Allow a remote client to write to '{Profile}'?"
-        : $"Allow a write to '{Profile}'?";
+    public string Title => T.Format(IsRemote ? "Approval.TitleRemote" : "Approval.Title", Profile);
 
-    public string WindowTitle => IsRemote ? "local-mcp: approve a write from a remote client" : "local-mcp: approve a write";
+    public string WindowTitle => T.Get(IsRemote ? "Approval.WindowTitleRemote" : "Approval.WindowTitle");
 
-    public const string RemoteNotice =
-        "This request comes from a remote client: an agent running in a vendor's cloud, through your tunnel. "
-        + "Allow it only if you are using that client right now and expect this change.";
+    /// <summary>The warning shown above a remote client's request.</summary>
+    public static string RemoteNotice => T.Get("Approval.RemoteNotice");
 
     /// <summary>Completes with the user's answer. Never faults.</summary>
     public Task<ApprovalDecision> Decision => _decision.Task;

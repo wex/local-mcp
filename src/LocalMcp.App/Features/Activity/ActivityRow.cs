@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using LocalMcp.App.Localization;
 using LocalMcp.Core.Contracts;
 
 namespace LocalMcp.App.Features.Activity;
@@ -21,10 +22,11 @@ internal sealed class ActivityRow
 
     public ActivityEntry Entry { get; }
 
-    /// <summary>Short form for the list; <see cref="FullTime"/> in the details.</summary>
-    public string Time => Entry.Timestamp.ToLocalTime().ToString("MM-dd HH:mm:ss", CultureInfo.CurrentCulture);
+    /// <summary>Date and time in the user's regional format, for the list; <see cref="FullTime"/> in the details.</summary>
+    public string Time => Entry.Timestamp.ToLocalTime().ToString("G", CultureInfo.CurrentCulture);
 
-    public string FullTime => Entry.Timestamp.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.CurrentCulture);
+    /// <summary>The time with milliseconds, in the user's regional format.</summary>
+    public string FullTime => Entry.Timestamp.ToLocalTime().ToString(WithMilliseconds(CultureInfo.CurrentCulture), CultureInfo.CurrentCulture);
 
     public string Client => Entry.Client;
 
@@ -37,9 +39,9 @@ internal sealed class ActivityRow
 
     internal static string OriginText(ClientOrigin? origin) => origin switch
     {
-        ClientOrigin.Pipe => "Pipe",
-        ClientOrigin.Http => "HTTP",
-        ClientOrigin.Remote => "Remote",
+        ClientOrigin.Pipe => T.Get("Activity.OriginPipe"),
+        ClientOrigin.Http => T.Get("Activity.OriginHttp"),
+        ClientOrigin.Remote => T.Get("Activity.OriginRemote"),
         _ => string.Empty,
     };
 
@@ -49,11 +51,12 @@ internal sealed class ActivityRow
 
     public bool IsFailure => Entry.Error is not null;
 
-    public string Outcome => Entry.Error?.ToWire() ?? "OK";
+    /// <summary>The error code as agents see it (never translated), or OK.</summary>
+    public string Outcome => Entry.Error?.ToWire() ?? T.Get("Activity.OutcomeOk");
 
     public string Rows => Entry.RowCount?.ToString(CultureInfo.CurrentCulture) ?? string.Empty;
 
-    public string Duration => string.Create(CultureInfo.CurrentCulture, $"{Entry.ElapsedMs} ms");
+    public string Duration => T.Format("Activity.Milliseconds", Entry.ElapsedMs);
 
     /// <summary>
     /// The statement on one line, shortened for the list. A call without a statement (a table
@@ -112,6 +115,23 @@ internal sealed class ActivityRow
     internal const string RunJsTool = "run_js";
 
     private const int MaxPreviewChars = 160;
+
+    /// <summary>
+    /// The culture's short date and long time with milliseconds after the seconds
+    /// (<c>12/10/2026 2:05:33.123 PM</c>, <c>10.12.2026 14.05.33,123</c>).
+    /// </summary>
+    internal static string WithMilliseconds(CultureInfo culture)
+    {
+        var format = culture.DateTimeFormat;
+        var time = format.LongTimePattern;
+        var seconds = time.LastIndexOf("ss", StringComparison.Ordinal);
+        if (seconds >= 0)
+        {
+            time = time.Insert(seconds + 2, "'" + culture.NumberFormat.NumberDecimalSeparator + "'fff");
+        }
+
+        return format.ShortDatePattern + " " + time;
+    }
 
     private static string OneLine(string text) =>
         string.Join(' ', text.Split(['\r', '\n', '\t'], StringSplitOptions.RemoveEmptyEntries).Select(s => s.Trim()));

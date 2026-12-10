@@ -1,4 +1,5 @@
 using System.Security.Principal;
+using LocalMcp.App.Localization;
 
 namespace LocalMcp.App.Shell;
 
@@ -103,8 +104,7 @@ public sealed class WindowsInstanceNamespace : IInstanceNamespace
 public sealed class SingleInstance : IDisposable
 {
     /// <summary>Shown by a launch in another Windows session of the same user.</summary>
-    public const string OtherSessionMessage =
-        "local-mcp is already running in another Windows session of this user.\n\nUse it in that session, or exit it there (tray icon, Exit) and start local-mcp here again.";
+    public static string OtherSessionMessage => T.Get("Shell.OtherSession");
 
     private readonly EventWaitHandle? _activate;
     private Mutex? _sessionMutex;

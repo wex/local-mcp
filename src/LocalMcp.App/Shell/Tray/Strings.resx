@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Open" xml:space="preserve"><value>Open local-mcp</value></data>
+  <data name="RemoteAccess" xml:space="preserve"><value>Remote access</value></data>
+  <data name="TurnOnRemoteAccess" xml:space="preserve"><value>Remote access: turn on...</value></data>
+  <data name="StartWithWindows" xml:space="preserve"><value>Start with Windows</value></data>
+  <data name="Exit" xml:space="preserve"><value>Exit</value></data>
+  <data name="ToolTip" xml:space="preserve"><value>local-mcp: {0}</value></data>
+  <data name="ToolTipRemoteOn" xml:space="preserve"><value>local-mcp: {0}, remote access on</value></data>
+  <data name="IconFailed" xml:space="preserve"><value>Could not create the tray icon.</value></data>
+  <data name="StillRunningTitle" xml:space="preserve"><value>local-mcp is still running</value></data>
+  <data name="StillRunningText" xml:space="preserve"><value>Agents can keep using it. Open it or exit from the tray icon.</value></data>
+</root>

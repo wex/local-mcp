@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using LocalMcp.App.Composition;
+using LocalMcp.App.Localization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -9,7 +10,7 @@ namespace LocalMcp.App.Features.Activity;
 /// <summary>The Activity page (WP 1K, SPEC 7.3).</summary>
 internal sealed class ActivityFeature : IFeatureModule
 {
-    public string Title => "Activity";
+    public string Title => T.Get("Activity.Title");
 
     public int Order => 200;
 
@@ -26,7 +27,7 @@ internal sealed class ActivityFeature : IFeatureModule
         catch (InvalidOperationException ex)
         {
             // The activity log is not registered (e.g. a branch without WP 1F).
-            return new TextBlock { Text = $"The Activity page is not available: {ex.Message}", TextWrapping = TextWrapping.Wrap };
+            return new TextBlock { Text = T.Format("Activity.Unavailable", ex.Message), TextWrapping = TextWrapping.Wrap };
         }
 
         var view = new ActivityView(viewModel);

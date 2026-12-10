@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.Input;
+using LocalMcp.App.Localization;
 using LocalMcp.App.Shell.Tray;
 using LocalMcp.Core.Contracts;
 
@@ -20,9 +21,11 @@ public sealed record TrayMenuItem(string Text, ICommand? Command, bool IsDefault
 /// </summary>
 public sealed class TrayMenuViewModel : IDisposable
 {
-    public const string RemoteAccessText = "Remote access";
+    /// <summary>The checked item shown while remote access is on; choosing it turns remote access off.</summary>
+    public static string RemoteAccessText => T.Get("Tray.RemoteAccess");
 
-    public const string TurnOnRemoteAccessText = "Remote access: turn on...";
+    /// <summary>The item shown while remote access is set up but off; it opens the Clients page.</summary>
+    public static string TurnOnRemoteAccessText => T.Get("Tray.TurnOnRemoteAccess");
 
     private readonly IShellCommands _shell;
     private readonly PauseSwitchViewModel _pause;
@@ -91,9 +94,7 @@ public sealed class TrayMenuViewModel : IDisposable
 
     public bool IsRemoteAccessOn => _remote?.Current.Enabled == true;
 
-    public string ToolTip => IsRemoteAccessOn
-        ? $"local-mcp: {_pause.StatusText}, remote access on"
-        : $"local-mcp: {_pause.StatusText}";
+    public string ToolTip => T.Format(IsRemoteAccessOn ? "Tray.ToolTipRemoteOn" : "Tray.ToolTip", _pause.StatusText);
 
     /// <summary>The menu as it should look right now.</summary>
     public IReadOnlyList<TrayMenuItem> BuildMenu()
@@ -101,7 +102,7 @@ public sealed class TrayMenuViewModel : IDisposable
         _startWithWindows.Refresh();
         var items = new List<TrayMenuItem>
         {
-            new("Open local-mcp", OpenCommand, IsDefault: true),
+            new(T.Get("Tray.Open"), OpenCommand, IsDefault: true),
             TrayMenuItem.Separator,
             new(_pause.ToggleText, _pause.ToggleCommand),
         };
@@ -113,9 +114,9 @@ public sealed class TrayMenuViewModel : IDisposable
                 : new TrayMenuItem(TurnOnRemoteAccessText, OpenRemoteAccessCommand));
         }
 
-        items.Add(new("Start with Windows", _startWithWindows.ToggleCommand, IsChecked: _startWithWindows.IsEnabled));
+        items.Add(new(T.Get("Tray.StartWithWindows"), _startWithWindows.ToggleCommand, IsChecked: _startWithWindows.IsEnabled));
         items.Add(TrayMenuItem.Separator);
-        items.Add(new("Exit", ExitCommand));
+        items.Add(new(T.Get("Tray.Exit"), ExitCommand));
         return items;
     }
 

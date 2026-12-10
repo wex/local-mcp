@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve"><value>Tietoja</value></data>
+  <data name="Unavailable" xml:space="preserve"><value>Tietoja-sivu ei ole käytettävissä: {0}</value></data>
+  <data name="Description" xml:space="preserve"><value>Paikallinen MCP-palvelin, joka antaa tekoälyagenteille valvotun pääsyn tietokantoihisi.</value></data>
+  <data name="Version" xml:space="preserve"><value>Versio {0}</value></data>
+  <data name="VersionDevelopment" xml:space="preserve"><value>Versio {0} (kehitysversio)</value></data>
+  <data name="UnknownVersion" xml:space="preserve"><value>tuntematon</value></data>
+  <data name="Updates" xml:space="preserve"><value>Päivitykset</value></data>
+  <data name="NotInstalled" xml:space="preserve"><value>Päivityksiä tarkistetaan vain, kun local-mcp on asennettu asennusohjelmalla. Tämä on kehitysversio.</value></data>
+  <data name="Idle" xml:space="preserve"><value>Päivitykset tarkistetaan käynnistyksen yhteydessä ja kerran päivässä.</value></data>
+  <data name="Checking" xml:space="preserve"><value>Tarkistetaan päivityksiä...</value></data>
+  <data name="UpToDate" xml:space="preserve"><value>local-mcp on ajan tasalla. Tarkistettu viimeksi {0}.</value></data>
+  <data name="Downloading" xml:space="preserve"><value>Ladataan versiota {0}...</value></data>
+  <data name="ReadyToRestart" xml:space="preserve"><value>Versio {0} on valmis. Asenna se käynnistämällä local-mcp uudelleen.</value></data>
+  <data name="LastChecked" xml:space="preserve"><value>Tarkistettu viimeksi {0}.</value></data>
+  <data name="Never" xml:space="preserve"><value>ei koskaan</value></data>
+  <data name="CheckForUpdates" xml:space="preserve"><value>Tarkista päivitykset</value></data>
+  <data name="RestartToUpdate" xml:space="preserve"><value>Käynnistä uudelleen ja päivitä</value></data>
+  <data name="RestartNote" xml:space="preserve"><value>Uudelleenkäynnistys päättää kaikki agenttien istunnot. Agentit yhdistävät uudelleen, kun ne seuraavan kerran käyttävät local-mcp:tä.</value></data>
+  <data name="CheckFailed" xml:space="preserve"><value>Päivityksiä ei voitu tarkistaa: {0}</value></data>
+  <data name="ApplyFailed" xml:space="preserve"><value>Päivitystä ei voitu käynnistää: {0}</value></data>
+  <data name="NoUpdateReady" xml:space="preserve"><value>Asennettavaa päivitystä ei ole valmiina.</value></data>
+  <data name="NoPendingUpdate" xml:space="preserve"><value>Ladattua päivitystä ei ole odottamassa asennusta.</value></data>
+  <data name="NotAnInstallation" xml:space="preserve"><value>local-mcp ei ole käynnissä asennuksesta, joten se ei voi päivittää itseään.</value></data>
+  <data name="Language" xml:space="preserve"><value>Language / Kieli</value></data>
+  <data name="LanguageFollowWindows" xml:space="preserve"><value>Seuraa Windowsia ({0})</value></data>
+  <data name="LanguageEnglish" xml:space="preserve"><value>English</value></data>
+  <data name="LanguageFinnish" xml:space="preserve"><value>Suomi</value></data>
+</root>
