@@ -226,7 +226,9 @@ public sealed class WorkspaceJsonTests
         {
             var literal = path.Replace("'", "''", StringComparison.Ordinal);
             var ex = await ws.FailsAsync($"SELECT * FROM read_json('{literal}')", ErrorCode.QueryError);
-            Assert.DoesNotContain(fx.FolderPath, ex.Message, StringComparison.OrdinalIgnoreCase);
+            // The agent wrote the path itself, so the message may repeat it (on Windows the
+            // temp folder is under the user profile and comes out redacted; on Linux it does not).
+            Assert.Contains("Cannot access", ex.Message, StringComparison.Ordinal);
             await ws.FailsAsync($"SELECT * FROM read_ndjson_objects('{literal}')", ErrorCode.QueryError);
         }
 
