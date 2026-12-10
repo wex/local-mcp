@@ -63,3 +63,27 @@ messages, server instructions) stays English and is not translated.
 | sign in / sign out | kirjaudu sisään / kirjaudu ulos | |
 | bridge | silta | the `local-mcp-bridge.exe` program |
 | pipe | putki | the named pipe |
+| connection origin (Pipe / HTTP / Remote) | yhteys (Putki / HTTP / Etä) | the Activity column and filter |
+| log entry | merkintä | |
+| outcome | tulos | |
+| duration ("took") | kesto | |
+| Allow / Deny (approval buttons) | Hyväksy / Hylkää | the write mode "Allow" stays "Salli" |
+| Never (read-only) / Ask every time / Allow without asking | Ei koskaan (vain luku) / Kysy joka kerta / Salli kysymättä | write modes in full |
+| allow writes without asking | salli kirjoitukset kysymättä | saved scripts |
+| read-write | luku ja kirjoitus | |
+| enabled / disabled for agents | agenttien käytössä / ei agenttien käytössä | |
+| availability | saatavuus | |
+| database kind | tietokannan tyyppi | |
+| client certificate key password | asiakasvarmenteen avaimen salasana | |
+| source (script) | lähdekoodi | |
+| parameter | parametri | |
+| description | kuvaus | |
+| sandbox | hiekkalaatikko | |
+| workspace load | lataus työtilaan | |
+| Max rows / Timeout | Rivejä enintään / Aikaraja | |
+| approval prompt | hyväksyntäkysely | |
+| development build | kehitysversio | |
+| Follow Windows | Seuraa Windowsia | language selector |
+| Start with Windows | Käynnistä Windowsin mukana | |
+| Open local-mcp / Exit | Avaa local-mcp / Lopeta | tray menu |
+| administrator | järjestelmänvalvoja | |

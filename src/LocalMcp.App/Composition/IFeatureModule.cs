@@ -13,7 +13,10 @@ namespace LocalMcp.App.Composition;
 /// </summary>
 public interface IFeatureModule
 {
-    /// <summary>Navigation label, in English (localisation is not part of the baseline).</summary>
+    /// <summary>
+    /// Navigation label in the UI language: <c>T.Get("&lt;Area&gt;.Title")</c> (PLAN 7d). The
+    /// shell remembers the last page by type, so the label may differ between starts.
+    /// </summary>
     string Title { get; }
 
     /// <summary>Position in the navigation list; lower comes first. Gaps of 100 leave room.</summary>
