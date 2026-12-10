@@ -119,9 +119,9 @@ internal sealed class SavedWorkspaceStore : ISavedWorkspaces
             {
                 var source = RequireExisting(name);
                 var target = PathFor(newName);
-                if (!sameName && File.Exists(target))
+                if (!sameName && ExistingPath(newName) is { } taken)
                 {
-                    throw new LocalMcpException(ErrorCode.Usage, $"A saved workspace named '{ActualName(target)}' already exists.");
+                    throw new LocalMcpException(ErrorCode.Usage, $"A saved workspace named '{ActualName(taken)}' already exists.");
                 }
 
                 try
@@ -269,8 +269,10 @@ internal sealed class SavedWorkspaceStore : ISavedWorkspaces
     private string RequireExisting(string name)
     {
         ArgumentNullException.ThrowIfNull(name);
-        var path = PathFor(name);
-        if (name.Length == 0 || name.IndexOfAny(['/', '\\', ':']) >= 0 || !File.Exists(path))
+
+        // Looked up case-insensitively, like every name here, also where the file system is case-sensitive.
+        var path = name.Length == 0 || name.IndexOfAny(['/', '\\', ':']) >= 0 ? null : ExistingPath(name);
+        if (path is null)
         {
             throw new LocalMcpException(ErrorCode.Usage, $"There is no saved workspace named '{name}'.");
         }
