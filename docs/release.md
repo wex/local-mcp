@@ -39,14 +39,21 @@ On a `v*.*.*` tag, on `windows-latest`:
 
 1. Checks out the tag; installs the .NET SDK from `global.json` (the newest 10.0 SDK).
 2. Turns the tag into the version (`v1.2.3` to `1.2.3`) and fails on anything else.
-3. Restores, builds and runs every test in Release, like CI.
-4. Downloads the previous release's full package (`vpk download github`), so `vpk pack`
+3. Writes the About page's contributors file from the GitHub API (see "Contributors");
+   a failed fetch fails the release.
+4. Restores, builds and runs every test in Release, like CI.
+5. Downloads the previous release's full package (`vpk download github`), so `vpk pack`
    can build a delta package. On the first release there is none; that is only a warning.
-5. If the signing secrets exist, imports the certificate (see "Signing").
-6. Runs `build/pack.ps1 -Version <version>` (next section).
-7. Uploads the release with `vpk upload github --publish` to a GitHub release named
+6. If the signing secrets exist, imports the certificate and exports its public part (see
+   "Signing").
+7. Runs `build/pack.ps1 -Version <version>` (next section).
+8. If signing, checks that the release's executables carry our signature
+   (`build/verify-signatures.ps1`) and fails before anything is published if not.
+9. Uploads the release with `vpk upload github --publish` to a GitHub release named
    `local-mcp <version>` on the tag, with the workflow's `GITHUB_TOKEN`
    (`permissions: contents: write`). No other secret is needed.
+10. If signing, attaches `local-mcp-codesign.cer` and adds a "Signature" section to the
+    release notes (`build/publish-signature.ps1`).
 
 The release assets:
 
@@ -54,9 +61,43 @@ The release assets:
 | --- | --- |
 | `LocalMcp-win-Setup.exe` | The installer users download |
 | `LocalMcp-win-Portable.zip` | The app in a folder, for people who do not want to install |
-| `local-mcp-<version>-full.nupkg` | Full update package |
-| `local-mcp-<version>-delta.nupkg` | Delta from the previous release (not on the first release) |
+| `LocalMcp-<version>-full.nupkg` | Full update package |
+| `LocalMcp-<version>-delta.nupkg` | Delta from the previous release (not on the first release) |
 | `releases.win.json`, `RELEASES`, `assets.win.json` | The feed the updater reads |
+| `local-mcp-codesign.cer` | The public part of the signing certificate (signed releases, from v0.6.0) |
+
+### Contributors
+
+The About page lists the repository's contributors from
+`src/LocalMcp.App/Features/About/contributors.json`, which the app embeds; the page makes
+no network call. Before the build, the workflow rewrites the file with
+`build/contributors.ps1`, which reads `repos/<owner>/<name>/contributors` (every page) with
+`gh api` and the workflow's `GITHUB_TOKEN`, keeps users only (type `User`; bots and
+anonymous contributors are left out) and writes:
+
+```json
+{
+  "schemaVersion": 1,
+  "repository": "https://github.com/wex/local-mcp",
+  "contributors": [
+    { "contributions": 123, "login": "wex", "url": "https://github.com/wex" }
+  ]
+}
+```
+
+Login, profile address and number of contributions (commits) only: no e-mail addresses and
+no avatars. The workflow does not commit the file back, so local and CI builds use the copy
+checked into the repository. Refresh it by hand now and then:
+
+```
+./build/contributors.ps1      # uses your `gh auth login`
+git add src/LocalMcp.App/Features/About/contributors.json
+```
+
+The script fails when the API cannot be read or lists no user, so a release never ships an
+empty list by accident. The app shows only entries whose profile is
+`https://github.com/<login>`, and a missing or malformed file hides the section (and logs a
+warning) instead of failing.
 
 ## Building a release locally
 
@@ -162,8 +203,98 @@ tools' `vcvarsall.bat` calls `vswhere.exe` from `PATH`, which a plain shell may 
 
 ## Signing
 
-Releases are not signed yet, so SmartScreen warns on `Setup.exe`. The workflow signs as soon
-as a certificate is in the repository secrets; nothing else has to change.
+Releases are signed with a self-signed code-signing certificate, held in the repository
+secrets since 2026-12-10 (v0.4.0 was the first signed release):
+
+| | |
+| --- | --- |
+| Subject | `CN=local-mcp` |
+| Valid until | 2029-12-10 |
+| Thumbprints | In every signed release's notes ("Signature"), from v0.6.0 |
+| Public certificate | `local-mcp-codesign.cer`, attached to every signed release from v0.6.0 |
+
+**What it gives.** Every binary of a release (`LocalMcp.exe`, `local-mcp-bridge.exe`,
+`LocalMcp.ScriptWorker.exe`, the app's own DLLs, `Update.exe` and `Setup.exe`) carries a
+timestamped signature by the same key. Anyone can check that a download has not been
+changed since it was built and that two releases come from the same place, by comparing the
+signer's thumbprint. Machines that trust the certificate (next section) see `local-mcp` as
+a verified publisher.
+
+**What it does not give.** Windows does not trust a self-signed certificate by itself, so
+everyone else sees the signature as "not trusted" and SmartScreen still warns on
+`Setup.exe` ("Windows protected your PC"). Public trust needs a publicly trusted
+certificate through a cloud signing service ("Which kind of certificate" below); the
+workflow needs no change for it beyond its signing step.
+
+Without the signing secrets the workflow skips the signing, checking and certificate steps,
+and the release is unsigned.
+
+### What the workflow checks
+
+- **Signing certificate.** Imports the PFX, prints the certificate's subject and expiry,
+  and exports its public part to `artifacts/local-mcp-codesign.cer` with
+  `build/export-certificate.ps1`, which prints the SHA-256 and SHA-1 thumbprints and writes
+  the release notes' "Signature" section.
+- **Verify signatures** (after `pack.ps1`, before anything is published).
+  `build/verify-signatures.ps1` checks `LocalMcp-win-Setup.exe`, and `LocalMcp.exe`,
+  `local-mcp-bridge.exe`, `LocalMcp.ScriptWorker.exe` and the updater both inside the full
+  package (`lib/app/`, what the installer and the updater install) and in the portable zip.
+  Each must be signed, unchanged since signing, timestamped, and signed by the imported
+  certificate. The chain is not trusted on the runner (Windows reports `UnknownError`, an
+  untrusted root), so the script compares the signer's thumbprint instead of requiring
+  `Valid`. The publish folder (`artifacts/publish`) is not checked: `vpk pack` signs copies
+  of its files and leaves the folder itself unsigned.
+- **Attach the certificate.** After `vpk upload`, `build/publish-signature.ps1` uploads
+  `local-mcp-codesign.cer` to the release and appends the "Signature" section (subject,
+  thumbprints, how to check, a link to "Trusting the certificate") to the notes, keeping
+  everything already there. Re-running it replaces its own section.
+
+All three scripts run locally too, for example
+`./build/verify-signatures.ps1 -Version 1.2.3 -OutputDir C:\temp\local-mcp-release -Thumbprint <sha1>`
+after a signed local `pack.ps1`.
+
+### Trusting the certificate
+
+**Check the thumbprint.** The SHA-256 thumbprint is in the release notes' "Signature"
+section and stays the same for every release until the certificate is renewed. In
+PowerShell, next to the downloaded files:
+
+```
+(Get-AuthenticodeSignature .\LocalMcp-win-Setup.exe).SignerCertificate.GetCertHashString('SHA256')
+(Get-PfxCertificate .\local-mcp-codesign.cer).GetCertHashString('SHA256')
+```
+
+Both must print the thumbprint from the release notes. `Get-AuthenticodeSignature` reports
+the status `UnknownError` (the chain ends in a root that is not trusted) until the
+certificate is trusted; `HashMismatch` or `NotSigned` means the file is not what was
+released. With the repository at hand, `./build/verify-signatures.ps1 -Path
+.\LocalMcp-win-Setup.exe -CertificatePath .\local-mcp-codesign.cer` does the same check.
+In Explorer: the file's Properties, Digital Signatures, Details, View Certificate, Details
+(Windows shows the SHA-1 thumbprint there, also in the release notes).
+
+**Trust it on your own machine** (current user, no administrator rights):
+
+```
+Import-Certificate -FilePath .\local-mcp-codesign.cer -CertStoreLocation Cert:\CurrentUser\TrustedPublisher
+Import-Certificate -FilePath .\local-mcp-codesign.cer -CertStoreLocation Cert:\CurrentUser\Root
+```
+
+Windows asks you to confirm the second one. A self-signed certificate is its own root, so
+Authenticode reports the signature as `Valid` only once the certificate is in Trusted Root
+Certification Authorities; Trusted Publishers lets policies that ask for a trusted publisher
+(for example PowerShell's `AllSigned`, AppLocker and Office) accept it. Trusted People alone
+is not enough: Windows still reports an untrusted root. To undo, remove the certificate from
+both stores (`certmgr.msc`, or `Remove-Item Cert:\CurrentUser\Root\<sha1>` and
+`Cert:\CurrentUser\TrustedPublisher\<sha1>`).
+
+**Trust it on many machines** with Group Policy (Computer Configuration, Policies, Windows
+Settings, Security Settings, Public Key Policies: "Trusted Root Certification Authorities"
+and "Trusted Publishers") or an Intune trusted certificate profile.
+
+Only do this on machines you manage and if you trust whoever holds the repository secrets:
+a trusted root can vouch for anything signed with its key, other certificates included.
+SmartScreen may still warn on a downloaded `Setup.exe` even then: its reputation check is
+Microsoft's, not the machine's.
 
 ### Which kind of certificate
 
@@ -204,10 +335,9 @@ not need; anyone with both can sign as you. Then add the secrets (next section) 
 the certificate from your own store if you do not sign locally:
 `Remove-Item Cert:\CurrentUser\My\$($cert.Thumbprint)`.
 
-To make a machine trust the signature, import `codesign.cer` into its "Trusted Publishers"
-and "Trusted Root Certification Authorities" stores (for many machines, with Group Policy
-or Intune). Only do this on machines you manage: a trusted root can vouch for anything
-signed with that key.
+To make a machine trust the signature, see "Trusting the certificate" above. A new
+certificate has new thumbprints: say so in the next release's notes, since users compare
+against the old ones.
 
 ### A certificate file (PFX)
 
@@ -226,7 +356,8 @@ gh secret set WINDOWS_CERTIFICATE_PASSWORD --repo wex/local-mcp   # prompts for 
 
 `gh secret set` reads the value from standard input or prompts for it, so neither value
 lands in the shell history. Check with `gh secret list --repo wex/local-mcp`; the next tag
-signs the release, and the workflow log shows the certificate's subject and expiry date.
+signs the release, and the workflow log shows the certificate's subject, expiry date and
+thumbprints.
 
 The workflow imports the PFX into the runner's user certificate store and passes
 `/sha1 <thumbprint> /s My /fd sha256 /tr <timestamp> /td sha256` to `vpk pack --signParams`,
