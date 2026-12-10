@@ -21,19 +21,13 @@ need a public HTTPS URL, which in practice means a tunnel. PLAN 7b sets three co
 the app never listens on a public interface, it ships no tunnel, and a remote client gets a
 stricter policy.
 
-What exists today and matters here:
-
-- **Client identity.** `IClientTokenStore` holds per-client tokens (label, last use, revoke).
-  An HTTP session is bound to its token id and carries an authenticated label
-  (`ClientSession.IsAuthenticated`).
-- **Writes.** `WriteGate` applies the profile's write mode (`never`/`ask`/`allow`).
-  `IApprovalService` shows the desktop prompt, and an unanswered prompt is denied after
-  2 minutes. A saved script can carry a pre-approval.
-- **Global switches.** `Profile.EnabledForAgents` and the global pause (`IPauseState`).
-- **Activity log.** `ActivityEntry` records the client label and session for each call. It
-  has no remote marker.
-- **No per-client policy.** Every authenticated client sees every enabled profile, every
-  tool and every shared folder.
+What exists today: per-client tokens (`IClientTokenStore`: label, last use, revoke; an
+HTTP session is bound to its token id, `ClientSession.IsAuthenticated`); `WriteGate` with
+the profile's write mode and `IApprovalService` (desktop prompt, denied after 2 minutes;
+saved scripts can carry a pre-approval); `Profile.EnabledForAgents` and the global pause;
+an activity log with client label and session but no remote marker. There is **no
+per-client policy**: every authenticated client sees every enabled profile, tool and
+shared folder.
 
 ## 2. Findings
 
@@ -50,74 +44,47 @@ What exists today and matters here:
 | Public HTTPS | Required. For a developer machine, OpenAI recommends its own **Secure MCP Tunnel** [S1][S6] | Required in practice; the on-premises gateway is not documented for MCP [S58, community] | "Must reach the ... server over the internet". Microsoft's local-debug guidance is Dev Tunnels with `--allow-anonymous` [S16] | Port 443 only [S21]. Recommends Cloudflare Tunnel or ngrok, with auth kept on [S23] |
 | Admin gating | Workspace admin [S1] | Environment, DLP and licence (Copilot Credits; free for M365 Copilot-licensed internal use) [S9][S12] | Tenant settings for custom app upload and Copilot access [S15] | Owner on Team and Enterprise [S21] |
 
-Other routes:
-
-- **Microsoft 365 Copilot chat.** There is no documented way for a user to add an arbitrary
-  MCP URL. Federated connectors need a Global or AI Administrator [S17].
-- **Windows On-device Agent Registry.** Still prerelease. Its named consumers are Windows
-  Settings, GitHub Copilot in VS/VS Code and Agent Framework, not Microsoft 365 Copilot.
-  A packaged server needs MSIX identity and a Trusted Root certificate [S19][S20].
-  It is not a route for this package.
+Other routes: **Microsoft 365 Copilot chat** has no documented way for a user to add an
+MCP URL; federated connectors need a Global or AI Administrator [S17]. The **Windows
+On-device Agent Registry** is still prerelease, its named consumers are Windows Settings,
+GitHub Copilot in VS/VS Code and Agent Framework (not Microsoft 365 Copilot), and a
+packaged server needs MSIX identity and a Trusted Root certificate [S19][S20]. Neither is a
+route for this package.
 
 ### 2.2 MCP authorization (current revision 2026-07-28 [S26])
 
-The **MCP server** (resource server) must:
+The **MCP server** (resource server) must serve RFC 9728 Protected Resource Metadata with
+`authorization_servers`, point to it from a `401` with `WWW-Authenticate: Bearer
+resource_metadata=...` and/or the well-known path (both is safest), validate each token's
+audience (RFC 8707), refuse every other token, and never pass a client's token on. It
+SHOULD send `scope` in the challenge and `403 insufficient_scope` for missing scope [S27].
 
-- serve RFC 9728 Protected Resource Metadata with `authorization_servers`;
-- point to it from a `401` with `WWW-Authenticate: Bearer resource_metadata=...`, from the
-  well-known path, or both (both is safest);
-- validate each token's audience (RFC 8707) and refuse every other token;
-- never pass a client's token on to another service.
+The **authorization server** must implement OAuth 2.1, publish RFC 8414 metadata (or OIDC
+Discovery), support and advertise PKCE S256, use HTTPS endpoints, match redirect URIs
+exactly and rotate public clients' refresh tokens [S27]. It SHOULD return the RFC 9207
+`iss` parameter; ChatGPT uses its stable redirect URI only when it does [S3].
 
-It SHOULD send `scope` in the challenge and `403 insufficient_scope` for missing scope [S27].
+Client registration [S28]: **CIMD** is SHOULD; **DCR** is MAY and *deprecated* in
+2026-07-28 (kept at least 12 months); clients try pre-registered, then CIMD, then DCR. An
+AS that supports CIMD must check the fetched `client_id` and `redirect_uris` and should
+guard against SSRF.
 
-The **authorization server** must:
+**C# SDK 2.4.1** [S32]: `AddMcp()` registers `McpAuthenticationHandler`, which serves the
+PRM document and adds the `resource_metadata` challenge but authenticates nothing itself
+(it forwards to another scheme). Without an explicit `Resource` it builds one from the
+request's scheme and host, which is wrong behind a tunnel. The SDK has no authorization
+server; `tests/ModelContextProtocol.TestOAuthServer` is a test fixture only.
 
-- implement OAuth 2.1;
-- publish RFC 8414 metadata (or OIDC Discovery);
-- support PKCE S256 and advertise it;
-- use HTTPS endpoints, match redirect URIs exactly, and rotate public clients' refresh
-  tokens [S27].
+**.NET libraries:** OpenIddict (Apache-2.0) handles `resource`, but CIMD (#2552) and DCR
+(#2404) are open issues [S33]. Duende is commercial; whether its community licence allows
+redistribution in a desktop app is unconfirmed [S34].
 
-It SHOULD return the RFC 9207 `iss` parameter. ChatGPT uses its stable redirect URI only
-when it does [S3].
-
-Client registration [S28]:
-
-- **CIMD** is SHOULD.
-- **DCR** is MAY and *deprecated* in 2026-07-28, but kept for at least 12 months.
-- Clients try a pre-registered client first, then CIMD, then DCR.
-- An AS that supports CIMD must check the fetched `client_id` and `redirect_uris`, and
-  should guard against SSRF.
-
-**C# SDK 2.4.1** [S32]:
-
-- `AddMcp()` registers `McpAuthenticationHandler`. It serves the PRM document and adds the
-  `resource_metadata` challenge, but authenticates nothing itself; it forwards to another
-  scheme.
-- If `Resource` is not set explicitly, the handler builds it from the request's
-  scheme and host. Behind a tunnel, that gives the wrong value.
-- There is no authorization server in the SDK. `tests/ModelContextProtocol.TestOAuthServer`
-  is a test fixture only.
-
-**.NET authorization-server libraries:**
-
-- **OpenIddict** (Apache-2.0) handles `resource`, but CIMD (#2552) and DCR (#2404) are still
-  open issues [S33].
-- **Duende** is commercial. Whether its community licence allows redistribution in a desktop
-  app is unconfirmed [S34].
-
-**What is minimal for a single-user desktop app:**
-
-- the PRM document;
-- AS metadata (`issuer`, endpoints, `code_challenge_methods_supported: ["S256"]`,
-  `client_id_metadata_document_supported`, `token_endpoint_auth_methods_supported`
-  including `none` and `client_secret_post`);
-- `/authorize` with consent;
-- `/token` with refresh rotation;
-- a CIMD fetcher;
-- `/register` (DCR), because Copilot Studio and M365 support only DCR among the dynamic
-  options.
+**Minimal for a single-user desktop app:** the PRM document; AS metadata (`issuer`,
+endpoints, `code_challenge_methods_supported: ["S256"]`,
+`client_id_metadata_document_supported`, `token_endpoint_auth_methods_supported` with
+`none` and `client_secret_post`); `/authorize` with consent; `/token` with refresh
+rotation; a CIMD fetcher; and `/register` (DCR), because Copilot Studio and M365 support
+only DCR among the dynamic options.
 
 Everything sits on the public tunnel origin, because both the user's browser and the
 vendor's cloud must reach it. There is one user and only a handful of clients, so
@@ -125,12 +92,10 @@ access tokens can be opaque random values stored as hashes, exactly like today's
 tokens. No JWT or signing key is needed. A small built-in AS is realistic: about five
 endpoints and one consent dialog. Its risk is security review, not size.
 
-**Leaning on an external IdP instead:**
-
-- Entra ID cannot be used with DCR for M365 plugins [S14].
-- Cloudflare Access managed OAuth can act as an MCP-compatible AS in front of the tunnel
-  [S46], but it needs a domain on Cloudflare and ties the feature to one tunnel vendor.
-- Neither removes the need for a stricter policy in the app.
+**An external IdP instead:** Entra ID cannot be used with DCR for M365 plugins [S14].
+Cloudflare Access managed OAuth can act as an MCP-compatible AS in front of the tunnel
+[S46], but needs a domain on Cloudflare and ties the feature to one tunnel vendor. Neither
+removes the need for a stricter policy in the app.
 
 ### 2.3 Tunnels
 
@@ -145,20 +110,18 @@ endpoints and one consent dialog. Its risk is security review, not size.
 | Cost / limits | Free: 5 GB/month, 1500 requests/min/port, 16 MB body. CLI in public preview, no SLA [S39][S38] | Tunnel free; Zero Trust free up to 50 users (unconfirmed on the pricing page) | Free: 1 GB out and 20k requests/month. Paid from $10/month [S49][S50] | Personal plan free but "only suitable for non-commercial use" [S56] |
 | Long responses | A 60 s HTTP timeout reported by one user (unconfirmed) [S41] | 125 s proxy read timeout, adjustable only on Enterprise [S48] | 5 min idle timeout [S53] | Not documented |
 
-OpenAI's **Secure MCP Tunnel** is a fifth option, for ChatGPT only:
-
-- An outbound-polling `tunnel-client` forwards to a local HTTP or stdio MCP server, with no
-  public URL [S6].
-- Defaults: 120 s request deadline, 600 requests/min, 10 MiB per message.
-- It needs Platform-organization roles and a link to the ChatGPT workspace [S6].
-- Release archives include Windows builds, but Windows support is not stated. Whether it
-  can add headers to forwarded requests is not documented [S7].
+OpenAI's **Secure MCP Tunnel** is a fifth option, for ChatGPT only: an outbound-polling
+`tunnel-client` forwards to a local HTTP or stdio MCP server with no public URL; defaults
+are a 120 s request deadline, 600 requests/min and 10 MiB per message; it needs
+Platform-organization roles and a link to the ChatGPT workspace [S6]. Release archives
+include Windows builds but Windows support is not stated, and whether it can add headers
+to forwarded requests is not documented [S7].
 
 **Consequence for the app's Host and Origin checks.** Every tunnel agent connects from
 loopback, so the peer check says nothing about where a request really came from. Dev
 Tunnels even rewrites `Host` and `Origin` to localhost, so a tunnel pointed at today's
 loopback port (47821) would make remote requests look local. The app must therefore tell
-remote traffic apart by **where it arrives**, not by what the headers claim (section 3.2).
+remote traffic apart by **where it arrives**, not by what the headers claim (section 4.3).
 
 ### 2.4 Sessions
 
@@ -245,14 +208,11 @@ Treat all of them as unknown and support both eras.
 
 ### 4.4 Authentication
 
-**Phase 1: remote static tokens.**
-
-- They are created on the Clients page as kind "remote", have 256 bits of entropy, are
-  stored as hashes like today's tokens, and are shown once.
-- Accepted as `Authorization: Bearer <t>` or `X-Api-Key: <t>`, because which header
-  Copilot Studio can actually use is an open test (section 5).
-- Never accepted in a query string, even though Copilot Studio offers that [S9][S22].
-- Each token has an optional expiry. The page shows when it was last used.
+**Phase 1: remote static tokens.** Created on the Clients page as kind "remote", 256 bits,
+stored as hashes like today's tokens, shown once, with an optional expiry and last-used
+time. Accepted as `Authorization: Bearer <t>` or `X-Api-Key: <t>` (which header Copilot
+Studio can really use is an open test, section 5); never in a query string, although
+Copilot Studio offers that [S9][S22].
 
 **Phase 2: built-in OAuth 2.1 authorization server** on the remote listener:
 
@@ -273,28 +233,23 @@ Treat all of them as unknown and support both eras.
   work around and no new dependency. It needs a security review before release (user
   decision, section 6).
 
-**Not used:**
-
-- mTLS or OpenAI's client certificate: every tunnel terminates TLS, so the app never sees it.
-- Vendor IP allowlists: through a tunnel, the address comes from a forwarding header the app
-  cannot verify. These could become an optional extra check per tunnel later.
+**Not used:** OpenAI's mTLS client certificate (every tunnel terminates TLS, so the app
+never sees it) and vendor IP allowlists (through a tunnel the address comes from a
+forwarding header the app cannot verify; possibly an optional extra check per tunnel later).
 
 ### 4.5 Sessions
 
 - **Accept both eras.** The remote listener uses `SessionMode.StatefulForInitializeClients`.
   The local listener stays as it is until the 2026-07-28 change is made there too.
-- **One app session per remote grant.** For remote clients, the app session belongs to the
-  **credential**, not to the MCP session. That means one `ClientSession` per remote token,
-  or per OAuth grant (refresh-token family). It is created on the first request and kept for
-  the idle timeout (default 30 minutes).
-- **What attaches to it.** Legacy MCP sessions and sessionless requests from that credential
-  all attach to the same app session. Its workspace therefore survives the new MCP sessions
-  that cloud clients open per conversation (the observed pattern in [S58]; unconfirmed per
-  client).
-- **When it ends.** Revoking the credential, the kill switch or turning remote access off
-  ends the app session at once.
-- **Trade-off:** two parallel conversations from the same client share one workspace. The
-  setup page says so. This follows SEP-2567's advice to key state on the token subject.
+- **One app session per remote credential**, not per MCP session: one `ClientSession` per
+  remote token or OAuth grant (refresh-token family), created on the first request and kept
+  for the idle timeout (default 30 minutes). Legacy MCP sessions and sessionless requests
+  from that credential all attach to it, so its workspace survives the new MCP sessions
+  cloud clients may open per conversation ([S58]; unconfirmed per client). Revoke, the kill
+  switch or turning remote access off ends it at once. This follows SEP-2567's advice to key
+  state on the token subject [S30].
+- **Trade-off:** two parallel conversations from the same client share one workspace; the
+  setup page says so.
 
 ### 4.6 Policy for remote clients
 
@@ -328,28 +283,21 @@ later package can add remote writes with a short approval window and a desktop t
 
 **Risks specific to cloud clients:**
 
-- **Prompt injection reaches a more capable agent.**
-  - Data read from a database lands in a cloud agent that may also browse the web, send
-    mail or use other connectors.
-  - The app cannot see or stop what happens after a result leaves it.
-  - Mitigations: the allowlist, read-only, lower caps, no file export, the notice, and the
-    activity log for review.
-- **Approvals while the user is away.** Handled by the no-writes default and the time limits
-  in the table above. A remote approval never defaults to allow.
-- **Token leakage through vendor storage and logs.**
-  - The vendor stores static tokens and OAuth refresh tokens.
-  - On Claude Team and Enterprise, every member shares one static token [S22].
-  - Mitigations: separate remote token class, optional expiry, 1-hour access tokens,
-    refresh rotation, last-used time, revoke, and the kill switch.
-  - Secrets must never appear in URLs; the app refuses query-string tokens.
-- **Public URL discovery.**
-  - Tunnel hostnames can be found through scanning, and through certificate-transparency
-    logs for custom domains.
-  - Mitigations: every unauthenticated request gets a bare `401` or `403`, failed attempts
-    are counted and locked out, the authorize page answers only inside a pairing window,
-    and the listener is off when not in use.
-- **The user's machine is the server.** Remote access works only while the PC is on and the
-  app and tunnel are running. That is a reliability limit, not a security one.
+- **Prompt injection reaches a more capable agent.** Database text lands in a cloud agent
+  that may also browse, send mail or use other connectors, and the app cannot see what
+  happens after a result leaves it. Mitigations: allowlist, read-only, lower caps, no file
+  export, the notice, the activity log.
+- **Approvals while the user is away.** Handled by the no-writes default and the limits
+  above; a remote approval never defaults to allow.
+- **Token leakage through vendor storage and logs.** The vendor stores static tokens and
+  refresh tokens; on Claude Team/Enterprise every member shares one static token [S22].
+  Mitigations: a separate remote token class, optional expiry, 1-hour access tokens,
+  refresh rotation, last-used time, revoke, kill switch, and no tokens in URLs.
+- **Public URL discovery** (scanning; certificate-transparency logs for custom domains).
+  Mitigations: bare `401`/`403` to unauthenticated requests, failed-attempt lockout, the
+  authorize page only inside a pairing window, the listener off when not in use.
+- **The user's machine is the server.** Remote access works only while the PC, the app and
+  the tunnel run: a reliability limit, not a security one.
 
 ## 5. Unknowns and how to test them (with real accounts, by the user)
 
@@ -384,26 +332,17 @@ prefers that to a separate test server.
 
 ## 7. Proposed work packages (Wave 5)
 
-**Step 5-0: contracts (serial, coordinator, on `main`).** In
-`src/LocalMcp.Core/Contracts/Clients.cs`:
+**Step 5-0: contracts (serial, coordinator, on `main`).** In `Contracts/Clients.cs`:
+`ClientKind` (`Local`, `Remote`) on `ClientToken`; `RemoteAccessOptions` (enabled, port
+47822, public base URL, allowed hosts, idle timeout) and `IRemoteAccessSettings`;
+`ClientPolicy` (allowed profiles, allow writes, shared-folder read/write, caps) and
+`IClientPolicyStore`; `IOAuthGrantStore`; `IRemoteEndpointExtension` (lets the AS map
+routes on the remote listener without owning it). Elsewhere: `ActivityEntry.Origin`,
+`ErrorCode.NotAllowedForClient`, `IConsentService` (desktop consent, shaped like
+`IApprovalService`), the session's `ClientKind` and policy on `ClientSession` with a hook
+for session-scoped tool and call filters, and fakes in `tests/LocalMcp.Testing/`.
 
-- `ClientKind` (`Local`, `Remote`) on `ClientToken`;
-- `RemoteAccessOptions` (enabled, port 47822, public base URL, allowed hosts, idle timeout)
-  and `IRemoteAccessSettings`;
-- `ClientPolicy` (allowed profiles, allow writes, shared folder read/write, caps) and
-  `IClientPolicyStore`;
-- `IOAuthGrantStore`;
-- `IRemoteEndpointExtension`, so the AS can map routes on the remote listener without
-  owning it.
-
-Elsewhere:
-
-- `ActivityEntry.Origin`;
-- `ErrorCode.NotAllowedForClient`;
-- `IConsentService` (desktop consent, shaped like `IApprovalService`);
-- fakes in `tests/LocalMcp.Testing/`.
-
-Then four packages in parallel:
+Then four packages in parallel (5A owns `Server/Transport/Remote/` except `OAuth/`):
 
 | WP | Name | Owned paths | Done when |
 | --- | --- | --- | --- |
