@@ -96,8 +96,20 @@ A small bridge executable connects the two:
   show which client a session belongs to. The label is for display and is not
   authentication.
 
-Streamable HTTP on `127.0.0.1` (bearer token, Origin check) is a later phase for
-clients that cannot launch a local process (section 12).
+Clients that cannot start a process connect over Streamable HTTP. It is off by default;
+when the user turns it on (Clients page) the app listens on `127.0.0.1` and `[::1]` only,
+on a configurable port (default 47821), at `/mcp`. Every request needs
+`Authorization: Bearer <token>`; tokens are per client, created and revoked on the Clients
+page, shown once, and stored only as a SHA-256 hash in a DPAPI-protected file, with a
+constant-time check. The token's label is the session's client label (authenticated,
+unlike the bridge's). Requests are refused (403, no detail) unless the peer is loopback,
+`Host` is a loopback address with the listening port, and `Origin` is absent or loopback
+(DNS rebinding); a missing, wrong or revoked token gets 401. Each HTTP MCP session is one
+session in the app, like a pipe connection, bound to its token; it ends on DELETE, after
+an idle timeout (default 30 minutes), when its token is revoked or when HTTP is turned
+off. Stateful sessions are a back-compat mode since the 2026-07-28 MCP revision
+(SEP-2567); clients on that revision fall back to `initialize` today, and a sessionless
+mapping (one app session per token) is an open item (PLAN 7b).
 
 An agent running inside WSL can launch the Windows `bridge.exe` through WSL interop.
 This is expected to work and is tested before it is documented as supported.
@@ -153,6 +165,9 @@ Tool names are stable; an agent sees nothing else.
 | `run_js` | Run a JavaScript script (section 9.1) | Depends |
 | `list_saved_scripts` | Scripts the user saved: name, description, parameters (section 9.5) | Yes |
 | `run_saved_script` | Run a saved script by name with arguments (section 9.5) | Depends |
+| `workspace_save` | Write the session workspace's tables to a saved workspace or a `.duckdb` file in a shared folder | Writes (destructive with overwrite) |
+| `workspace_open` | Copy the tables of a saved workspace or `.duckdb` file into the session workspace | Yes (source) |
+| `list_saved_workspaces` | Saved workspaces: name, size, tables, date | Yes |
 
 Rules for the database tools:
 
@@ -311,7 +326,8 @@ The gaps are documented and covered by the threat model, not by SQL filtering.
 
 Every tool call is recorded and shown in the app: time, client, session, tool,
 profile, SQL text or script source, parameters and the other arguments (table, schema,
-path, script name), row count, duration and outcome. Result data is
+path, script name) including the limit arguments a call asked for (`max_rows`,
+`max_bytes`, `timeout_seconds`), row count, duration and outcome. Result data is
 not stored. Entries are kept for 30 days by default. The log is the user's view of
 what agents did; it is not exposed as an MCP tool.
 
@@ -456,7 +472,23 @@ Rules:
 
 - One workspace per MCP session, stored as a file under `%LocalAppData%\local-mcp\`
   and deleted when the session ends. Files left by a crash are removed at the next
-  start. Named workspaces that persist are a later phase.
+  start.
+- Saved workspaces: `workspace_save` writes the tables (columns and rows; not views,
+  macros, constraints, indexes or tables with generated columns) to `<name>.duckdb` under
+  `%LocalAppData%\local-mcp\workspaces-saved` (names `[A-Za-z0-9._-]`, 1-64,
+  case-insensitive) or to `<folder>/<file>.duckdb` in a read-write shared folder;
+  `workspace_open` copies a saved workspace's or file's tables into the session workspace
+  (existing names fail unless `replace`). Saved workspaces survive sessions, restarts and
+  the clean-up, share a total size cap (default 20 GiB, Workspace page), and only the user
+  deletes or renames them. Both run only app-built SQL in file mode with exactly the one
+  DuckDB file (and its WAL names) allowed. A source file is untrusted: copied to the
+  session directory, header-checked (DuckDB storage versions 64-68, others refused),
+  attached read-only, and only base tables are copied; files with generated columns are
+  refused, because a generated column's expression is evaluated on every read.
+- App SQL calls built-in functions as `system.main.<name>` and never uses
+  `information_schema`, because agent macros can shadow unqualified built-ins on any
+  instance opened on the workspace file. DuckDB error messages have absolute paths
+  removed.
 - Loading has its own limits, capped per profile: rows unlimited, 10 GiB and 60
   minutes by default. Reaching the row or byte limit keeps the rows loaded so far
   and marks the result truncated. A workspace size cap (default 10 GiB) fails with
@@ -533,6 +565,11 @@ token that is valid for that run.
   Claude's documentation.
 - Claude Code rewrites `%USERPROFILE%\.claude.json` while it runs, so the app also
   shows the `claude mcp add --scope user` command and recommends it.
+- VS Code / GitHub Copilot: the app writes the portable `mcpServers` entry to
+  `~/.copilot/mcp-config.json` (`%COPILOT_HOME%` honoured), which VS Code's Copilot harness
+  and the Copilot CLI read, shows the `copilot mcp add` command, and shows VS Code's own
+  `servers` format (Local harness, deprecated) for copying. A generic HTTP client entry
+  shows the URL and the `Authorization` header.
 - Installer and automatic updates with Velopack from GitHub releases. A `v*.*.*` tag
   builds, tests and publishes a release (`.github/workflows/release.yml`,
   `build/pack.ps1`, `docs/release.md`). The app checks for updates at start-up and daily
@@ -561,13 +598,10 @@ token that is valid for that run.
 
 ## 12. Later
 
-- Streamable HTTP on loopback with per-client tokens, and setup for other clients (VS
-  Code Copilot, ChatGPT, Microsoft Copilot): planned, PLAN 7b (4A, 4B).
+- Cloud clients (ChatGPT, Microsoft 365 Copilot) over a tunnel: planned, PLAN 7b (4B).
 - Per-client permissions and authenticated client identity.
 - More databases (SQL Server, Oracle, ClickHouse). SQL Server has no read-only
   transaction, so its read-only story needs its own design.
-- Named, persistent workspaces, saved and opened by name or as a DuckDB file in a shared
-  folder: planned, PLAN 7b (4C).
 - Python (9.3).
 - Other data sources next to databases (files, HTTP APIs).
 - ARM64 builds.

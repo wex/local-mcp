@@ -23,5 +23,8 @@ public sealed record AppPaths(string SettingsDirectory, string DataDirectory)
 
     public string WorkspacesDirectory => Path.Combine(DataDirectory, "workspaces");
 
+    /// <summary>Saved, named workspaces (SPEC 9.2): kept across sessions, never cleaned up automatically.</summary>
+    public string SavedWorkspacesDirectory => Path.Combine(DataDirectory, "workspaces-saved");
+
     public string LogsDirectory => Path.Combine(DataDirectory, "logs");
 }

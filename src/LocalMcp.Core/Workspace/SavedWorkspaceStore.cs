@@ -35,7 +35,7 @@ internal sealed class SavedWorkspaceStore : ISavedWorkspaces
     {
         ArgumentNullException.ThrowIfNull(paths);
         ArgumentNullException.ThrowIfNull(settings);
-        Directory = Path.Combine(paths.DataDirectory, FolderName);
+        Directory = paths.SavedWorkspacesDirectory;
         _settings = settings;
     }
 

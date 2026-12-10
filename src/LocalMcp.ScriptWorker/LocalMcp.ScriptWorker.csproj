@@ -4,6 +4,7 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <AssemblyName>LocalMcp.ScriptWorker</AssemblyName>
+    <ApplicationIcon>..\..\assets\local-mcp.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\LocalMcp.Scripting\LocalMcp.Scripting.csproj" />

@@ -18,6 +18,10 @@ internal static class ServerInstructions
         if (toolNames.Contains("workspace_load"))
         {
             sb.AppendLine("- For anything large, load it into the workspace with workspace_load and continue with workspace_query instead of reading many rows into the conversation.");
+            if (toolNames.Contains("workspace_save"))
+            {
+                sb.AppendLine("- The workspace ends with the session. To keep its tables use workspace_save; workspace_open brings them back in a later session (list_saved_workspaces shows what is saved).");
+            }
         }
 
         if (toolNames.Contains("run_js"))

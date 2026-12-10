@@ -3,8 +3,8 @@
 This plan turns [SPEC.md](SPEC.md) into work packages that several agents can
 build at the same time. Section numbers such as "SPEC 7.2" refer to that file.
 
-Status: Waves 0-3 done and merged to main; v0.1.0 released (unsigned). Wave 4 is planned
-(section 7b), not started.
+Status: Waves 0-3 done; v0.1.0 released (unsigned). Wave 4: 4A, 4C, 4D, 4E and 4F done;
+4B (cloud clients) waits for its spike (section 7b).
 
 ## 1. How the work is organised
 
@@ -484,7 +484,18 @@ that need an elevated process run on GitHub's Windows runners.
   peer checks, including an elevated server with a non-elevated client (GitHub's Windows
   runners run elevated; start the non-elevated side with a restricted token).
 
-**4A HTTP transport, client tokens, VS Code setup.**
+**4A, 4C, 4E and 4F (done).** Ran as three parallel agents; merged without conflicts.
+HTTP on loopback with per-client tokens and the VS Code / Copilot setup (4A), saved
+workspaces with the 4F limit arguments (4C), and the icon (4E) are in SPEC 4.1, 5, 7.3,
+9.2 and 10. Findings: the 2026-07-28 MCP revision removed HTTP sessions (SEP-2567), so
+clients fall back to `initialize` today and a sessionless mapping (one app session per
+token, kept by the idle timeout) is open for 4B; agent macros could shadow DuckDB
+built-ins in the file-mode instance (fixed: app SQL calls `system.main.<name>`); generated
+columns in opened files are refused; the release now carries the ASP.NET Core shared
+framework. Still to check by hand: VS Code / Copilot with the written configuration, the
+installer and shortcut icons.
+
+**4A, as planned:**
 - Streamable HTTP with `ModelContextProtocol.AspNetCore` on Kestrel inside the existing
   host, bound to `127.0.0.1` and `[::1]` only, on a port set in the app; off by default.
   One MCP HTTP session = one `ClientSession` (session observers, workspaces and the
