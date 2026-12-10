@@ -21,6 +21,8 @@ public sealed class TunnelStoresTests : IDisposable
     [Fact]
     public async Task Settings_round_trip_across_instances()
     {
+        // Agent paths are Windows paths (.exe, %LOCALAPPDATA%\Microsoft\WinGet\Links).
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Tunnel agents run only on Windows.");
         var options = new TunnelOptions
         {
             Provider = TunnelProvider.Cloudflare,

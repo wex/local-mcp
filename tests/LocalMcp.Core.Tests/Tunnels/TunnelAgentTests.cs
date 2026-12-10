@@ -118,6 +118,8 @@ public sealed class TunnelAgentTests : IDisposable
     [Fact]
     public void Agents_are_found_in_the_configured_path_then_path_then_winget_links()
     {
+        // Agent paths are Windows paths (.exe, %LOCALAPPDATA%\Microsoft\WinGet\Links).
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Tunnel agents run only on Windows.");
         var root = Path.Combine(_temp.Paths.DataDirectory, "find");
         var onPath = Path.Combine(root, "bin");
         var local = Path.Combine(root, "local");
