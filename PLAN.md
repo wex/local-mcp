@@ -906,7 +906,7 @@ the result.
 - Integration: the remote client's policy summary now says whether it may write; the
   native memory cap test allows 2 MiB of extra peak charge (a CI runner went 1 MiB over).
 
-## 7f. Wave 8: window and tray, About page, signing, Dev Tunnels hidden, file formats (planned)
+## 7f. Wave 8: window and tray, About page, signing, Dev Tunnels hidden, file formats (done)
 
 Asked by the user on 2026-12-10, with these decisions: closing the window exits the app,
 minimizing sends it to the tray; the About page shows the contributors, fetched when a
@@ -1023,6 +1023,31 @@ unsigned exe; 8C, no Dev Tunnels text left on the pages; 8D, each new format imp
 (and JSON/NDJSON export) through the real tools, every untrusted-file refusal is tested,
 and the lockdown still blocks other file access. Integration 8: merge, SPEC 4.1, 4.2, 9.2
 and 10, decision 0002, release notes corrections, release v0.6.0.
+
+### Outcome
+
+All four packages were merged; SPEC 4.1, 4.2, 9.2 and 10, README and decision 0002
+describe the result.
+
+- **8A** as designed, with a `MainWindowPresenter` for the window glue; it reacts to
+  `Closed` rather than `Closing`, so the exit never closes a window twice. A single click
+  on the tray icon (or "Open local-mcp") brings the window back, as before.
+- **8B**: the signature check runs on what users install (`Setup.exe` and the
+  executables inside the full package and the portable zip), because `vpk pack` signs
+  copies and leaves the publish folder unsigned. The `.cer` is attached after the release
+  is public, so a failure there leaves a release without it. Windows trusts the
+  self-signed signature only with the certificate in Trusted Root (Trusted People or
+  Trusted Publishers alone are not enough); docs/release.md says so, with a warning.
+  "Contributors" is "Osallistujat".
+- **8C**: the host rewrites moved under Advanced with their own Save; the main Save
+  keeps the stored value.
+- **8D**: the Excel reader uses a forward-only `XmlReader` over each part instead of
+  `OpenXmlReader`, so one crafted cell cannot load gigabytes before a cap applies; two
+  passes over the sheet (types, then rows). `read_json` has no depth limit and its
+  `maximum_object_size` is only a buffer size, so the app checks JSON with a streaming
+  reader first. An NDJSON file with a byte order mark is read in `unstructured` mode.
+- Integration: a race in the Wave 7 remote retry tests (the call counted as waiting
+  just before its prompt opened) fixed in the tests.
 
 ## 7g. Wave 9: HTTP and GraphQL APIs as data sources (planned)
 

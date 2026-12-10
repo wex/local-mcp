@@ -118,8 +118,10 @@ reach the app through a tunnel (decision 0002): the app can run ngrok (the user 
 the agent with winget on the app's button and pastes an authtoken; free fixed dev
 domain) or a Cloudflare named tunnel (the app creates the tunnel, route and DNS record on
 the user's Cloudflare domain through the API and runs cloudflared, which it may download
-after checking its hash). Dev Tunnels stays a manual route: its licence allows only
-Visual Studio-family development and testing. The app never bundles a tunnel agent; it
+after checking its hash). Microsoft Dev Tunnels is not offered in the UI while its
+licence question is open (decision 0002, item 3): the licence allows only Visual
+Studio-family development and testing. A user who runs it by hand can still use it as a
+manual tunnel. The app never bundles a tunnel agent; it
 checks the agent's Authenticode signer before every start, passes the token only in the
 child's environment (DPAPI at rest; the Cloudflare API token is never stored), turns the
 agent's local inspector off, runs it in a Job Object only while remote access is on (the
@@ -129,7 +131,8 @@ connected OAuth clients break. The tunnel points at a separate loopback listener
 47822), off by default and switched on the Clients page or the tray; switching it off is
 the kill switch that ends every remote session. The listener accepts a request only when
 `Host` is the configured public URL's host or a configured rewrite (for tunnels that
-rewrite it, such as Dev Tunnels' `localhost:47822`) and `Origin` is absent or the public
+rewrite it, for example to `localhost:47822`; set under the remote section's advanced
+settings) and `Origin` is absent or the public
 origin. Credentials are either a remote client token (created on the Clients page,
 `Authorization: Bearer` or `X-Api-Key`, never in a URL) or an OAuth 2.1 access token from
 the app's built-in authorization server (below); local tokens are refused. Failed credentials
@@ -174,9 +177,13 @@ This is expected to work and is tested before it is documented as supported.
   session brings the first window forward; a launch in another Windows session of the
   same user says that local-mcp is already running there and exits. A bridge in the
   other session still reaches the running app through the per-user pipe, but approval
-  prompts and the window appear in the session where the app runs. Closing the window
-  keeps the app in the tray; "Exit" ends it and all sessions. Started by the bridge, the app goes straight to the tray
-  (`--minimized`).
+  prompts and the window appear in the session where the app runs. Closing the main
+  window (the X, Alt+F4) exits the app at once, like the tray's "Exit": every session
+  ends, an open approval prompt counts as Deny, and running queries and scripts are
+  cancelled; there is no confirmation. Minimizing hides the window and its taskbar
+  button; the tray icon (click or "Open local-mcp") brings it back, and so does a second
+  launch. The tray icon is there while the app runs. Started by the bridge, the app goes
+  straight to the tray (`--minimized`).
 - Optional start with Windows.
 - The UI is in English and Finnish. It follows Windows' display language unless the user
   picks one on the About page (applied at the next start); dates and numbers follow the
@@ -580,8 +587,22 @@ model's context. It takes over the role `db export` and most of Python had.
 - `workspace_query` runs DuckDB SQL over those tables: aggregation, window
   functions, statistics, joins between tables loaded from different profiles.
   Results are subject to the `db_query` limits.
-- `workspace_import` and `workspace_export` move CSV and Parquet between the
-  workspace and the shared folders (8.3).
+- `workspace_import` reads CSV, Parquet, Excel (`.xlsx`, one sheet: the first or `sheet`
+  by name), JSON (an array of objects, or one object) and NDJSON from the shared folders
+  (8.3); `workspace_export` writes CSV, Parquet, JSON (one array of row objects) and
+  NDJSON. The format comes from the extension (`.csv`, `.parquet`/`.pq`, `.xlsx`,
+  `.json`, `.ndjson`/`.jsonl`) or the `format` argument; `.xlsm`, `.xlsb` and `.xls` are
+  refused, and Excel export is not available yet.
+- Imported files are untrusted. JSON is checked by the app (valid, depth at most 64, a
+  row at most 64 MiB, the file at most 10 GiB) and read by DuckDB's built-in `read_json`
+  in file mode; nested values become `STRUCT`/`LIST` (or JSON) columns. An `.xlsx` is
+  checked as a zip (file at most 1 GiB, at most 10,000 entries, an entry at most 4 GiB
+  and all at most 8 GiB unpacked, compression ratio at most 100 above 1 MiB, no
+  encryption) and read by the app with the Open XML SDK, never by DuckDB: no DTDs,
+  formulas as their cached values and never calculated, external links, macros and
+  embedded objects never opened, Excel's own row, column and cell-length limits. The
+  first row with values is the header; columns are `BIGINT`, `DOUBLE`, `BOOLEAN`,
+  `TIMESTAMP` (date-formatted cells) or `VARCHAR`.
 
 Rules:
 
@@ -625,7 +646,8 @@ Rules:
   lock then freezes it for the instance. So the workspace is open in one of two
   modes: agent mode, with no allowed paths, where all agent SQL runs; and file mode,
   reopened with exactly the one resolved file allowed, where only SQL the app builds
-  runs (`read_csv`/`read_parquet` for import, `COPY` for export). An export first runs
+  runs (`read_csv`/`read_parquet`/`read_json` for import, `COPY` for export; Excel is
+  read by the app and written through the table writer). An export first runs
   the agent's query in agent mode into a staging table, then copies that table in
   file mode to a temporary file next to the target, which is moved into place.
 - DuckDB accepts `enable_logging(storage = 'file')` even with the configuration
@@ -716,8 +738,9 @@ token that is valid for that run.
   `servers` format (Local harness, deprecated) for copying. A generic HTTP client entry
   shows the URL and the `Authorization` header.
 - Cloud clients (4.1, 7.4): the Clients page's remote section has the switch, the public
-  URL and a reachability check through the tunnel, copyable tunnel commands (Dev Tunnels
-  first, ngrok, Cloudflare Tunnel), remote tokens, approved OAuth clients with their
+  URL and a reachability check through the tunnel, copyable commands for tunnels run by
+  hand (ngrok, Cloudflare Tunnel; Dev Tunnels is hidden until decision 0002 item 3 is
+  settled), the host rewrites under its advanced settings, remote tokens, approved OAuth clients with their
   policies, and setup text for Claude.ai (connector URL plus a remote token, or OAuth)
   and ChatGPT (connector URL, OAuth with the pairing window).
 - Installer and automatic updates with Velopack from GitHub releases. A `v*.*.*` tag
@@ -727,8 +750,17 @@ token that is valid for that run.
   "Restart to update". The package id is `LocalMcp`, so the install folder
   (`%LocalAppData%\LocalMcp`, removed on uninstall) is not the data folder
   (`%LocalAppData%\local-mcp`); it can never change after the first release.
-- Releases are unsigned for now (SmartScreen warns). The release workflow signs once the
-  `WINDOWS_CERTIFICATE_PFX_BASE64` and `WINDOWS_CERTIFICATE_PASSWORD` secrets exist.
+- Releases are signed with a self-signed certificate (`CN=local-mcp`, valid until
+  2029-12-10) from the repository secrets (`WINDOWS_CERTIFICATE_PFX_BASE64`,
+  `WINDOWS_CERTIFICATE_PASSWORD`). The release workflow checks that the installer and
+  the installed executables carry its signature (signer thumbprint), attaches the public
+  part as `local-mcp-codesign.cer` and puts its thumbprints in the release notes.
+  SmartScreen still warns for anyone who has not trusted the certificate
+  (docs/release.md, "Trusting the certificate"); public trust needs a cloud signing
+  service.
+- The About page links to the repository and its releases and lists the repository's
+  contributors (login, profile link, contributions), written into the app by the
+  release workflow from the GitHub API; the page makes no network call.
 - Build and tests run in GitHub Actions. `LocalMcp.Core` has no Windows dependency
   apart from DPAPI, which sits behind an interface, so database integration tests
   can run on Linux runners with PostgreSQL and MySQL containers. App and bridge

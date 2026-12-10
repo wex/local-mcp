@@ -43,7 +43,9 @@ and bore are weaker (interstitials, short-lived free URLs, paid subdomains, no H
 ## 4. Recommendation
 
 - **ngrok first, Cloudflare second, Dev Tunnels stays manual** until Microsoft allows
-  use outside the Visual Studio family (ask on dev-tunnels issue #709). If it does,
+  use outside the Visual Studio family (ask on dev-tunnels issue #709). Since Wave 8
+  (2026-12-10) Dev Tunnels is not shown in the app at all until this is settled; a user
+  can still run it by hand. If it does,
   Dev Tunnels through its CLI becomes the first choice (real browser sign-in, free).
 - **The app runs, but does not ship, the tunnel agent.** ngrok: the user installs it
   (an "Install with winget" button that runs a visible command only on the user's click).

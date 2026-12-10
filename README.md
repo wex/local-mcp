@@ -25,8 +25,10 @@ Download `LocalMcp-win-Setup.exe` from the latest
 [GitHub release](https://github.com/wex/local-mcp/releases/latest) and run it. It installs
 for the current user (no administrator rights, no .NET install needed) into
 `%LocalAppData%\LocalMcp` (the app's own data stays in `%LocalAppData%\local-mcp`, which
-uninstalling does not remove) and adds Start menu and desktop shortcuts. Releases are not
-code-signed yet, so Windows SmartScreen may warn: choose "More info", then "Run anyway".
+uninstalling does not remove) and adds Start menu and desktop shortcuts. Releases are signed
+with a self-signed certificate, which Windows does not trust by default, so SmartScreen
+may warn: choose "More info", then "Run anyway". How to check the signature or trust the
+certificate: [docs/release.md](docs/release.md#trusting-the-certificate).
 
 The app checks for updates at start-up and once a day and downloads them in the
 background; it installs one only when you click "Restart to update" on the About page.

@@ -144,3 +144,8 @@ messages, server instructions) stays English and is not translated.
 | drive / network share | asema / verkkojako | shared folders |
 | device path | laitepolku | |
 | percent-encoded | koodattu prosenttimerkinnällä | URLs, e.g. %2F |
+| contributors (About page) | osallistujat | GitHub's contributors |
+| contribution (count) | muutos | "1 muutos" / "{0} muutosta" |
+| source code | lähdekoodi | "Lähdekoodi GitHubissa" |
+| releases and release notes | julkaisut ja julkaisutiedot | |
+| GitHub profile | GitHub-profiili | "Käyttäjän {0} GitHub-profiili" |
