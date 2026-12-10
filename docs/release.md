@@ -147,6 +147,50 @@ tools' `vcvarsall.bat` calls `vswhere.exe` from `PATH`, which a plain shell may 
 Releases are not signed yet, so SmartScreen warns on `Setup.exe`. The workflow signs as soon
 as a certificate is in the repository secrets; nothing else has to change.
 
+### Which kind of certificate
+
+Since June 2023 the CA/Browser Forum requires the private key of every publicly trusted
+code-signing certificate (OV and EV) to be generated and kept in a hardware module (a USB
+token or an HSM). A CA therefore no longer issues one as an exportable PFX, and the PFX
+path below fits only two cases:
+
+| Certificate | Signs? | SmartScreen for other people | Use |
+| --- | --- | --- | --- |
+| Self-signed (below) | Yes | Still warns: nobody trusts it unless they import it | Internal use, or machines you manage (deploy the certificate with Group Policy or Intune) |
+| From your organisation's own CA | Yes | Still warns outside machines that trust that CA | Company-internal distribution |
+| Publicly trusted OV/EV | Not as a PFX | Trusted; SmartScreen reputation still builds up over downloads | Use a cloud signing service instead (below) |
+
+For public distribution use a cloud signing service: Azure Artifact Signing (formerly
+Trusted Signing; organisations in the EU qualify, individual developers only in the USA and
+Canada; a paid Azure subscription, about USD 10 a month for the Basic tier) or a CA's cloud
+HSM (for example DigiCert KeyLocker or SSL.com eSigner), whose tools sign from CI.
+
+### Creating a self-signed certificate
+
+On Windows, in PowerShell (no administrator rights needed):
+
+```
+$cert = New-SelfSignedCertificate -Type CodeSigningCert `
+    -Subject "CN=local-mcp" -FriendlyName "local-mcp code signing" `
+    -KeyAlgorithm RSA -KeyLength 3072 -HashAlgorithm SHA256 `
+    -KeyExportPolicy Exportable -NotAfter (Get-Date).AddYears(3) `
+    -CertStoreLocation Cert:\CurrentUser\My
+
+$password = Read-Host -AsSecureString "Password for the PFX"
+Export-PfxCertificate -Cert $cert -FilePath .\codesign.pfx -Password $password
+Export-Certificate -Cert $cert -FilePath .\codesign.cer    # public part, for machines that should trust it
+```
+
+Keep `codesign.pfx` and its password out of the repository and delete local copies you do
+not need; anyone with both can sign as you. Then add the secrets (next section) and remove
+the certificate from your own store if you do not sign locally:
+`Remove-Item Cert:\CurrentUser\My\$($cert.Thumbprint)`.
+
+To make a machine trust the signature, import `codesign.cer` into its "Trusted Publishers"
+and "Trusted Root Certification Authorities" stores (for many machines, with Group Policy
+or Intune). Only do this on machines you manage: a trusted root can vouch for anything
+signed with that key.
+
 ### A certificate file (PFX)
 
 Add under Settings, Secrets and variables, Actions:
@@ -158,10 +202,13 @@ Add under Settings, Secrets and variables, Actions:
 | `SIGNING_TIMESTAMP_URL` | variable, optional | RFC 3161 timestamp server; default `http://timestamp.digicert.com` |
 
 ```
-[Convert]::ToBase64String([IO.File]::ReadAllBytes("codesign.pfx")) | Set-Clipboard
-gh secret set WINDOWS_CERTIFICATE_PFX_BASE64   # paste
-gh secret set WINDOWS_CERTIFICATE_PASSWORD
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("codesign.pfx")) | gh secret set WINDOWS_CERTIFICATE_PFX_BASE64 --repo wex/local-mcp
+gh secret set WINDOWS_CERTIFICATE_PASSWORD --repo wex/local-mcp   # prompts for the value
 ```
+
+`gh secret set` reads the value from standard input or prompts for it, so neither value
+lands in the shell history. Check with `gh secret list --repo wex/local-mcp`; the next tag
+signs the release, and the workflow log shows the certificate's subject and expiry date.
 
 The workflow imports the PFX into the runner's user certificate store and passes
 `/sha1 <thumbprint> /s My /fd sha256 /tr <timestamp> /td sha256` to `vpk pack --signParams`,

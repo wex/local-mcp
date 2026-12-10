@@ -550,24 +550,27 @@ token that is valid for that run.
 
 ## 12. Later
 
-- Streamable HTTP on loopback, and setup for other clients (VS Code Copilot,
-  ChatGPT, Microsoft Copilot).
+- Streamable HTTP on loopback with per-client tokens, and setup for other clients (VS
+  Code Copilot, ChatGPT, Microsoft Copilot): planned, PLAN 7b (4A, 4B).
 - Per-client permissions and authenticated client identity.
 - More databases (SQL Server, Oracle, ClickHouse). SQL Server has no read-only
   transaction, so its read-only story needs its own design.
-- Named, persistent workspaces.
+- Named, persistent workspaces, saved and opened by name or as a DuckDB file in a shared
+  folder: planned, PLAN 7b (4C).
 - Python (9.3).
 - Other data sources next to databases (files, HTTP APIs).
 - ARM64 builds.
 
 ## 13. Open questions
 
-- **Cloud-hosted clients.** ChatGPT and Microsoft 365 Copilot have, so far,
-  connected to MCP servers from their own cloud, which cannot reach a server on the
-  user's machine without a tunnel. Whether and how to support them needs a look at
-  what those clients offer when that phase starts.
+- **Cloud-hosted clients.** ChatGPT and Microsoft 365 Copilot reach MCP servers only from
+  their own cloud, over HTTPS, so a local server needs a tunnel. Planned as a spike
+  (PLAN 7b, 4B) that decides the tunnel, the authentication (OAuth 2.1 per the MCP
+  authorization spec, or the tunnel's access control) and a stricter per-client policy
+  before anything is built.
 - **Code-signing certificate.** Which certificate and who holds it; the workflow is
   ready for one.
 - **Pipe name and elevation.** The pipe name uses the user name, not the SID (two
   accounts with the same name would collide; the ACL keeps it safe), and an elevated
-  app and a non-elevated bridge do not match under `CurrentUserOnly`.
+  app and a non-elevated bridge do not match under `CurrentUserOnly`. Planned: PLAN 7b
+  (4D), a SID-based name and explicit ACL and peer checks.

@@ -3,8 +3,8 @@
 This plan turns [SPEC.md](SPEC.md) into work packages that several agents can
 build at the same time. Section numbers such as "SPEC 7.2" refer to that file.
 
-Status: all waves done and merged to main. Releases are unsigned until a certificate
-is added; the "later" items of SPEC 12 are not planned yet.
+Status: Waves 0-3 done and merged to main; v0.1.0 released (unsigned). Wave 4 is planned
+(section 7b), not started.
 
 ## 1. How the work is organised
 
@@ -418,6 +418,141 @@ and serves all tools.
 Still only verifiable by hand or by a real release: installing, updating and
 uninstalling with Setup.exe; "Start with Windows" against the real registry; two
 Windows sessions of one user; a client certificate key against a TLS server.
+
+## 7b. Wave 4: remote clients, saved workspaces and hardening (planned)
+
+Not started. Scope decided with the user: HTTP transport and more clients (VS Code
+Copilot, ChatGPT, Microsoft 365 Copilot), persistent named workspaces, the pipe name and
+elevation issue, the installer icon, and workspace_load's limit arguments in the activity
+log. Per-client permissions (SPEC 12) come in only as far as remote clients need them.
+
+### What the research showed (December 2026)
+
+- **VS Code / GitHub Copilot** launches stdio servers itself, so the existing bridge is
+  enough; only client setup is missing. The configuration format is moving: VS Code's
+  own `servers` format (`.vscode/mcp.json`, user `mcp.json`) and a newer portable
+  `mcpServers` format (`~/.copilot/mcp-config.json`) that Copilot CLI reads. Check both
+  against the VS Code MCP configuration reference when implementing.
+- **ChatGPT** reaches MCP servers only from OpenAI's cloud, over HTTPS (Developer Mode,
+  custom connector with an auth method). A local server needs a public HTTPS endpoint,
+  in practice a tunnel. Plan and menu details differ between sources; verify with
+  OpenAI's documentation at the spike.
+- **Microsoft 365 Copilot** uses remote MCP servers too (Copilot Studio tools, declarative
+  agents, admin-deployed connectors): the same public endpoint question, plus a tenant
+  admin. Windows' On-device Agent Registry for local MCP servers exists as prerelease
+  documentation; it is a possible local route for Copilot on Windows, to be checked in
+  the spike, not planned on.
+- **MCP over HTTP in C#:** `ModelContextProtocol.AspNetCore` 2.4.1 (same release line as
+  the SDK we use) provides the Streamable HTTP transport.
+
+### Work packages
+
+| WP | Name | Owned paths | Depends on |
+| --- | --- | --- | --- |
+| 4D | Pipe name by SID, elevation | `Contracts/WellKnownNames.cs`, `Server/Transport/` (pipe), `Bridge/`, `App/Shell/` (elevation notice) | — (serial, first) |
+| 4A | HTTP transport, client tokens, VS Code setup | `Server/Transport/Http/`, `Core/Clients/` (tokens), `App/Features/Clients/` | 4D |
+| 4C | Saved workspaces (+4F) | `Core/Workspace/` (saved store), `Server/Tools/Workspace/`, `App/Features/Workspace/` | — |
+| 4E | Installer and app icon | `assets/`, `build/`, `App/LocalMcp.App.csproj`, `App/Shell/Tray/AppIcon.cs` | — |
+| 4B | Cloud clients: spike, then remote access | decided after the spike | 4A |
+
+4D runs first because it changes the pipe both 4A and the bridge build on. Then 4A, 4C
+and 4E run in parallel; 4B starts with a spike once 4A is merged.
+
+**4D Pipe name by SID, and elevation.**
+- Pipe name `local-mcp.<user SID>.v1` instead of the user name (two accounts with the same
+  name no longer collide). Bridge and app ship in one folder and update together, so no
+  compatibility period is needed; `LOCALMCP_PIPE` stays for tests.
+- `PipeOptions.CurrentUserOnly` compares the pipe owner with the token's owner, which is
+  the Administrators group for an elevated token, so an elevated app and a normal bridge
+  (or the reverse) never match. Replace it with explicit security: the server creates the
+  pipe with `NamedPipeServerStreamAcl` granting only the user SID (the same SID whether
+  elevated or not), owner set to that SID, and a deny entry for the NETWORK logon SID so
+  the pipe cannot be used over SMB; the server checks each client's user SID
+  (`GetNamedPipeClientProcessId` and the process token, or the impersonation token) and
+  the bridge checks the server's user SID the same way before sending anything.
+- Running the app elevated is not needed and widens what a script worker inherits: the app
+  shows a notice when elevated, and the worker is started with a medium-integrity token
+  (or the app refuses to start workers while elevated - decide in the package).
+- Done when: tests for the name, the ACL (owner, user allow, network deny), and the
+  peer checks, including an elevated server with a non-elevated client (GitHub's Windows
+  runners run elevated; start the non-elevated side with a restricted token).
+
+**4A HTTP transport, client tokens, VS Code setup.**
+- Streamable HTTP with `ModelContextProtocol.AspNetCore` on Kestrel inside the existing
+  host, bound to `127.0.0.1` and `[::1]` only, on a port set in the app; off by default.
+  One MCP HTTP session = one `ClientSession` (session observers, workspaces and the
+  activity log work unchanged); idle sessions end after a timeout.
+- Every request needs `Authorization: Bearer <token>`. Tokens are per client, created and
+  revoked on the Clients page, stored with DPAPI, shown once. A token carries the client's
+  label, so the activity log shows an authenticated client name (a first step towards
+  per-client permissions). Requests with a non-loopback `Host`, or an `Origin` that is not
+  absent or loopback, are refused (DNS rebinding).
+- Clients page: VS Code / Copilot (bridge over stdio, written to the user configuration in
+  the format the current VS Code reads; show the portable format too), and a generic "HTTP
+  client" entry (URL plus token) for clients that cannot start a process.
+- Done when: end-to-end tests over HTTP (initialize, tools, a query, an approval) with a
+  token; refused without or with a wrong token, wrong Host, foreign Origin; the bridge path
+  unchanged.
+
+**4B Cloud clients (ChatGPT, Microsoft 365 Copilot): spike first.** The open question
+(SPEC 13) is not technical reachability alone but what is safe:
+- *Reachability:* the app never listens on a public interface. The user runs a tunnel
+  that forwards a public HTTPS URL to the loopback HTTP endpoint; the candidates are
+  Microsoft Dev Tunnels (`devtunnel`), Cloudflare Tunnel and ngrok. The app can show the
+  command and check that the tunnel reaches it, but does not ship a tunnel.
+- *Authentication:* static bearer tokens over a public URL are weak. The MCP authorization
+  spec uses OAuth 2.1; check which auth each client supports (ChatGPT custom connectors,
+  Copilot Studio) and whether a small built-in authorization server, or the tunnel
+  provider's access control, is the right answer.
+- *Policy:* a remote client gets its own policy, stricter than local clients: an explicit
+  profile allowlist, read-only by default (no `db_exec`, no writes from scripts unless the
+  user allows it for that client), no shared-folder writes, approvals still on the user's
+  desktop, its sessions marked in the activity log, and a kill switch on the Clients page.
+  This is the minimum of SPEC 12's per-client permissions.
+- *Data leaving the machine:* results go to the vendor's cloud; the setup page says so,
+  per client.
+- Spike output: a short decision record (which clients, which tunnel, which auth, which
+  policy) for the user to approve, then a work package. Do not build remote access before
+  that decision.
+
+**4C Saved workspaces (+4F).**
+- Named workspaces stored under the data directory (`workspaces-saved\<name>.duckdb`),
+  separate from session workspaces, never removed by the orphan clean-up, with their own
+  total size cap (setting on the Workspace page).
+- Tools: `workspace_save(name, overwrite)` writes the session's tables to a named workspace
+  (checkpoint, then copy, or `EXPORT DATABASE`-style copy table by table; decide by
+  measuring); `workspace_open(name, replace)` copies a named workspace's tables into the
+  session workspace; `list_saved_workspaces` lists names, sizes and dates. Agents cannot
+  delete or rename saved workspaces; the user does that on the Workspace page.
+- From and to files: `workspace_save` and `workspace_open` also accept
+  `<shared folder>/<file>.duckdb`, through `ISharedFolders` like import and export. A
+  DuckDB file from a shared folder is untrusted: it is only ever attached read-only in file
+  mode (never in agent mode), its tables are copied in, and the size cap applies. Check
+  DuckDB's storage-version compatibility and refuse files from newer DuckDB versions with
+  a clear message.
+- 4F in the same package: `workspace_load` records `max_rows`, `max_bytes` and
+  `timeout_seconds` in `ArgumentsJson`; so do the other tools with limit arguments
+  (`db_query`, `db_exec`, `db_schema`, `workspace_query`, `run_js`, `run_saved_script`).
+- Done when: save/open round trips (names and shared-folder files), size caps, refusal of
+  bad names and of files outside shared folders, a crafted DuckDB file that tries to reach
+  files or load extensions does nothing, saved workspaces survive restarts and clean-up.
+
+**4E Installer and app icon.** Generate `assets/local-mcp.ico` (16-256 px) from the same
+drawing as the tray icon (`AppIcon`) with a small script, check the file in, set
+`<ApplicationIcon>` for `LocalMcp.exe` (and the bridge), and pass `--icon` to `vpk pack`
+so Setup.exe and the shortcuts use it. Done when: the published exe, Setup.exe and the
+Start menu shortcut show the icon (check the published files; the installer itself is
+checked by hand).
+
+### Signing (not a work package)
+
+Code-signing keys for publicly trusted certificates must live in hardware since June 2023,
+so a CA does not hand out a PFX any more. The PFX path in the release workflow therefore
+only fits a self-signed or internal-CA certificate (it signs, but SmartScreen still warns
+for everyone who does not trust that certificate). Public trust needs a cloud signing
+service: Azure Artifact Signing (organisations in the EU qualify; individual developers
+only in the USA and Canada), or a CA's cloud HSM (for example DigiCert KeyLocker,
+SSL.com eSigner). See docs/release.md, "Signing".
 
 ## 8. Risks that can change the plan
 
