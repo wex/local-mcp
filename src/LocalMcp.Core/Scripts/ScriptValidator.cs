@@ -1,4 +1,5 @@
 using LocalMcp.Core.Contracts;
+using LocalMcp.Core.Localization;
 
 namespace LocalMcp.Core.Scripts;
 
@@ -18,11 +19,9 @@ internal static class ScriptValidator
 
     public const int MaxParameterDescriptionLength = 1000;
 
-    public const string NameRule =
-        "A script name must be 1-64 characters long, use only the letters A-Z and a-z, digits, '.', '_' and '-', and contain at least one letter or digit.";
+    public static string NameRule => CoreText.Message("Script.NameRule");
 
-    public const string ParameterNameRule =
-        "A parameter name must be 1-64 characters long and use only the letters A-Z and a-z, digits and '_'.";
+    public static string ParameterNameRule => CoreText.Message("Script.ParameterNameRule");
 
     /// <summary>[A-Za-z0-9._-], 1-64 characters, at least one letter or digit.</summary>
     public static bool IsValidName(string? name)
@@ -74,7 +73,7 @@ internal static class ScriptValidator
 
         if (script.Id == Guid.Empty)
         {
-            throw Usage("The script has no id.");
+            throw Usage(CoreText.Message("Script.NoId"));
         }
 
         if (!IsValidName(script.Name))
@@ -84,17 +83,17 @@ internal static class ScriptValidator
 
         if ((script.Description?.Length ?? 0) > MaxDescriptionLength)
         {
-            throw Usage($"The description of script '{script.Name}' is longer than {MaxDescriptionLength} characters.");
+            throw Usage(CoreText.Message("Script.DescriptionTooLong", script.Name, MaxDescriptionLength));
         }
 
         if (string.IsNullOrWhiteSpace(script.Source))
         {
-            throw Usage($"Script '{script.Name}' has no source.");
+            throw Usage(CoreText.Message("Script.NoSource", script.Name));
         }
 
         if (script.Parameters is null)
         {
-            throw Usage($"Script '{script.Name}' has no parameter list.");
+            throw Usage(CoreText.Message("Script.NoParameterList", script.Name));
         }
 
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -104,22 +103,22 @@ internal static class ScriptValidator
             position++;
             if (parameter is null)
             {
-                throw Usage($"Parameter {position} of script '{script.Name}' is missing.");
+                throw Usage(CoreText.Message("Script.ParameterMissing", position, script.Name));
             }
 
             if (!IsValidParameterName(parameter.Name))
             {
-                throw Usage($"Parameter {position} of script '{script.Name}' has an invalid name. {ParameterNameRule}");
+                throw Usage(CoreText.Message("Script.ParameterBadName", position, script.Name, ParameterNameRule));
             }
 
             if (!seen.Add(parameter.Name))
             {
-                throw Usage($"Script '{script.Name}' has more than one parameter named '{parameter.Name}'.");
+                throw Usage(CoreText.Message("Script.ParameterTwice", script.Name, parameter.Name));
             }
 
             if ((parameter.Description?.Length ?? 0) > MaxParameterDescriptionLength)
             {
-                throw Usage($"The description of parameter '{parameter.Name}' is longer than {MaxParameterDescriptionLength} characters.");
+                throw Usage(CoreText.Message("Script.ParameterDescriptionTooLong", parameter.Name, MaxParameterDescriptionLength));
             }
         }
     }
@@ -135,7 +134,7 @@ internal static class ScriptValidator
         Validate(script);
         if (script.NeedsReview && script.EnabledForAgents)
         {
-            throw Usage($"Script '{script.Name}' needs review before it can be enabled for agents. Review it on the Scripts page.");
+            throw Usage(CoreText.Message("Script.NeedsReview", script.Name));
         }
     }
 

@@ -1,6 +1,7 @@
 using System.Data.Common;
 using System.Text.RegularExpressions;
 using LocalMcp.Core.Contracts;
+using LocalMcp.Core.Localization;
 using Microsoft.Data.Sqlite;
 using MySqlConnector;
 using Npgsql;
@@ -44,22 +45,22 @@ internal static partial class ProfileValidator
 
         if (profile.Id == Guid.Empty)
         {
-            throw Usage("The profile has no id.");
+            throw Usage(CoreText.Message("Profile.NoId"));
         }
 
         if (!IsValidName(profile.Name))
         {
-            throw Usage($"A profile name must be 1-{MaxNameLength} characters long and use only the letters A-Z and a-z, digits, '.', '_' and '-'.");
+            throw Usage(CoreText.Message("Profile.BadName", MaxNameLength));
         }
 
         if (!Enum.IsDefined(profile.Kind))
         {
-            throw Usage("The profile has an unknown database kind.");
+            throw Usage(CoreText.Message("Profile.UnknownKind"));
         }
 
         if (!Enum.IsDefined(profile.WriteMode))
         {
-            throw Usage("The profile has an unknown write mode.");
+            throw Usage(CoreText.Message("Profile.UnknownWriteMode"));
         }
 
         CheckConnectionString(profile.Kind, profile.ConnectionString);
@@ -74,7 +75,7 @@ internal static partial class ProfileValidator
     {
         if (string.IsNullOrWhiteSpace(connectionString))
         {
-            throw Usage("The connection string is empty.");
+            throw Usage(CoreText.Message("Profile.ConnectionStringEmpty"));
         }
 
         DbConnectionStringBuilder generic;
@@ -84,14 +85,14 @@ internal static partial class ProfileValidator
         }
         catch (ArgumentException)
         {
-            throw Usage($"The connection string is not a valid {KindName(kind)} connection string: it must be a list of Key=Value pairs separated by ';'.");
+            throw Usage(CoreText.Message("Profile.ConnectionStringNotPairs", KindName(kind)));
         }
 
         foreach (string key in generic.Keys)
         {
             if (generic[key] is string value && EmbeddedSecret().IsMatch(value))
             {
-                throw Usage("The connection string has what looks like a password inside another setting. Paste the whole URL or connection string again so the password can be split out.");
+                throw Usage(CoreText.Message("Profile.EmbeddedPassword"));
             }
         }
 
@@ -100,12 +101,12 @@ internal static partial class ProfileValidator
             DatabaseKind.PostgreSql => FindPostgresSecret(connectionString),
             DatabaseKind.MySql => FindMySqlSecret(connectionString),
             DatabaseKind.Sqlite => FindSqliteSecret(connectionString),
-            _ => throw Usage("The profile has an unknown database kind."),
+            _ => throw Usage(CoreText.Message("Profile.UnknownKind")),
         };
 
         if (secretSetting is not null)
         {
-            throw Usage($"The connection string contains a {secretSetting}. Passwords are not kept in the connection string: enter it in its own password box and it is stored encrypted.");
+            throw Usage(CoreText.Message("Profile.ContainsSecret", secretSetting));
         }
     }
 
@@ -113,27 +114,27 @@ internal static partial class ProfileValidator
     {
         if (query is null)
         {
-            throw Usage("The query limits are missing.");
+            throw Usage(CoreText.Message("Profile.QueryLimitsMissing"));
         }
 
         if (query.MaxRows <= 0 || query.MaxBytes <= 0)
         {
-            throw Usage("The query row and byte limits must be positive.");
+            throw Usage(CoreText.Message("Profile.QueryLimitsPositive"));
         }
 
-        CheckTimeout(query.Timeout, "query");
+        CheckTimeout(query.Timeout, "Profile.QueryTimeoutRange");
 
         if (load is null)
         {
-            throw Usage("The workspace load limits are missing.");
+            throw Usage(CoreText.Message("Profile.LoadLimitsMissing"));
         }
 
         if (load.MaxRows is <= 0 || load.MaxBytes <= 0)
         {
-            throw Usage("The workspace load row and byte limits must be positive (no row limit is allowed).");
+            throw Usage(CoreText.Message("Profile.LoadLimitsPositive"));
         }
 
-        CheckTimeout(load.Timeout, "workspace load");
+        CheckTimeout(load.Timeout, "Profile.LoadTimeoutRange");
     }
 
     internal static string KindName(DatabaseKind kind) => kind switch
@@ -141,16 +142,16 @@ internal static partial class ProfileValidator
         DatabaseKind.PostgreSql => "PostgreSQL",
         DatabaseKind.MySql => "MySQL/MariaDB",
         DatabaseKind.Sqlite => "SQLite",
-        _ => "database",
+        _ => CoreText.Message("Profile.KindUnknown"),
     };
 
     internal static LocalMcpException Usage(string message) => new(ErrorCode.Usage, message);
 
-    private static void CheckTimeout(TimeSpan timeout, string what)
+    private static void CheckTimeout(TimeSpan timeout, string message)
     {
         if (timeout <= TimeSpan.Zero || timeout > MaxTimeout)
         {
-            throw Usage($"The {what} timeout must be positive and at most 24 days.");
+            throw Usage(CoreText.Message(message));
         }
     }
 
@@ -159,10 +160,10 @@ internal static partial class ProfileValidator
         var builder = Parse(DatabaseKind.PostgreSql, () => new NpgsqlConnectionStringBuilder(connectionString));
         if (!string.IsNullOrEmpty(builder.Password))
         {
-            return "password";
+            return CoreText.Message("Profile.SecretPassword");
         }
 
-        return string.IsNullOrEmpty(builder.SslPassword) ? null : "client certificate key password (SSL Password)";
+        return string.IsNullOrEmpty(builder.SslPassword) ? null : CoreText.Message("Profile.SecretSslPassword");
     }
 
     private static string? FindMySqlSecret(string connectionString)
@@ -170,16 +171,16 @@ internal static partial class ProfileValidator
         var builder = Parse(DatabaseKind.MySql, () => new MySqlConnectionStringBuilder(connectionString));
         if (!string.IsNullOrEmpty(builder.Password))
         {
-            return "password";
+            return CoreText.Message("Profile.SecretPassword");
         }
 
-        return string.IsNullOrEmpty(builder.CertificatePassword) ? null : "client certificate key password (CertificatePassword)";
+        return string.IsNullOrEmpty(builder.CertificatePassword) ? null : CoreText.Message("Profile.SecretCertificatePassword");
     }
 
     private static string? FindSqliteSecret(string connectionString)
     {
         var builder = Parse(DatabaseKind.Sqlite, () => new SqliteConnectionStringBuilder(connectionString));
-        return string.IsNullOrEmpty(builder.Password) ? null : "password";
+        return string.IsNullOrEmpty(builder.Password) ? null : CoreText.Message("Profile.SecretPassword");
     }
 
     /// <summary>
@@ -194,7 +195,7 @@ internal static partial class ProfileValidator
         }
         catch (Exception ex) when (ex is ArgumentException or FormatException or InvalidCastException or OverflowException or InvalidOperationException or KeyNotFoundException)
         {
-            throw Usage($"The connection string is not valid for {KindName(kind)}: it has a setting the driver does not know, or a value of the wrong type.");
+            throw Usage(CoreText.Message("Profile.DriverRefused", KindName(kind)));
         }
     }
 

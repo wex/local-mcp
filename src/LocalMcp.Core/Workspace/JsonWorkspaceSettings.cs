@@ -1,5 +1,6 @@
 using System.Text.Json;
 using LocalMcp.Core.Contracts;
+using LocalMcp.Core.Localization;
 using LocalMcp.Core.Profiles;
 using LocalMcp.Core.Runtime;
 
@@ -62,9 +63,7 @@ internal sealed class JsonWorkspaceSettings : IWorkspaceSettings, IWorkspaceSett
             lock (_lock)
             {
                 EnsureLoaded();
-                return _problem is null
-                    ? null
-                    : $"The workspace settings file '{FilePath}' {_problem}, so the defaults are in use. The file is left unchanged; fix or move it, then save again.";
+                return _problem is null ? null : CoreText.Message("WorkspaceSettings.FileProblem", FilePath, _problem);
             }
         }
     }
@@ -95,9 +94,7 @@ internal sealed class JsonWorkspaceSettings : IWorkspaceSettings, IWorkspaceSett
                 Reload();
                 if (_problem is not null)
                 {
-                    throw new LocalMcpException(
-                        ErrorCode.Internal,
-                        $"The workspace settings file '{FilePath}' {_problem}. It has been left unchanged; fix or move it, then save again.");
+                    throw CoreText.Error(ErrorCode.Internal, "WorkspaceSettings.FileUnusable", FilePath, _problem);
                 }
             }
 
@@ -108,7 +105,7 @@ internal sealed class JsonWorkspaceSettings : IWorkspaceSettings, IWorkspaceSett
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                throw new LocalMcpException(ErrorCode.Internal, $"The workspace settings file '{FilePath}' could not be saved: {ex.Message}", ex);
+                throw CoreText.Error(ErrorCode.Internal, ex, "WorkspaceSettings.FileNotSaved", FilePath, ex.Message);
             }
 
             lock (_lock)
@@ -170,7 +167,7 @@ internal sealed class JsonWorkspaceSettings : IWorkspaceSettings, IWorkspaceSett
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            throw new UnusableFileException($"could not be opened ({ex.Message})");
+            throw new UnusableFileException(CoreText.Message("SettingsFile.CouldNotOpen", ex.Message));
         }
 
         WorkspaceSettingsDto? dto;
@@ -180,24 +177,24 @@ internal sealed class JsonWorkspaceSettings : IWorkspaceSettings, IWorkspaceSett
         }
         catch (JsonException ex)
         {
-            var where = ex.LineNumber is { } line ? $" (line {line + 1})" : string.Empty;
-            throw new UnusableFileException($"is not valid JSON{where}");
+            throw new UnusableFileException(ex.LineNumber is { } line
+                ? CoreText.Message("SettingsFile.NotJsonAtLine", line + 1)
+                : CoreText.Message("SettingsFile.NotJson"));
         }
 
         if (dto is null)
         {
-            throw new UnusableFileException("is empty");
+            throw new UnusableFileException(CoreText.Message("SettingsFile.Empty"));
         }
 
         if (dto.SchemaVersion <= 0)
         {
-            throw new UnusableFileException("has no schemaVersion");
+            throw new UnusableFileException(CoreText.Message("SettingsFile.NoSchemaVersion"));
         }
 
         if (dto.SchemaVersion > WorkspaceSettingsDto.CurrentSchemaVersion)
         {
-            throw new UnusableFileException(
-                $"was written by a newer version of local-mcp (schema version {dto.SchemaVersion}, this version reads {WorkspaceSettingsDto.CurrentSchemaVersion})");
+            throw new UnusableFileException(CoreText.Message("SettingsFile.Newer", dto.SchemaVersion, WorkspaceSettingsDto.CurrentSchemaVersion));
         }
 
         var stored = dto.ToOptions(defaults);
@@ -205,21 +202,18 @@ internal sealed class JsonWorkspaceSettings : IWorkspaceSettings, IWorkspaceSett
         var errors = _rules.Check(fitted);
         if (errors.Count > 0)
         {
-            throw new UnusableFileException($"holds invalid values: {string.Join(" ", errors)}");
+            throw new UnusableFileException(CoreText.Message("SettingsFile.InvalidValues", CoreText.Join(" ", errors)));
         }
 
         string? adjustment = null;
         if (fitted != stored)
         {
-            adjustment = "Some stored values were higher than this computer allows and are lowered here: "
-                + string.Join(
-                    ", ",
-                    new[]
-                    {
-                        fitted.MemoryLimitBytes != stored.MemoryLimitBytes ? $"memory limit {WorkspaceSettingsRules.FormatBytes(fitted.MemoryLimitBytes)}" : null,
-                        fitted.Threads != stored.Threads ? $"threads {fitted.Threads}" : null,
-                    }.Where(s => s is not null))
-                + ".";
+            var lowered = new[]
+            {
+                fitted.MemoryLimitBytes != stored.MemoryLimitBytes ? CoreText.Message("WorkspaceSettings.LoweredMemory", WorkspaceSettingsRules.FormatBytes(fitted.MemoryLimitBytes)) : null,
+                fitted.Threads != stored.Threads ? CoreText.Message("WorkspaceSettings.LoweredThreads", fitted.Threads) : null,
+            }.OfType<string>();
+            adjustment = CoreText.Message("WorkspaceSettings.Lowered", CoreText.Join(", ", lowered));
         }
 
         return (fitted, adjustment);

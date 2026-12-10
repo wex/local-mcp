@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using LocalMcp.Core.Contracts;
+using LocalMcp.Core.Localization;
 using LocalMcp.Core.Profiles;
 using LocalMcp.Core.Runtime;
 
@@ -55,9 +56,7 @@ internal sealed class JsonHttpTransportSettings : IHttpTransportSettings, IDispo
             lock (_lock)
             {
                 EnsureLoaded();
-                return _problem is null
-                    ? null
-                    : $"The HTTP settings file '{FilePath}' {_problem}, so HTTP is off. The file is left unchanged; fix or move it, then save again.";
+                return _problem is null ? null : CoreText.Message("Http.FileProblem", FilePath, _problem);
             }
         }
     }
@@ -68,7 +67,7 @@ internal sealed class JsonHttpTransportSettings : IHttpTransportSettings, IDispo
         var errors = options.Check();
         if (errors.Count > 0)
         {
-            throw new LocalMcpException(ErrorCode.Usage, string.Join(" ", errors));
+            throw new LocalMcpException(ErrorCode.Usage, CoreText.Join(" ", errors));
         }
 
         await _saveGate.WaitAsync(cancellationToken).ConfigureAwait(false);
@@ -79,9 +78,7 @@ internal sealed class JsonHttpTransportSettings : IHttpTransportSettings, IDispo
                 Reload();
                 if (_problem is not null)
                 {
-                    throw new LocalMcpException(
-                        ErrorCode.Internal,
-                        $"The HTTP settings file '{FilePath}' {_problem}. It has been left unchanged; fix or move it, then save again.");
+                    throw CoreText.Error(ErrorCode.Internal, "Http.FileUnusable", FilePath, _problem);
                 }
             }
 
@@ -92,7 +89,7 @@ internal sealed class JsonHttpTransportSettings : IHttpTransportSettings, IDispo
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                throw new LocalMcpException(ErrorCode.Internal, $"The HTTP settings file '{FilePath}' could not be saved: {ex.Message}", ex);
+                throw CoreText.Error(ErrorCode.Internal, ex, "Http.FileNotSaved", FilePath, ex.Message);
             }
 
             lock (_lock)
@@ -147,7 +144,7 @@ internal sealed class JsonHttpTransportSettings : IHttpTransportSettings, IDispo
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            throw new UnusableFileException($"could not be opened ({ex.Message})");
+            throw new UnusableFileException(CoreText.Message("SettingsFile.CouldNotOpen", ex.Message));
         }
 
         HttpTransportSettingsDto? dto;
@@ -157,31 +154,31 @@ internal sealed class JsonHttpTransportSettings : IHttpTransportSettings, IDispo
         }
         catch (JsonException ex)
         {
-            var where = ex.LineNumber is { } line ? $" (line {line + 1})" : string.Empty;
-            throw new UnusableFileException($"is not valid JSON{where}");
+            throw new UnusableFileException(ex.LineNumber is { } line
+                ? CoreText.Message("SettingsFile.NotJsonAtLine", line + 1)
+                : CoreText.Message("SettingsFile.NotJson"));
         }
 
         if (dto is null)
         {
-            throw new UnusableFileException("is empty");
+            throw new UnusableFileException(CoreText.Message("SettingsFile.Empty"));
         }
 
         if (dto.SchemaVersion <= 0)
         {
-            throw new UnusableFileException("has no schemaVersion");
+            throw new UnusableFileException(CoreText.Message("SettingsFile.NoSchemaVersion"));
         }
 
         if (dto.SchemaVersion > HttpTransportSettingsDto.CurrentSchemaVersion)
         {
-            throw new UnusableFileException(
-                $"was written by a newer version of local-mcp (schema version {dto.SchemaVersion}, this version reads {HttpTransportSettingsDto.CurrentSchemaVersion})");
+            throw new UnusableFileException(CoreText.Message("SettingsFile.Newer", dto.SchemaVersion, HttpTransportSettingsDto.CurrentSchemaVersion));
         }
 
         var options = dto.ToOptions(defaults);
         var errors = options.Check();
         if (errors.Count > 0)
         {
-            throw new UnusableFileException($"holds invalid values: {string.Join(" ", errors)}");
+            throw new UnusableFileException(CoreText.Message("SettingsFile.InvalidValues", CoreText.Join(" ", errors)));
         }
 
         return options;

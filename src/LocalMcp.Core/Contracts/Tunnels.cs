@@ -1,3 +1,5 @@
+using LocalMcp.Core.Localization;
+
 namespace LocalMcp.Core.Contracts;
 
 // ---------------------------------------------------------------------------------------
@@ -64,32 +66,32 @@ public sealed record TunnelOptions
         var errors = new List<string>();
         if (!Enum.IsDefined(Provider))
         {
-            errors.Add("The tunnel provider is not known.");
+            errors.Add(CoreText.Message("Tunnel.UnknownProvider"));
         }
 
         CheckPath(NgrokPath, "ngrok.exe", errors);
         CheckPath(CloudflaredPath, "cloudflared.exe", errors);
         if (NgrokDomain is not null && !TunnelHostNames.IsValid(NgrokDomain))
         {
-            errors.Add("The ngrok domain must be a host name such as example.ngrok-free.app, without https:// or a path.");
+            errors.Add(CoreText.Message("Tunnel.BadNgrokDomain"));
         }
 
         if (Cloudflare is { } cf)
         {
             if (!TunnelHostNames.IsValid(cf.Hostname))
             {
-                errors.Add("The Cloudflare host name must be a host name such as mcp.example.com.");
+                errors.Add(CoreText.Message("Tunnel.BadCloudflareHost"));
             }
 
             if (string.IsNullOrWhiteSpace(cf.AccountId) || string.IsNullOrWhiteSpace(cf.ZoneId)
                 || string.IsNullOrWhiteSpace(cf.TunnelId) || string.IsNullOrWhiteSpace(cf.TunnelName))
             {
-                errors.Add("The Cloudflare tunnel settings are incomplete; set the tunnel up again.");
+                errors.Add(CoreText.Message("Tunnel.CloudflareIncomplete"));
             }
 
             if (cf.Port is < HttpTransportOptions.MinPort or > HttpTransportOptions.MaxPort)
             {
-                errors.Add($"The Cloudflare tunnel's port must be between {HttpTransportOptions.MinPort} and {HttpTransportOptions.MaxPort}.");
+                errors.Add(CoreText.Message("Tunnel.CloudflarePortRange", HttpTransportOptions.MinPort, HttpTransportOptions.MaxPort));
             }
         }
 
@@ -101,7 +103,7 @@ public sealed record TunnelOptions
         if (path is not null
             && (!Path.IsPathFullyQualified(path) || !path.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)))
         {
-            errors.Add($"The path of {what} must be a full path to an .exe file.");
+            errors.Add(CoreText.Message("Tunnel.PathNotExe", what));
         }
     }
 }

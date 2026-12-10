@@ -1,5 +1,6 @@
 using System.Text.Json;
 using LocalMcp.Core.Contracts;
+using LocalMcp.Core.Localization;
 using LocalMcp.Core.Runtime;
 
 namespace LocalMcp.Core.Profiles;
@@ -77,7 +78,7 @@ internal sealed class JsonProfileStore : IProfileStore, IDisposable
             var current = await LoadAsync(cancellationToken).ConfigureAwait(false);
             if (current.Exists(p => p.Id != profile.Id && NamesEqual(p.Name, profile.Name)))
             {
-                throw ProfileValidator.Usage($"A profile named '{profile.Name}' already exists.");
+                throw ProfileValidator.Usage(CoreText.Message("Profile.NameTaken", profile.Name));
             }
 
             var next = current.Where(p => p.Id != profile.Id).Append(profile).ToList();
@@ -143,7 +144,7 @@ internal sealed class JsonProfileStore : IProfileStore, IDisposable
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            throw Unreadable("it could not be opened", ex);
+            throw Unreadable(CoreText.Message("StoreFile.CouldNotOpen"), ex);
         }
 
         ProfilesFileDto? file;
@@ -155,23 +156,22 @@ internal sealed class JsonProfileStore : IProfileStore, IDisposable
         {
             // JsonException messages give the position, not the content; the content has no
             // passwords anyway, but the message below does not need it.
-            var where = ex.LineNumber is { } line ? $" (line {line + 1})" : string.Empty;
-            throw Unreadable($"it is not valid JSON{where}", null);
+            throw Unreadable(ex.LineNumber is { } line ? CoreText.Message("StoreFile.NotJsonAtLine", line + 1) : CoreText.Message("StoreFile.NotJson"), null);
         }
 
         if (file is null)
         {
-            throw Unreadable("it is empty", null);
+            throw Unreadable(CoreText.Message("StoreFile.Empty"), null);
         }
 
         if (file.SchemaVersion <= 0)
         {
-            throw Unreadable("it has no schemaVersion", null);
+            throw Unreadable(CoreText.Message("StoreFile.NoSchemaVersion"), null);
         }
 
         if (file.SchemaVersion > ProfilesFileDto.CurrentSchemaVersion)
         {
-            throw Unreadable($"it was written by a newer version of local-mcp (schema version {file.SchemaVersion}, this version reads {ProfilesFileDto.CurrentSchemaVersion})", null);
+            throw Unreadable(CoreText.Message("StoreFile.Newer", file.SchemaVersion, ProfilesFileDto.CurrentSchemaVersion), null);
         }
 
         var profiles = new List<Profile>();
@@ -181,11 +181,11 @@ internal sealed class JsonProfileStore : IProfileStore, IDisposable
             index++;
             if (dto is null)
             {
-                throw Unreadable($"profile {index} is null", null);
+                throw Unreadable(CoreText.Message("Profile.EntryNull", index), null);
             }
 
             var profile = dto.ToProfile(out var missing)
-                ?? throw Unreadable($"profile {index} has no '{missing}'", null);
+                ?? throw Unreadable(CoreText.Message("Profile.EntryMissing", index, missing), null);
 
             try
             {
@@ -193,17 +193,17 @@ internal sealed class JsonProfileStore : IProfileStore, IDisposable
             }
             catch (LocalMcpException ex)
             {
-                throw Unreadable($"profile {index} is invalid: {ex.Message}", null);
+                throw Unreadable(CoreText.Message("Profile.EntryInvalid", index, ex.Message), null);
             }
 
             if (profiles.Exists(p => p.Id == profile.Id))
             {
-                throw Unreadable($"profile {index} has the same id as an earlier one", null);
+                throw Unreadable(CoreText.Message("Profile.EntrySameId", index), null);
             }
 
             if (profiles.Exists(p => NamesEqual(p.Name, profile.Name)))
             {
-                throw Unreadable($"profile {index} has the same name as an earlier one ('{profile.Name}')", null);
+                throw Unreadable(CoreText.Message("Profile.EntrySameName", index, profile.Name), null);
             }
 
             profiles.Add(profile);
@@ -228,15 +228,10 @@ internal sealed class JsonProfileStore : IProfileStore, IDisposable
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            throw new LocalMcpException(
-                ErrorCode.Internal,
-                $"The profiles file '{FilePath}' could not be saved: {ex.Message}",
-                ex);
+            throw CoreText.Error(ErrorCode.Internal, ex, "Profile.FileNotSaved", FilePath, ex.Message);
         }
     }
 
-    private LocalMcpException Unreadable(string reason, Exception? inner) => new(
-        ErrorCode.Internal,
-        $"The profiles file '{FilePath}' cannot be used: {reason}. It has been left unchanged; fix or move it, then try again.",
-        inner);
+    private LocalMcpException Unreadable(string reason, Exception? inner) =>
+        CoreText.Error(ErrorCode.Internal, inner, "Profile.FileUnusable", FilePath, reason);
 }

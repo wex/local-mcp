@@ -2,6 +2,7 @@ using System.Runtime.Versioning;
 using System.Security.Cryptography;
 using System.Text;
 using LocalMcp.Core.Contracts;
+using LocalMcp.Core.Localization;
 using LocalMcp.Core.Runtime;
 
 namespace LocalMcp.Core.Profiles;
@@ -80,7 +81,7 @@ internal sealed class DpapiSecretStore : ISecretStore, IDisposable
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            throw new LocalMcpException(ErrorCode.Internal, $"The {Describe(kind)} for profile {profileId} could not be saved: {ex.Message}", ex);
+            throw CoreText.Error(ErrorCode.Internal, ex, "Secret.NotSaved", Describe(kind), profileId, ex.Message);
         }
         finally
         {
@@ -109,7 +110,7 @@ internal sealed class DpapiSecretStore : ISecretStore, IDisposable
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            throw new LocalMcpException(ErrorCode.Internal, $"The saved {Describe(kind)} for profile {profileId} could not be read: {ex.Message}", ex);
+            throw CoreText.Error(ErrorCode.Internal, ex, "Secret.NotRead", Describe(kind), profileId, ex.Message);
         }
         finally
         {
@@ -137,7 +138,7 @@ internal sealed class DpapiSecretStore : ISecretStore, IDisposable
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            throw new LocalMcpException(ErrorCode.Internal, $"The saved {Describe(kind)} for profile {profileId} could not be removed: {ex.Message}", ex);
+            throw CoreText.Error(ErrorCode.Internal, ex, "Secret.NotRemoved", Describe(kind), profileId, ex.Message);
         }
         finally
         {
@@ -196,15 +197,13 @@ internal sealed class DpapiSecretStore : ISecretStore, IDisposable
         }
     }
 
-    private static LocalMcpException CannotDecrypt(Guid profileId, SecretKind kind, Exception? inner) => new(
-        ErrorCode.ConnectionFailed,
-        $"The saved {Describe(kind)} for profile {profileId} cannot be decrypted; it may have been saved by another Windows user or on another computer. Enter the {Describe(kind)} again in the app.",
-        inner);
+    private static LocalMcpException CannotDecrypt(Guid profileId, SecretKind kind, Exception? inner) =>
+        CoreText.Error(ErrorCode.ConnectionFailed, inner, "Secret.CannotDecrypt", Describe(kind), profileId);
 
     /// <summary>What a secret is called in messages.</summary>
     private static string Describe(SecretKind kind) => kind switch
     {
-        SecretKind.ClientKeyPassword => "client certificate key password",
-        _ => "password",
+        SecretKind.ClientKeyPassword => CoreText.Message("Secret.ClientKeyPassword"),
+        _ => CoreText.Message("Secret.Password"),
     };
 }

@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using LocalMcp.Core.Contracts;
+using LocalMcp.Core.Localization;
 using LocalMcp.Core.Profiles;
 using LocalMcp.Core.Runtime;
 
@@ -275,10 +276,8 @@ public sealed class OAuthGrantStore : IOAuthClientStore, IDisposable
 
         var extraHosts = ExtraRedirectHosts();
         var host = OAuthRedirectHosts.Host(redirectUri, extraHosts)
-            ?? throw new LocalMcpException(
-                ErrorCode.Usage,
-                $"The redirect URI is not on a host local-mcp sends authorization codes to ({OAuthRedirectHosts.Describe(extraHosts)}).");
-        var policies = _policies ?? throw new LocalMcpException(ErrorCode.Internal, "Client policies are not available, so a client cannot be approved.");
+            ?? throw CoreText.Error(ErrorCode.Usage, "OAuth.RedirectNotAllowed", OAuthRedirectHosts.Describe(extraHosts));
+        var policies = _policies ?? throw CoreText.Error(ErrorCode.Internal, "OAuth.PoliciesUnavailable");
         var stored = new StoredClient
         {
             Id = Guid.NewGuid(),
@@ -298,7 +297,7 @@ public sealed class OAuthGrantStore : IOAuthClientStore, IDisposable
             if (!clientId.StartsWith("https://", StringComparison.Ordinal)
                 && !next.Registrations.Exists(r => string.Equals(r.ClientId, clientId, StringComparison.Ordinal)))
             {
-                throw new LocalMcpException(ErrorCode.Usage, "The client's registration has expired. Connect it again.");
+                throw CoreText.Error(ErrorCode.Usage, "OAuth.RegistrationExpired");
             }
 
             // The policy first: if the grant cannot be written, an unused policy is harmless,
@@ -772,7 +771,7 @@ public sealed class OAuthGrantStore : IOAuthClientStore, IDisposable
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            throw Unusable("could not be opened", ex);
+            throw Unusable(CoreText.Message("SecureFile.CouldNotOpen"), ex);
         }
 
         if (!OperatingSystem.IsWindows())
@@ -788,23 +787,23 @@ public sealed class OAuthGrantStore : IOAuthClientStore, IDisposable
         }
         catch (JsonException)
         {
-            throw Unusable("is not valid", null);
+            throw Unusable(CoreText.Message("SecureFile.NotValid"), null);
         }
 
         if (file is null || file.SchemaVersion <= 0)
         {
-            throw Unusable("is not valid", null);
+            throw Unusable(CoreText.Message("SecureFile.NotValid"), null);
         }
 
         if (file.SchemaVersion > GrantsFileDto.CurrentSchemaVersion)
         {
-            throw Unusable($"was written by a newer version of local-mcp (schema version {file.SchemaVersion})", null);
+            throw Unusable(CoreText.Message("SecureFile.Newer", file.SchemaVersion), null);
         }
 
         if (file.Clients is null || file.Registrations is null || file.Families is null || file.AccessTokens is null
             || file.Families.Exists(f => f?.Rotated is null))
         {
-            throw Unusable("is not valid", null);
+            throw Unusable(CoreText.Message("SecureFile.NotValid"), null);
         }
 
         if (file.Clients.Exists(c => c is null || ClientTokenLabels.Check(c.Label) is not null)
@@ -812,7 +811,7 @@ public sealed class OAuthGrantStore : IOAuthClientStore, IDisposable
             || file.Families.Exists(f => f is null || f.Hash is not { Length: 32 } || f.Rotated.Exists(r => r is null || r.Hash is not { Length: 32 }))
             || file.AccessTokens.Exists(t => t is null || t.Hash is not { Length: 32 } || (t.RefreshHash is not null && t.RefreshHash.Length != 32)))
         {
-            throw Unusable("holds an invalid entry", null);
+            throw Unusable(CoreText.Message("OAuth.InvalidEntry"), null);
         }
 
         return _state = file;
@@ -834,7 +833,7 @@ public sealed class OAuthGrantStore : IOAuthClientStore, IDisposable
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            throw new LocalMcpException(ErrorCode.Internal, $"The OAuth grants file '{FilePath}' could not be saved: {ex.Message}", ex);
+            throw CoreText.Error(ErrorCode.Internal, ex, "OAuth.FileNotSaved", FilePath, ex.Message);
         }
     }
 
@@ -853,7 +852,7 @@ public sealed class OAuthGrantStore : IOAuthClientStore, IDisposable
     {
         if (payload.Length < 2 || payload[0] != FormatVersion)
         {
-            throw Unusable("is not an OAuth grants file of this version", null);
+            throw Unusable(CoreText.Message("OAuth.WrongFile"), null);
         }
 
         try
@@ -862,14 +861,12 @@ public sealed class OAuthGrantStore : IOAuthClientStore, IDisposable
         }
         catch (CryptographicException ex)
         {
-            throw Unusable("cannot be decrypted (it may come from another Windows user or computer)", ex);
+            throw Unusable(CoreText.Message("SecureFile.CannotDecrypt"), ex);
         }
     }
 
-    private LocalMcpException Unusable(string reason, Exception? inner) => new(
-        ErrorCode.Internal,
-        $"The OAuth grants file '{FilePath}' {reason}. It has been left unchanged and OAuth clients are refused; move it away and connect the clients again.",
-        inner);
+    private LocalMcpException Unusable(string reason, Exception? inner) =>
+        CoreText.Error(ErrorCode.Internal, inner, "OAuth.FileUnusable", FilePath, reason);
 }
 
 #pragma warning disable CA1819, CA2227 // DTOs for JSON; arrays and lists are never handed out.

@@ -5,4 +5,350 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="LanguageName" xml:space="preserve"><value>English</value></data>
+  <data name="SettingsFile.CouldNotOpen" xml:space="preserve"><value>could not be opened ({0})</value></data>
+  <data name="SettingsFile.NotJson" xml:space="preserve"><value>is not valid JSON</value></data>
+  <data name="SettingsFile.NotJsonAtLine" xml:space="preserve"><value>is not valid JSON (line {0})</value></data>
+  <data name="SettingsFile.Empty" xml:space="preserve"><value>is empty</value></data>
+  <data name="SettingsFile.NoSchemaVersion" xml:space="preserve"><value>has no schemaVersion</value></data>
+  <data name="SettingsFile.Newer" xml:space="preserve"><value>was written by a newer version of local-mcp (schema version {0}, this version reads {1})</value></data>
+  <data name="SettingsFile.InvalidValues" xml:space="preserve"><value>holds invalid values: {0}</value></data>
+  <data name="SecureFile.CouldNotOpen" xml:space="preserve"><value>could not be opened</value></data>
+  <data name="SecureFile.NotValid" xml:space="preserve"><value>is not valid</value></data>
+  <data name="SecureFile.Newer" xml:space="preserve"><value>was written by a newer version of local-mcp (schema version {0})</value></data>
+  <data name="SecureFile.CannotDecrypt" xml:space="preserve"><value>cannot be decrypted (it may come from another Windows user or computer)</value></data>
+  <data name="Settings.PortRange" xml:space="preserve"><value>The port must be between {0} and {1}.</value></data>
+  <data name="Settings.IdleTimeoutRange" xml:space="preserve"><value>The idle timeout must be between 1 minute and 24 hours.</value></data>
+  <data name="Http.FileProblem" xml:space="preserve"><value>The HTTP settings file '{0}' {1}, so HTTP is off. The file is left unchanged; fix or move it, then save again.</value></data>
+  <data name="Http.FileUnusable" xml:space="preserve"><value>The HTTP settings file '{0}' {1}. It has been left unchanged; fix or move it, then save again.</value></data>
+  <data name="Http.FileNotSaved" xml:space="preserve"><value>The HTTP settings file '{0}' could not be saved: {1}</value></data>
+  <data name="Remote.MaxFailedAuthRange" xml:space="preserve"><value>The number of failed sign-ins before the lock must be between {0} and {1}.</value></data>
+  <data name="Remote.FailedAuthWindowRange" xml:space="preserve"><value>The time window for failed sign-ins must be between 10 seconds and 1 hour.</value></data>
+  <data name="Remote.LockDurationRange" xml:space="preserve"><value>The lock duration must be between 1 minute and 24 hours.</value></data>
+  <data name="Remote.RedirectHostsMissing" xml:space="preserve"><value>The list of extra redirect hosts is missing.</value></data>
+  <data name="Remote.TooManyRedirectHosts" xml:space="preserve"><value>At most {0} extra redirect hosts are allowed.</value></data>
+  <data name="Remote.BadRedirectHost" xml:space="preserve"><value>'{0}' is not a valid redirect host: enter a host name such as login.example.com, without https://, a port or a path.</value></data>
+  <data name="Remote.DuplicateRedirectHost" xml:space="preserve"><value>Each extra redirect host may be listed only once.</value></data>
+  <data name="Remote.PublicUrlInvalid" xml:space="preserve"><value>The public URL must be an https:// address without a path, for example https://my-tunnel.example.com.</value></data>
+  <data name="Remote.PublicUrlRequired" xml:space="preserve"><value>Enter the tunnel's public URL before turning remote access on.</value></data>
+  <data name="Remote.HostRewritesMissing" xml:space="preserve"><value>The list of allowed Host values is missing.</value></data>
+  <data name="Remote.BadHostRewrite" xml:space="preserve"><value>'{0}' is not a host name with an optional port, for example localhost:47822.</value></data>
+  <data name="Remote.FileProblem" xml:space="preserve"><value>The remote access settings file '{0}' {1}, so remote access is off. The file is left unchanged; fix or move it, then save again.</value></data>
+  <data name="Remote.FileUnusable" xml:space="preserve"><value>The remote access settings file '{0}' {1}. It has been left unchanged; fix or move it, then save again.</value></data>
+  <data name="Remote.FileNotSaved" xml:space="preserve"><value>The remote access settings file '{0}' could not be saved: {1}</value></data>
+  <data name="Label.Empty" xml:space="preserve"><value>Enter a name for the client.</value></data>
+  <data name="Label.TooLong" xml:space="preserve"><value>The name can have at most {0} characters.</value></data>
+  <data name="Label.BadCharacters" xml:space="preserve"><value>Use only letters A-Z, digits, '.', '_' and '-' in the name, for example vscode or my-agent.</value></data>
+  <data name="Tokens.LabelTaken" xml:space="preserve"><value>A token for '{0}' already exists. Revoke it first, or use another name.</value></data>
+  <data name="Tokens.FileUnusable" xml:space="preserve"><value>The client tokens file '{0}' {1}. It has been left unchanged and HTTP clients are refused; move it away and create new tokens.</value></data>
+  <data name="Tokens.FileNotSaved" xml:space="preserve"><value>The client tokens file '{0}' could not be saved: {1}</value></data>
+  <data name="Tokens.InvalidEntry" xml:space="preserve"><value>holds an invalid token entry</value></data>
+  <data name="Tokens.WrongFile" xml:space="preserve"><value>is not a client tokens file of this version</value></data>
+  <data name="OAuth.FileUnusable" xml:space="preserve"><value>The OAuth grants file '{0}' {1}. It has been left unchanged and OAuth clients are refused; move it away and connect the clients again.</value></data>
+  <data name="OAuth.FileNotSaved" xml:space="preserve"><value>The OAuth grants file '{0}' could not be saved: {1}</value></data>
+  <data name="OAuth.InvalidEntry" xml:space="preserve"><value>holds an invalid entry</value></data>
+  <data name="OAuth.WrongFile" xml:space="preserve"><value>is not an OAuth grants file of this version</value></data>
+  <data name="OAuth.RedirectNotAllowed" xml:space="preserve"><value>The redirect URI is not on a host local-mcp sends authorization codes to ({0}).</value></data>
+  <data name="OAuth.PoliciesUnavailable" xml:space="preserve"><value>Client policies are not available, so a client cannot be approved.</value></data>
+  <data name="OAuth.RegistrationExpired" xml:space="preserve"><value>The client's registration has expired. Connect it again.</value></data>
+  <data name="Policy.ProfileNameMissing" xml:space="preserve"><value>Each allowed profile must have a name.</value></data>
+  <data name="Policy.RowCap" xml:space="preserve"><value>The row cap must be a positive number.</value></data>
+  <data name="Policy.SizeCap" xml:space="preserve"><value>The size cap must be a positive number of bytes.</value></data>
+  <data name="Policy.TimeCap" xml:space="preserve"><value>The time cap must be between 1 second and 1 hour.</value></data>
+  <data name="Policy.NoClientId" xml:space="preserve"><value>A client policy needs the client's id.</value></data>
+  <data name="Policy.FileProblem" xml:space="preserve"><value>The client policy file '{0}' {1}, so remote clients are allowed nothing. The file is left unchanged; fix or move it, then save again.</value></data>
+  <data name="Policy.FileUnusable" xml:space="preserve"><value>The client policy file '{0}' {1}. It has been left unchanged; fix or move it, then save again.</value></data>
+  <data name="Policy.FileNotSaved" xml:space="preserve"><value>The client policy file '{0}' could not be saved: {1}</value></data>
+  <data name="Policy.NoPrincipalId" xml:space="preserve"><value>has a client without a principalId</value></data>
+  <data name="Policy.BadTimeCap" xml:space="preserve"><value>holds an invalid time cap for client {0}</value></data>
+  <data name="Policy.BadValues" xml:space="preserve"><value>holds invalid values for client {0}: {1}</value></data>
+  <data name="Policy.Twice" xml:space="preserve"><value>lists client {0} twice</value></data>
+  <data name="Tunnel.UnknownProvider" xml:space="preserve"><value>The tunnel provider is not known.</value></data>
+  <data name="Tunnel.PathNotExe" xml:space="preserve"><value>The path of {0} must be a full path to an .exe file.</value></data>
+  <data name="Tunnel.BadNgrokDomain" xml:space="preserve"><value>The ngrok domain must be a host name such as example.ngrok-free.app, without https:// or a path.</value></data>
+  <data name="Tunnel.BadCloudflareHost" xml:space="preserve"><value>The Cloudflare host name must be a host name such as mcp.example.com.</value></data>
+  <data name="Tunnel.CloudflareIncomplete" xml:space="preserve"><value>The Cloudflare tunnel settings are incomplete; set the tunnel up again.</value></data>
+  <data name="Tunnel.CloudflarePortRange" xml:space="preserve"><value>The Cloudflare tunnel's port must be between {0} and {1}.</value></data>
+  <data name="Tunnel.FileProblem" xml:space="preserve"><value>The tunnel settings file '{0}' {1}, so the app runs no tunnel. The file is left unchanged; fix or move it, then save again.</value></data>
+  <data name="Tunnel.FileUnusable" xml:space="preserve"><value>The tunnel settings file '{0}' {1}. It has been left unchanged; fix or move it, then save again.</value></data>
+  <data name="Tunnel.FileNotSaved" xml:space="preserve"><value>The tunnel settings file '{0}' could not be saved: {1}</value></data>
+  <data name="Tunnel.FileUnknownProvider" xml:space="preserve"><value>names an unknown tunnel provider</value></data>
+  <data name="Tunnel.PortMismatch" xml:space="preserve"><value>The Cloudflare tunnel routes to port {0}, but remote access uses port {1}. Set the tunnel up again.</value></data>
+  <data name="Tunnel.AgentNotStarted" xml:space="preserve"><value>The agent could not be started.</value></data>
+  <data name="Tunnel.AgentStopped" xml:space="preserve"><value>The agent stopped (exit code {0}).</value></data>
+  <data name="Tunnel.NotStarted" xml:space="preserve"><value>{0} could not be started.</value></data>
+  <data name="Tunnel.NotStartedBecause" xml:space="preserve"><value>{0} could not be started: {1}</value></data>
+  <data name="Tunnel.NoJobObject" xml:space="preserve"><value>{0} could not be put in a job object: {1}</value></data>
+  <data name="Tunnel.JobObjectNotCreated" xml:space="preserve"><value>A job object could not be created: {0}</value></data>
+  <data name="Tunnel.JobObjectNotSetUp" xml:space="preserve"><value>The job object could not be set up: {0}</value></data>
+  <data name="Tunnel.AgentNotFound" xml:space="preserve"><value>{0} was not found.</value></data>
+  <data name="Tunnel.EnterCloudflareHost" xml:space="preserve"><value>Enter a host name on your Cloudflare domain, for example mcp.example.com.</value></data>
+  <data name="Tunnel.PasteApiToken" xml:space="preserve"><value>Paste the Cloudflare API token first.</value></data>
+  <data name="Signature.WindowsOnly" xml:space="preserve"><value>Signatures can be checked only on Windows.</value></data>
+  <data name="Signature.Missing" xml:space="preserve"><value>{0} does not exist.</value></data>
+  <data name="Signature.SignerUnreadable" xml:space="preserve"><value>The signer of {0} could not be read.</value></data>
+  <data name="Signature.WrongSigner" xml:space="preserve"><value>{0} is signed by "{1}", not by "{2}". It was not started.</value></data>
+  <data name="Signature.None" xml:space="preserve"><value>{0} has no Authenticode signature. It was not started.</value></data>
+  <data name="Signature.Changed" xml:space="preserve"><value>{0} was changed after it was signed. It was not started.</value></data>
+  <data name="Signature.Revoked" xml:space="preserve"><value>The certificate that signed {0} was revoked. It was not started.</value></data>
+  <data name="Signature.Expired" xml:space="preserve"><value>The signature of {0} is not valid (expired certificate). It was not started.</value></data>
+  <data name="Signature.UntrustedRoot" xml:space="preserve"><value>The signature of {0} does not chain to a trusted root. It was not started.</value></data>
+  <data name="Signature.RevocationUnknown" xml:space="preserve"><value>Whether the certificate that signed {0} was revoked could not be checked (no network?). It was not started.</value></data>
+  <data name="Signature.Invalid" xml:space="preserve"><value>The signature of {0} is not valid (0x{1:X8}). It was not started.</value></data>
+  <data name="TunnelSecret.Ngrok" xml:space="preserve"><value>ngrok authtoken</value></data>
+  <data name="TunnelSecret.Cloudflare" xml:space="preserve"><value>Cloudflare tunnel token</value></data>
+  <data name="TunnelSecret.Other" xml:space="preserve"><value>tunnel token</value></data>
+  <data name="TunnelSecret.NotRead" xml:space="preserve"><value>The saved {0} could not be read: {1}</value></data>
+  <data name="TunnelSecret.PasteFirst" xml:space="preserve"><value>Paste the {0} first.</value></data>
+  <data name="TunnelSecret.LineBreaks" xml:space="preserve"><value>That does not look like a {0}: paste it again without line breaks.</value></data>
+  <data name="TunnelSecret.NotSaved" xml:space="preserve"><value>The {0} could not be saved: {1}</value></data>
+  <data name="TunnelSecret.NotRemoved" xml:space="preserve"><value>The saved {0} could not be removed: {1}</value></data>
+  <data name="TunnelSecret.CannotDecrypt" xml:space="preserve"><value>The saved {0} cannot be decrypted; it may have been saved by another Windows user or on another computer. Sign in to the tunnel again.</value></data>
+  <data name="Cloudflare.StepLookUpDomain" xml:space="preserve"><value>look up the domain</value></data>
+  <data name="Cloudflare.StepListTunnels" xml:space="preserve"><value>list the tunnels</value></data>
+  <data name="Cloudflare.StepCreateTunnel" xml:space="preserve"><value>create the tunnel</value></data>
+  <data name="Cloudflare.StepGetToken" xml:space="preserve"><value>get the tunnel's token</value></data>
+  <data name="Cloudflare.StepSetRoute" xml:space="preserve"><value>set the tunnel's route</value></data>
+  <data name="Cloudflare.StepReadDns" xml:space="preserve"><value>read the DNS records</value></data>
+  <data name="Cloudflare.StepAddDns" xml:space="preserve"><value>add the DNS record</value></data>
+  <data name="Cloudflare.Unreachable" xml:space="preserve"><value>Cloudflare could not be reached to {0}: {1}</value></data>
+  <data name="Cloudflare.NoAnswer" xml:space="preserve"><value>Cloudflare did not answer in time to {0}.</value></data>
+  <data name="Cloudflare.Refused" xml:space="preserve"><value>Cloudflare refused to {0} (HTTP {1}).</value></data>
+  <data name="Cloudflare.RefusedWithReasons" xml:space="preserve"><value>Cloudflare refused to {0} (HTTP {1}): {2}</value></data>
+  <data name="Cloudflare.TokenHint" xml:space="preserve"><value>{0} Check that the API token is valid and has Cloudflare Tunnel Edit, DNS Edit and Zone Read for this domain.</value></data>
+  <data name="Cloudflare.NotUnderstood" xml:space="preserve"><value>Cloudflare's answer when trying to {0} was not understood.</value></data>
+  <data name="Cloudflare.NoZone" xml:space="preserve"><value>No Cloudflare zone for {0} was found with this API token. The domain must be on Cloudflare, and the token needs Zone Read, DNS Edit and Cloudflare Tunnel Edit for it.</value></data>
+  <data name="Cloudflare.DnsTaken" xml:space="preserve"><value>{0} already has a DNS record at Cloudflare. local-mcp does not change existing records: remove it in the Cloudflare dashboard or choose another host name.</value></data>
+  <data name="Download.HashMismatch" xml:space="preserve"><value>The downloaded cloudflared does not match the SHA-256 its release publishes. It was deleted.</value></data>
+  <data name="Download.SignatureFailed" xml:space="preserve"><value>The downloaded cloudflared failed the signature check and was deleted: {0}</value></data>
+  <data name="Download.NotSaved" xml:space="preserve"><value>cloudflared could not be saved to {0}: {1}</value></data>
+  <data name="Download.GitHubStatus" xml:space="preserve"><value>GitHub answered {0} when asked for the latest cloudflared release. Try again later.</value></data>
+  <data name="Download.GitHubUnreachable" xml:space="preserve"><value>GitHub could not be reached to download cloudflared: {0}</value></data>
+  <data name="Download.ReleaseNotUnderstood" xml:space="preserve"><value>GitHub's description of the cloudflared release was not understood.</value></data>
+  <data name="Download.NoAsset" xml:space="preserve"><value>The latest cloudflared release has no {0}.</value></data>
+  <data name="Download.WrongSite" xml:space="preserve"><value>The cloudflared download is not on github.com/cloudflare/cloudflared, so it was not downloaded.</value></data>
+  <data name="Download.TooLarge" xml:space="preserve"><value>The cloudflared download is larger than expected, so it was not downloaded.</value></data>
+  <data name="Download.TwoHashes" xml:space="preserve"><value>The cloudflared release publishes two different SHA-256 values, so it was not downloaded.</value></data>
+  <data name="Download.Failed" xml:space="preserve"><value>cloudflared could not be downloaded: {0}</value></data>
+  <data name="Download.GitHubStatusDownloading" xml:space="preserve"><value>GitHub answered {0} when downloading cloudflared.</value></data>
+  <data name="Download.Stopped" xml:space="preserve"><value>The cloudflared download is larger than expected and was stopped.</value></data>
+  <data name="WorkspaceSettings.MemoryRange" xml:space="preserve"><value>The memory limit must be between {0} and this computer's memory ({1}).</value></data>
+  <data name="WorkspaceSettings.ThreadsRange" xml:space="preserve"><value>Threads must be between 1 and {0} (the number of logical processors).</value></data>
+  <data name="WorkspaceSettings.SizeCapMin" xml:space="preserve"><value>The workspace size cap must be at least {0}.</value></data>
+  <data name="WorkspaceSettings.SavedSizeCapMin" xml:space="preserve"><value>The size cap of the saved workspaces must be at least {0}.</value></data>
+  <data name="WorkspaceSettings.QueryLimitsMissing" xml:space="preserve"><value>The workspace_query limits are missing.</value></data>
+  <data name="WorkspaceSettings.QueryRows" xml:space="preserve"><value>The workspace_query row limit must be positive.</value></data>
+  <data name="WorkspaceSettings.QuerySize" xml:space="preserve"><value>The workspace_query size limit must be positive.</value></data>
+  <data name="WorkspaceSettings.QueryTimeout" xml:space="preserve"><value>The workspace_query timeout must be positive and at most 24 days.</value></data>
+  <data name="WorkspaceSettings.FileTimeout" xml:space="preserve"><value>The import and export timeout must be positive and at most 24 days.</value></data>
+  <data name="WorkspaceSettings.FileProblem" xml:space="preserve"><value>The workspace settings file '{0}' {1}, so the defaults are in use. The file is left unchanged; fix or move it, then save again.</value></data>
+  <data name="WorkspaceSettings.FileUnusable" xml:space="preserve"><value>The workspace settings file '{0}' {1}. It has been left unchanged; fix or move it, then save again.</value></data>
+  <data name="WorkspaceSettings.FileNotSaved" xml:space="preserve"><value>The workspace settings file '{0}' could not be saved: {1}</value></data>
+  <data name="WorkspaceSettings.Lowered" xml:space="preserve"><value>Some stored values were higher than this computer allows and are lowered here: {0}.</value></data>
+  <data name="WorkspaceSettings.LoweredMemory" xml:space="preserve"><value>memory limit {0}</value></data>
+  <data name="WorkspaceSettings.LoweredThreads" xml:space="preserve"><value>threads {0}</value></data>
+  <data name="SavedWorkspace.NameRule" xml:space="preserve"><value>Use 1-{0} letters, digits, dots, underscores or hyphens, starting with a letter or digit and not ending with a dot (for example 'sales_2026').</value></data>
+  <data name="SavedWorkspace.BadFileName" xml:space="preserve"><value>The name is not valid, so agents cannot use it. Rename it. {0}</value></data>
+  <data name="SavedWorkspace.BadName" xml:space="preserve"><value>'{0}' is not a valid saved workspace name. {1}</value></data>
+  <data name="SavedWorkspace.NotDeleted" xml:space="preserve"><value>The saved workspace '{0}' could not be deleted: {1}</value></data>
+  <data name="SavedWorkspace.NameTaken" xml:space="preserve"><value>A saved workspace named '{0}' already exists.</value></data>
+  <data name="SavedWorkspace.NotRenamed" xml:space="preserve"><value>The saved workspace '{0}' could not be renamed: {1}</value></data>
+  <data name="SavedWorkspace.Busy" xml:space="preserve"><value>The saved workspace '{0}' is being saved or opened by another session; try again later.</value></data>
+  <data name="SavedWorkspace.NotFound" xml:space="preserve"><value>There is no saved workspace named '{0}'.</value></data>
+  <data name="SavedWorkspace.InUse" xml:space="preserve"><value>In use by a save or open right now.</value></data>
+  <data name="SavedWorkspace.NotDuckDb" xml:space="preserve"><value>Could not be read as a DuckDB database: {0}</value></data>
+  <data name="DuckDbFile.NotRead" xml:space="preserve"><value>'{0}' could not be read.</value></data>
+  <data name="DuckDbFile.NotDuckDb" xml:space="preserve"><value>'{0}' is not a DuckDB database file.</value></data>
+  <data name="DuckDbFile.Newer" xml:space="preserve"><value>'{0}' was written by a newer version of DuckDB ({1}storage version {2}). local-mcp reads DuckDB storage versions {3} to {4} (DuckDB 0.10 to 1.5). Save the data again with an older DuckDB, or as Parquet and use workspace_import.</value></data>
+  <data name="DuckDbFile.Older" xml:space="preserve"><value>'{0}' was written by a DuckDB older than 0.10 (storage version {1}), which local-mcp cannot read. Open it with DuckDB 0.10 or later and save it again.</value></data>
+  <data name="Profile.NoId" xml:space="preserve"><value>The profile has no id.</value></data>
+  <data name="Profile.BadName" xml:space="preserve"><value>A profile name must be 1-{0} characters long and use only the letters A-Z and a-z, digits, '.', '_' and '-'.</value></data>
+  <data name="Profile.UnknownKind" xml:space="preserve"><value>The profile has an unknown database kind.</value></data>
+  <data name="Profile.UnknownWriteMode" xml:space="preserve"><value>The profile has an unknown write mode.</value></data>
+  <data name="Profile.ConnectionStringEmpty" xml:space="preserve"><value>The connection string is empty.</value></data>
+  <data name="Profile.ConnectionStringNotPairs" xml:space="preserve"><value>The connection string is not a valid {0} connection string: it must be a list of Key=Value pairs separated by ';'.</value></data>
+  <data name="Profile.EmbeddedPassword" xml:space="preserve"><value>The connection string has what looks like a password inside another setting. Paste the whole URL or connection string again so the password can be split out.</value></data>
+  <data name="Profile.ContainsSecret" xml:space="preserve"><value>The connection string contains a {0}. Passwords are not kept in the connection string: enter it in its own password box and it is stored encrypted.</value></data>
+  <data name="Profile.SecretPassword" xml:space="preserve"><value>password</value></data>
+  <data name="Profile.SecretSslPassword" xml:space="preserve"><value>client certificate key password (SSL Password)</value></data>
+  <data name="Profile.SecretCertificatePassword" xml:space="preserve"><value>client certificate key password (CertificatePassword)</value></data>
+  <data name="Profile.QueryLimitsMissing" xml:space="preserve"><value>The query limits are missing.</value></data>
+  <data name="Profile.QueryLimitsPositive" xml:space="preserve"><value>The query row and byte limits must be positive.</value></data>
+  <data name="Profile.LoadLimitsMissing" xml:space="preserve"><value>The workspace load limits are missing.</value></data>
+  <data name="Profile.LoadLimitsPositive" xml:space="preserve"><value>The workspace load row and byte limits must be positive (no row limit is allowed).</value></data>
+  <data name="Profile.QueryTimeoutRange" xml:space="preserve"><value>The query timeout must be positive and at most 24 days.</value></data>
+  <data name="Profile.LoadTimeoutRange" xml:space="preserve"><value>The workspace load timeout must be positive and at most 24 days.</value></data>
+  <data name="Profile.DriverRefused" xml:space="preserve"><value>The connection string is not valid for {0}: it has a setting the driver does not know, or a value of the wrong type.</value></data>
+  <data name="Profile.KindUnknown" xml:space="preserve"><value>database</value></data>
+  <data name="Profile.NameTaken" xml:space="preserve"><value>A profile named '{0}' already exists.</value></data>
+  <data name="Profile.FileUnusable" xml:space="preserve"><value>The profiles file '{0}' cannot be used: {1}. It has been left unchanged; fix or move it, then try again.</value></data>
+  <data name="Profile.FileNotSaved" xml:space="preserve"><value>The profiles file '{0}' could not be saved: {1}</value></data>
+  <data name="StoreFile.CouldNotOpen" xml:space="preserve"><value>it could not be opened</value></data>
+  <data name="StoreFile.NotJson" xml:space="preserve"><value>it is not valid JSON</value></data>
+  <data name="StoreFile.NotJsonAtLine" xml:space="preserve"><value>it is not valid JSON (line {0})</value></data>
+  <data name="StoreFile.Empty" xml:space="preserve"><value>it is empty</value></data>
+  <data name="StoreFile.NoSchemaVersion" xml:space="preserve"><value>it has no schemaVersion</value></data>
+  <data name="StoreFile.Newer" xml:space="preserve"><value>it was written by a newer version of local-mcp (schema version {0}, this version reads {1})</value></data>
+  <data name="Profile.EntryNull" xml:space="preserve"><value>profile {0} is null</value></data>
+  <data name="Profile.EntryMissing" xml:space="preserve"><value>profile {0} has no '{1}'</value></data>
+  <data name="Profile.EntryInvalid" xml:space="preserve"><value>profile {0} is invalid: {1}</value></data>
+  <data name="Profile.EntrySameId" xml:space="preserve"><value>profile {0} has the same id as an earlier one</value></data>
+  <data name="Profile.EntrySameName" xml:space="preserve"><value>profile {0} has the same name as an earlier one ('{1}')</value></data>
+  <data name="Secret.Password" xml:space="preserve"><value>password</value></data>
+  <data name="Secret.ClientKeyPassword" xml:space="preserve"><value>client certificate key password</value></data>
+  <data name="Secret.NotSaved" xml:space="preserve"><value>The {0} for profile {1} could not be saved: {2}</value></data>
+  <data name="Secret.NotRead" xml:space="preserve"><value>The saved {0} for profile {1} could not be read: {2}</value></data>
+  <data name="Secret.NotRemoved" xml:space="preserve"><value>The saved {0} for profile {1} could not be removed: {2}</value></data>
+  <data name="Secret.CannotDecrypt" xml:space="preserve"><value>The saved {0} for profile {1} cannot be decrypted; it may have been saved by another Windows user or on another computer. Enter the {0} again in the app.</value></data>
+  <data name="Split.UnknownKind" xml:space="preserve"><value>Unknown database kind.</value></data>
+  <data name="Split.Empty" xml:space="preserve"><value>Paste a connection string or a URL.</value></data>
+  <data name="Split.UnknownScheme" xml:space="preserve"><value>The URL scheme is not one local-mcp knows. Use {0}, or a connection string.</value></data>
+  <data name="Split.SchemesPostgres" xml:space="preserve"><value>postgres://, postgresql:// or pg://</value></data>
+  <data name="Split.SchemesMySql" xml:space="preserve"><value>mysql://, mariadb:// or my://</value></data>
+  <data name="Split.SchemesSqlite" xml:space="preserve"><value>sqlite: or file:</value></data>
+  <data name="Split.WrongKind" xml:space="preserve"><value>This is a {0} URL, but the profile's database kind is {1}.</value></data>
+  <data name="Split.Malformed" xml:space="preserve"><value>The URL could not be read: {0}. Characters such as / ? # @ : in the user name or password must be percent-encoded (for example %2F for /).</value></data>
+  <data name="Split.MustStartWith" xml:space="preserve"><value>it must start with {0}</value></data>
+  <data name="Split.ContainsHash" xml:space="preserve"><value>it contains '#'</value></data>
+  <data name="Split.AtAfterHost" xml:space="preserve"><value>the part after the host contains '@'</value></data>
+  <data name="Split.SlashInDatabase" xml:space="preserve"><value>the database name contains '/'</value></data>
+  <data name="Split.Ipv6Bracket" xml:space="preserve"><value>an IPv6 address is missing ']'</value></data>
+  <data name="Split.AfterIpv6" xml:space="preserve"><value>unexpected text after an IPv6 address</value></data>
+  <data name="Split.TwoColons" xml:space="preserve"><value>a host has more than one ':'; put IPv6 addresses in [brackets]</value></data>
+  <data name="Split.EmptyHost" xml:space="preserve"><value>a host name is empty</value></data>
+  <data name="Split.BadPort" xml:space="preserve"><value>a port is not a number between 1 and 65535</value></data>
+  <data name="Split.QueryParameter" xml:space="preserve"><value>query parameter {0} is not in name=value form</value></data>
+  <data name="Split.NoDatabaseFile" xml:space="preserve"><value>it names no database file</value></data>
+  <data name="Split.TwoPasswords" xml:space="preserve"><value>The input has two different passwords.</value></data>
+  <data name="Split.TwoKeyPasswords" xml:space="preserve"><value>The input has two different client certificate key passwords.</value></data>
+  <data name="Split.UnknownSetting" xml:space="preserve"><value>Setting {0} of the input is not a {1} setting local-mcp knows, or has an invalid value.</value></data>
+  <data name="Split.BadValue" xml:space="preserve"><value>The value of {0} is not supported. Use one of: {1}.</value></data>
+  <data name="Split.WholeSeconds" xml:space="preserve"><value>a whole number of seconds</value></data>
+  <data name="Split.PortNumber" xml:space="preserve"><value>a number between 1 and 65535</value></data>
+  <data name="Split.MySqlPorts" xml:space="preserve"><value>MySQL connections take one port for all hosts; the URL gives different ports.</value></data>
+  <data name="Script.NameRule" xml:space="preserve"><value>A script name must be 1-64 characters long, use only the letters A-Z and a-z, digits, '.', '_' and '-', and contain at least one letter or digit.</value></data>
+  <data name="Script.ParameterNameRule" xml:space="preserve"><value>A parameter name must be 1-64 characters long and use only the letters A-Z and a-z, digits and '_'.</value></data>
+  <data name="Script.NoId" xml:space="preserve"><value>The script has no id.</value></data>
+  <data name="Script.DescriptionTooLong" xml:space="preserve"><value>The description of script '{0}' is longer than {1} characters.</value></data>
+  <data name="Script.NoSource" xml:space="preserve"><value>Script '{0}' has no source.</value></data>
+  <data name="Script.NoParameterList" xml:space="preserve"><value>Script '{0}' has no parameter list.</value></data>
+  <data name="Script.ParameterMissing" xml:space="preserve"><value>Parameter {0} of script '{1}' is missing.</value></data>
+  <data name="Script.ParameterBadName" xml:space="preserve"><value>Parameter {0} of script '{1}' has an invalid name. {2}</value></data>
+  <data name="Script.ParameterTwice" xml:space="preserve"><value>Script '{0}' has more than one parameter named '{1}'.</value></data>
+  <data name="Script.ParameterDescriptionTooLong" xml:space="preserve"><value>The description of parameter '{0}' is longer than {1} characters.</value></data>
+  <data name="Script.NeedsReview" xml:space="preserve"><value>Script '{0}' needs review before it can be enabled for agents. Review it on the Scripts page.</value></data>
+  <data name="Script.NameTaken" xml:space="preserve"><value>A script named '{0}' already exists.</value></data>
+  <data name="Script.FileUnusable" xml:space="preserve"><value>The scripts file '{0}' cannot be used: {1}. It has been left unchanged; fix or move it, then try again.</value></data>
+  <data name="Script.FileNotSaved" xml:space="preserve"><value>The scripts file '{0}' could not be saved: {1}</value></data>
+  <data name="Script.EntryNull" xml:space="preserve"><value>script {0} is null</value></data>
+  <data name="Script.EntryMissing" xml:space="preserve"><value>script {0} has no '{1}'</value></data>
+  <data name="Script.EntryInvalid" xml:space="preserve"><value>script {0} is invalid: {1}</value></data>
+  <data name="Script.EntrySameId" xml:space="preserve"><value>script {0} has the same id as an earlier one</value></data>
+  <data name="Script.EntrySameName" xml:space="preserve"><value>script {0} has the same name as an earlier one ('{1}')</value></data>
+  <data name="Folder.NameRule" xml:space="preserve"><value>Use 1-{0} characters: letters A-Z, digits, '.', '_' and '-', with at least one letter or digit.</value></data>
+  <data name="Folder.NoId" xml:space="preserve"><value>The shared folder has no id.</value></data>
+  <data name="Folder.BadName" xml:space="preserve"><value>'{0}' is not a valid name. {1}</value></data>
+  <data name="Folder.ChooseAccess" xml:space="preserve"><value>Choose read-only or read-write access.</value></data>
+  <data name="Folder.Missing" xml:space="preserve"><value>The folder '{0}' does not exist.</value></data>
+  <data name="Folder.NameTaken" xml:space="preserve"><value>A shared folder named '{0}' already exists.</value></data>
+  <data name="Folder.ChooseFolder" xml:space="preserve"><value>Choose a folder.</value></data>
+  <data name="Folder.DevicePath" xml:space="preserve"><value>Use a normal folder path, such as C:\Data\Exports, not a device path.</value></data>
+  <data name="Folder.NotAbsolute" xml:space="preserve"><value>'{0}' is not an absolute folder path. Use a full path such as C:\Data\Exports.</value></data>
+  <data name="Folder.BadPath" xml:space="preserve"><value>'{0}' is not a valid folder path.</value></data>
+  <data name="Folder.AlreadyShared" xml:space="preserve"><value>This folder is already shared as '{0}'.</value></data>
+  <data name="Folder.InsideReadWrite" xml:space="preserve"><value>This folder is inside the read-write shared folder '{0}', so agents could write here anyway. Make '{0}' read-only, or share this folder read-write.</value></data>
+  <data name="Folder.ContainsReadOnly" xml:space="preserve"><value>The read-only shared folder '{0}' is inside this folder, so agents could write there through this one. Share this folder read-only, or remove '{0}' first.</value></data>
+  <data name="Folder.WholeDrive" xml:space="preserve"><value>A whole drive or network share cannot be shared. Choose a folder on it.</value></data>
+  <data name="Folder.IsBroad" xml:space="preserve"><value>This folder is {0}, which is too broad to share. Choose a folder inside it.</value></data>
+  <data name="Folder.ContainsBroad" xml:space="preserve"><value>This folder contains {0}, which is too broad to share. Choose a narrower folder.</value></data>
+  <data name="Folder.IsProtected" xml:space="preserve"><value>This folder is {0} or inside it, which cannot be shared.</value></data>
+  <data name="Folder.ContainsProtected" xml:space="preserve"><value>This folder contains {0}, which cannot be shared. Choose a narrower folder.</value></data>
+  <data name="Folder.LabelSettings" xml:space="preserve"><value>local-mcp's settings folder</value></data>
+  <data name="Folder.LabelData" xml:space="preserve"><value>local-mcp's data folder</value></data>
+  <data name="Folder.LabelWindows" xml:space="preserve"><value>the Windows folder</value></data>
+  <data name="Folder.LabelUserProfile" xml:space="preserve"><value>your user profile folder</value></data>
+  <data name="Folder.LabelRoaming" xml:space="preserve"><value>your AppData\Roaming folder</value></data>
+  <data name="Folder.LabelLocal" xml:space="preserve"><value>your AppData\Local folder</value></data>
+  <data name="Folder.LabelProgramFiles" xml:space="preserve"><value>the Program Files folder</value></data>
+  <data name="Folder.LabelProgramFilesX86" xml:space="preserve"><value>the Program Files (x86) folder</value></data>
+  <data name="Folder.LabelProgramData" xml:space="preserve"><value>the ProgramData folder</value></data>
+  <data name="Folder.FileUnusable" xml:space="preserve"><value>The shared folders file '{0}' cannot be used: {1}. It has been left unchanged; fix or move it, then try again.</value></data>
+  <data name="Folder.FileNotSaved" xml:space="preserve"><value>The shared folders file '{0}' could not be saved: {1}</value></data>
+  <data name="Folder.EntryNull" xml:space="preserve"><value>folder {0} is null</value></data>
+  <data name="Folder.EntryMissing" xml:space="preserve"><value>folder {0} has no '{1}'</value></data>
+  <data name="Folder.EntryBadName" xml:space="preserve"><value>folder {0} has an invalid name</value></data>
+  <data name="Folder.EntryBadAccess" xml:space="preserve"><value>folder {0} has an unknown access value</value></data>
+  <data name="Folder.EntryNotNormal" xml:space="preserve"><value>folder {0} has a path that is not in normal form</value></data>
+  <data name="Folder.EntryBadPath" xml:space="preserve"><value>folder {0} has an invalid path: {1}</value></data>
+  <data name="Folder.EntrySameId" xml:space="preserve"><value>folder {0} has the same id as an earlier one</value></data>
+  <data name="Folder.EntrySameName" xml:space="preserve"><value>folder {0} has the same name as an earlier one ('{1}')</value></data>
+  <data name="Package.Refused" xml:space="preserve"><value>The package cannot be opened. {0}</value></data>
+  <data name="Package.NotOpened" xml:space="preserve"><value>The file could not be opened.</value></data>
+  <data name="Package.TooLarge" xml:space="preserve"><value>The file is larger than a package may be ({0}).</value></data>
+  <data name="Package.NotZip" xml:space="preserve"><value>The file is not a local-mcp package (it is not a zip archive, or the archive is damaged).</value></data>
+  <data name="Package.EntryDamaged" xml:space="preserve"><value>The package is damaged: an entry could not be unpacked.</value></data>
+  <data name="Package.TooManyEntries" xml:space="preserve"><value>The package has more entries than a package may have ({0}).</value></data>
+  <data name="Package.DuplicateEntry" xml:space="preserve"><value>The package has two entries with the same name.</value></data>
+  <data name="Package.Encrypted" xml:space="preserve"><value>The package has an encrypted entry.</value></data>
+  <data name="Package.EntryTooLarge" xml:space="preserve"><value>'{0}' is larger than it may be ({1}).</value></data>
+  <data name="Package.EntryRatio" xml:space="preserve"><value>'{0}' unpacks to far more than its packed size, which no real package does.</value></data>
+  <data name="Package.TotalTooLarge" xml:space="preserve"><value>The package unpacks to more than a package may ({0}).</value></data>
+  <data name="Package.NoManifest" xml:space="preserve"><value>The file is not a local-mcp package: it has no manifest.json.</value></data>
+  <data name="Package.TablesMismatch" xml:space="preserve"><value>The manifest and the package's tables do not match.</value></data>
+  <data name="Package.Empty" xml:space="preserve"><value>The package is empty.</value></data>
+  <data name="Package.BadEntryName" xml:space="preserve"><value>The package has an entry with a name that is not allowed (an absolute path, a drive, a backslash or a control character).</value></data>
+  <data name="Package.EntryOutside" xml:space="preserve"><value>The package has an entry whose path leads outside the package ('..') or is not a plain path.</value></data>
+  <data name="Package.EntryLink" xml:space="preserve"><value>The package has an entry that is a link.</value></data>
+  <data name="Package.OtherKind" xml:space="preserve"><value>The file is not a local-mcp package: its manifest is of another kind.</value></data>
+  <data name="Package.Newer" xml:space="preserve"><value>The package was made by a newer version of local-mcp (package format {0}; this version reads format {1}). Update local-mcp and open it again.</value></data>
+  <data name="Package.NoFormatVersion" xml:space="preserve"><value>The package manifest has no valid format version.</value></data>
+  <data name="Package.NoAppVersion" xml:space="preserve"><value>The package manifest is missing the app version or the creation time.</value></data>
+  <data name="Package.LabelTooLong" xml:space="preserve"><value>The package manifest has a label or note that is too long.</value></data>
+  <data name="Package.BadWorkspaceName" xml:space="preserve"><value>The package manifest has a saved workspace name that is not valid.</value></data>
+  <data name="Package.BadTable" xml:space="preserve"><value>The package manifest lists a table with a name or source profile that is not valid.</value></data>
+  <data name="Package.TooManyTables" xml:space="preserve"><value>The package manifest lists too many tables.</value></data>
+  <data name="Package.EntryMismatch" xml:space="preserve"><value>The manifest and {0} do not match.</value></data>
+  <data name="Package.ScriptIncomplete" xml:space="preserve"><value>A script in the package has no name or no source.</value></data>
+  <data name="Package.ParameterNoName" xml:space="preserve"><value>A parameter of the script '{0}' has no name.</value></data>
+  <data name="Package.ScriptInvalid" xml:space="preserve"><value>The script '{0}' in the package is not valid: {1}</value></data>
+  <data name="Package.TemplateNoName" xml:space="preserve"><value>A profile template in the package has no valid name.</value></data>
+  <data name="Package.TemplateUnknownKind" xml:space="preserve"><value>The profile template '{0}' has an unknown database kind.</value></data>
+  <data name="Package.TemplateOutOfRange" xml:space="preserve"><value>The profile template '{0}' has a value that is out of range.</value></data>
+  <data name="Package.TemplateInvalid" xml:space="preserve"><value>The profile template '{0}' is not valid: {1}</value></data>
+  <data name="Package.EntryOverflow" xml:space="preserve"><value>'{0}' unpacks to more than it declares or than it may be.</value></data>
+  <data name="Package.EntrySizeMismatch" xml:space="preserve"><value>'{0}' is damaged: it unpacks to another size than it declares.</value></data>
+  <data name="Package.EntryEmpty" xml:space="preserve"><value>{0} in the package is empty.</value></data>
+  <data name="Package.EntryNotJson" xml:space="preserve"><value>{0} in the package is not valid JSON of the expected shape.</value></data>
+  <data name="Package.ChooseContents" xml:space="preserve"><value>Choose a saved workspace, scripts or profiles to put in the package.</value></data>
+  <data name="Package.LabelLimits" xml:space="preserve"><value>The label may have at most {0} characters and the note at most {1}.</value></data>
+  <data name="Package.NoSavedScript" xml:space="preserve"><value>There is no saved script named '{0}'.</value></data>
+  <data name="Package.NoProfile" xml:space="preserve"><value>There is no profile named '{0}'.</value></data>
+  <data name="Package.ChooseFileInFolder" xml:space="preserve"><value>Choose a file in a folder.</value></data>
+  <data name="Package.NotWrittenTo" xml:space="preserve"><value>The package could not be written to '{0}': {1}</value></data>
+  <data name="Package.NotWritten" xml:space="preserve"><value>The package could not be written: {0}</value></data>
+  <data name="Package.NoLongerOpen" xml:space="preserve"><value>The package is no longer open; open it again.</value></data>
+  <data name="Package.NoTables" xml:space="preserve"><value>The package has no tables.</value></data>
+  <data name="Package.WorkspaceNameTaken" xml:space="preserve"><value>A saved workspace named '{0}' already exists. Choose another name.</value></data>
+  <data name="Package.NoScriptInPackage" xml:space="preserve"><value>The package has no script named '{0}'.</value></data>
+  <data name="Package.NoProfileInPackage" xml:space="preserve"><value>The package has no profile named '{0}'.</value></data>
+  <data name="Package.BadScriptName" xml:space="preserve"><value>'{0}' is not a valid script name. {1}</value></data>
+  <data name="Package.BadProfileName" xml:space="preserve"><value>'{0}' is not a valid profile name. {1}</value></data>
+  <data name="Package.ScriptNameTaken" xml:space="preserve"><value>A script named '{0}' already exists. Choose another name.</value></data>
+  <data name="Package.ProfileNameTaken" xml:space="preserve"><value>A profile named '{0}' already exists. Choose another name.</value></data>
+  <data name="Package.ProfileUnknownKind" xml:space="preserve"><value>The profile '{0}' has an unknown database kind.</value></data>
+  <data name="Package.TemplateKindUnknown" xml:space="preserve"><value>The profile template has an unknown database kind.</value></data>
+  <data name="Package.TemplateBadValue" xml:space="preserve"><value>A profile template has a value for '{0}' that local-mcp does not accept.</value></data>
+  <data name="Package.SavedUnreadable" xml:space="preserve"><value>The saved workspace '{0}' cannot be read: {1}</value></data>
+  <data name="Package.FileNoTables" xml:space="preserve"><value>'{0}' has no tables.</value></data>
+  <data name="Package.GeneratedColumn" xml:space="preserve"><value>Table '{0}' in '{1}' has a generated column. Files with generated columns are not imported, because the column's expression would run.</value></data>
+  <data name="Package.NotDuckDb" xml:space="preserve"><value>'{0}' could not be read as a DuckDB database: {1}</value></data>
+  <data name="Activity.NotWritten" xml:space="preserve"><value>The activity log could not be written: {0}.</value></data>
+  <data name="Activity.NotRead" xml:space="preserve"><value>The activity log could not be read: {0}.</value></data>
+  <data name="Activity.NotPruned" xml:space="preserve"><value>The activity log could not be pruned: {0}.</value></data>
+  <data name="Activity.NotOpened" xml:space="preserve"><value>The activity log could not be opened: {0}.</value></data>
+  <data name="Activity.Locked" xml:space="preserve"><value>the database file is locked by another process</value></data>
+  <data name="Activity.Corrupt" xml:space="preserve"><value>the database file is corrupt</value></data>
+  <data name="Activity.DiskFull" xml:space="preserve"><value>the disk is full</value></data>
+  <data name="Activity.ReadOnly" xml:space="preserve"><value>the database file cannot be opened for writing</value></data>
+  <data name="Activity.SqliteError" xml:space="preserve"><value>SQLite error {0}</value></data>
+  <data name="Activity.NewerSchema" xml:space="preserve"><value>The activity log has schema version {0}, newer than this version of local-mcp supports ({1}).</value></data>
 </root>

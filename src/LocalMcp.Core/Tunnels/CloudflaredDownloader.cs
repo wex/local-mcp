@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using LocalMcp.Core.Contracts;
+using LocalMcp.Core.Localization;
 
 namespace LocalMcp.Core.Tunnels;
 
@@ -41,13 +42,13 @@ internal sealed partial class CloudflaredDownloader(HttpClient http, AgentLocato
             var hash = await DownloadToAsync(url, size, temp, progress, ct).ConfigureAwait(false);
             if (expectedHash is not null && !string.Equals(hash, expectedHash, StringComparison.OrdinalIgnoreCase))
             {
-                throw new LocalMcpException(ErrorCode.ConnectionFailed, "The downloaded cloudflared does not match the SHA-256 its release publishes. It was deleted.");
+                throw CoreText.Error(ErrorCode.ConnectionFailed, "Download.HashMismatch");
             }
 
             var check = verifier.Verify(temp, PinnedSigners.Cloudflare);
             if (!check.IsTrusted)
             {
-                throw new LocalMcpException(ErrorCode.ConnectionFailed, $"The downloaded cloudflared failed the signature check and was deleted: {check.Problem}");
+                throw CoreText.Error(ErrorCode.ConnectionFailed, "Download.SignatureFailed", check.Problem);
             }
 
             File.Move(temp, target, overwrite: true);
@@ -55,7 +56,7 @@ internal sealed partial class CloudflaredDownloader(HttpClient http, AgentLocato
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            throw new LocalMcpException(ErrorCode.Internal, $"cloudflared could not be saved to {directory}: {ex.Message}", ex);
+            throw CoreText.Error(ErrorCode.Internal, ex, "Download.NotSaved", directory, ex.Message);
         }
         finally
         {
@@ -75,7 +76,7 @@ internal sealed partial class CloudflaredDownloader(HttpClient http, AgentLocato
             using var response = await http.SendAsync(request, ct).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode)
             {
-                throw new LocalMcpException(ErrorCode.ConnectionFailed, $"GitHub answered {(int)response.StatusCode} when asked for the latest cloudflared release. Try again later.");
+                throw CoreText.Error(ErrorCode.ConnectionFailed, "Download.GitHubStatus", (int)response.StatusCode);
             }
 
             release = JsonNode.Parse(await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false)) as JsonObject
@@ -83,26 +84,26 @@ internal sealed partial class CloudflaredDownloader(HttpClient http, AgentLocato
         }
         catch (HttpRequestException ex)
         {
-            throw new LocalMcpException(ErrorCode.ConnectionFailed, $"GitHub could not be reached to download cloudflared: {ex.Message}", ex);
+            throw CoreText.Error(ErrorCode.ConnectionFailed, ex, "Download.GitHubUnreachable", ex.Message);
         }
         catch (JsonException ex)
         {
-            throw new LocalMcpException(ErrorCode.ConnectionFailed, "GitHub's description of the cloudflared release was not understood.", ex);
+            throw CoreText.Error(ErrorCode.ConnectionFailed, ex, "Download.ReleaseNotUnderstood");
         }
 
         var asset = (release["assets"] as JsonArray)?.OfType<JsonObject>()
             .FirstOrDefault(a => a["name"]?.GetValueKind() == JsonValueKind.String && (string?)a["name"] == AssetName)
-            ?? throw new LocalMcpException(ErrorCode.ConnectionFailed, $"The latest cloudflared release has no {AssetName}.");
+            ?? throw CoreText.Error(ErrorCode.ConnectionFailed, "Download.NoAsset", AssetName);
         var link = asset["browser_download_url"]?.GetValueKind() == JsonValueKind.String ? (string?)asset["browser_download_url"] : null;
         if (link is null || !link.StartsWith(DownloadPrefix, StringComparison.Ordinal) || !Uri.TryCreate(link, UriKind.Absolute, out var url))
         {
-            throw new LocalMcpException(ErrorCode.ConnectionFailed, "The cloudflared download is not on github.com/cloudflare/cloudflared, so it was not downloaded.");
+            throw CoreText.Error(ErrorCode.ConnectionFailed, "Download.WrongSite");
         }
 
         var size = asset["size"]?.GetValueKind() == JsonValueKind.Number ? (long)asset["size"]! : 0;
         if (size > MaxBytes)
         {
-            throw new LocalMcpException(ErrorCode.ConnectionFailed, "The cloudflared download is larger than expected, so it was not downloaded.");
+            throw CoreText.Error(ErrorCode.ConnectionFailed, "Download.TooLarge");
         }
 
         string? fromDigest = null;
@@ -124,7 +125,7 @@ internal sealed partial class CloudflaredDownloader(HttpClient http, AgentLocato
 
         if (fromDigest is not null && fromNotes is not null && fromDigest != fromNotes)
         {
-            throw new LocalMcpException(ErrorCode.ConnectionFailed, "The cloudflared release publishes two different SHA-256 values, so it was not downloaded.");
+            throw CoreText.Error(ErrorCode.ConnectionFailed, "Download.TwoHashes");
         }
 
         return (url, size, fromDigest ?? fromNotes);
@@ -141,14 +142,14 @@ internal sealed partial class CloudflaredDownloader(HttpClient http, AgentLocato
         }
         catch (HttpRequestException ex)
         {
-            throw new LocalMcpException(ErrorCode.ConnectionFailed, $"cloudflared could not be downloaded: {ex.Message}", ex);
+            throw CoreText.Error(ErrorCode.ConnectionFailed, ex, "Download.Failed", ex.Message);
         }
 
         using (response)
         {
             if (!response.IsSuccessStatusCode)
             {
-                throw new LocalMcpException(ErrorCode.ConnectionFailed, $"GitHub answered {(int)response.StatusCode} when downloading cloudflared.");
+                throw CoreText.Error(ErrorCode.ConnectionFailed, "Download.GitHubStatusDownloading", (int)response.StatusCode);
             }
 
             using var sha = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
@@ -167,7 +168,7 @@ internal sealed partial class CloudflaredDownloader(HttpClient http, AgentLocato
                         read += n;
                         if (read > MaxBytes)
                         {
-                            throw new LocalMcpException(ErrorCode.ConnectionFailed, "The cloudflared download is larger than expected and was stopped.");
+                            throw CoreText.Error(ErrorCode.ConnectionFailed, "Download.Stopped");
                         }
 
                         sha.AppendData(buffer, 0, n);

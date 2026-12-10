@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using LocalMcp.Core.Contracts;
+using LocalMcp.Core.Localization;
 using Microsoft.Data.Sqlite;
 using MySqlConnector;
 using Npgsql;
@@ -117,13 +118,13 @@ public static class ConnectionStringSplitter
         ArgumentNullException.ThrowIfNull(input);
         if (!Enum.IsDefined(kind))
         {
-            throw ProfileValidator.Usage("Unknown database kind.");
+            throw ProfileValidator.Usage(CoreText.Message("Split.UnknownKind"));
         }
 
         var text = StripJdbc(input.Trim());
         if (text.Length == 0)
         {
-            throw ProfileValidator.Usage("Paste a connection string or a URL.");
+            throw ProfileValidator.Usage(CoreText.Message("Split.Empty"));
         }
 
         SplitConnectionString result;
@@ -132,12 +133,12 @@ public static class ConnectionStringSplitter
             var schemeKind = KindOfScheme(scheme);
             if (schemeKind is null)
             {
-                throw ProfileValidator.Usage($"The URL scheme is not one local-mcp knows. Use {SchemesFor(kind)}, or a connection string.");
+                throw ProfileValidator.Usage(CoreText.Message("Split.UnknownScheme", SchemesFor(kind)));
             }
 
             if (schemeKind != kind)
             {
-                throw ProfileValidator.Usage($"This is a {ProfileValidator.KindName(schemeKind.Value)} URL, but the profile's database kind is {ProfileValidator.KindName(kind)}.");
+                throw ProfileValidator.Usage(CoreText.Message("Split.WrongKind", ProfileValidator.KindName(schemeKind.Value), ProfileValidator.KindName(kind)));
             }
 
             result = kind switch
@@ -199,9 +200,9 @@ public static class ConnectionStringSplitter
 
     private static string SchemesFor(DatabaseKind kind) => kind switch
     {
-        DatabaseKind.PostgreSql => "postgres://, postgresql:// or pg://",
-        DatabaseKind.MySql => "mysql://, mariadb:// or my://",
-        _ => "sqlite: or file:",
+        DatabaseKind.PostgreSql => CoreText.Message("Split.SchemesPostgres"),
+        DatabaseKind.MySql => CoreText.Message("Split.SchemesMySql"),
+        _ => CoreText.Message("Split.SchemesSqlite"),
     };
 
     /// <summary>Upper case with '-', '_' and spaces removed, so ssl-mode, ssl_mode, sslMode and SSL Mode all match.</summary>
@@ -231,7 +232,7 @@ public static class ConnectionStringSplitter
         IReadOnlyList<KeyValuePair<string, string>> Query);
 
     private static LocalMcpException Malformed(string detail) =>
-        ProfileValidator.Usage($"The URL could not be read: {detail}. Characters such as / ? # @ : in the user name or password must be percent-encoded (for example %2F for /).");
+        ProfileValidator.Usage(CoreText.Message("Split.Malformed", detail));
 
     /// <summary>Parses <c>scheme://[user[:password]@]host[:port][,host[:port]...][/database][?query]</c>.</summary>
     private static ParsedUrl ParseUrl(string text, string scheme)
@@ -239,13 +240,13 @@ public static class ConnectionStringSplitter
         var rest = text[(scheme.Length + 1)..];
         if (!rest.StartsWith("//", StringComparison.Ordinal))
         {
-            throw Malformed("it must start with " + scheme + "://");
+            throw Malformed(CoreText.Message("Split.MustStartWith", scheme + "://"));
         }
 
         rest = rest[2..];
         if (rest.Contains('#', StringComparison.Ordinal))
         {
-            throw Malformed("it contains '#'");
+            throw Malformed(CoreText.Message("Split.ContainsHash"));
         }
 
         var authorityEnd = rest.IndexOfAny(['/', '?']);
@@ -274,7 +275,7 @@ public static class ConnectionStringSplitter
 
         if (path.Contains('@', StringComparison.Ordinal))
         {
-            throw Malformed("the part after the host contains '@'");
+            throw Malformed(CoreText.Message("Split.AtAfterHost"));
         }
 
         string? database = null;
@@ -283,7 +284,7 @@ public static class ConnectionStringSplitter
             var name = path[1..];
             if (name.Contains('/', StringComparison.Ordinal))
             {
-                throw Malformed("the database name contains '/'");
+                throw Malformed(CoreText.Message("Split.SlashInDatabase"));
             }
 
             database = Decode(name);
@@ -309,7 +310,7 @@ public static class ConnectionStringSplitter
                 var close = part.IndexOf(']', StringComparison.Ordinal);
                 if (close < 0)
                 {
-                    throw Malformed("an IPv6 address is missing ']'");
+                    throw Malformed(CoreText.Message("Split.Ipv6Bracket"));
                 }
 
                 host = part[1..close];
@@ -318,7 +319,7 @@ public static class ConnectionStringSplitter
                 {
                     if (after[0] != ':')
                     {
-                        throw Malformed("unexpected text after an IPv6 address");
+                        throw Malformed(CoreText.Message("Split.AfterIpv6"));
                     }
 
                     portText = after[1..];
@@ -329,7 +330,7 @@ public static class ConnectionStringSplitter
                 var colon = part.IndexOf(':', StringComparison.Ordinal);
                 if (colon >= 0 && part.IndexOf(':', colon + 1) >= 0)
                 {
-                    throw Malformed("a host has more than one ':'; put IPv6 addresses in [brackets]");
+                    throw Malformed(CoreText.Message("Split.TwoColons"));
                 }
 
                 host = colon < 0 ? part : part[..colon];
@@ -339,13 +340,13 @@ public static class ConnectionStringSplitter
             host = Decode(host);
             if (host.Length == 0)
             {
-                throw Malformed("a host name is empty");
+                throw Malformed(CoreText.Message("Split.EmptyHost"));
             }
 
             int? port = null;
             if (!string.IsNullOrEmpty(portText))
             {
-                port = ParsePort(portText) ?? throw Malformed("a port is not a number between 1 and 65535");
+                port = ParsePort(portText) ?? throw Malformed(CoreText.Message("Split.BadPort"));
             }
 
             hosts.Add(new UrlHost(host, port));
@@ -374,7 +375,7 @@ public static class ConnectionStringSplitter
             var eq = part.IndexOf('=', StringComparison.Ordinal);
             if (eq <= 0)
             {
-                throw Malformed($"query parameter {index} is not in name=value form");
+                throw Malformed(CoreText.Message("Split.QueryParameter", index));
             }
 
             pairs.Add(new(Decode(part[..eq]), Decode(part[(eq + 1)..])));
@@ -394,11 +395,11 @@ public static class ConnectionStringSplitter
 
         /// <summary>Records a password, refusing a second, different one.</summary>
         public void TakePassword(string? value) =>
-            Password = Take(Password, value, "The input has two different passwords.");
+            Password = Take(Password, value, "Split.TwoPasswords");
 
         /// <summary>Records a client certificate key password, refusing a second, different one.</summary>
         public void TakeClientKeyPassword(string? value) =>
-            ClientKeyPassword = Take(ClientKeyPassword, value, "The input has two different client certificate key passwords.");
+            ClientKeyPassword = Take(ClientKeyPassword, value, "Split.TwoKeyPasswords");
 
         public SplitConnectionString Result(string connectionString) => new(connectionString, Password, ClientKeyPassword);
 
@@ -411,7 +412,7 @@ public static class ConnectionStringSplitter
 
             if (current is not null && !string.Equals(current, value, StringComparison.Ordinal))
             {
-                throw ProfileValidator.Usage(conflict);
+                throw ProfileValidator.Usage(CoreText.Message(conflict));
             }
 
             return value;
@@ -419,10 +420,10 @@ public static class ConnectionStringSplitter
     }
 
     private static LocalMcpException UnknownParameter(int index, DatabaseKind kind) =>
-        ProfileValidator.Usage($"Setting {index} of the input is not a {ProfileValidator.KindName(kind)} setting local-mcp knows, or has an invalid value.");
+        ProfileValidator.Usage(CoreText.Message("Split.UnknownSetting", index, ProfileValidator.KindName(kind)));
 
     private static LocalMcpException BadValue(string setting, string allowed) =>
-        ProfileValidator.Usage($"The value of {setting} is not supported. Use one of: {allowed}.");
+        ProfileValidator.Usage(CoreText.Message("Split.BadValue", setting, allowed));
 
     private static bool ParseBool(string value, string setting) => Normalize(value) switch
     {
@@ -434,7 +435,7 @@ public static class ConnectionStringSplitter
     private static int ParseSeconds(string value, string setting) =>
         value.All(char.IsAsciiDigit) && int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var seconds)
             ? seconds
-            : throw BadValue(setting, "a whole number of seconds");
+            : throw BadValue(setting, CoreText.Message("Split.WholeSeconds"));
 
     // ---- PostgreSQL ---------------------------------------------------------------------
 
@@ -531,7 +532,7 @@ public static class ConnectionStringSplitter
                 builder.Host = value;
                 break;
             case "PORT":
-                builder.Port = ParsePort(value) ?? throw BadValue("port", "a number between 1 and 65535");
+                builder.Port = ParsePort(value) ?? throw BadValue("port", CoreText.Message("Split.PortNumber"));
                 break;
             case "SSLMODE":
                 builder.SslMode = ParsePostgresSslMode(value);
@@ -691,7 +692,7 @@ public static class ConnectionStringSplitter
             var ports = url.Hosts.Where(h => h.Port is not null).Select(h => h.Port).Distinct().ToList();
             if (ports.Count > 1)
             {
-                throw ProfileValidator.Usage("MySQL connections take one port for all hosts; the URL gives different ports.");
+                throw ProfileValidator.Usage(CoreText.Message("Split.MySqlPorts"));
             }
 
             builder.Server = string.Join(',', url.Hosts.Select(h => h.Host));
@@ -748,7 +749,7 @@ public static class ConnectionStringSplitter
                 builder.Database = value;
                 break;
             case "PORT":
-                builder.Port = (uint)(ParsePort(value) ?? throw BadValue("port", "a number between 1 and 65535"));
+                builder.Port = (uint)(ParsePort(value) ?? throw BadValue("port", CoreText.Message("Split.PortNumber")));
                 break;
             case "SSLMODE":
                 builder.SslMode = ParseMySqlSslMode(value);
@@ -794,7 +795,7 @@ public static class ConnectionStringSplitter
         var rest = text[(scheme.Length + 1)..];
         if (rest.Contains('#', StringComparison.Ordinal))
         {
-            throw Malformed("it contains '#'");
+            throw Malformed(CoreText.Message("Split.ContainsHash"));
         }
 
         var question = rest.IndexOf('?', StringComparison.Ordinal);
@@ -838,7 +839,7 @@ public static class ConnectionStringSplitter
 
         if (path.Length == 0)
         {
-            throw Malformed("it names no database file");
+            throw Malformed(CoreText.Message("Split.NoDatabaseFile"));
         }
 
         var builder = new SqliteConnectionStringBuilder { DataSource = path };

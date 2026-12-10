@@ -1,6 +1,6 @@
-using System.Globalization;
 using DuckDB.NET.Data;
 using LocalMcp.Core.Contracts;
+using LocalMcp.Core.Localization;
 using ColumnInfo = LocalMcp.Core.Contracts.ColumnInfo;
 
 namespace LocalMcp.Core.Workspace;
@@ -19,11 +19,11 @@ internal sealed partial class WorkspaceManager
         ArgumentNullException.ThrowIfNull(destination);
         SavedWorkspaceStore.RequireName(name);
         using var lease = await _saved.AcquireAsync(name, _settings.Current.FileTimeout, cancellationToken).ConfigureAwait(false);
-        var path = _saved.ExistingPath(name) ?? throw new LocalMcpException(ErrorCode.Usage, $"There is no saved workspace named '{name}'.");
+        var path = _saved.ExistingPath(name) ?? throw CoreText.Error(ErrorCode.Usage, "SavedWorkspace.NotFound", name);
         var info = await _saved.DescribeHeldAsync(path, cancellationToken).ConfigureAwait(false);
         if (info.Problem is { } problem)
         {
-            throw new LocalMcpException(ErrorCode.Usage, $"The saved workspace '{info.Name}' cannot be read: {problem}");
+            throw CoreText.Error(ErrorCode.Usage, "Package.SavedUnreadable", info.Name, problem);
         }
 
         var input = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 16, FileOptions.Asynchronous | FileOptions.SequentialScan);
@@ -84,13 +84,13 @@ internal sealed partial class WorkspaceManager
             var tables = DuckDbWorkspace.BaseTables(connection, alias);
             if (tables.Count == 0)
             {
-                throw new LocalMcpException(ErrorCode.Usage, $"'{display}' has no tables.");
+                throw CoreText.Error(ErrorCode.Usage, "Package.FileNoTables", display);
             }
 
             var generated = tables.FirstOrDefault(t => t.Sql is not null && t.Sql.Contains(" GENERATED ALWAYS AS", StringComparison.OrdinalIgnoreCase));
             if (generated.Name is not null)
             {
-                throw new LocalMcpException(ErrorCode.Usage, $"Table '{Display(generated.Schema, generated.Name)}' in '{display}' has a generated column. Files with generated columns are not imported, because the column's expression would run.");
+                throw CoreText.Error(ErrorCode.Usage, "Package.GeneratedColumn", Display(generated.Schema, generated.Name), display);
             }
 
             var result = new List<WorkspaceTableInfo>();
@@ -122,7 +122,7 @@ internal sealed partial class WorkspaceManager
         {
             var message = ex.Message.Replace(path, display, StringComparison.OrdinalIgnoreCase)
                 .Replace(Path.GetDirectoryName(path)!, "<package>", StringComparison.OrdinalIgnoreCase);
-            throw new LocalMcpException(ErrorCode.Usage, string.Create(CultureInfo.InvariantCulture, $"'{display}' could not be read as a DuckDB database: {message}"), ex);
+            throw CoreText.Error(ErrorCode.Usage, ex, "Package.NotDuckDb", display, message);
         }
         finally
         {

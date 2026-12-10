@@ -1,7 +1,7 @@
-using System.Globalization;
 using System.IO.Compression;
 using System.Text.Json;
 using LocalMcp.Core.Contracts;
+using LocalMcp.Core.Localization;
 using LocalMcp.Core.Profiles;
 using LocalMcp.Core.Scripts;
 
@@ -56,14 +56,14 @@ internal static class PackageReader
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            throw Refused("The file could not be opened.", ex);
+            throw Refused(CoreText.Message("Package.NotOpened"), ex);
         }
 
         await using (stream.ConfigureAwait(false))
         {
             if (stream.Length > limits.MaxPackageBytes)
             {
-                throw Refused($"The file is larger than a package may be ({Size(limits.MaxPackageBytes)}).");
+                throw Refused(CoreText.Message("Package.TooLarge", Size(limits.MaxPackageBytes)));
             }
 
             ZipArchive archive;
@@ -73,7 +73,7 @@ internal static class PackageReader
             }
             catch (InvalidDataException ex)
             {
-                throw Refused("The file is not a local-mcp package (it is not a zip archive, or the archive is damaged).", ex);
+                throw Refused(CoreText.Message("Package.NotZip"), ex);
             }
 
             using (archive)
@@ -84,7 +84,7 @@ internal static class PackageReader
                 }
                 catch (InvalidDataException ex)
                 {
-                    throw Refused("The package is damaged: an entry could not be unpacked.", ex);
+                    throw Refused(CoreText.Message("Package.EntryDamaged"), ex);
                 }
             }
         }
@@ -94,7 +94,7 @@ internal static class PackageReader
     {
         if (archive.Entries.Count > limits.MaxEntries)
         {
-            throw Refused($"The package has more entries than a package may have ({limits.MaxEntries.ToString(CultureInfo.InvariantCulture)}).");
+            throw Refused(CoreText.Message("Package.TooManyEntries", limits.MaxEntries));
         }
 
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -104,14 +104,14 @@ internal static class PackageReader
             CheckName(entry);
             if (!seen.Add(entry.FullName.TrimEnd('/')))
             {
-                throw Refused("The package has two entries with the same name.");
+                throw Refused(CoreText.Message("Package.DuplicateEntry"));
             }
 
             if (entry.FullName is ProjectPackageFormat.ManifestEntry or ProjectPackageFormat.WorkspaceEntry or ProjectPackageFormat.ScriptsEntry or ProjectPackageFormat.ProfilesEntry)
             {
                 if (entry.IsEncrypted)
                 {
-                    throw Refused("The package has an encrypted entry.");
+                    throw Refused(CoreText.Message("Package.Encrypted"));
                 }
 
                 known[entry.FullName] = entry;
@@ -129,12 +129,12 @@ internal static class PackageReader
             };
             if (entry.Length > cap)
             {
-                throw Refused($"'{entry.FullName}' is larger than it may be ({Size(cap)}).");
+                throw Refused(CoreText.Message("Package.EntryTooLarge", entry.FullName, Size(cap)));
             }
 
             if (entry.Length > limits.RatioCheckAboveBytes && entry.Length > Math.Max(entry.CompressedLength, 1) * limits.MaxCompressionRatio)
             {
-                throw Refused($"'{entry.FullName}' unpacks to far more than its packed size, which no real package does.");
+                throw Refused(CoreText.Message("Package.EntryRatio", entry.FullName));
             }
 
             total += entry.Length;
@@ -142,12 +142,12 @@ internal static class PackageReader
 
         if (total > limits.MaxTotalBytes)
         {
-            throw Refused($"The package unpacks to more than a package may ({Size(limits.MaxTotalBytes)}).");
+            throw Refused(CoreText.Message("Package.TotalTooLarge", Size(limits.MaxTotalBytes)));
         }
 
         if (!known.TryGetValue(ProjectPackageFormat.ManifestEntry, out var manifestEntry))
         {
-            throw Refused("The file is not a local-mcp package: it has no manifest.json.");
+            throw Refused(CoreText.Message("Package.NoManifest"));
         }
 
         var manifest = Deserialize(await ReadBytesAsync(manifestEntry, limits.MaxJsonBytes, cancellationToken).ConfigureAwait(false), PackageJsonContext.Default.ManifestDto, ProjectPackageFormat.ManifestEntry);
@@ -160,7 +160,7 @@ internal static class PackageReader
         known.TryGetValue(ProjectPackageFormat.WorkspaceEntry, out var workspaceEntry);
         if ((manifest.Workspace is null) != (workspaceEntry is null))
         {
-            throw Refused("The manifest and the package's tables do not match.");
+            throw Refused(CoreText.Message("Package.TablesMismatch"));
         }
 
         if (manifest.Workspace is { } workspace && workspaceEntry is not null)
@@ -195,7 +195,7 @@ internal static class PackageReader
 
         if (extracted is null && scripts.Count == 0 && profiles.Count == 0)
         {
-            throw Refused("The package is empty.");
+            throw Refused(CoreText.Message("Package.Empty"));
         }
 
         return new PackageContents(
@@ -216,20 +216,20 @@ internal static class PackageReader
         var name = entry.FullName;
         if (name.Length == 0 || name.Length > MaxEntryNameLength || name[0] == '/' || name.Contains('\\', StringComparison.Ordinal) || name.Contains(':', StringComparison.Ordinal) || name.Any(char.IsControl))
         {
-            throw Refused("The package has an entry with a name that is not allowed (an absolute path, a drive, a backslash or a control character).");
+            throw Refused(CoreText.Message("Package.BadEntryName"));
         }
 
         var segments = name.EndsWith('/') ? name[..^1].Split('/') : name.Split('/');
         if (segments.Any(s => s.Length == 0 || s == "." || s == ".."))
         {
-            throw Refused("The package has an entry whose path leads outside the package ('..') or is not a plain path.");
+            throw Refused(CoreText.Message("Package.EntryOutside"));
         }
 
         // Unix mode in the high 16 bits (symlink 0xA000), DOS attributes in the low byte (reparse point 0x400).
         var unixType = (entry.ExternalAttributes >> 16) & 0xF000;
         if (unixType == 0xA000 || (entry.ExternalAttributes & 0x400) != 0)
         {
-            throw Refused("The package has an entry that is a link.");
+            throw Refused(CoreText.Message("Package.EntryLink"));
         }
     }
 
@@ -237,32 +237,32 @@ internal static class PackageReader
     {
         if (!string.Equals(manifest.Format, ProjectPackageFormat.FormatName, StringComparison.Ordinal))
         {
-            throw Refused("The file is not a local-mcp package: its manifest is of another kind.");
+            throw Refused(CoreText.Message("Package.OtherKind"));
         }
 
         if (manifest.FormatVersion > ProjectPackageFormat.Version)
         {
-            throw Refused($"The package was made by a newer version of local-mcp (package format {manifest.FormatVersion.ToString(CultureInfo.InvariantCulture)}; this version reads format {ProjectPackageFormat.Version.ToString(CultureInfo.InvariantCulture)}). Update local-mcp and open it again.");
+            throw Refused(CoreText.Message("Package.Newer", manifest.FormatVersion, ProjectPackageFormat.Version));
         }
 
         if (manifest.FormatVersion < 1)
         {
-            throw Refused("The package manifest has no valid format version.");
+            throw Refused(CoreText.Message("Package.NoFormatVersion"));
         }
 
         if (manifest.AppVersion is not { Length: > 0 and <= 64 } || manifest.CreatedAt is null)
         {
-            throw Refused("The package manifest is missing the app version or the creation time.");
+            throw Refused(CoreText.Message("Package.NoAppVersion"));
         }
 
         if (manifest.CreatedBy is { Length: > ProjectPackageFormat.MaxLabelLength } || manifest.Note is { Length: > ProjectPackageFormat.MaxNoteLength })
         {
-            throw Refused("The package manifest has a label or note that is too long.");
+            throw Refused(CoreText.Message("Package.LabelTooLong"));
         }
 
         if (manifest.Workspace is { } workspace && !SavedWorkspaceNames.IsValid(workspace.Name))
         {
-            throw Refused("The package manifest has a saved workspace name that is not valid.");
+            throw Refused(CoreText.Message("Package.BadWorkspaceName"));
         }
     }
 
@@ -273,7 +273,7 @@ internal static class PackageReader
         {
             if (table?.Name is not { Length: > 0 and <= 200 } || table.SourceProfiles?.Any(p => !ProfileValidator.IsValidName(p)) == true)
             {
-                throw Refused("The package manifest lists a table with a name or source profile that is not valid.");
+                throw Refused(CoreText.Message("Package.BadTable"));
             }
 
             result.Add(table);
@@ -281,7 +281,7 @@ internal static class PackageReader
 
         if (result.Count > 10_000)
         {
-            throw Refused("The package manifest lists too many tables.");
+            throw Refused(CoreText.Message("Package.TooManyTables"));
         }
 
         return result;
@@ -302,7 +302,7 @@ internal static class PackageReader
         known.TryGetValue(entryName, out var entry);
         if ((listed is null) != (entry is null))
         {
-            throw Refused($"The manifest and {entryName} do not match.");
+            throw Refused(CoreText.Message("Package.EntryMismatch", entryName));
         }
 
         if (entry is null || listed is null)
@@ -313,7 +313,7 @@ internal static class PackageReader
         var items = parse(await ReadBytesAsync(entry, cap, cancellationToken).ConfigureAwait(false));
         if (items is null || items.Count > limits.MaxItems || listed.Count != items.Count)
         {
-            throw Refused($"The manifest and {entryName} do not match.");
+            throw Refused(CoreText.Message("Package.EntryMismatch", entryName));
         }
 
         var result = items.Select(convert).ToList();
@@ -321,7 +321,7 @@ internal static class PackageReader
         if (names.Distinct(StringComparer.OrdinalIgnoreCase).Count() != names.Count
             || !names.Order(StringComparer.OrdinalIgnoreCase).SequenceEqual(listed.Select(n => n ?? string.Empty).Order(StringComparer.OrdinalIgnoreCase), StringComparer.OrdinalIgnoreCase))
         {
-            throw Refused($"The manifest and {entryName} do not match.");
+            throw Refused(CoreText.Message("Package.EntryMismatch", entryName));
         }
 
         return result;
@@ -331,7 +331,7 @@ internal static class PackageReader
     {
         if (dto?.Name is null || dto.Source is null)
         {
-            throw Refused("A script in the package has no name or no source.");
+            throw Refused(CoreText.Message("Package.ScriptIncomplete"));
         }
 
         var parameters = new List<ScriptParameter>();
@@ -339,7 +339,7 @@ internal static class PackageReader
         {
             if (p?.Name is null)
             {
-                throw Refused($"A parameter of the script '{Shown(dto.Name)}' has no name.");
+                throw Refused(CoreText.Message("Package.ParameterNoName", Shown(dto.Name)));
             }
 
             parameters.Add(new ScriptParameter(p.Name, p.Description ?? string.Empty, p.Required));
@@ -353,7 +353,7 @@ internal static class PackageReader
         }
         catch (LocalMcpException ex)
         {
-            throw Refused($"The script '{Shown(dto.Name)}' in the package is not valid: {ex.Message}", ex);
+            throw Refused(CoreText.Message("Package.ScriptInvalid", Shown(dto.Name), ex.Message), ex);
         }
 
         return script;
@@ -363,7 +363,7 @@ internal static class PackageReader
     {
         if (dto?.Name is null || !ProfileValidator.IsValidName(dto.Name))
         {
-            throw Refused("A profile template in the package has no valid name.");
+            throw Refused(CoreText.Message("Package.TemplateNoName"));
         }
 
         DatabaseKind? kind = dto.Kind?.ToUpperInvariant() switch
@@ -375,12 +375,12 @@ internal static class PackageReader
         };
         if (kind is null)
         {
-            throw Refused($"The profile template '{dto.Name}' has an unknown database kind.");
+            throw Refused(CoreText.Message("Package.TemplateUnknownKind", dto.Name));
         }
 
         if (dto.Port is < 1 or > 65535 || Longer(dto.Host, 1000) || Longer(dto.Database, 4000) || Longer(dto.Username, 200) || Longer(dto.Description, 4000) || dto.Options?.Count > 32)
         {
-            throw Refused($"The profile template '{dto.Name}' has a value that is out of range.");
+            throw Refused(CoreText.Message("Package.TemplateOutOfRange", dto.Name));
         }
 
         // Only the options the app knows; others are left out.
@@ -396,7 +396,7 @@ internal static class PackageReader
         }
         catch (LocalMcpException ex)
         {
-            throw Refused($"The profile template '{dto.Name}' is not valid: {ex.Message}", ex);
+            throw Refused(CoreText.Message("Package.TemplateInvalid", dto.Name, ex.Message), ex);
         }
 
         return template;
@@ -433,7 +433,7 @@ internal static class PackageReader
                 total += read;
                 if (total > limit)
                 {
-                    throw Refused($"'{entry.FullName}' unpacks to more than it declares or than it may be.");
+                    throw Refused(CoreText.Message("Package.EntryOverflow", entry.FullName));
                 }
 
                 await output.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
@@ -441,7 +441,7 @@ internal static class PackageReader
 
             if (total != entry.Length)
             {
-                throw Refused($"'{entry.FullName}' is damaged: it unpacks to another size than it declares.");
+                throw Refused(CoreText.Message("Package.EntrySizeMismatch", entry.FullName));
             }
         }
     }
@@ -451,11 +451,11 @@ internal static class PackageReader
     {
         try
         {
-            return JsonSerializer.Deserialize(bytes, type) ?? throw Refused($"{entry} in the package is empty.");
+            return JsonSerializer.Deserialize(bytes, type) ?? throw Refused(CoreText.Message("Package.EntryEmpty", entry));
         }
         catch (JsonException ex)
         {
-            throw Refused($"{entry} in the package is not valid JSON of the expected shape.", ex);
+            throw Refused(CoreText.Message("Package.EntryNotJson", entry), ex);
         }
     }
 
@@ -466,5 +466,5 @@ internal static class PackageReader
     private static string Size(long bytes) => Workspace.WorkspaceSettingsRules.FormatBytes(bytes);
 
     internal static LocalMcpException Refused(string reason, Exception? inner = null) =>
-        new(ErrorCode.Usage, "The package cannot be opened. " + reason, inner);
+        CoreText.Error(ErrorCode.Usage, inner, "Package.Refused", reason);
 }

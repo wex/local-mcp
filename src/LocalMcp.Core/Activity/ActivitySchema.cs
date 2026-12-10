@@ -1,4 +1,5 @@
 using LocalMcp.Core.Contracts;
+using LocalMcp.Core.Localization;
 using Microsoft.Data.Sqlite;
 
 namespace LocalMcp.Core.Activity;
@@ -90,9 +91,7 @@ internal static class ActivitySchema
         var version = Convert.ToInt32(Scalar(connection, transaction, "PRAGMA user_version;"), System.Globalization.CultureInfo.InvariantCulture);
         if (version > CurrentVersion)
         {
-            throw new LocalMcpException(
-                ErrorCode.Internal,
-                $"The activity log has schema version {version}, newer than this version of local-mcp supports ({CurrentVersion}).");
+            throw CoreText.Error(ErrorCode.Internal, "Activity.NewerSchema", version, CurrentVersion);
         }
 
         for (var next = version + 1; next <= CurrentVersion; next++)
