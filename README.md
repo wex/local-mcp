@@ -21,10 +21,11 @@ The full design is in [SPEC.md](SPEC.md). Status: draft, nothing is implemented 
 
 ## Install
 
-Download `local-mcp-win-Setup.exe` from the latest
+Download `LocalMcp-win-Setup.exe` from the latest
 [GitHub release](https://github.com/wex/local-mcp/releases/latest) and run it. It installs
 for the current user (no administrator rights, no .NET install needed) into
-`%LocalAppData%\local-mcp` and adds Start menu and desktop shortcuts. Releases are not
+`%LocalAppData%\LocalMcp` (the app's own data stays in `%LocalAppData%\local-mcp`, which
+uninstalling does not remove) and adds Start menu and desktop shortcuts. Releases are not
 code-signed yet, so Windows SmartScreen may warn: choose "More info", then "Run anyway".
 
 The app checks for updates at start-up and once a day and downloads them in the

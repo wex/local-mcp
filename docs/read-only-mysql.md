@@ -77,10 +77,12 @@ Why each step is needed:
    hide a `;` from the lexer. The driver removes the mode for the session and forces
    MySqlConnector's `NoBackslashEscapes=false`, so parameter values are escaped the same
    way. Unit test: `Connection_string_forces_backslash_escaping_of_parameters`.
-   **Open:** `ANSI_QUOTES` in the server's `sql_mode` has the same kind of effect. It makes
-   `"..."` an identifier, in which a backslash is not an escape, so `SELECT "a\"; DROP TABLE
-   t; -- "` is one string literal to the lexer and the driver's scanner but two statements to
-   the server. The driver does not remove `ANSI_QUOTES` from the session yet.
+   `ANSI_QUOTES` in the server's `sql_mode` has the same kind of effect: it makes `"..."`
+   an identifier, in which a backslash is not an escape, so `SELECT "a\"; DROP TABLE t; -- "`
+   would be one string literal to the lexer and the driver's scanner but two statements to
+   the server. The driver therefore removes `ANSI_QUOTES` from the session's `sql_mode`
+   too, in the same statement. Unit test: `Session_setup_sets_the_access_mode_and_backslash_escapes`
+   checks the statement (not yet a server with `ANSI_QUOTES` set globally).
 5. **Nothing leaks through the connection pool.** The driver forces
    `ConnectionReset=true` (MySqlConnector resets temporary tables, user variables,
    `GET_LOCK` locks and session variables before it reuses a connection). It also sets

@@ -56,7 +56,11 @@ public interface ISqlPreparer
     /// <list type="bullet">
     /// <item>Empty input, or more than one statement, throws <see cref="LocalMcpException"/>
     /// with <see cref="ErrorCode.Usage"/>. One trailing <c>;</c> followed only by whitespace
-    /// and comments is allowed and removed.</item>
+    /// and comments is allowed and removed. A <c>;</c> inside the body of a routine or trigger
+    /// (SQLite <c>CREATE TRIGGER ... BEGIN ... END</c>, PostgreSQL <c>CREATE FUNCTION|PROCEDURE
+    /// ... BEGIN ATOMIC ... END</c>, MySQL/MariaDB <c>CREATE PROCEDURE|FUNCTION|TRIGGER|EVENT</c>
+    /// with a <c>BEGIN ... END</c> body) does not end the statement; an unclosed body, or SQL
+    /// after its final <c>END</c>, throws <see cref="ErrorCode.Usage"/>.</item>
     /// <item>Each <c>?</c> outside literals, quoted identifiers and comments becomes the
     /// dialect's n-th placeholder (see <see cref="SqlDialect"/>); <c>??</c> becomes a literal
     /// <c>?</c>.</item>

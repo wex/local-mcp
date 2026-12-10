@@ -29,7 +29,12 @@ public sealed class RecordingActivityLog : IActivityLog
         if (filter.Tool is { } t) q = q.Where(e => e.Tool == t);
         if (filter.Profile is { } p) q = q.Where(e => string.Equals(e.Profile, p, StringComparison.OrdinalIgnoreCase));
         if (filter.FailuresOnly) q = q.Where(e => e.Error is not null);
-        if (!string.IsNullOrEmpty(filter.Text)) q = q.Where(e => e.Statement?.Contains(filter.Text, StringComparison.OrdinalIgnoreCase) == true);
+        if (!string.IsNullOrEmpty(filter.Text))
+        {
+            q = q.Where(e => e.Statement?.Contains(filter.Text, StringComparison.OrdinalIgnoreCase) == true
+                || e.ArgumentsJson?.Contains(filter.Text, StringComparison.OrdinalIgnoreCase) == true);
+        }
+
 
         // Newest first; same-time entries list the later append first, like the real log.
         var ordered = q

@@ -142,6 +142,8 @@ public sealed class MySqlDriverUnitTests
         Assert.StartsWith("SET SESSION TRANSACTION READ WRITE;", readWrite, StringComparison.Ordinal);
         Assert.Contains("NO_BACKSLASH_ESCAPES", readOnly, StringComparison.Ordinal);
         Assert.Contains("NO_BACKSLASH_ESCAPES", readWrite, StringComparison.Ordinal);
+        Assert.Contains("ANSI_QUOTES", readOnly, StringComparison.Ordinal);
+        Assert.Contains("ANSI_QUOTES", readWrite, StringComparison.Ordinal);
     }
 
     [Fact]

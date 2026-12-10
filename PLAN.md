@@ -3,8 +3,8 @@
 This plan turns [SPEC.md](SPEC.md) into work packages that several agents can
 build at the same time. Section numbers such as "SPEC 7.2" refer to that file.
 
-Status: Waves 0-2 and 3A (script library) done and merged to main. 3B (installer) and
-3C (signing, release) wait for the product name and the certificate.
+Status: all waves done and merged to main. Releases are unsigned until a certificate
+is added; the "later" items of SPEC 12 are not planned yet.
 
 ## 1. How the work is organised
 
@@ -401,6 +401,23 @@ with default-implemented overloads on `IDatabaseDriver.OpenAsync` and
 | L | Statements with bodies (triggers, procedures) | `src/LocalMcp.Core/Sql/`, the MySQL statement scanner in `src/LocalMcp.Core/Data/MySql/` |
 | P | A second secret per profile (client certificate key password) | `src/LocalMcp.Core/Profiles/`, `src/LocalMcp.Core/Data/QueryRunner.cs`, the Postgres and MySQL drivers' open code, `src/LocalMcp.App/Features/Profiles/` |
 | W | Workspace settings page; one instance per user across Windows sessions | `src/LocalMcp.Core/Workspace/` (settings and manager), `src/LocalMcp.App/Features/Workspace/`, `src/LocalMcp.App/Shell/` |
+
+**Outcome (done).** All five branches merged without conflicts. Integration then:
+moved the installer's package id to `LocalMcp` (Velopack installs into
+`%LocalAppData%\<pack id>` and deletes it on uninstall, which with `local-mcp` would
+have deleted the activity log and workspaces); un-ignored `build/` and ignored
+`/artifacts/` instead; showed the other-session message at start-up; turned Npgsql's
+client-side SQL rewriting off for every executable (the driver uses only `$1..$n`;
+without it PostgreSQL `BEGIN ATOMIC` bodies were split) and seeded the Postgres test
+server as a batch; removed `ANSI_QUOTES` from the MySQL session (L found that it would
+let a quoted `;` reach the server as a second statement); and fixed the Clients page,
+which could have written a new private Claude Desktop config over the one the
+packaged app reads. WSL was checked by hand: a bridge started in WSL starts the app
+and serves all tools.
+
+Still only verifiable by hand or by a real release: installing, updating and
+uninstalling with Setup.exe; "Start with Windows" against the real registry; two
+Windows sessions of one user; a client certificate key against a TLS server.
 
 ## 8. Risks that can change the plan
 

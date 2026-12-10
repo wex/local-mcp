@@ -90,8 +90,20 @@ public sealed class PostgresServerFixture : IAsyncLifetime
 
         await using var connection = new NpgsqlConnection(AdminConnectionString);
         await connection.OpenAsync().ConfigureAwait(false);
-        await using var command = new NpgsqlCommand(SeedSql, connection);
-        await command.ExecuteNonQueryAsync().ConfigureAwait(false);
+        // Npgsql's SQL rewriting is off (Directory.Build.props), so one command carries one
+        // statement: the seed goes as a batch. Its statements end with ';' at the end of a line
+        // and its one $$ body has no ';' inside.
+        await using var batch = new NpgsqlBatch(connection);
+        foreach (var statement in SeedSql.ReplaceLineEndings("\n").Split(";\n", StringSplitOptions.RemoveEmptyEntries))
+        {
+            var text = statement.Trim().TrimEnd(';');
+            if (text.Split('\n').Any(line => line.Trim().Length > 0 && !line.TrimStart().StartsWith("--", StringComparison.Ordinal)))
+            {
+                batch.BatchCommands.Add(new NpgsqlBatchCommand(text));
+            }
+        }
+
+        await batch.ExecuteNonQueryAsync().ConfigureAwait(false);
     }
 
     public async ValueTask DisposeAsync()

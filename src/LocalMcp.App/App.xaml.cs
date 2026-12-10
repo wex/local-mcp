@@ -29,9 +29,18 @@ public partial class App : Application
         _instance = SingleInstance.ForCurrentUser();
         if (!_instance.IsPrimary)
         {
-            // We are in the foreground (the user just started us): let the first instance take it.
-            NativeMethods.AllowSetForegroundWindow(NativeMethods.AsfwAny);
-            _instance.SignalPrimary();
+            if (_instance.Role == InstanceRole.OtherSession)
+            {
+                // Its window lives in the other Windows session and cannot be shown here.
+                MessageBox.Show(SingleInstance.OtherSessionMessage, "local-mcp", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+            else
+            {
+                // We are in the foreground (the user just started us): let the first instance take it.
+                NativeMethods.AllowSetForegroundWindow(NativeMethods.AsfwAny);
+                _instance.SignalPrimary();
+            }
+
             Shutdown();
             return;
         }

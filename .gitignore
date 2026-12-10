@@ -7,7 +7,7 @@
 # Riippuvuudet ja käännökset
 node_modules/
 dist/
-build/
+/artifacts/
 __pycache__/
 *.pyc
 .venv/

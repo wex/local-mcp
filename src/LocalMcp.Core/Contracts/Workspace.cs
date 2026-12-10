@@ -13,7 +13,7 @@ public sealed record WorkspaceTableInfo(string Name, IReadOnlyList<ColumnInfo> C
 /// <summary>A column of a table the loader creates. <paramref name="DuckDbType"/> is a DuckDB type, e.g. <c>DECIMAL(18,4)</c>.</summary>
 public sealed record WorkspaceColumn(string Name, string DuckDbType);
 
-/// <summary>App-wide workspace settings. Defaults until the app gets a settings page for them.</summary>
+/// <summary>App-wide workspace settings; the user's values come from <see cref="IWorkspaceSettings"/> (the Workspace page).</summary>
 public sealed record WorkspaceOptions
 {
     /// <summary>Cap on one session's workspace file. Reaching it fails with <see cref="ErrorCode.LimitExceeded"/>.</summary>

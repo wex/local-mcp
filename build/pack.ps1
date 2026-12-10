@@ -48,7 +48,11 @@ param(
 
     # Velopack package id. It is also the install folder name under %LocalAppData%; never
     # change it after the first release, or installed copies stop receiving updates.
-    [string] $PackId = 'local-mcp',
+    # Velopack installs into %LocalAppData%\<PackId> and deletes that folder on reinstall and
+    # uninstall. It must not be 'local-mcp': %LocalAppData%\local-mcp is the app's data folder
+    # (AppPaths.DataDirectory: activity log, workspaces). Never change it after the first
+    # release: installed copies update only within the same pack id.
+    [string] $PackId = 'LocalMcp',
 
     # Parameters for signtool.exe, passed to vpk --signParams. Signs every binary, Setup.exe
     # and Update.exe.

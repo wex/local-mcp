@@ -15,6 +15,14 @@
     <NoWarn>$(NoWarn);CA1716</NoWarn>
   </PropertyGroup>
 
+  <ItemGroup>
+    <!-- Npgsql sends each command's text to the server as it is (no client-side splitting
+         at ';' or named-parameter rewriting). The PostgreSQL driver uses only $1..$n, and
+         bodies such as BEGIN ATOMIC ... END would otherwise be split (SPEC 5). Applies to
+         every executable, tests included, so tests run the same mode as the app. -->
+    <RuntimeHostConfigurationOption Include="Npgsql.EnableSqlRewriting" Value="false" />
+  </ItemGroup>
+
   <PropertyGroup Condition="$(MSBuildProjectName.EndsWith('.Tests'))">
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>

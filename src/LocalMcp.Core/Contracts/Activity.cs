@@ -62,7 +62,7 @@ public sealed record ActivityFilter
 
     public bool FailuresOnly { get; init; }
 
-    /// <summary>Free text matched against the statement, case-insensitive. Null or empty does not filter.</summary>
+    /// <summary>Free text matched against the statement and the arguments JSON, case-insensitive. Null or empty does not filter.</summary>
     public string? Text { get; init; }
 
     /// <summary>Maximum entries returned; 0 returns none, negative is invalid.</summary>

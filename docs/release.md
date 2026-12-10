@@ -52,8 +52,8 @@ The release assets:
 
 | File | Purpose |
 | --- | --- |
-| `local-mcp-win-Setup.exe` | The installer users download |
-| `local-mcp-win-Portable.zip` | The app in a folder, for people who do not want to install |
+| `LocalMcp-win-Setup.exe` | The installer users download |
+| `LocalMcp-win-Portable.zip` | The app in a folder, for people who do not want to install |
 | `local-mcp-<version>-full.nupkg` | Full update package |
 | `local-mcp-<version>-delta.nupkg` | Delta from the previous release (not on the first release) |
 | `releases.win.json`, `RELEASES`, `assets.win.json` | The feed the updater reads |

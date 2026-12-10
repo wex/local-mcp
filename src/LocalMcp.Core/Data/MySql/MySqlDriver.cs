@@ -31,8 +31,11 @@ public sealed class MySqlDriver : IDatabaseDriver
     private const string ReadOnlySessionSql = "SET SESSION TRANSACTION READ ONLY";
     private const string ReadWriteSessionSql = "SET SESSION TRANSACTION READ WRITE";
 
+    // Without NO_BACKSLASH_ESCAPES and ANSI_QUOTES the server reads '...' and "..." the way
+    // the lexer and the statement scanner do: with ANSI_QUOTES, "a\"; DROP TABLE t; -- " would
+    // be one string to them but two statements to the server.
     private const string BackslashEscapesSql =
-        "SET SESSION sql_mode = TRIM(BOTH ',' FROM REPLACE(CONCAT(',', @@SESSION.sql_mode, ','), ',NO_BACKSLASH_ESCAPES,', ','))";
+        "SET SESSION sql_mode = TRIM(BOTH ',' FROM REPLACE(REPLACE(CONCAT(',', @@SESSION.sql_mode, ','), ',NO_BACKSLASH_ESCAPES,', ','), ',ANSI_QUOTES,', ','))";
 
     public DatabaseKind Kind => DatabaseKind.MySql;
 
@@ -118,7 +121,7 @@ public sealed class MySqlDriver : IDatabaseDriver
 
     /// <summary>
     /// Session setup run right after opening: the access mode (see the class remarks), and
-    /// sql_mode without NO_BACKSLASH_ESCAPES so that the server reads string literals the way
+    /// sql_mode without NO_BACKSLASH_ESCAPES and ANSI_QUOTES so that the server reads string literals the way
     /// the SQL lexer, MySqlConnector's parameter escaping and <see cref="MySqlStatementScanner"/> do.
     /// </summary>
     internal static string SessionSetupSql(AccessMode mode) =>

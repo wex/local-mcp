@@ -96,9 +96,12 @@ This is expected to work and is tested before it is documented as supported.
 
 ### 4.2 Application lifecycle
 
-- Single instance per user and Windows session (a second launch brings the first
-  window forward). Closing the window keeps the app in the tray; "Exit" ends it and
-  all sessions. Started by the bridge, the app goes straight to the tray
+- Single instance per user across Windows sessions. A second launch in the same
+  session brings the first window forward; a launch in another Windows session of the
+  same user says that local-mcp is already running there and exits. A bridge in the
+  other session still reaches the running app through the per-user pipe, but approval
+  prompts and the window appear in the session where the app runs. Closing the window
+  keeps the app in the tray; "Exit" ends it and all sessions. Started by the bridge, the app goes straight to the tray
   (`--minimized`).
 - Optional start with Windows.
 - A **pause** switch in the tray and the main window makes every tool call fail with
@@ -155,9 +158,17 @@ Rules for the database tools:
   the server runs their content, so the statement that runs would differ from the one
   shown in an approval prompt. (A `;` inside one does not start a second statement on
   MySQL 8.4 or MariaDB 10.6/11.4, as measured in CI; the rejection is a precaution.)
-- Known limitation: statements whose body contains `;` (SQLite `CREATE TRIGGER ...
-  BEGIN ...; END`, PostgreSQL `BEGIN ATOMIC`, MySQL `CREATE PROCEDURE`) are rejected
-  as multiple statements.
+- A `;` inside the body of a routine or trigger is part of the statement: SQLite
+  `CREATE TRIGGER ... BEGIN ... END`, PostgreSQL `CREATE FUNCTION|PROCEDURE ... BEGIN
+  ATOMIC ... END` (`$$` bodies are strings anyway), MySQL/MariaDB `CREATE
+  PROCEDURE|FUNCTION|TRIGGER|EVENT` whose body is a `BEGIN ... END` block, with the `IF`,
+  `CASE`, `LOOP`, `WHILE` and `REPEAT` blocks inside it. The lexer reads block keywords
+  only in those statements and never inside strings, quoted identifiers or comments; the
+  body ends at the `END` of its outermost block, after which only one trailing `;` may
+  follow. An unclosed body is `USAGE`. Anywhere else a `;` followed by more SQL is still a
+  second statement. The MySQL driver applies the same rule as its last check before
+  sending, and Npgsql's client-side SQL rewriting is off, so PostgreSQL receives each
+  statement as written.
 - On PostgreSQL a `?` takes its type from where it is used; where nothing gives it a
   type (`SELECT ?`, `? IS NULL`) it needs a cast such as `?::text`. The server
   instructions say so.
@@ -215,7 +226,11 @@ Type mapping:
 | JSON/JSONB | embedded JSON (MariaDB JSON columns arrive as strings) |
 | Arrays (PostgreSQL) | JSON array |
 
-Errors are MCP tool errors (`isError`) carrying `{"error": {"code": "...", "message": "..."}}`:
+Errors are MCP tool errors (`isError`) carrying `{"error": {"code": "...", "message": "..."}}`.
+An error may also carry `details`, an object of structured context; a failed script
+(`run_js`, `run_saved_script`) returns `{"console": "...", "console_truncated": false}`
+there with what it logged before failing (absent when nothing was logged or the worker
+had to be killed). Codes:
 
 | Code | Meaning |
 | --- | --- |
@@ -284,7 +299,8 @@ The gaps are documented and covered by the threat model, not by SQL filtering.
 ### 7.3 Activity log
 
 Every tool call is recorded and shown in the app: time, client, session, tool,
-profile, SQL text and parameters, row count, duration and outcome. Result data is
+profile, SQL text or script source, parameters and the other arguments (table, schema,
+path, script name), row count, duration and outcome. Result data is
 not stored. Entries are kept for 30 days by default. The log is the user's view of
 what agents did; it is not exposed as an MCP tool.
 
@@ -317,8 +333,12 @@ client; per-client permissions are a later phase.
   messages.
 - A connection string or URL that contains a password is split on entry: the
   password goes to the secret store.
-- One secret per profile. Connections that need a second one (a password-protected
-  client certificate key) are rejected for now.
+- Two secrets per profile: the database password and, for PostgreSQL and MySQL/MariaDB,
+  the password of an encrypted client certificate key (Npgsql `SSL Password`,
+  MySqlConnector `CertificatePassword`). Each has its own field in the app with the same
+  keep/replace/remove behaviour and is stored separately. A pasted URL or connection
+  string with `sslpassword` / `SSL Password` / `CertificatePassword` has that value split
+  out like the password; neither may stay in the stored connection string.
 
 ### 8.3 Shared folders
 
@@ -374,7 +394,7 @@ Host API (everything else is absent):
 | `workspace.query(sql, params)` | Query the session's workspace |
 | `args` | The `args` array from the tool call |
 | `output(value)` | Sets the tool result; the last call wins |
-| `console.log(...)` | Captured and returned alongside the result, size-capped |
+| `console.log(...)` | Captured and returned alongside the result, size-capped; on failure it is returned in the error's `details` |
 
 - `conn.query` returns an array of row objects that also carries non-enumerable
   `columns` and `truncated` properties.
@@ -445,6 +465,9 @@ Rules:
   The workspace refuses that call, and an instance that has broken this way is never
   closed (its files are removed at the next start).
 - Calls within one session are serialised.
+- Memory limit, threads, size cap, `workspace_query` limits and the import/export
+  timeout are user settings (Workspace page, `workspace-settings.json`); a workspace
+  takes the settings current when it is created.
 - The source database's types are mapped to DuckDB types without losing precision
   (DECIMAL stays DECIMAL, timestamps keep their zone).
 
@@ -496,8 +519,15 @@ token that is valid for that run.
   Claude's documentation.
 - Claude Code rewrites `%USERPROFILE%\.claude.json` while it runs, so the app also
   shows the `claude mcp add --scope user` command and recommends it.
-- Installer and automatic updates from GitHub releases (Velopack is the candidate).
-- Binaries are code-signed; unsigned builds trigger SmartScreen warnings.
+- Installer and automatic updates with Velopack from GitHub releases. A `v*.*.*` tag
+  builds, tests and publishes a release (`.github/workflows/release.yml`,
+  `build/pack.ps1`, `docs/release.md`). The app checks for updates at start-up and daily
+  and downloads them in the background, but installs one only when the user clicks
+  "Restart to update". The package id is `LocalMcp`, so the install folder
+  (`%LocalAppData%\LocalMcp`, removed on uninstall) is not the data folder
+  (`%LocalAppData%\local-mcp`); it can never change after the first release.
+- Releases are unsigned for now (SmartScreen warns). The release workflow signs once the
+  `WINDOWS_CERTIFICATE_PFX_BASE64` and `WINDOWS_CERTIFICATE_PASSWORD` secrets exist.
 - Build and tests run in GitHub Actions. `LocalMcp.Core` has no Windows dependency
   apart from DPAPI, which sits behind an interface, so database integration tests
   can run on Linux runners with PostgreSQL and MySQL containers. App and bridge
@@ -533,13 +563,8 @@ token that is valid for that run.
   connected to MCP servers from their own cloud, which cannot reach a server on the
   user's machine without a tunnel. Whether and how to support them needs a look at
   what those clients offer when that phase starts.
-- **Product name.** "local-mcp" is a working name; it also fixes folder and pipe
-  names.
-- **Code-signing certificate.** Which certificate and who holds it.
-- **One instance per user across Windows sessions.** The app is single-instance per
-  Windows session, but the pipe name is per user, so the same user signed in twice
-  at once (console and remote desktop) would get two instances competing for the
-  pipe.
-- **Activity log arguments.** Tools without SQL (`db_describe`, `db_tables`,
-  `db_schema`) record their table or schema name in the statement field; a separate
-  arguments field would be cleaner.
+- **Code-signing certificate.** Which certificate and who holds it; the workflow is
+  ready for one.
+- **Pipe name and elevation.** The pipe name uses the user name, not the SID (two
+  accounts with the same name would collide; the ACL keeps it safe), and an elevated
+  app and a non-elevated bridge do not match under `CurrentUserOnly`.
