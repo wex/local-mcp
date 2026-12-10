@@ -73,8 +73,10 @@ internal sealed partial class ToolExecutor
             }
             catch (LocalMcpException ex)
             {
+                // The details (e.g. a failed script's console) go to the agent only; the
+                // activity entry keeps the message.
                 (error, message) = (ex.Code, ex.Message);
-                result = ToolResults.Error(ex.Code, ex.Message);
+                result = ToolResults.Error(ex.Code, ex.Message, ex.Details);
             }
             catch (OperationCanceledException) when (requestToken.IsCancellationRequested)
             {
@@ -113,6 +115,7 @@ internal sealed partial class ToolExecutor
             Profile = call.Profile,
             Statement = call.Statement,
             ParametersJson = call.ParametersJson,
+            ArgumentsJson = call.ArgumentsJson,
             RowCount = error is null ? call.RowCount : null,
             ElapsedMs = (long)elapsed.TotalMilliseconds,
             Error = error,

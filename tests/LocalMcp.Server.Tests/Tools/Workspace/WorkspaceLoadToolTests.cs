@@ -204,7 +204,8 @@ public sealed class WorkspaceLoadToolTests
         var entry = Assert.Single(server.Activity.Entries);
         Assert.Equal("workspace_load", entry.Tool);
         Assert.Equal("local", entry.Profile);
-        Assert.Equal("select * from orders where id > ?\n-- into workspace table orders", entry.Statement);
+        Assert.Equal("select * from orders where id > ?", entry.Statement);
+        Assert.Equal("""{"table":"orders"}""", entry.ArgumentsJson);
         Assert.Equal("[5]", entry.ParametersJson);
         Assert.Equal(1500, entry.RowCount);
         Assert.Null(entry.Error);

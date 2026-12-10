@@ -131,15 +131,69 @@ public sealed class RunJsToolTests
         server.Scripts.OnRun = (_, _, _) => throw new LocalMcpException(code, "ReferenceError: x is not defined (line 1, column 8)");
         var client = await server.ConnectAsync("x", ct);
 
-        var message = Error(await client.CallToolAsync("run_js", Script("output(x)", "[7]"), cancellationToken: ct), wire);
+        var result = await client.CallToolAsync("run_js", Script("output(x)", "[7]"), cancellationToken: ct);
+        var message = Error(result, wire);
 
         Assert.Equal("ReferenceError: x is not defined (line 1, column 8)", message);
+        Assert.False(Structured(result).GetProperty("error").TryGetProperty("details", out _)); // none without a console
         var entry = server.Activity.Entries.Single();
         Assert.Equal("run_js", entry.Tool);
         Assert.Equal("output(x)", entry.Statement);
         Assert.Equal("[7]", entry.ParametersJson);
+        Assert.Null(entry.ArgumentsJson);
         Assert.Equal(code, entry.Error);
         Assert.Null(entry.Profile);
+    }
+
+    [Theory]
+    [InlineData(ErrorCode.ScriptError, "SCRIPT_ERROR")]
+    [InlineData(ErrorCode.Timeout, "TIMEOUT")]
+    [InlineData(ErrorCode.LimitExceeded, "LIMIT_EXCEEDED")]
+    [InlineData(ErrorCode.Internal, "INTERNAL")]
+    public async Task A_failed_run_returns_its_console_in_the_error_details_and_logs_only_the_message(ErrorCode code, string wire)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var server = await TestServer.StartAsync();
+        server.Scripts.OnRun = (_, _, _) => throw new LocalMcpException(code, "Error: boom (line 2, column 1)")
+        {
+            Details = new JsonObject { ["console"] = "rows 3\nä \"quoted\"", ["console_truncated"] = false },
+        };
+        var client = await server.ConnectAsync("x", ct);
+
+        var result = await client.CallToolAsync("run_js", Script("console.log('rows', 3); throw new Error('boom')"), cancellationToken: ct);
+
+        Assert.Equal("Error: boom (line 2, column 1)", Error(result, wire));
+        var error = Structured(result).GetProperty("error");
+        Assert.Equal(["code", "message", "details"], error.EnumerateObject().Select(p => p.Name));
+        Assert.Equal("rows 3\nä \"quoted\"", error.GetProperty("details").GetProperty("console").GetString());
+        Assert.False(error.GetProperty("details").GetProperty("console_truncated").GetBoolean());
+
+        // The text content carries the same JSON as the structured content.
+        var text = Assert.IsType<ModelContextProtocol.Protocol.TextContentBlock>(Assert.Single(result.Content)).Text;
+        Assert.Equal(Structured(result).GetRawText(), JsonDocument.Parse(text).RootElement.GetRawText());
+
+        var entry = server.Activity.Entries.Single();
+        Assert.Equal("Error: boom (line 2, column 1)", entry.Message);
+        Assert.DoesNotContain("rows 3", entry.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_description_says_console_output_comes_back_on_failure_too()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var server = await TestServer.StartAsync();
+        var client = await server.ConnectAsync("x", ct);
+
+        var tools = await client.ListToolsAsync(cancellationToken: ct);
+
+        foreach (var name in new[] { "run_js", "run_saved_script" })
+        {
+            var description = tools.Single(t => t.Name == name).Description;
+            Assert.Contains("'details'", description, StringComparison.Ordinal);
+            Assert.Contains("console_truncated", description, StringComparison.Ordinal);
+        }
+
+        Assert.Contains("Console output is returned on failure too", tools.Single(t => t.Name == "run_js").Description, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -177,7 +231,7 @@ public sealed class RunJsToolTests
         server.Scripts.OnRun = async (_, host, token) =>
         {
             var rows = await host.QueryAsync("local", "select n from t where a = ? and b = ?", [5L, "x"], token);
-            var tables = await host.TablesAsync("local", null, token);
+            var tables = await host.TablesAsync("local", "main", token);
             var description = await host.DescribeAsync("local", "orders", token);
             return Ok(new JsonArray(rows.RowCount, tables.Count, description.Name));
         };
@@ -198,8 +252,14 @@ public sealed class RunJsToolTests
         Assert.Equal("""[5,"x"]""", entries[0].ParametersJson);
         Assert.Equal("local", entries[0].Profile);
         Assert.Equal(2, entries[0].RowCount);
+        Assert.Null(entries[0].ArgumentsJson);
         Assert.Equal(1, entries[1].RowCount);
-        Assert.Equal("orders", entries[2].Statement);
+
+        // Introspection has no SQL: the schema or table is an argument, never the statement.
+        Assert.Null(entries[1].Statement);
+        Assert.Equal("""{"schema":"main"}""", entries[1].ArgumentsJson);
+        Assert.Null(entries[2].Statement);
+        Assert.Equal("""{"table":"orders"}""", entries[2].ArgumentsJson);
     }
 
     [Fact]

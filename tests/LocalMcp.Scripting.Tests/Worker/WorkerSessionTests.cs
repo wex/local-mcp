@@ -147,10 +147,42 @@ public sealed class WorkerSessionTests
 
         var failed = (await h.App.ReadAsync(ct))!;
         Assert.Equal("LIMIT_EXCEEDED", (string?)failed["code"]);
+        Assert.Equal("0123456789", (string?)failed["console"]); // the run's console still reaches the agent
+        Assert.False((bool)failed["console_truncated"]!);
+    }
+
+    [Fact]
+    public async Task A_failure_carries_its_console_capped_and_one_without_console_carries_none()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var withConsole = new LocalMcpException(ErrorCode.ScriptError, "Error: boom") { Details = new JsonObject { ["console"] = "0123456789", ["console_truncated"] = false } };
+        await using (var h = new Harness(_ => new FailingEngine(withConsole)))
+        {
+            await h.App.ReadAsync(ct);
+            await h.App.WriteAsync(RunMessage("any", "", IpcValues.EncodeLimits(ScriptLimits.Default with { MaxConsoleBytes = 4 })), ct);
+
+            var failed = (await h.App.ReadAsync(ct))!;
+            Assert.Equal("""{"v":1,"type":"failed","code":"SCRIPT_ERROR","message":"Error: boom","console":"0123","console_truncated":true}""", failed.ToJsonString());
+            Assert.Equal(WorkerSession.ExitCompleted, await h.Worker);
+        }
+
+        await using (var h = new Harness(_ => new FailingEngine(new LocalMcpException(ErrorCode.Timeout, "too slow"))))
+        {
+            await h.App.ReadAsync(ct);
+            await h.App.WriteAsync(RunMessage("any", ""), ct);
+
+            var failed = (await h.App.ReadAsync(ct))!;
+            Assert.Equal("""{"v":1,"type":"failed","code":"TIMEOUT","message":"too slow"}""", failed.ToJsonString());
+        }
     }
 
     private sealed class FixedEngine(ScriptResult result) : IScriptEngine
     {
         public Task<ScriptResult> RunAsync(ScriptRequest request, IScriptHost host, CancellationToken cancellationToken) => Task.FromResult(result);
+    }
+
+    private sealed class FailingEngine(LocalMcpException error) : IScriptEngine
+    {
+        public Task<ScriptResult> RunAsync(ScriptRequest request, IScriptHost host, CancellationToken cancellationToken) => Task.FromException<ScriptResult>(error);
     }
 }

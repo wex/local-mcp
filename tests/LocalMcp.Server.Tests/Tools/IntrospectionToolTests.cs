@@ -33,7 +33,8 @@ public sealed class IntrospectionToolTests
         Assert.Equal(("local", "s"), seen);
         var entry = Assert.Single(server.Activity.Entries);
         Assert.Equal(2, entry.RowCount);
-        Assert.Equal("s", entry.Statement);
+        Assert.Null(entry.Statement);
+        Assert.Equal("""{"schema":"s"}""", entry.ArgumentsJson);
     }
 
     [Fact]
@@ -51,6 +52,7 @@ public sealed class IntrospectionToolTests
 
         Success(await client.CallToolAsync("db_tables", Args(("profile", "local"), ("schema", "")), cancellationToken: ct));
         Assert.Null(seenSchema);
+        Assert.Null(server.Activity.Entries.Single().ArgumentsJson);
     }
 
     [Fact]
@@ -66,7 +68,10 @@ public sealed class IntrospectionToolTests
         Assert.Equal(
             """{"schema":"public","name":"orders","kind":"table","columns":[{"name":"id","type":"INT8","nullable":false},{"name":"customer_id","type":"INT8","nullable":true,"default":"0"}],"primary_key":["id"],"foreign_keys":[{"name":"orders_customer_fk","columns":["customer_id"],"referenced_schema":"public","referenced_table":"customers","referenced_columns":["id"]}],"indexes":[{"name":"orders_pkey","columns":["id"],"unique":true}]}""",
             json.GetRawText());
-        Assert.Equal("orders", server.Activity.Entries.Single().Statement);
+        var entry = server.Activity.Entries.Single();
+        Assert.Null(entry.Statement);
+        Assert.Equal("""{"table":"orders"}""", entry.ArgumentsJson);
+        Assert.Equal("local", entry.Profile);
     }
 
     [Fact]
@@ -102,6 +107,23 @@ public sealed class IntrospectionToolTests
         Assert.Equal(["customers", "items"], json.GetProperty("omitted_tables").EnumerateArray().Select(e => e.GetString()));
         Assert.Equal("orders", json.GetProperty("tables")[0].GetProperty("name").GetString());
         Assert.Equal(new RequestedLimits(MaxBytes: 1000), seenLimits);
+        Assert.Null(server.Activity.Entries.Single().ArgumentsJson);
+    }
+
+    [Fact]
+    public async Task Db_schema_logs_its_schema_as_an_argument()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var server = await TestServer.StartAsync();
+        server.Runner.OnSchema = (_, _, _, _) => Task.FromResult(new SchemaResult([Orders], false, []));
+        var client = await server.ConnectAsync("x", ct);
+
+        Success(await client.CallToolAsync("db_schema", Args(("profile", "local"), ("schema", "public")), cancellationToken: ct));
+
+        var entry = server.Activity.Entries.Single();
+        Assert.Null(entry.Statement);
+        Assert.Equal("""{"schema":"public"}""", entry.ArgumentsJson);
+        Assert.Equal(1, entry.RowCount);
     }
 
     [Theory]

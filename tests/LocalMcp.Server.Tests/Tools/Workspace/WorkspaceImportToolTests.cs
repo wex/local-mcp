@@ -165,8 +165,25 @@ public sealed class WorkspaceImportToolTests : IDisposable
         var entry = Assert.Single(server.Activity.Entries);
         Assert.Equal("workspace_import", entry.Tool);
         Assert.Null(entry.Profile);
-        Assert.Equal("import inbox/a.csv into workspace table orders", entry.Statement);
+        Assert.Null(entry.Statement);
+        Assert.Equal("""{"path":"inbox/a.csv","table":"orders"}""", entry.ArgumentsJson);
         Assert.Null(entry.ParametersJson);
         Assert.Equal(42, entry.RowCount);
+    }
+
+    [Fact]
+    public async Task Activity_entry_records_format_and_replace_when_given()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        _folder.File("a.txt");
+        var (server, _) = await StartAsync();
+        await using var __ = server;
+        var client = await server.ConnectAsync("claude-code", ct);
+
+        await client.CallToolAsync("workspace_import", Args(("path", "inbox/a.txt"), ("table", "orders"), ("format", "csv"), ("replace", true)), cancellationToken: ct);
+
+        var entry = Assert.Single(server.Activity.Entries);
+        Assert.Null(entry.Statement);
+        Assert.Equal("""{"path":"inbox/a.txt","table":"orders","format":"csv","replace":true}""", entry.ArgumentsJson);
     }
 }

@@ -33,7 +33,7 @@ internal static class ListSharedFilesTool
         [Description("At most this many entries (default 200, at most 1000).")] int? max_entries = null,
         CancellationToken cancellationToken = default)
     {
-        var call = new ToolCall(session, Name) { Statement = path };
+        var call = new ToolCall(session, Name) { ArgumentsJson = ToolArguments.ArgumentsJson(("path", path), ("max_entries", max_entries)) };
         return executor.RunAsync(
             call,
             server,

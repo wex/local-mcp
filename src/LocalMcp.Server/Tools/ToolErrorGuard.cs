@@ -86,7 +86,9 @@ internal sealed partial class ToolErrorGuard : DelegatingMcpServerTool
             {
                 Profile = StringArgument(arguments, "profile"),
                 Statement = StringArgument(arguments, "sql") ?? StringArgument(arguments, "script"),
-                ParametersJson = arguments is not null && arguments.TryGetValue("params", out var p) ? p.GetRawText() : null,
+                // run_js and run_saved_script log their 'args' as the parameters, like the tools do.
+                ParametersJson = arguments is not null && (arguments.TryGetValue("params", out var p) || arguments.TryGetValue("args", out p)) ? p.GetRawText() : null,
+                ArgumentsJson = ToolArguments.ArgumentsJson(arguments, "profile", "sql", "script", "params", "args"),
             };
             await executor.RecordFailureAsync(call, code, message).ConfigureAwait(false);
         }

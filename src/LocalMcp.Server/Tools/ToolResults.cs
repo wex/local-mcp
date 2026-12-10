@@ -25,17 +25,24 @@ internal static class ToolResults
         return Create(element, isError: false);
     }
 
-    /// <summary>An error result: <c>{"error": {"code": "...", "message": "..."}}</c> with <c>isError</c> set.</summary>
-    public static CallToolResult Error(ErrorCode code, string message)
+    /// <summary>
+    /// An error result: <c>{"error": {"code": "...", "message": "...", "details": {...}}}</c> with
+    /// <c>isError</c> set. <c>details</c> (<see cref="LocalMcpException.Details"/>, e.g. a failed
+    /// script's console) is left out when there are none.
+    /// </summary>
+    public static CallToolResult Error(ErrorCode code, string message, JsonObject? details = null)
     {
-        var node = new JsonObject
+        var error = new JsonObject
         {
-            ["error"] = new JsonObject
-            {
-                ["code"] = code.ToWire(),
-                ["message"] = message,
-            },
+            ["code"] = code.ToWire(),
+            ["message"] = message,
         };
+        if (details is { Count: > 0 })
+        {
+            error["details"] = details.DeepClone();
+        }
+
+        var node = new JsonObject { ["error"] = error };
         return Create(JsonSerializer.SerializeToElement(node, JsonOptions), isError: true);
     }
 

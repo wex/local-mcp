@@ -22,11 +22,12 @@ public sealed class WorkerContainmentTests
         var limits = SmallLimits with { Timeout = TimeSpan.FromSeconds(1) };
         var watch = Stopwatch.StartNew();
 
-        var ex = await Assert.ThrowsAsync<LocalMcpException>(() => probe.RunAsync(Steps(Op("spin")), limits: limits, cancellationToken: ct));
+        var ex = await Assert.ThrowsAsync<LocalMcpException>(() => probe.RunAsync(Steps(Op("log", ("text", "before")), Op("spin")), limits: limits, cancellationToken: ct));
 
         Assert.Equal(ErrorCode.Timeout, ex.Code);
         Assert.Contains("timeout of 1 s", ex.Message, StringComparison.Ordinal);
         Assert.InRange(watch.Elapsed, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(8));
+        Assert.Null(ex.Details); // the worker was killed: its console is lost
         probe.AssertNoWorkerLeft();
     }
 
@@ -92,9 +93,10 @@ public sealed class WorkerContainmentTests
         var ct = TestContext.Current.CancellationToken;
         var probe = new ProbeRunner();
 
-        var ex = await Assert.ThrowsAsync<LocalMcpException>(() => probe.RunAsync(Steps(Op("alloc", ("native", true))), cancellationToken: ct));
+        var ex = await Assert.ThrowsAsync<LocalMcpException>(() => probe.RunAsync(Steps(Op("log", ("text", "before")), Op("alloc", ("native", true))), cancellationToken: ct));
 
         Assert.Equal(ErrorCode.LimitExceeded, ex.Code);
+        Assert.Null(ex.Details); // the job killed the worker: its console is lost
         var stats = Assert.Single(probe.Stats);
         Assert.True(stats.MemoryLimitHit);
         Assert.Equal(probe.Options.JobMemoryLimitBytes(SmallLimits), stats.MemoryLimitBytes);
@@ -134,6 +136,9 @@ public sealed class WorkerContainmentTests
     [InlineData("extra")]
     [InlineData("call")]
     [InlineData("params")]
+    [InlineData("failed_console_type")]
+    [InlineData("failed_console_flag_only")]
+    [InlineData("failed_console_flag_missing")]
     public async Task A_worker_writing_garbage_to_the_pipe_is_killed_with_INTERNAL(string kind)
     {
         var ct = TestContext.Current.CancellationToken;
@@ -149,6 +154,22 @@ public sealed class WorkerContainmentTests
     }
 
     [Fact]
+    public async Task A_console_in_a_failed_message_is_capped_by_the_app()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var probe = new ProbeRunner();
+
+        var ex = await Assert.ThrowsAsync<LocalMcpException>(() => probe.RunAsync(
+            Steps(Op("garbage", ("kind", "failed_console_big"))),
+            limits: SmallLimits with { MaxConsoleBytes = 10 },
+            cancellationToken: ct));
+
+        Assert.Equal(ErrorCode.ScriptError, ex.Code);
+        Assert.Equal("""{"console":"0123456789","console_truncated":true}""", ex.Details!.ToJsonString());
+        probe.AssertNoWorkerLeft();
+    }
+
+    [Fact]
     public async Task A_worker_that_exits_mid_run_is_INTERNAL()
     {
         var ct = TestContext.Current.CancellationToken;
@@ -158,6 +179,7 @@ public sealed class WorkerContainmentTests
 
         Assert.Equal(ErrorCode.Internal, ex.Code);
         Assert.Contains("stopped unexpectedly", ex.Message, StringComparison.Ordinal);
+        Assert.Null(ex.Details);
         probe.AssertNoWorkerLeft();
     }
 

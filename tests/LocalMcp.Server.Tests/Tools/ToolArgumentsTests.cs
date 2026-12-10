@@ -72,6 +72,38 @@ public sealed class ToolArgumentsTests
     }
 
     [Fact]
+    public void Arguments_json_leaves_out_nulls_blanks_and_false_flags()
+    {
+        Assert.Null(ToolArguments.ArgumentsJson());
+        Assert.Null(ToolArguments.ArgumentsJson(("schema", null), ("table", "  "), ("replace", false)));
+        Assert.Equal(
+            """{"path":"Ääkköset/\"x\".csv","max_entries":0,"rows":5,"replace":true}""",
+            ToolArguments.ArgumentsJson(("path", "Ääkköset/\"x\".csv"), ("max_entries", 0), ("rows", 5L), ("replace", true), ("format", null)));
+    }
+
+    [Fact]
+    public void Arguments_json_shortens_long_strings()
+    {
+        var json = ToolArguments.ArgumentsJson(("name", new string('a', 1000)));
+
+        var name = System.Text.Json.Nodes.JsonNode.Parse(json!)!["name"]!.GetValue<string>();
+        Assert.Equal(new string('a', ToolArguments.MaxLoggedArgumentChars) + "...", name);
+    }
+
+    [Fact]
+    public void Raw_arguments_json_keeps_all_but_the_excluded_ones()
+    {
+        var arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(
+            """{"profile": "p", "sql": "select 1", "params": [1], "table": "t", "replace": "yes", "max_rows": 5, "nested": {"a": [1, 2]}, "none": null}""")!;
+
+        Assert.Equal(
+            """{"table":"t","replace":"yes","max_rows":5,"nested":{"a":[1,2]}}""",
+            ToolArguments.ArgumentsJson(arguments, "profile", "sql", "script", "params", "args"));
+        Assert.Null(ToolArguments.ArgumentsJson((IDictionary<string, JsonElement>?)null));
+        Assert.Null(ToolArguments.ArgumentsJson(new Dictionary<string, JsonElement>(), "sql"));
+    }
+
+    [Fact]
     public void Limits_are_null_when_none_is_given()
     {
         Assert.Null(ToolArguments.Limits());

@@ -28,7 +28,8 @@ public sealed class ListSharedFilesToolTests
         Assert.DoesNotContain(harness.Folder.Path.Replace("\\", "\\\\", StringComparison.Ordinal), JsonSerializer.Serialize(result), StringComparison.OrdinalIgnoreCase);
 
         var entry = Assert.Single(harness.Server.Activity.Entries, e => e.Tool == "list_shared_files");
-        Assert.Equal("data", entry.Statement);
+        Assert.Null(entry.Statement);
+        Assert.Equal("""{"path":"data"}""", entry.ArgumentsJson);
         Assert.Equal(2, entry.RowCount);
     }
 
@@ -44,6 +45,8 @@ public sealed class ListSharedFilesToolTests
 
         Assert.Single(json.GetProperty("entries").EnumerateArray());
         Assert.True(json.GetProperty("truncated").GetBoolean());
+        var entry = Assert.Single(harness.Server.Activity.Entries, e => e.Tool == "list_shared_files");
+        Assert.Equal("""{"path":"data","max_entries":1}""", entry.ArgumentsJson);
     }
 
     [Theory]

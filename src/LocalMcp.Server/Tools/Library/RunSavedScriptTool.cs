@@ -14,11 +14,6 @@ internal static class RunSavedScriptTool
 {
     public const string Name = "run_saved_script";
 
-    /// <summary>First line of the activity entry's statement; the script's source follows it.</summary>
-    internal const string StatementHeader = "// saved script: ";
-
-    private const int MaxLoggedNameLength = 100;
-
     // Not read-only and destructive, like run_js: a saved script's conn.exec can change data.
     [McpServerTool(Name = Name, Title = "Run a saved script", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false)]
     [Description("""
@@ -30,7 +25,8 @@ internal static class RunSavedScriptTool
         approval), except that a script the user marked allow_writes_without_asking writes on 'ask' profiles without
         a prompt. Returns output (the value the script passed to output(), null if none), console,
         console_truncated and elapsed_ms. An unknown name or missing required arguments fail with USAGE; script
-        failures are SCRIPT_ERROR, TIMEOUT or LIMIT_EXCEEDED as for run_js.
+        failures are SCRIPT_ERROR, TIMEOUT or LIMIT_EXCEEDED as for run_js, and like run_js a failure still returns
+        the console output logged before it, in the error's 'details' (console, console_truncated).
         """)]
     public static async Task<CallToolResult> Run(
         ToolExecutor executor,
@@ -63,10 +59,13 @@ internal static class RunSavedScriptTool
         }
 
         var available = script is { EnabledForAgents: true } ? script : null;
+        // The entry names the script in its arguments and records the source that runs as its
+        // statement; a script that is not available records only the requested name.
         var call = new ToolCall(session, Name)
         {
-            Statement = Statement(name, available),
+            Statement = available?.Source,
             ParametersJson = ToolArguments.ParametersJson(args),
+            ArgumentsJson = ToolArguments.ArgumentsJson(("name", available?.Name ?? name)),
         };
 
         return await executor.RunAsync(
@@ -87,27 +86,6 @@ internal static class RunSavedScriptTool
                 return scripts.RunSavedAsync(session, available, args, timeout_seconds, ct);
             },
             cancellationToken).ConfigureAwait(false);
-    }
-
-    /// <summary>
-    /// The activity entry's statement: a comment line naming the script, then the source that
-    /// runs, so the log shows exactly what ran. When the script is not available only the
-    /// requested name is recorded, on one line.
-    /// </summary>
-    internal static string? Statement(string? requested, SavedScript? script)
-    {
-        if (script is not null)
-        {
-            return StatementHeader + script.Name + "\n" + script.Source;
-        }
-
-        if (string.IsNullOrWhiteSpace(requested))
-        {
-            return null;
-        }
-
-        var oneLine = requested.ReplaceLineEndings(" ");
-        return StatementHeader + (oneLine.Length > MaxLoggedNameLength ? oneLine[..MaxLoggedNameLength] + "..." : oneLine);
     }
 
     /// <summary>Fails with <see cref="ErrorCode.Usage"/> when a required parameter has no value in <c>args</c>.</summary>

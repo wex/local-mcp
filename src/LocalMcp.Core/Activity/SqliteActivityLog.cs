@@ -35,8 +35,9 @@ namespace LocalMcp.Core.Activity;
 /// touching the file.
 /// </para>
 /// <para>
-/// Only the fields of <see cref="ActivityEntry"/> are stored: statement text and parameters,
-/// never result data.
+/// Only the fields of <see cref="ActivityEntry"/> are stored: statement text, parameters and
+/// arguments, never result data. <see cref="ActivityFilter.Text"/> matches the statement and the
+/// arguments JSON.
 /// </para>
 /// </remarks>
 public sealed partial class SqliteActivityLog : IActivityLog, IDisposable
@@ -100,9 +101,9 @@ public sealed partial class SqliteActivityLog : IActivityLog, IDisposable
             using var command = connection.CreateCommand();
             command.CommandText = """
                 INSERT INTO activity (id, ts, offset_min, client, session_id, tool, profile, profile_key,
-                                      statement, parameters_json, row_count, elapsed_ms, error, message)
+                                      statement, parameters_json, arguments_json, row_count, elapsed_ms, error, message)
                 VALUES ($id, $ts, $offset, $client, $session, $tool, $profile, $profileKey,
-                        $statement, $parameters, $rows, $elapsed, $error, $message);
+                        $statement, $parameters, $arguments, $rows, $elapsed, $error, $message);
                 """;
             command.Parameters.AddWithValue("$id", entry.Id.ToString("D"));
             command.Parameters.AddWithValue("$ts", entry.Timestamp.UtcTicks);
@@ -114,6 +115,7 @@ public sealed partial class SqliteActivityLog : IActivityLog, IDisposable
             command.Parameters.AddWithValue("$profileKey", (object?)Fold(entry.Profile) ?? DBNull.Value);
             command.Parameters.AddWithValue("$statement", (object?)entry.Statement ?? DBNull.Value);
             command.Parameters.AddWithValue("$parameters", (object?)entry.ParametersJson ?? DBNull.Value);
+            command.Parameters.AddWithValue("$arguments", (object?)entry.ArgumentsJson ?? DBNull.Value);
             command.Parameters.AddWithValue("$rows", (object?)entry.RowCount ?? DBNull.Value);
             command.Parameters.AddWithValue("$elapsed", entry.ElapsedMs);
             command.Parameters.AddWithValue("$error", (object?)entry.Error?.ToWire() ?? DBNull.Value);
@@ -188,14 +190,16 @@ public sealed partial class SqliteActivityLog : IActivityLog, IDisposable
             {
                 // SQLite's LIKE folds ASCII only, so both sides are folded in .NET first
                 // (Unicode-aware, e.g. 'ä' matches 'Ä'); LIKE then does the substring match.
+                // The text matches the statement or the other arguments (a table or path name).
                 connection.CreateFunction<string, string>(FoldFunction, s => Fold(s)!, isDeterministic: true);
-                where.Add(FoldFunction + "(coalesce(statement, '')) LIKE $text ESCAPE '\\'");
+                where.Add("(" + FoldFunction + "(coalesce(statement, '')) LIKE $text ESCAPE '\\' OR "
+                    + FoldFunction + "(coalesce(arguments_json, '')) LIKE $text ESCAPE '\\')");
                 command.Parameters.AddWithValue("$text", "%" + EscapeLike(Fold(filter.Text)!) + "%");
             }
 
             var sql = new StringBuilder("""
                 SELECT id, ts, offset_min, client, session_id, tool, profile, statement,
-                       parameters_json, row_count, elapsed_ms, error, message
+                       parameters_json, row_count, elapsed_ms, error, message, arguments_json
                 FROM activity
                 """);
             if (where.Count > 0)
@@ -291,6 +295,7 @@ public sealed partial class SqliteActivityLog : IActivityLog, IDisposable
             ElapsedMs = reader.GetInt64(10),
             Error = reader.IsDBNull(11) ? null : ParseError(reader.GetString(11)),
             Message = reader.IsDBNull(12) ? null : reader.GetString(12),
+            ArgumentsJson = reader.IsDBNull(13) ? null : reader.GetString(13),
         };
     }
 

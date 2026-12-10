@@ -19,7 +19,8 @@ namespace LocalMcp.Scripting.Ipc;
 /// <c>reply</c> with the same <c>id</c> and either <c>result</c> or
 /// <c>error</c> (<c>{"code": "QUERY_ERROR", "message": "..."}</c>).</item>
 /// <item>worker → app, last: <c>done</c> (<c>output</c>, <c>console</c>,
-/// <c>console_truncated</c>) or <c>failed</c> (<c>code</c>, <c>message</c>).</item>
+/// <c>console_truncated</c>) or <c>failed</c> (<c>code</c>, <c>message</c>, and optionally
+/// <c>console</c> with <c>console_truncated</c>: what the script printed before it failed).</item>
 /// </list>
 /// <para>The app never asks the worker to stop: it kills the worker's job object.</para>
 /// </remarks>

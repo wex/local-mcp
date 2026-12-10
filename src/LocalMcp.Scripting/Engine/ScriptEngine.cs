@@ -28,7 +28,9 @@ namespace LocalMcp.Scripting.Engine;
 /// "APPROVAL_DENIED: ..."); the timeout <see cref="ErrorCode.Timeout"/>; the memory, recursion,
 /// statement and output limits <see cref="ErrorCode.LimitExceeded"/>; a host implementation
 /// throwing something other than <see cref="LocalMcpException"/> <see cref="ErrorCode.Internal"/>;
-/// cancellation <see cref="OperationCanceledException"/>.</para>
+/// cancellation <see cref="OperationCanceledException"/>. A failure keeps the console captured up
+/// to that point in <see cref="LocalMcpException.Details"/> (<see cref="ScriptFailure"/>), when
+/// there is any.</para>
 /// <para><b>Host API</b> as the script sees it: <c>open(profile)</c> returns a frozen
 /// connection <c>{ profile, query(sql, params), exec(sql, params), tables(schema?), describe(table) }</c>;
 /// <c>workspace.query(sql, params)</c>; <c>args</c>; <c>output(value)</c>; <c>console.log(...)</c>.
@@ -86,12 +88,12 @@ public sealed partial class ScriptEngine
             }
             catch (Exception e)
             {
-                throw Translate(e, limits, cancellationToken);
+                throw WithConsole(Translate(e, limits, cancellationToken), console);
             }
 
             if (rejections.First is { } reason)
             {
-                throw new LocalMcpException(ErrorCode.ScriptError, $"Uncaught (in promise) {reason}");
+                throw WithConsole(new LocalMcpException(ErrorCode.ScriptError, $"Uncaught (in promise) {reason}"), console);
             }
 
             return new ScriptResult(api.Output, console.ToString(), console.Truncated, (long)_time.GetElapsedTime(started).TotalMilliseconds);
@@ -101,6 +103,10 @@ public sealed partial class ScriptEngine
             SynchronizationContext.SetSynchronizationContext(previousContext);
         }
     }
+
+    /// <summary>A failed run keeps what it printed: the console goes into the error's details (cancellation carries none).</summary>
+    private static Exception WithConsole(Exception error, ConsoleBuffer console) =>
+        error is LocalMcpException failure ? ScriptFailure.WithConsole(failure, console.ToString(), console.Truncated) : error;
 
     internal static string TimeoutMessage(ScriptLimits limits) =>
         string.Create(CultureInfo.InvariantCulture, $"The script ran longer than its limit of {limits.Timeout.TotalSeconds:0.###} s.");

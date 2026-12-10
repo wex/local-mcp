@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using LocalMcp.Core.Contracts;
+using LocalMcp.Scripting.Engine;
 using LocalMcp.Scripting.Ipc;
 
 namespace LocalMcp.Scripting.Worker;
@@ -90,7 +91,10 @@ internal sealed class WorkerSession
         }
         catch (LocalMcpException ex)
         {
-            final = Failed(ex.Code, ex.Message);
+            // A failed run keeps the console it captured (SPEC 9.1), capped like done's.
+            final = ScriptFailure.ReadConsole(ex) is { } console
+                ? Failed(ex.Code, ex.Message, console.Console, console.Truncated, request.Limits)
+                : Failed(ex.Code, ex.Message);
         }
         catch (OutOfMemoryException)
         {
@@ -139,17 +143,15 @@ internal sealed class WorkerSession
         var output = result.Output?.DeepClone();
         if (output is not null && JsonSerializer.SerializeToUtf8Bytes(output, IpcJson.Options).Length > limits.MaxOutputBytes)
         {
-            return Failed(ErrorCode.LimitExceeded, $"The value passed to output() is larger than {limits.MaxOutputBytes} bytes.");
+            return Failed(
+                ErrorCode.LimitExceeded,
+                $"The value passed to output() is larger than {limits.MaxOutputBytes} bytes.",
+                result.Console,
+                result.ConsoleTruncated,
+                limits);
         }
 
-        var console = result.Console ?? string.Empty;
-        var truncated = result.ConsoleTruncated;
-        if (Encoding.UTF8.GetByteCount(console) > limits.MaxConsoleBytes)
-        {
-            console = Utf8Text.Truncate(console, limits.MaxConsoleBytes);
-            truncated = true;
-        }
-
+        var (console, truncated) = Cap(result.Console, result.ConsoleTruncated, limits);
         var message = IpcMessage.Create(IpcProtocol.Done);
         message["output"] = output;
         message["console"] = console;
@@ -163,6 +165,28 @@ internal sealed class WorkerSession
         message["code"] = code.ToWire();
         message["message"] = text;
         return message;
+    }
+
+    /// <summary>A <c>failed</c> message that also carries the console captured before the failure, when there is any.</summary>
+    private static JsonObject Failed(ErrorCode code, string text, string? console, bool truncated, ScriptLimits limits)
+    {
+        var message = Failed(code, text);
+        if (!string.IsNullOrEmpty(console) || truncated)
+        {
+            var (capped, cut) = Cap(console, truncated, limits);
+            message["console"] = capped;
+            message["console_truncated"] = cut;
+        }
+
+        return message;
+    }
+
+    private static (string Console, bool Truncated) Cap(string? console, bool truncated, ScriptLimits limits)
+    {
+        var text = console ?? string.Empty;
+        return Encoding.UTF8.GetByteCount(text) > limits.MaxConsoleBytes
+            ? (Utf8Text.Truncate(text, limits.MaxConsoleBytes), true)
+            : (text, truncated);
     }
 
     private void WriteFailed(ErrorCode code, string text) => _channel.Write(Failed(code, text));

@@ -43,8 +43,9 @@ internal static class WorkspaceExportTool
     {
         var call = new ToolCall(session, Name)
         {
-            Statement = WorkspaceActivity.WithTarget(sql, "to file", path),
+            Statement = sql,
             ParametersJson = ToolArguments.ParametersJson(@params),
+            ArgumentsJson = ToolArguments.ArgumentsJson(("path", path), ("format", format), ("overwrite", overwrite)),
         };
 
         return executor.RunAsync(

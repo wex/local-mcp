@@ -26,7 +26,7 @@ internal static class DbDescribeTool
         [Description("Table or view name, optionally schema-qualified as schema.name; quote parts the way the dialect does when needed.")] string table,
         CancellationToken cancellationToken = default)
     {
-        var call = new ToolCall(session, Name) { Profile = profile, Statement = table };
+        var call = new ToolCall(session, Name) { Profile = profile, ArgumentsJson = ToolArguments.ArgumentsJson(("table", table)) };
         return executor.RunAsync(
             call,
             server,

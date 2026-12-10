@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Numerics;
+using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using LocalMcp.Core.Contracts;
 
 namespace LocalMcp.Server.Tools;
@@ -8,7 +10,13 @@ namespace LocalMcp.Server.Tools;
 /// <summary>Validation and conversion of tool arguments shared by the database tools.</summary>
 internal static class ToolArguments
 {
+    /// <summary>Longest string argument the activity log keeps whole (<c>ArgumentsJson</c>).</summary>
+    internal const int MaxLoggedArgumentChars = 256;
+
     private const int MaxDecimalDigits = 28;
+
+    /// <summary>Activity log JSON is shown to the user as text, not embedded in HTML: no escaping of non-ASCII or quotes.</summary>
+    private static readonly JsonSerializerOptions LogJson = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
     /// <summary>Throws <see cref="ErrorCode.Usage"/> when a required string argument is missing or blank.</summary>
     public static string Required(string? value, string name)
@@ -50,6 +58,89 @@ internal static class ToolArguments
     /// <summary>The parameters as a compact JSON array for the activity log and approval prompt; null when there are none.</summary>
     public static string? ParametersJson(IReadOnlyList<JsonElement>? parameters) =>
         parameters is null || parameters.Count == 0 ? null : JsonSerializer.Serialize(parameters);
+
+    /// <summary>
+    /// The call's arguments other than SQL, script source and parameters (table, schema, path,
+    /// script name, ...) as a compact JSON object for the activity log
+    /// (<see cref="ActivityEntry.ArgumentsJson"/>). Null values, blank strings and false flags are
+    /// left out, strings longer than <see cref="MaxLoggedArgumentChars"/> are shortened, and the
+    /// result is null when nothing is left.
+    /// </summary>
+    public static string? ArgumentsJson(params (string Name, object? Value)[] arguments)
+    {
+        ArgumentNullException.ThrowIfNull(arguments);
+        var json = new JsonObject();
+        foreach (var (name, value) in arguments)
+        {
+            JsonNode? node = value switch
+            {
+                null or false => null,
+                string s when string.IsNullOrWhiteSpace(s) => null,
+                string s => JsonValue.Create(ShortenForLog(s)),
+                true => JsonValue.Create(true),
+                int i => JsonValue.Create(i),
+                long l => JsonValue.Create(l),
+                _ => throw new ArgumentException($"Unsupported argument type {value.GetType().Name} for '{name}'.", nameof(arguments)),
+            };
+            if (node is not null)
+            {
+                json[name] = node;
+            }
+        }
+
+        return ToLogJson(json);
+    }
+
+    /// <summary>
+    /// Like the overload above, from the raw arguments of a
+    /// call whose tool never ran (the SDK could not bind them): every argument except
+    /// <paramref name="excluded"/>, with long strings shortened.
+    /// </summary>
+    public static string? ArgumentsJson(IDictionary<string, JsonElement>? arguments, params string[] excluded)
+    {
+        if (arguments is null)
+        {
+            return null;
+        }
+
+        var json = new JsonObject();
+        foreach (var (name, value) in arguments)
+        {
+            if (Array.IndexOf(excluded, name) >= 0 || value.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined)
+            {
+                continue;
+            }
+
+            json[ShortenForLog(name)] = value.ValueKind == JsonValueKind.String
+                ? JsonValue.Create(ShortenForLog(value.GetString() ?? string.Empty))
+                : RawForLog(value.GetRawText());
+        }
+
+        return ToLogJson(json);
+    }
+
+    private static string? ToLogJson(JsonObject json) => json.Count == 0 ? null : json.ToJsonString(LogJson);
+
+    private static string ShortenForLog(string value) =>
+        value.Length <= MaxLoggedArgumentChars ? value : string.Concat(value.AsSpan(0, MaxLoggedArgumentChars), "...");
+
+    /// <summary>A non-string argument as JSON; one too long (or too deep) to keep is logged as a string with its start.</summary>
+    private static JsonNode? RawForLog(string raw)
+    {
+        if (raw.Length <= MaxLoggedArgumentChars)
+        {
+            try
+            {
+                return JsonNode.Parse(raw);
+            }
+            catch (JsonException)
+            {
+                // Falls through to the text form.
+            }
+        }
+
+        return JsonValue.Create(ShortenForLog(raw));
+    }
 
     /// <summary>
     /// Maps the optional limit arguments to <see cref="RequestedLimits"/>; null when none is given.

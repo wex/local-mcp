@@ -139,7 +139,8 @@ public sealed class RunSavedScriptToolTests
         var entry = server.Activity.Entries.Single();
         Assert.Equal("run_saved_script", entry.Tool);
         Assert.Equal("claude-code", entry.Client);
-        Assert.Equal("// saved script: monthly-sales\n" + SalesSource, entry.Statement);
+        Assert.Equal(SalesSource, entry.Statement);
+        Assert.Equal("""{"name":"monthly-sales"}""", entry.ArgumentsJson);
         Assert.Equal("""["a","b"]""", entry.ParametersJson);
         Assert.Null(entry.Profile);
         Assert.Null(entry.Error);
@@ -177,7 +178,8 @@ public sealed class RunSavedScriptToolTests
         Assert.Empty(server.Scripts.Requests);
         var entry = server.Activity.Entries.Single();
         Assert.Equal(ErrorCode.Usage, entry.Error);
-        Assert.Equal("// saved script: monthly-sales\n" + SalesSource, entry.Statement);
+        Assert.Equal(SalesSource, entry.Statement);
+        Assert.Equal("""{"name":"monthly-sales"}""", entry.ArgumentsJson);
     }
 
     [Fact]
@@ -195,7 +197,8 @@ public sealed class RunSavedScriptToolTests
         var entry = server.Activity.Entries.Single();
         Assert.Equal("run_saved_script", entry.Tool);
         Assert.Equal(ErrorCode.Usage, entry.Error);
-        Assert.Equal("// saved script: nope", entry.Statement);
+        Assert.Null(entry.Statement);
+        Assert.Equal("""{"name":"nope"}""", entry.ArgumentsJson);
     }
 
     [Fact]
@@ -209,19 +212,25 @@ public sealed class RunSavedScriptToolTests
 
         Assert.Contains("list_saved_scripts", message, StringComparison.Ordinal);
         Assert.Empty(server.Scripts.Requests);
-        Assert.Equal("// saved script: monthly-sales", server.Activity.Entries.Single().Statement);
+        var entry = server.Activity.Entries.Single();
+        Assert.Null(entry.Statement);
+        Assert.Equal("""{"name":"monthly-sales"}""", entry.ArgumentsJson);
     }
 
     [Fact]
-    public async Task A_requested_name_is_logged_on_one_line()
+    public async Task A_requested_name_is_logged_as_an_argument_never_as_the_statement()
     {
         var ct = TestContext.Current.CancellationToken;
         await using var server = await StartAsync();
         var client = await server.ConnectAsync("x", ct);
 
         Error(await client.CallToolAsync("run_saved_script", Run("a\nconn.exec('drop table t')"), cancellationToken: ct), "USAGE");
+        Error(await client.CallToolAsync("run_saved_script", Run(new string('n', 300)), cancellationToken: ct), "USAGE");
 
-        Assert.Equal("// saved script: a conn.exec('drop table t')", server.Activity.Entries.Single().Statement);
+        var entries = server.Activity.Entries;
+        Assert.All(entries, e => Assert.Null(e.Statement));
+        Assert.Equal("a\nconn.exec('drop table t')", (string?)JsonNode.Parse(entries[0].ArgumentsJson!)!["name"]);
+        Assert.Equal(new string('n', 256) + "...", (string?)JsonNode.Parse(entries[1].ArgumentsJson!)!["name"]);
     }
 
     [Theory]
@@ -260,8 +269,34 @@ public sealed class RunSavedScriptToolTests
         Assert.Equal("ReferenceError: x is not defined (line 1, column 8)", message);
         var entry = server.Activity.Entries.Single();
         Assert.Equal("run_saved_script", entry.Tool);
-        Assert.Equal("// saved script: monthly-sales\n" + SalesSource, entry.Statement);
+        Assert.Equal(SalesSource, entry.Statement);
+        Assert.Equal("""{"name":"monthly-sales"}""", entry.ArgumentsJson);
         Assert.Equal("""["a","b"]""", entry.ParametersJson);
+        Assert.Equal(code, entry.Error);
+    }
+
+    [Theory]
+    [InlineData(ErrorCode.ScriptError, "SCRIPT_ERROR")]
+    [InlineData(ErrorCode.Timeout, "TIMEOUT")]
+    [InlineData(ErrorCode.LimitExceeded, "LIMIT_EXCEEDED")]
+    public async Task A_failed_run_returns_its_console_in_the_error_details(ErrorCode code, string wire)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var server = await StartAsync(Sales());
+        server.Scripts.OnRun = (_, _, _) => throw new LocalMcpException(code, "it failed")
+        {
+            Details = new JsonObject { ["console"] = "step 1\nstep 2", ["console_truncated"] = true },
+        };
+        var client = await server.ConnectAsync("x", ct);
+
+        var result = await client.CallToolAsync("run_saved_script", Run(args: """["a", "b"]"""), cancellationToken: ct);
+
+        Assert.Equal("it failed", Error(result, wire));
+        Assert.Equal(
+            "{\"error\":{\"code\":\"" + wire + "\",\"message\":\"it failed\",\"details\":{\"console\":\"step 1\\nstep 2\",\"console_truncated\":true}}}",
+            Structured(result).GetRawText());
+        var entry = server.Activity.Entries.Single();
+        Assert.Equal("it failed", entry.Message);
         Assert.Equal(code, entry.Error);
     }
 
@@ -278,7 +313,8 @@ public sealed class RunSavedScriptToolTests
         Assert.Empty(server.Scripts.Requests);
         var entry = server.Activity.Entries.Single();
         Assert.Equal(ErrorCode.Internal, entry.Error);
-        Assert.Equal("// saved script: monthly-sales", entry.Statement);
+        Assert.Null(entry.Statement);
+        Assert.Equal("""{"name":"monthly-sales"}""", entry.ArgumentsJson);
     }
 
     [Fact]

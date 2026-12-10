@@ -24,11 +24,17 @@ internal sealed class ToolCall
 
     public string? Profile { get; init; }
 
-    /// <summary>SQL text; for the introspection tools the table or schema name the call is about.</summary>
+    /// <summary>SQL text or script source, and nothing else; null for tools that have neither.</summary>
     public string? Statement { get; init; }
 
     /// <summary>Parameters as a compact JSON array.</summary>
     public string? ParametersJson { get; init; }
+
+    /// <summary>
+    /// The call's other arguments (table, schema, path, script name, ...) as a compact JSON
+    /// object, built with <c>ToolArguments.ArgumentsJson</c>. Null when there are none.
+    /// </summary>
+    public string? ArgumentsJson { get; init; }
 
     /// <summary>Rows returned or affected, when the tool has such a count.</summary>
     public long? RowCount { get; set; }

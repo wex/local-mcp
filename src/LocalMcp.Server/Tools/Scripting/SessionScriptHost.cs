@@ -129,21 +129,23 @@ internal sealed partial class SessionScriptHost : IScriptHost
         RecordAsync(
             TablesMethod,
             profile,
-            schema,
+            null,
             null,
             ct => _queries.ListTablesAsync(Required(profile, "profile"), string.IsNullOrWhiteSpace(schema) ? null : schema, ct),
             r => r.Count,
-            cancellationToken);
+            cancellationToken,
+            argumentsJson: ToolArguments.ArgumentsJson(("schema", schema)));
 
     public Task<TableDescription> DescribeAsync(string profile, string table, CancellationToken cancellationToken) =>
         RecordAsync(
             DescribeMethod,
             profile,
-            table,
+            null,
             null,
             ct => _queries.DescribeAsync(Required(profile, "profile"), Required(table, "table"), ct),
             _ => null,
-            cancellationToken);
+            cancellationToken,
+            argumentsJson: ToolArguments.ArgumentsJson(("table", table)));
 
     public Task<QueryResult> WorkspaceQueryAsync(string sql, IReadOnlyList<object?> parameters, CancellationToken cancellationToken) =>
         RecordAsync(
@@ -168,6 +170,8 @@ internal sealed partial class SessionScriptHost : IScriptHost
     /// Runs one host call with the pause rule and records it in the activity log as
     /// <c>&lt;tool&gt;/&lt;method&gt;</c>, whatever the outcome. <paramref name="note"/> is read
     /// after the call and added to the entry's message (e.g. that a write was pre-approved).
+    /// <paramref name="statement"/> is SQL only; other arguments (a table or schema name) go in
+    /// <paramref name="argumentsJson"/>.
     /// </summary>
     private async Task<T> RecordAsync<T>(
         string method,
@@ -177,7 +181,8 @@ internal sealed partial class SessionScriptHost : IScriptHost
         Func<CancellationToken, Task<T>> body,
         Func<T, long?> rowCount,
         CancellationToken cancellationToken,
-        Func<string?>? note = null)
+        Func<string?>? note = null,
+        string? argumentsJson = null)
     {
         var tool = _tool + "/" + method;
         var startedAt = _time.GetUtcNow();
@@ -221,7 +226,7 @@ internal sealed partial class SessionScriptHost : IScriptHost
                 message = message is null ? extra : $"{message} ({extra})";
             }
 
-            await AppendAsync(tool, profile, statement, parameters, rows, startedAt, _time.GetElapsedTime(started), error, message).ConfigureAwait(false);
+            await AppendAsync(tool, profile, statement, parameters, argumentsJson, rows, startedAt, _time.GetElapsedTime(started), error, message).ConfigureAwait(false);
         }
     }
 
@@ -230,6 +235,7 @@ internal sealed partial class SessionScriptHost : IScriptHost
         string? profile,
         string? statement,
         IReadOnlyList<object?>? parameters,
+        string? argumentsJson,
         long? rows,
         DateTimeOffset startedAt,
         TimeSpan elapsed,
@@ -245,6 +251,7 @@ internal sealed partial class SessionScriptHost : IScriptHost
             Profile = profile,
             Statement = statement,
             ParametersJson = ParametersJson(parameters),
+            ArgumentsJson = argumentsJson,
             RowCount = error is null ? rows : null,
             ElapsedMs = (long)elapsed.TotalMilliseconds,
             Error = error,

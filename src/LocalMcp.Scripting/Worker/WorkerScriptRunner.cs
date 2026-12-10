@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using LocalMcp.Core.Contracts;
+using LocalMcp.Scripting.Engine;
 using LocalMcp.Scripting.Ipc;
 using Microsoft.Extensions.Logging;
 
@@ -28,6 +29,9 @@ namespace LocalMcp.Scripting.Worker;
 /// <para><b>Failures.</b> A worker that cannot start, crashes, or breaks the protocol:
 /// <see cref="ErrorCode.Internal"/> with a generic message; the details go to the log.
 /// Cancellation kills the worker and throws <see cref="OperationCanceledException"/>.</para>
+/// <para><b>Console of a failed run.</b> A failure the worker reports itself carries the console
+/// it captured in <see cref="LocalMcpException.Details"/> (<see cref="ScriptFailure"/>). A worker
+/// killed by the app (timeout, memory cap) or one that crashed leaves no console.</para>
 /// <para>A pool of pre-started workers was not worth it: a start costs about a tenth of a
 /// second against script runs that call databases, and a fresh process per run means no state
 /// survives from one script to the next.</para>
@@ -310,32 +314,35 @@ internal sealed partial class WorkerScriptRunner : IScriptRunner
         private ScriptResult Done(JsonObject message)
         {
             IpcMessage.AllowOnly(message, "output", "console", "console_truncated");
-            var console = IpcMessage.RequiredString(message, "console");
-            var truncated = IpcMessage.RequiredBoolean(message, "console_truncated");
+            var (console, truncated) = CappedConsole(IpcMessage.RequiredString(message, "console"), IpcMessage.RequiredBoolean(message, "console_truncated"));
             var output = IpcMessage.Detach(message, "output");
 
             if (Depth(output) > MaxOutputDepth)
             {
-                throw new LocalMcpException(ErrorCode.LimitExceeded, $"The value passed to output() is nested more than {MaxOutputDepth} levels deep.");
+                throw ScriptFailure.WithConsole(
+                    new LocalMcpException(ErrorCode.LimitExceeded, $"The value passed to output() is nested more than {MaxOutputDepth} levels deep."),
+                    console,
+                    truncated);
             }
 
             if (output is not null && JsonSerializer.SerializeToUtf8Bytes(output, IpcJson.Options).Length > Limits.MaxOutputBytes)
             {
-                throw new LocalMcpException(ErrorCode.LimitExceeded, $"The value passed to output() is larger than {Limits.MaxOutputBytes} bytes.");
-            }
-
-            if (Encoding.UTF8.GetByteCount(console) > Limits.MaxConsoleBytes)
-            {
-                console = Utf8Text.Truncate(console, Limits.MaxConsoleBytes);
-                truncated = true;
+                throw ScriptFailure.WithConsole(
+                    new LocalMcpException(ErrorCode.LimitExceeded, $"The value passed to output() is larger than {Limits.MaxOutputBytes} bytes."),
+                    console,
+                    truncated);
             }
 
             return new ScriptResult(output, console, truncated, 0);
         }
 
+        /// <summary>
+        /// The error a <c>failed</c> message stands for, with the console the worker captured
+        /// before the failure (validated and capped like <c>done</c>'s) in its details.
+        /// </summary>
         private async Task<LocalMcpException> FailedAsync(JsonObject message)
         {
-            IpcMessage.AllowOnly(message, "code", "message");
+            IpcMessage.AllowOnly(message, "code", "message", "console", "console_truncated");
             var code = IpcMessage.ParseCode(IpcMessage.RequiredString(message, "code"));
             var text = IpcMessage.RequiredString(message, "message");
             if (text.Length > MaxMessageChars)
@@ -343,6 +350,23 @@ internal sealed partial class WorkerScriptRunner : IScriptRunner
                 text = string.Concat(text.AsSpan(0, MaxMessageChars), "...");
             }
 
+            var console = IpcMessage.OptionalString(message, "console");
+            var truncated = false;
+            if (console is not null)
+            {
+                (console, truncated) = CappedConsole(console, IpcMessage.RequiredBoolean(message, "console_truncated"));
+            }
+            else if (message.ContainsKey("console_truncated"))
+            {
+                throw new IpcProtocolException("Property 'console_truncated' without 'console'.");
+            }
+
+            var error = await FailureAsync(code, text).ConfigureAwait(false);
+            return ScriptFailure.WithConsole(error, console, truncated);
+        }
+
+        private async Task<LocalMcpException> FailureAsync(ErrorCode code, string text)
+        {
             switch (code)
             {
                 case ErrorCode.ScriptError or ErrorCode.Timeout or ErrorCode.Usage:
@@ -364,6 +388,12 @@ internal sealed partial class WorkerScriptRunner : IScriptRunner
                     throw new IpcProtocolException($"The worker reported code {code.ToWire()}, which a run cannot end with.");
             }
         }
+
+        /// <summary>The worker's console text cut to <see cref="ScriptLimits.MaxConsoleBytes"/>; the worker is not trusted to have done so.</summary>
+        private (string Console, bool Truncated) CappedConsole(string console, bool truncated) =>
+            Encoding.UTF8.GetByteCount(console) > Limits.MaxConsoleBytes
+                ? (Utf8Text.Truncate(console, Limits.MaxConsoleBytes), true)
+                : (console, truncated);
 
         /// <summary>The worker ended without a final message.</summary>
         private async Task<ScriptResult> CrashedAsync()
