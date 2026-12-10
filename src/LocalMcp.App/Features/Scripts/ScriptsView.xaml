@@ -1,0 +1,229 @@
+<UserControl x:Class="LocalMcp.App.Features.Scripts.ScriptsView"
+             x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:LocalMcp.App.Features.Scripts">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+        <Style x:Key="Label" TargetType="TextBlock">
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="0,10,0,3" />
+        </Style>
+        <Style x:Key="Hint" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{x:Static SystemColors.GrayTextBrush}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Margin" Value="0,2,0,0" />
+        </Style>
+        <Style x:Key="Section" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="0,18,0,0" />
+        </Style>
+        <!-- Collapsed while the bound text is null. -->
+        <Style x:Key="ShownWhenSet" TargetType="FrameworkElement">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="{x:Null}">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style TargetType="TextBox">
+            <Setter Property="Padding" Value="3,2" />
+        </Style>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="260" />
+            <ColumnDefinition Width="16" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- Script list -->
+        <DockPanel Grid.Column="0">
+            <TextBlock DockPanel.Dock="Top" Text="Scripts" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,4" />
+            <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}" Margin="0,0,0,8"
+                       Text="Scripts you saved after reviewing them. Agents can run them by name with arguments, but cannot create or change them." />
+            <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,8,0,0">
+                <Button Content="Add script" Command="{Binding AddCommand}" Padding="10,3" />
+                <Button Content="Remove" Command="{Binding RemoveCommand}" Padding="10,3" Margin="8,0,0,0" />
+            </StackPanel>
+            <Border DockPanel.Dock="Bottom" BorderBrush="Firebrick" BorderThickness="1" Background="#FFFDF0F0" Padding="6" Margin="0,8,0,0"
+                    Tag="{Binding ErrorMessage}" Style="{StaticResource ShownWhenSet}">
+                <TextBlock Text="{Binding ErrorMessage}" Foreground="Firebrick" TextWrapping="Wrap" />
+            </Border>
+            <Grid>
+                <ListBox ItemsSource="{Binding Scripts}" SelectedItem="{Binding SelectedScript}"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate DataType="{x:Type local:ScriptListItem}">
+                            <StackPanel Margin="2,3">
+                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{Binding DescriptionPreview}" Foreground="{x:Static SystemColors.GrayTextBrush}"
+                                           TextTrimming="CharacterEllipsis" ToolTip="{Binding Script.Description}" />
+                                <TextBlock Text="{Binding UpdatedText}" Foreground="{x:Static SystemColors.GrayTextBrush}" FontSize="11" />
+                                <TextBlock Text="Writes without asking" Foreground="Firebrick"
+                                           ToolTip="conn.exec calls of this script skip the approval prompt on profiles in 'ask' mode."
+                                           Visibility="{Binding AllowWritesWithoutAsking, Converter={StaticResource BoolToVisibility}}" />
+                                <TextBlock Text="Disabled for agents" Foreground="DarkOrange">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding EnabledForAgents}" Value="False">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <TextBlock Text="No scripts saved yet." Foreground="{x:Static SystemColors.GrayTextBrush}"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Scripts.Count}" Value="0">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </Grid>
+        </DockPanel>
+
+        <!-- Editor -->
+        <TextBlock Grid.Column="2" Foreground="{x:Static SystemColors.GrayTextBrush}" TextWrapping="Wrap"
+                   VerticalAlignment="Top" Margin="0,40,0,0" MaxWidth="520" HorizontalAlignment="Left"
+                   Text="Select a script, or click 'Add script'. You can also save a run_js call from the Activity page with 'Save as script...'.">
+            <TextBlock.Style>
+                <Style TargetType="TextBlock">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding Editor}" Value="{x:Null}">
+                            <Setter Property="Visibility" Value="Visible" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </TextBlock.Style>
+        </TextBlock>
+        <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto" Tag="{Binding Editor}" Style="{StaticResource ShownWhenSet}">
+            <StackPanel DataContext="{Binding Editor}" Margin="0,0,12,12" MaxWidth="760" HorizontalAlignment="Stretch">
+                <TextBlock Text="{Binding Heading}" FontSize="20" FontWeight="SemiBold" />
+                <Border BorderBrush="SteelBlue" BorderThickness="1" Background="#FFEEF5FB" Padding="8" Margin="0,8,0,0"
+                        Tag="{Binding Notice}" Style="{StaticResource ShownWhenSet}">
+                    <TextBlock Text="{Binding Notice}" TextWrapping="Wrap" />
+                </Border>
+
+                <TextBlock Style="{StaticResource Label}" Text="Name" />
+                <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" Width="300" HorizontalAlignment="Left" />
+                <TextBlock Style="{StaticResource Hint}" Text="Letters, digits, '.', '_' and '-'. Agents run the script by this name." />
+
+                <TextBlock Style="{StaticResource Label}" Text="Description" />
+                <TextBox Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap"
+                         MinHeight="54" VerticalScrollBarVisibility="Auto" />
+                <TextBlock Style="{StaticResource Hint}" Text="Agents see this text. Say what the script does, what it returns and when to use it." />
+
+                <TextBlock Style="{StaticResource Section}" Text="Parameters" />
+                <TextBlock Style="{StaticResource Hint}"
+                           Text="Agents see these too. They pass the values in the args array: the first parameter is args[0], the second args[1], and so on." />
+                <TextBlock Text="No parameters." Margin="0,8,0,0"
+                           Foreground="{x:Static SystemColors.GrayTextBrush}" FontStyle="Italic">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Parameters.Count}" Value="0">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+                <Grid Margin="0,8,0,2">
+                    <Grid.Style>
+                        <Style TargetType="Grid">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Parameters.Count}" Value="0">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Grid.Style>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="150" />
+                        <ColumnDefinition Width="6" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="6" />
+                        <ColumnDefinition Width="70" />
+                        <ColumnDefinition Width="70" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="Name" FontWeight="SemiBold" />
+                    <TextBlock Grid.Column="2" Text="Description" FontWeight="SemiBold" />
+                    <TextBlock Grid.Column="4" Text="Required" FontWeight="SemiBold" />
+                </Grid>
+                <ItemsControl ItemsSource="{Binding Parameters}" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type local:ScriptParameterRow}">
+                            <Grid Margin="0,2">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="150" />
+                                    <ColumnDefinition Width="6" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="6" />
+                                    <ColumnDefinition Width="70" />
+                                    <ColumnDefinition Width="70" />
+                                </Grid.ColumnDefinitions>
+                                <TextBox Grid.Column="0" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" FontFamily="Consolas" />
+                                <TextBox Grid.Column="2" Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}" />
+                                <CheckBox Grid.Column="4" IsChecked="{Binding Required}" VerticalAlignment="Center" HorizontalAlignment="Center"
+                                          AutomationProperties.Name="Required" />
+                                <Button Grid.Column="5" Content="Remove" Padding="6,1" Margin="4,0,0,0"
+                                        Command="{Binding DataContext.RemoveParameterCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                        CommandParameter="{Binding}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Button Content="Add parameter" Command="{Binding AddParameterCommand}" Padding="10,2" Margin="0,6,0,0" HorizontalAlignment="Left" />
+
+                <TextBlock Style="{StaticResource Section}" Text="Source" />
+                <TextBox Text="{Binding Source, UpdateSourceTrigger=PropertyChanged}" FontFamily="Consolas"
+                         AcceptsReturn="True" AcceptsTab="True" TextWrapping="NoWrap" Margin="0,6,0,0"
+                         MinHeight="160" MaxHeight="460" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" />
+                <TextBlock Style="{StaticResource Hint}"
+                           Text="Runs exactly like run_js: the same sandbox, limits and host API (open, conn.query, conn.exec, workspace.query, args, output, console.log)." />
+
+                <TextBlock Style="{StaticResource Section}" Text="Availability" />
+                <CheckBox Content="Enabled for agents" IsChecked="{Binding EnabledForAgents}" Margin="0,6,0,0" />
+                <TextBlock Style="{StaticResource Hint}" Text="When off, agents do not see this script and cannot run it." />
+
+                <CheckBox Content="Allow writes without asking" IsChecked="{Binding AllowWritesWithoutAsking}" Margin="0,10,0,0" />
+                <Border BorderBrush="DarkOrange" BorderThickness="1" Background="#FFFFF6E8" Padding="8" Margin="0,4,0,0">
+                    <StackPanel>
+                        <TextBlock Text="{x:Static local:ScriptEditorViewModel.AllowWritesWarning}" TextWrapping="Wrap" />
+                        <TextBlock Text="The source changed since this was turned on. Saving asks you to confirm it for the new source; otherwise it is turned off."
+                                   TextWrapping="Wrap" FontWeight="SemiBold" Foreground="Firebrick" Margin="0,6,0,0"
+                                   Visibility="{Binding SourceChangedSinceApproval, Converter={StaticResource BoolToVisibility}}" />
+                    </StackPanel>
+                </Border>
+
+                <Border BorderBrush="Firebrick" BorderThickness="1" Background="#FFFDF0F0" Padding="8" Margin="0,16,0,0"
+                        Tag="{Binding ErrorMessage}" Style="{StaticResource ShownWhenSet}">
+                    <TextBlock Text="{Binding ErrorMessage}" Foreground="Firebrick" TextWrapping="Wrap" />
+                </Border>
+                <TextBlock Text="{Binding InfoMessage}" Foreground="ForestGreen" TextWrapping="Wrap" Margin="0,12,0,0"
+                           Tag="{Binding InfoMessage}" Style="{StaticResource ShownWhenSet}" />
+
+                <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+                    <Button Content="Save" Command="{Binding SaveCommand}" Padding="18,4" />
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

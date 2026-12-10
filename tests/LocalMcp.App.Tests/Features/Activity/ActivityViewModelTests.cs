@@ -1,5 +1,7 @@
 using System.Collections.Concurrent;
 using LocalMcp.App.Features.Activity;
+using LocalMcp.App.Features.Scripts;
+using LocalMcp.App.Tests.Features.Scripts;
 using LocalMcp.Core.Contracts;
 using LocalMcp.Testing;
 using Microsoft.Extensions.Time.Testing;
@@ -225,6 +227,104 @@ public sealed class ActivityViewModelTests
         Assert.False(ActivityViewModel.Matches(new ActivityFilter { To = Now - TimeSpan.FromHours(1) }, e));
         Assert.False(ActivityViewModel.Matches(new ActivityFilter { FailuresOnly = true }, e));
         Assert.False(ActivityViewModel.Matches(new ActivityFilter { Profile = "crm" }, e));
+    }
+
+    [Fact]
+    public async Task Save_as_script_opens_the_scripts_page_with_the_run_js_source()
+    {
+        const string source = "const rows = open('shop').query('SELECT id FROM orders WHERE total > ?', [args[0]]);\noutput(rows.length);";
+        await SeedAsync(Entry(TimeSpan.FromMinutes(1), tool: "run_js", profile: null, statement: source, parameters: "[100]"));
+        var library = new InMemoryScriptLibrary();
+        var confirm = new RecordingConfirmation();
+        var page = new FakeScriptsPage(library, confirm);
+        var handoff = new ScriptDraftHandoff(page);
+        page.Handoff = handoff;
+        using var vm = new ActivityViewModel(_log, _time, handoff);
+        await vm.LoadAsync();
+
+        Assert.False(vm.CanSaveSelectedAsScript);
+        Assert.False(vm.SaveAsScriptCommand.CanExecute(null));
+
+        vm.SelectedEntry = vm.Entries.Single();
+        Assert.True(vm.CanSaveSelectedAsScript);
+        Assert.True(vm.SaveAsScriptCommand.CanExecute(null));
+
+        vm.SaveAsScriptCommand.Execute(null);
+
+        Assert.Equal(1, page.Shown);
+        Assert.Null(vm.ErrorMessage);
+        var editor = page.Page!.Editor!;
+        Assert.True(editor.IsNew);
+        Assert.Equal(source, editor.Source);
+        Assert.Equal(string.Empty, editor.Name);
+        Assert.False(editor.AllowWritesWithoutAsking);
+        Assert.Empty(editor.Parameters);
+        Assert.Null(handoff.TakePending());
+        Assert.Empty(await library.ListAsync(Ct));
+    }
+
+    [Fact]
+    public async Task Save_as_script_is_offered_only_for_run_js_entries_with_a_source()
+    {
+        await SeedAsync(
+            Entry(TimeSpan.FromMinutes(1), tool: "db_query", statement: "SELECT 1"),
+            Entry(TimeSpan.FromMinutes(2), tool: "run_js/query", statement: "SELECT id FROM orders"),
+            Entry(TimeSpan.FromMinutes(3), tool: "db_exec", statement: "UPDATE orders SET x = 1"),
+            Entry(TimeSpan.FromMinutes(4), tool: "run_js", statement: null),
+            Entry(TimeSpan.FromMinutes(5), tool: "RUN_JS", statement: "output(1);"),
+            Entry(TimeSpan.FromMinutes(6), tool: "run_js", statement: "output(1);", error: ErrorCode.ScriptError));
+        var page = new FakeScriptsPage(new InMemoryScriptLibrary(), new RecordingConfirmation());
+        var handoff = new ScriptDraftHandoff(page);
+        page.Handoff = handoff;
+        using var vm = new ActivityViewModel(_log, _time, handoff);
+        await vm.LoadAsync();
+
+        var offered = new List<string>();
+        foreach (var row in vm.Entries)
+        {
+            vm.SelectedEntry = row;
+            Assert.Equal(vm.CanSaveSelectedAsScript, vm.SaveAsScriptCommand.CanExecute(null));
+            if (vm.CanSaveSelectedAsScript)
+            {
+                offered.Add(row.Tool);
+            }
+            else
+            {
+                vm.SaveAsScriptCommand.Execute(null);
+            }
+        }
+
+        // A failed run_js call can be saved too: the user may fix the source before saving.
+        Assert.Equal(["run_js"], offered);
+        Assert.Equal(0, page.Shown);
+    }
+
+    [Fact]
+    public async Task Save_as_script_is_not_offered_without_the_scripts_page()
+    {
+        await SeedAsync(Entry(TimeSpan.FromMinutes(1), tool: "run_js", statement: "output(1);"));
+        using var vm = new ActivityViewModel(_log, _time);
+        await vm.LoadAsync();
+
+        vm.SelectedEntry = vm.Entries.Single();
+
+        Assert.True(vm.SelectedEntry.CanSaveAsScript);
+        Assert.False(vm.CanSaveSelectedAsScript);
+        Assert.False(vm.SaveAsScriptCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task Save_as_script_reports_a_page_that_cannot_be_shown()
+    {
+        await SeedAsync(Entry(TimeSpan.FromMinutes(1), tool: "run_js", statement: "output(1);"));
+        var page = new FakeScriptsPage(new InMemoryScriptLibrary(), new RecordingConfirmation()) { Available = false };
+        using var vm = new ActivityViewModel(_log, _time, new ScriptDraftHandoff(page));
+        await vm.LoadAsync();
+        vm.SelectedEntry = vm.Entries.Single();
+
+        vm.SaveAsScriptCommand.Execute(null);
+
+        Assert.Equal("The Scripts page could not be opened.", vm.ErrorMessage);
     }
 
     /// <summary>A UI-thread stand-in: posts are queued until the test pumps them.</summary>
