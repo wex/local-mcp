@@ -18,7 +18,7 @@ public enum OAuthClientAuthMethod
 /// <summary>A client registered through dynamic client registration (RFC 7591). Not yet approved by the user.</summary>
 /// <param name="ClientId">The issued client id (not secret).</param>
 /// <param name="ClientName">The name it registered with, cleaned; display only, not verified.</param>
-/// <param name="RedirectUris">Its redirect URIs, each on <see cref="OAuthRedirectHosts.BuiltIn"/>.</param>
+/// <param name="RedirectUris">Its redirect URIs, each on an allowed host (<see cref="OAuthRedirectHosts"/>) when it registered.</param>
 /// <param name="AuthMethod">How it authenticates at the token endpoint.</param>
 /// <param name="RegisteredAt">When it registered.</param>
 public sealed record OAuthRegistration(string ClientId, string ClientName, IReadOnlyList<string> RedirectUris, OAuthClientAuthMethod AuthMethod, DateTimeOffset RegisteredAt)
@@ -100,6 +100,12 @@ public sealed record OAuthRefreshResult(OAuthRefreshStatus Status, OAuthTokens? 
     public static OAuthRefreshResult Invalid { get; } = new(OAuthRefreshStatus.Invalid, null);
 
     public static OAuthRefreshResult Reused { get; } = new(OAuthRefreshStatus.Reused, null);
+
+    /// <summary>
+    /// Whether the tokens were issued for the previous refresh token within the grace period
+    /// (<see cref="OAuthGrantStore.RefreshGracePeriod"/>), a client retrying after a lost response.
+    /// </summary>
+    public bool Retried { get; init; }
 
     public override string ToString() => Status.ToString();
 }

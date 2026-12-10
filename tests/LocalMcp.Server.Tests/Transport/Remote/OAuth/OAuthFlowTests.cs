@@ -509,6 +509,8 @@ public sealed class OAuthFlowTests
         var newAccess = second.GetProperty("access_token").GetString()!;
         var newRefresh = second.GetProperty("refresh_token").GetString()!;
 
+        // After the grace period (a retry of a lost response would be inside it).
+        host.Time.Advance(LocalMcp.Core.Clients.OAuth.OAuthGrantStore.RefreshGracePeriod);
         var (status, body) = await RefreshAsync(host, oldRefresh);
 
         Assert.Equal(HttpStatusCode.BadRequest, status);

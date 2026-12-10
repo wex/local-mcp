@@ -151,6 +151,11 @@ internal sealed partial class OAuthAuthorizationServer
         switch (result.Status)
         {
             case OAuthRefreshStatus.Issued:
+                if (result.Retried)
+                {
+                    LogRefreshRetried(_logger, result.Tokens!.Client.Label);
+                }
+
                 LogTokensIssued(_logger, result.Tokens!.Client.Label, "refresh_token");
                 await WriteTokensAsync(context, result.Tokens).ConfigureAwait(false);
                 break;
@@ -291,5 +296,8 @@ internal sealed partial class OAuthAuthorizationServer
     [LoggerMessage(EventId = 5323, Level = LogLevel.Warning, Message = "OAuth: a rotated refresh token was presented again; its grant is revoked.")]
     private static partial void LogRefreshReused(ILogger logger);
 
-    private sealed record TokenFailure(int Status, string Error, string Description, string Reason);
+    [LoggerMessage(EventId = 5324, Level = LogLevel.Information, Message = "OAuth: '{Label}' retried a refresh with its previous refresh token within the grace period; the unused newer one is revoked.")]
+    private static partial void LogRefreshRetried(ILogger logger, string label);
+
+        private sealed record TokenFailure(int Status, string Error, string Description, string Reason);
 }

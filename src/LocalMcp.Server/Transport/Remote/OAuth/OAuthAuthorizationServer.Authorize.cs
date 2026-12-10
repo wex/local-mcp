@@ -67,13 +67,15 @@ internal sealed partial class OAuthAuthorizationServer
             return;
         }
 
-        if (!known.RedirectUris.Contains(redirectUri, StringComparer.Ordinal) || OAuthRedirectHosts.Host(redirectUri) is not { } redirectHost)
+        // The current list: a host the user took off stops its clients here, at their next authorization.
+        var extraHosts = ExtraRedirectHosts();
+        if (!known.RedirectUris.Contains(redirectUri, StringComparer.Ordinal) || OAuthRedirectHosts.Host(redirectUri, extraHosts) is not { } redirectHost)
         {
             await RefuseAsync(
                 context,
                 StatusCodes.Status400BadRequest,
                 "Redirect not allowed",
-                $"The redirect URI is not registered for this client, or is not on a host local-mcp sends codes to ({string.Join(", ", OAuthRedirectHosts.BuiltIn)}).",
+                $"The redirect URI is not registered for this client, or is not on a host local-mcp sends codes to ({OAuthRedirectHosts.Describe(extraHosts)}).",
                 "redirect URI not allowed").ConfigureAwait(false);
             return;
         }

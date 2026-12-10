@@ -2,6 +2,7 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LocalMcp.App.Localization;
+using LocalMcp.Core.Clients.OAuth;
 using LocalMcp.Core.Contracts;
 
 namespace LocalMcp.App.Features.Clients;
@@ -33,6 +34,15 @@ internal sealed partial class ConsentPromptViewModel : ObservableObject
     public string ClientId => Request.ClientId;
 
     public string RedirectHost => Request.RedirectHost;
+
+    /// <summary>
+    /// Whether the client's redirect host is one the user added (a Microsoft host or an own one)
+    /// rather than a built-in one (PLAN 7e): the dialog then says so.
+    /// </summary>
+    public bool IsExtraRedirectHost => !OAuthRedirectHosts.IsBuiltIn(RedirectHost);
+
+    /// <summary>The notice shown when <see cref="IsExtraRedirectHost"/>.</summary>
+    public string ExtraRedirectHostNotice => T.Format("Clients.RedirectHostsConsentNotice", RedirectHost);
 
     public string Code => Request.Code;
 

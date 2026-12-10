@@ -218,4 +218,41 @@ Click "Connect a client" here first: ChatGPT can register and sign in only while
   <data name="RequestedAt" xml:space="preserve"><value>Requested at</value></data>
   <data name="NameInLocalMcp" xml:space="preserve"><value>Name in local-mcp</value></data>
   <data name="NameHint" xml:space="preserve"><value>Shown in the activity log and approval prompts. Letters A-Z, digits, &apos;.&apos;, &apos;_&apos; and &apos;-&apos;.</value></data>
+  <!-- WP 7B: Advanced (lockout) and RedirectHosts (OAuth redirect hosts). -->
+  <data name="AdvancedTitle" xml:space="preserve"><value>Advanced</value></data>
+  <data name="AdvancedLockoutTitle" xml:space="preserve"><value>Lock after failed sign-ins</value></data>
+  <data name="AdvancedLockoutHint" xml:space="preserve"><value>Too many failed sign-ins in a short time lock the remote listener for every client, because every request arrives through the tunnel. Changes apply at once: the listener keeps running and remote sessions continue.</value></data>
+  <data name="AdvancedMaxFailed" xml:space="preserve"><value>Failed sign-ins before the lock</value></data>
+  <data name="AdvancedWindowSeconds" xml:space="preserve"><value>Counted over (seconds)</value></data>
+  <data name="AdvancedLockMinutes" xml:space="preserve"><value>Lock lasts (minutes)</value></data>
+  <data name="AdvancedDefaultsHint" xml:space="preserve"><value>Defaults: {0} failed sign-ins within {1} seconds lock the listener for {2} minutes.</value></data>
+  <data name="AdvancedRestoreDefaults" xml:space="preserve"><value>Restore defaults</value></data>
+  <data name="AdvancedMaxFailedError" xml:space="preserve"><value>The number of failed sign-ins must be a whole number from {0} to {1}.</value></data>
+  <data name="AdvancedWindowError" xml:space="preserve"><value>The counting period must be a whole number of seconds from {0} to {1}.</value></data>
+  <data name="AdvancedLockError" xml:space="preserve"><value>The lock must last a whole number of minutes from {0} to {1}.</value></data>
+  <data name="AdvancedSaved" xml:space="preserve"><value>Saved. The new limits apply at once; remote sessions continue.</value></data>
+  <data name="RedirectHostsTitle" xml:space="preserve"><value>OAuth redirect hosts</value></data>
+  <data name="RedirectHostsIntro" xml:space="preserve"><value>After sign-in, local-mcp sends the authorization code only to these hosts. Each host you add lets the clients that return there ask to connect; you still approve every client here, while the pairing window is open.</value></data>
+  <data name="RedirectHostsBuiltIn" xml:space="preserve"><value>Built in:</value></data>
+  <data name="RedirectHostsMicrosoft" xml:space="preserve"><value>Microsoft (off until you turn them on)</value></data>
+  <data name="RedirectHostsNotVerified" xml:space="preserve"><value>These hosts come from Microsoft&apos;s documentation and have not been verified with a real account. Turn one on only if you connect that Microsoft product.</value></data>
+  <data name="RedirectHostsCopilotStudio" xml:space="preserve"><value>Copilot Studio and Power Platform custom connectors</value></data>
+  <data name="RedirectHostsM365" xml:space="preserve"><value>Microsoft 365 Copilot agents (Teams developer portal)</value></data>
+  <data name="RedirectHostsRedirectUri" xml:space="preserve"><value>Redirect URI: {0}</value></data>
+  <data name="RedirectHostsDocumentation" xml:space="preserve"><value>Documented at {0}</value></data>
+  <data name="RedirectHostsOwn" xml:space="preserve"><value>Your own hosts</value></data>
+  <data name="RedirectHostsOwnHint" xml:space="preserve"><value>Exact host names such as login.example.com, for HTTPS redirects only. No IP addresses, localhost or wildcards; subdomains are not included.</value></data>
+  <data name="RedirectHostsNone" xml:space="preserve"><value>No own hosts.</value></data>
+  <data name="RedirectHostsAdd" xml:space="preserve"><value>Add</value></data>
+  <data name="RedirectHostsRemove" xml:space="preserve"><value>Remove</value></data>
+  <data name="RedirectHostsUnsaved" xml:space="preserve"><value>Not saved yet.</value></data>
+  <data name="RedirectHostsSaved" xml:space="preserve"><value>Saved. Clients that return to these hosts can ask to connect.</value></data>
+  <data name="RedirectHostsSavedRemoved" xml:space="preserve"><value>Saved. Clients of the hosts you removed are refused at their next sign-in; to end their access now, revoke them in the list of remote clients.</value></data>
+  <data name="RedirectHostsEnterHost" xml:space="preserve"><value>Enter a host name, such as login.example.com.</value></data>
+  <data name="RedirectHostsInvalid" xml:space="preserve"><value>&apos;{0}&apos; is not a host name local-mcp can send codes to. Enter an exact host such as login.example.com: no http://, port, path, IP address, localhost or wildcard.</value></data>
+  <data name="RedirectHostsAlreadyBuiltIn" xml:space="preserve"><value>{0} is built in and always allowed.</value></data>
+  <data name="RedirectHostsUseChoice" xml:space="preserve"><value>{0} is in Microsoft&apos;s list above: tick it there.</value></data>
+  <data name="RedirectHostsDuplicate" xml:space="preserve"><value>{0} is already on the list.</value></data>
+  <data name="RedirectHostsTooMany" xml:space="preserve"><value>At most {0} extra hosts can be allowed.</value></data>
+  <data name="RedirectHostsConsentNotice" xml:space="preserve"><value>{0} is not one of the hosts built into local-mcp: it was added on the Clients page. Approve only if you are connecting a client that signs in through {0}.</value></data>
 </root>

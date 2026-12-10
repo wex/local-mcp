@@ -95,7 +95,11 @@ internal sealed class JsonRemoteAccessSettings : IRemoteAccessSettings, IDisposa
         }
 
         // A copy, so a caller changing its list afterwards cannot change the stored settings.
-        options = options with { AllowedHostRewrites = [.. options.AllowedHostRewrites.Select(h => h.Trim())] };
+        options = options with
+        {
+            AllowedHostRewrites = [.. options.AllowedHostRewrites.Select(h => h.Trim())],
+            ExtraRedirectHosts = [.. options.ExtraRedirectHosts],
+        };
 
         await _saveGate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
@@ -259,6 +263,20 @@ internal sealed class RemoteAccessSettingsDto
 
     public TimeSpan? IdleTimeout { get; set; }
 
+    /// <summary>Failed credentials before the lock (PLAN 7e). Absent in files from before Wave 7: the default.</summary>
+    public int? MaxFailedAuth { get; set; }
+
+    /// <summary>Window the failures are counted in. Absent in older files: the default.</summary>
+    public TimeSpan? FailedAuthWindow { get; set; }
+
+    /// <summary>How long the lock lasts. Absent in older files: the default.</summary>
+    public TimeSpan? LockDuration { get; set; }
+
+#pragma warning disable CA2227 // A DTO for System.Text.Json.
+    /// <summary>Extra OAuth redirect hosts (PLAN 7e). Absent in older files: none.</summary>
+    public List<string>? ExtraRedirectHosts { get; set; }
+#pragma warning restore CA2227
+
     public static RemoteAccessSettingsDto From(RemoteAccessOptions options) => new()
     {
         SchemaVersion = CurrentSchemaVersion,
@@ -267,6 +285,10 @@ internal sealed class RemoteAccessSettingsDto
         PublicBaseUrl = options.PublicBaseUrl,
         AllowedHostRewrites = [.. options.AllowedHostRewrites],
         IdleTimeout = options.IdleTimeout,
+        MaxFailedAuth = options.MaxFailedAuth,
+        FailedAuthWindow = options.FailedAuthWindow,
+        LockDuration = options.LockDuration,
+        ExtraRedirectHosts = [.. options.ExtraRedirectHosts],
     };
 
     public RemoteAccessOptions ToOptions(RemoteAccessOptions defaults) => defaults with
@@ -276,6 +298,10 @@ internal sealed class RemoteAccessSettingsDto
         PublicBaseUrl = string.IsNullOrWhiteSpace(PublicBaseUrl) ? defaults.PublicBaseUrl : PublicBaseUrl,
         AllowedHostRewrites = AllowedHostRewrites is null ? defaults.AllowedHostRewrites : [.. AllowedHostRewrites],
         IdleTimeout = IdleTimeout ?? defaults.IdleTimeout,
+        MaxFailedAuth = MaxFailedAuth ?? defaults.MaxFailedAuth,
+        FailedAuthWindow = FailedAuthWindow ?? defaults.FailedAuthWindow,
+        LockDuration = LockDuration ?? defaults.LockDuration,
+        ExtraRedirectHosts = ExtraRedirectHosts is null ? defaults.ExtraRedirectHosts : [.. ExtraRedirectHosts],
     };
 }
 

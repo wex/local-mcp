@@ -104,7 +104,7 @@ internal sealed class OAuthTestHost : IAsyncDisposable
     private OAuthTestHost()
     {
         Pairing = new PairingWindow(Time);
-        Store = new OAuthGrantStore(_folder.Paths, Time, [Policies]);
+        Store = new OAuthGrantStore(_folder.Paths, Time, [Policies], [Settings]);
     }
 
     public FakeTimeProvider Time { get; } = new(new DateTimeOffset(2026, 12, 10, 12, 0, 0, TimeSpan.Zero));

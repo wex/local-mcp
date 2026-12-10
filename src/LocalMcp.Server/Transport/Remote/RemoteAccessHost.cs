@@ -145,6 +145,13 @@ internal sealed partial class RemoteAccessHost : IHostedService, IAsyncDisposabl
             }
 
             var wanted = _settings.Current;
+
+            // The lockout thresholds apply live: they never restart the listener or end sessions.
+            if (wanted.Check().Count == 0)
+            {
+                Lockout.Configure(wanted.MaxFailedAuth, wanted.FailedAuthWindow, wanted.LockDuration);
+            }
+
             if (!wanted.Enabled || wanted.PublicBaseUrl is null || wanted.Check().Count > 0)
             {
                 await StopEndpointAsync().ConfigureAwait(false);
@@ -228,6 +235,11 @@ internal sealed partial class RemoteAccessHost : IHostedService, IAsyncDisposabl
             "its credential was revoked").ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// Whether the running listener already serves <paramref name="a"/>. Only what the listener is
+    /// built from counts: the lockout thresholds (<see cref="FailedAuthLockout.Configure"/>) and the
+    /// extra redirect hosts (read at every OAuth request) change without a restart.
+    /// </summary>
     private static bool SameOptions(RemoteAccessOptions a, RemoteAccessOptions? b) =>
         b is not null
         && a.Enabled == b.Enabled

@@ -404,6 +404,54 @@
                     </StackPanel>
                 </Border>
 
+                <!-- Advanced: the failed sign-in lockout (PLAN 7e). DataContext is RemoteAccessAdvancedViewModel. -->
+                <Border Style="{StaticResource Card}" DataContext="{Binding Advanced}">
+                    <Expander Header="{l:T Clients.AdvancedTitle}" FontWeight="SemiBold">
+                        <StackPanel TextElement.FontWeight="Normal" Margin="0,6,0,0">
+                            <TextBlock Text="{l:T Clients.AdvancedLockoutTitle}" FontWeight="SemiBold" />
+                            <TextBlock Style="{StaticResource Hint}" Text="{l:T Clients.AdvancedLockoutHint}" Margin="0,2,0,0" />
+                            <Grid Margin="0,8,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="80" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <TextBlock Grid.Row="0" Text="{l:T Clients.AdvancedMaxFailed}" VerticalAlignment="Center" Margin="0,2,8,2" />
+                                <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding MaxFailedAuthText, UpdateSourceTrigger=PropertyChanged}" Padding="2" Margin="0,2" />
+                                <TextBlock Grid.Row="1" Text="{l:T Clients.AdvancedWindowSeconds}" VerticalAlignment="Center" Margin="0,2,8,2" />
+                                <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding FailedAuthWindowSecondsText, UpdateSourceTrigger=PropertyChanged}" Padding="2" Margin="0,2" />
+                                <TextBlock Grid.Row="2" Text="{l:T Clients.AdvancedLockMinutes}" VerticalAlignment="Center" Margin="0,2,8,2" />
+                                <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding LockMinutesText, UpdateSourceTrigger=PropertyChanged}" Padding="2" Margin="0,2" />
+                            </Grid>
+                            <TextBlock Style="{StaticResource Hint}" Text="{x:Static local:RemoteAccessAdvancedViewModel.LockoutDefaultsText}" Margin="0,4,0,0" />
+                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                <Button Content="{l:T Common.Save}" Command="{Binding SaveLockoutCommand}" Padding="16,3" />
+                                <Button Content="{l:T Clients.AdvancedRestoreDefaults}" Command="{Binding RestoreLockoutDefaultsCommand}" Padding="10,3" Margin="8,0,0,0" />
+                            </StackPanel>
+                            <TextBlock Text="{Binding LockoutMessage}" TextWrapping="Wrap" Margin="0,6,0,0">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Foreground" Value="ForestGreen" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding LockoutMessage}" Value="{x:Null}">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding LockoutMessageIsError}" Value="True">
+                                                <Setter Property="Foreground" Value="Firebrick" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </StackPanel>
+                    </Expander>
+                </Border>
+
                 <!-- The tunnel panel (WP 6A), when tunnel services are registered; set in code-behind. -->
                 <ContentControl x:Name="TunnelHost" Focusable="False" Margin="0,16,0,0" />
 
@@ -578,6 +626,80 @@
                                 </TextBlock>
                             </DockPanel>
                         </Border>
+                    </StackPanel>
+                </Border>
+
+                <!-- OAuth redirect hosts (PLAN 7e). DataContext is RemoteAccessAdvancedViewModel. -->
+                <Border Style="{StaticResource Card}" Visibility="{Binding HasOAuth, Converter={StaticResource BoolToVisibility}}">
+                    <StackPanel DataContext="{Binding Advanced}">
+                        <TextBlock Text="{l:T Clients.RedirectHostsTitle}" FontSize="16" FontWeight="SemiBold" />
+                        <TextBlock Style="{StaticResource Hint}" Text="{l:T Clients.RedirectHostsIntro}" Margin="0,2,0,0" />
+                        <TextBlock TextWrapping="Wrap" Margin="0,8,0,0">
+                            <Run Text="{l:T Clients.RedirectHostsBuiltIn}" FontWeight="SemiBold" />
+                            <Run Text="{x:Static local:RemoteAccessAdvancedViewModel.BuiltInHostsText}" FontFamily="Consolas" />
+                        </TextBlock>
+
+                        <TextBlock Text="{l:T Clients.RedirectHostsMicrosoft}" FontWeight="SemiBold" Margin="0,12,0,0" />
+                        <Border Background="#FFFFF8E1" BorderBrush="#FFE0C060" BorderThickness="1" Padding="8" Margin="0,4,0,0">
+                            <TextBlock TextWrapping="Wrap" Text="{l:T Clients.RedirectHostsNotVerified}" />
+                        </Border>
+                        <ItemsControl ItemsSource="{Binding MicrosoftHosts}" Margin="0,4,0,0" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Margin="0,6,0,0">
+                                        <CheckBox IsChecked="{Binding IsSelected}">
+                                            <TextBlock TextWrapping="Wrap">
+                                                <Run Text="{Binding Product, Mode=OneWay}" FontWeight="SemiBold" />
+                                                <Run Text="{Binding Host, Mode=OneWay}" FontFamily="Consolas" />
+                                            </TextBlock>
+                                        </CheckBox>
+                                        <TextBlock Style="{StaticResource Hint}" Text="{Binding RedirectUriText}" Margin="20,2,0,0" />
+                                        <TextBlock Style="{StaticResource Hint}" Text="{Binding DocumentationText}" Margin="20,0,0,0" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <TextBlock Text="{l:T Clients.RedirectHostsOwn}" FontWeight="SemiBold" Margin="0,12,0,0" />
+                        <TextBlock Style="{StaticResource Hint}" Text="{l:T Clients.RedirectHostsOwnHint}" Margin="0,2,0,0" />
+                        <TextBlock Style="{StaticResource Hint}" Text="{l:T Clients.RedirectHostsNone}" Margin="0,6,0,0"
+                                   Visibility="{Binding HasOwnHosts, Converter={StaticResource InverseBoolToVisibility}}" />
+                        <ItemsControl x:Name="OwnHostList" ItemsSource="{Binding OwnHosts}" Margin="0,4,0,0" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel Margin="0,2,0,0">
+                                        <Button DockPanel.Dock="Right" Content="{l:T Clients.RedirectHostsRemove}" Padding="10,1"
+                                                Command="{Binding DataContext.RemoveHostCommand, ElementName=OwnHostList}" CommandParameter="{Binding}" />
+                                        <TextBlock Text="{Binding}" FontFamily="Consolas" VerticalAlignment="Center" />
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <DockPanel Margin="0,6,0,0">
+                            <Button DockPanel.Dock="Right" Content="{l:T Clients.RedirectHostsAdd}" Command="{Binding AddHostCommand}" Padding="12,2" Margin="8,0,0,0" />
+                            <TextBox Text="{Binding NewHostText, UpdateSourceTrigger=PropertyChanged}" Padding="2" FontFamily="Consolas" />
+                        </DockPanel>
+
+                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                            <Button Content="{l:T Common.Save}" Command="{Binding SaveRedirectHostsCommand}" Padding="16,3" />
+                            <TextBlock Style="{StaticResource Hint}" Text="{l:T Clients.RedirectHostsUnsaved}" VerticalAlignment="Center" Margin="10,0,0,0"
+                                       Visibility="{Binding HasUnsavedHosts, Converter={StaticResource BoolToVisibility}}" />
+                        </StackPanel>
+                        <TextBlock Text="{Binding HostsMessage}" TextWrapping="Wrap" Margin="0,6,0,0">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Foreground" Value="ForestGreen" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding HostsMessage}" Value="{x:Null}">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding HostsMessageIsError}" Value="True">
+                                            <Setter Property="Foreground" Value="Firebrick" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
                     </StackPanel>
                 </Border>
 

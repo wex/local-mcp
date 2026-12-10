@@ -23,7 +23,10 @@ namespace LocalMcp.Core.Clients.OAuth;
 /// <c>ToString()</c>.</para>
 /// <para>Access tokens live <see cref="AccessTokenLifetime"/> and are bound to one resource
 /// (RFC 8707). Refresh tokens live <see cref="RefreshTokenLifetime"/> from their issue and rotate
-/// on every use; presenting a rotated one revokes its whole family (OAuth 2.1, 4.3.1).</para>
+/// on every use; presenting a rotated one revokes its whole family (OAuth 2.1, 4.3.1), with one
+/// exception, the grace period (<see cref="RefreshGracePeriod"/>): a client whose refresh
+/// response was lost may present the token it just rotated once more (see
+/// <see cref="RefreshAsync"/>).</para>
 /// <para>A file that cannot be read or decrypted is never overwritten: every member fails with
 /// <see cref="ErrorCode.Internal"/> until the user moves it away, so OAuth clients are refused
 /// meanwhile.</para>
@@ -63,6 +66,13 @@ public sealed class OAuthGrantStore : IOAuthClientStore, IDisposable
 
     public static readonly TimeSpan RefreshTokenLifetime = TimeSpan.FromDays(30);
 
+    /// <summary>
+    /// How long after its rotation the immediately previous refresh token is still accepted,
+    /// once, while its successor is unused (a retry after a lost token response). Fixed, not a
+    /// setting (PLAN 7e).
+    /// </summary>
+    public static readonly TimeSpan RefreshGracePeriod = TimeSpan.FromMinutes(2);
+
     /// <summary>A registration no client was approved with is forgotten after this long.</summary>
     public static readonly TimeSpan PendingRegistrationLifetime = TimeSpan.FromHours(24);
 
@@ -74,6 +84,7 @@ public sealed class OAuthGrantStore : IOAuthClientStore, IDisposable
 
     private readonly TimeProvider _time;
     private readonly IClientPolicyStore? _policies;
+    private readonly IRemoteAccessSettings? _settings;
     private readonly SemaphoreSlim _gate = new(1, 1);
     private GrantsFileDto? _state;
 
@@ -84,14 +95,31 @@ public sealed class OAuthGrantStore : IOAuthClientStore, IDisposable
     /// without one. Without it, approving fails and revoking leaves policies alone.
     /// </param>
     public OAuthGrantStore(AppPaths paths, TimeProvider time, IEnumerable<IClientPolicyStore> policies)
+        : this(paths, time, policies, [])
+    {
+    }
+
+    /// <param name="paths">Where the file lives.</param>
+    /// <param name="time">Clock for lifetimes and last-used times.</param>
+    /// <param name="policies">The client policy store (WP 5B), as a sequence; see the other constructor.</param>
+    /// <param name="settings">
+    /// The remote access settings, whose <see cref="RemoteAccessOptions.ExtraRedirectHosts"/> are
+    /// read at every registration and approval. Without them only the built-in hosts are allowed.
+    /// </param>
+    public OAuthGrantStore(AppPaths paths, TimeProvider time, IEnumerable<IClientPolicyStore> policies, IEnumerable<IRemoteAccessSettings> settings)
     {
         ArgumentNullException.ThrowIfNull(paths);
         ArgumentNullException.ThrowIfNull(time);
         ArgumentNullException.ThrowIfNull(policies);
+        ArgumentNullException.ThrowIfNull(settings);
         FilePath = Path.Combine(paths.SettingsDirectory, FileName);
         _time = time;
         _policies = policies.LastOrDefault();
+        _settings = settings.LastOrDefault();
     }
+
+    /// <summary>The user's extra redirect hosts as they are now (none without settings).</summary>
+    public IReadOnlyList<string> ExtraRedirectHosts() => _settings?.Current.ExtraRedirectHosts ?? [];
 
     /// <inheritdoc/>
     /// <remarks>Also raised when a grant is revoked because a rotated refresh token came back.</remarks>
@@ -132,9 +160,12 @@ public sealed class OAuthGrantStore : IOAuthClientStore, IDisposable
             throw new LocalMcpException(ErrorCode.Usage, $"A client needs between 1 and {MaxRedirectUris} redirect URIs.");
         }
 
-        if (redirectUris.Any(u => !OAuthRedirectHosts.IsAllowed(u)))
+        var extraHosts = ExtraRedirectHosts();
+        if (redirectUris.Any(u => !OAuthRedirectHosts.IsAllowed(u, extraHosts)))
         {
-            throw new LocalMcpException(ErrorCode.Usage, "A redirect URI is not on a host local-mcp sends authorization codes to.");
+            throw new LocalMcpException(
+                ErrorCode.Usage,
+                $"A redirect URI is not on a host local-mcp sends authorization codes to ({OAuthRedirectHosts.Describe(extraHosts)}).");
         }
 
         var clientId = ClientIdPrefix + Base64Url(RandomNumberGenerator.GetBytes(18));
@@ -242,8 +273,11 @@ public sealed class OAuthGrantStore : IOAuthClientStore, IDisposable
             throw new LocalMcpException(ErrorCode.Usage, problem);
         }
 
-        var host = OAuthRedirectHosts.Host(redirectUri)
-            ?? throw new LocalMcpException(ErrorCode.Usage, "The redirect URI is not on a host local-mcp sends authorization codes to.");
+        var extraHosts = ExtraRedirectHosts();
+        var host = OAuthRedirectHosts.Host(redirectUri, extraHosts)
+            ?? throw new LocalMcpException(
+                ErrorCode.Usage,
+                $"The redirect URI is not on a host local-mcp sends authorization codes to ({OAuthRedirectHosts.Describe(extraHosts)}).");
         var policies = _policies ?? throw new LocalMcpException(ErrorCode.Internal, "Client policies are not available, so a client cannot be approved.");
         var stored = new StoredClient
         {
@@ -335,8 +369,19 @@ public sealed class OAuthGrantStore : IOAuthClientStore, IDisposable
 
     /// <summary>
     /// Rotates <paramref name="refreshToken"/>: on success the old one is dead and a new pair is
-    /// returned. A rotated token presented again revokes its family (<see cref="OAuthRefreshStatus.Reused"/>).
+    /// returned. A rotated token presented again revokes its family (<see cref="OAuthRefreshStatus.Reused"/>),
+    /// except in the grace period below.
     /// </summary>
+    /// <remarks>
+    /// <para><b>Grace period.</b> A client whose refresh response was lost (a network drop) still
+    /// holds the token it just rotated. That token, the family's immediately previous one, is
+    /// accepted once more if it comes back within <see cref="RefreshGracePeriod"/> of its rotation
+    /// and the newer refresh token has not been used: a new pair is issued, and the unused newer
+    /// refresh token and the access tokens issued with it die (presenting that one later is reuse).
+    /// Every other rotated token, a second use of the predecessor, one after the grace period,
+    /// after the newer token was used, or from another client or for another resource, revokes the
+    /// family as before.</para>
+    /// </remarks>
     /// <param name="refreshToken">The refresh token as presented.</param>
     /// <param name="clientId">The authenticated client; must be the one the grant was issued to.</param>
     /// <param name="resource">The requested resource, or null for the grant's own.</param>
@@ -364,6 +409,7 @@ public sealed class OAuthGrantStore : IOAuthClientStore, IDisposable
             var now = _time.GetUtcNow();
             StoredFamily? current = null;
             StoredFamily? rotated = null;
+            var rotatedIndex = -1;
             foreach (var family in next.Families)
             {
                 // No early exit: every stored hash is compared.
@@ -372,17 +418,26 @@ public sealed class OAuthGrantStore : IOAuthClientStore, IDisposable
                     current = family;
                 }
 
-                foreach (var old in family.Rotated)
+                for (var i = 0; i < family.Rotated.Count; i++)
                 {
-                    if (CryptographicOperations.FixedTimeEquals(old.Hash, hash))
+                    if (CryptographicOperations.FixedTimeEquals(family.Rotated[i].Hash, hash))
                     {
                         rotated = family;
+                        rotatedIndex = i;
                     }
                 }
             }
 
             if (rotated is not null)
             {
+                if (InGrace(next, rotated, rotatedIndex, clientId, canonical, now) is { } graceClient)
+                {
+                    var retried = RotateInGrace(next, rotated, graceClient, now);
+                    Prune(next);
+                    await CommitAsync(next, cancellationToken).ConfigureAwait(false);
+                    return new OAuthRefreshResult(OAuthRefreshStatus.Issued, retried) { Retried = true };
+                }
+
                 RemoveFamily(next, rotated.Id);
                 Prune(next);
                 await CommitAsync(next, cancellationToken).ConfigureAwait(false);
@@ -400,19 +455,17 @@ public sealed class OAuthGrantStore : IOAuthClientStore, IDisposable
                     return OAuthRefreshResult.Invalid;
                 }
 
-                var refresh = RefreshTokenPrefix + Base64Url(RandomNumberGenerator.GetBytes(SecretBytes));
-                current.Rotated.Insert(0, new StoredRotated { Hash = current.Hash, ExpiresAt = current.ExpiresAt });
-                if (current.Rotated.Count > MaxRotatedPerFamily)
+                foreach (var old in current.Rotated)
                 {
-                    current.Rotated.RemoveRange(MaxRotatedPerFamily, current.Rotated.Count - MaxRotatedPerFamily);
+                    // The newer token is in use: no rotated one is a retry any more.
+                    old.GraceUntil = null;
                 }
 
-                current.Hash = Hash(refresh);
-                current.ExpiresAt = now + RefreshTokenLifetime;
-                var access = AddAccessToken(next, current, now);
+                current.Rotated.Insert(0, new StoredRotated { Hash = current.Hash, ExpiresAt = current.ExpiresAt, GraceUntil = now + RefreshGracePeriod });
+                var tokens = NewPair(next, current, client, now);
                 Prune(next);
                 await CommitAsync(next, cancellationToken).ConfigureAwait(false);
-                return new OAuthRefreshResult(OAuthRefreshStatus.Issued, new OAuthTokens(client.ToClient(), current.Id, access, refresh, AccessTokenLifetime));
+                return new OAuthRefreshResult(OAuthRefreshStatus.Issued, tokens);
             }
         }
         finally
@@ -573,6 +626,54 @@ public sealed class OAuthGrantStore : IOAuthClientStore, IDisposable
     internal static string Base64Url(byte[] bytes) =>
         Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
 
+    /// <summary>
+    /// The client a rotated token may be retried for (the grace period of <see cref="RefreshAsync"/>),
+    /// or null when presenting it is reuse.
+    /// </summary>
+    private static StoredClient? InGrace(GrantsFileDto state, StoredFamily family, int rotatedIndex, string clientId, string? canonical, DateTimeOffset now)
+    {
+        var client = state.Clients.Find(c => c.Id == family.PrincipalId);
+        return rotatedIndex == 0
+            && family.Rotated[0].GraceUntil is { } until
+            && now < until
+            && family.Rotated[0].ExpiresAt > now
+            && family.ExpiresAt > now
+            && client is not null
+            && string.Equals(client.ClientId, clientId, StringComparison.Ordinal)
+            && (canonical is null || string.Equals(canonical, family.Resource, StringComparison.Ordinal))
+                ? client
+                : null;
+    }
+
+    /// <summary>
+    /// The retry of the grace period: the predecessor's one chance is used, the unused newer
+    /// refresh token becomes a rotated one without grace (presenting it later is reuse), the access
+    /// tokens issued with it die, and a new pair is issued.
+    /// </summary>
+    private static OAuthTokens RotateInGrace(GrantsFileDto state, StoredFamily family, StoredClient client, DateTimeOffset now)
+    {
+        family.Rotated[0].GraceUntil = null;
+        var unused = family.Hash;
+        state.AccessTokens.RemoveAll(t => t.FamilyId == family.Id && t.RefreshHash is { } paired && CryptographicOperations.FixedTimeEquals(paired, unused));
+        family.Rotated.Insert(0, new StoredRotated { Hash = unused, ExpiresAt = family.ExpiresAt });
+        return NewPair(state, family, client, now);
+    }
+
+    /// <summary>Gives <paramref name="family"/> a new refresh token and an access token paired with it.</summary>
+    private static OAuthTokens NewPair(GrantsFileDto state, StoredFamily family, StoredClient client, DateTimeOffset now)
+    {
+        if (family.Rotated.Count > MaxRotatedPerFamily)
+        {
+            family.Rotated.RemoveRange(MaxRotatedPerFamily, family.Rotated.Count - MaxRotatedPerFamily);
+        }
+
+        var refresh = RefreshTokenPrefix + Base64Url(RandomNumberGenerator.GetBytes(SecretBytes));
+        family.Hash = Hash(refresh);
+        family.ExpiresAt = now + RefreshTokenLifetime;
+        var access = AddAccessToken(state, family, now);
+        return new OAuthTokens(client.ToClient(), family.Id, access, refresh, AccessTokenLifetime);
+    }
+
     private static string AddAccessToken(GrantsFileDto state, StoredFamily family, DateTimeOffset now)
     {
         var value = AccessTokenPrefix + Base64Url(RandomNumberGenerator.GetBytes(SecretBytes));
@@ -582,6 +683,7 @@ public sealed class OAuthGrantStore : IOAuthClientStore, IDisposable
             PrincipalId = family.PrincipalId,
             FamilyId = family.Id,
             Resource = family.Resource,
+            RefreshHash = family.Hash,
             ExpiresAt = now + AccessTokenLifetime,
         });
 
@@ -708,7 +810,7 @@ public sealed class OAuthGrantStore : IOAuthClientStore, IDisposable
         if (file.Clients.Exists(c => c is null || ClientTokenLabels.Check(c.Label) is not null)
             || file.Registrations.Exists(r => r is null || (r.SecretHash is not null && r.SecretHash.Length != 32))
             || file.Families.Exists(f => f is null || f.Hash is not { Length: 32 } || f.Rotated.Exists(r => r is null || r.Hash is not { Length: 32 }))
-            || file.AccessTokens.Exists(t => t is null || t.Hash is not { Length: 32 }))
+            || file.AccessTokens.Exists(t => t is null || t.Hash is not { Length: 32 } || (t.RefreshHash is not null && t.RefreshHash.Length != 32)))
         {
             throw Unusable("holds an invalid entry", null);
         }
@@ -847,6 +949,13 @@ internal sealed class StoredRotated
 
     public DateTimeOffset ExpiresAt { get; set; }
 
+    /// <summary>
+    /// Until when this token may still be presented once (the grace period of
+    /// <see cref="OAuthGrantStore.RefreshAsync"/>); null when it may not: older files, a token
+    /// whose successor was used, a predecessor already retried, an unused token killed by a retry.
+    /// </summary>
+    public DateTimeOffset? GraceUntil { get; set; }
+
     public override string ToString() => "rotated refresh token";
 }
 
@@ -860,6 +969,12 @@ internal sealed class StoredAccessToken
     public Guid FamilyId { get; set; }
 
     public string Resource { get; set; } = string.Empty;
+
+    /// <summary>
+    /// SHA-256 of the refresh token issued in the same response, so a grace-period retry can end
+    /// the access tokens of the refresh token it kills. Null in older files.
+    /// </summary>
+    public byte[]? RefreshHash { get; set; }
 
     public DateTimeOffset ExpiresAt { get; set; }
 
