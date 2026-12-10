@@ -381,6 +381,27 @@ script's name in the approval prompt (`run_saved_script: <name>`), and composed-
 tests: a saved script listed and run with args in the worker, a marked script writing
 without a prompt while an unmarked one and the same source through `run_js` both ask.
 
+### Wave 3, second part: release and open items (parallel)
+
+Decisions: the product keeps the name local-mcp; releases are unsigned for now, with a
+signing step that runs once a certificate is added to the repository secrets; the
+"later" items of SPEC 12 stay out.
+
+A serial step added the shared contract changes: `LocalMcpException.Details`
+(structured context for the agent, e.g. a failed script's console),
+`ActivityEntry.ArgumentsJson`, `SecretKind` on `ISecretStore` and `ProfileSecrets`
+with default-implemented overloads on `IDatabaseDriver.OpenAsync` and
+`IQueryRunner.TestConnectionAsync` (existing code keeps compiling), and
+`IWorkspaceSettings`; fakes for them.
+
+| Agent | Work | Owned paths |
+| --- | --- | --- |
+| R | 3B installer and updates (Velopack), 3C release workflow, Actions versions | `build/`, `.github/`, `src/LocalMcp.App/LocalMcp.App.csproj`, `Directory.Packages.props`, `src/LocalMcp.App/Program.cs`, `src/LocalMcp.App/App.xaml(.cs)`, `src/LocalMcp.App/Features/About/` |
+| S | A failed script keeps its console; activity log arguments | `src/LocalMcp.Scripting/`, `src/LocalMcp.Server/Tools/` (and their tests), `src/LocalMcp.Core/Activity/`, `src/LocalMcp.App/Features/Activity/` |
+| L | Statements with bodies (triggers, procedures) | `src/LocalMcp.Core/Sql/`, the MySQL statement scanner in `src/LocalMcp.Core/Data/MySql/` |
+| P | A second secret per profile (client certificate key password) | `src/LocalMcp.Core/Profiles/`, `src/LocalMcp.Core/Data/QueryRunner.cs`, the Postgres and MySQL drivers' open code, `src/LocalMcp.App/Features/Profiles/` |
+| W | Workspace settings page; one instance per user across Windows sessions | `src/LocalMcp.Core/Workspace/` (settings and manager), `src/LocalMcp.App/Features/Workspace/`, `src/LocalMcp.App/Shell/` |
+
 ## 8. Risks that can change the plan
 
 - **MCP SDK over a named pipe.** Checked first, in WP 0. If it does not work, the

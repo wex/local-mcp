@@ -318,3 +318,23 @@ public sealed class InMemoryScriptLibrary : IScriptLibrary
         return Task.CompletedTask;
     }
 }
+
+/// <summary>In-memory <see cref="IWorkspaceSettings"/> without validation.</summary>
+public sealed class InMemoryWorkspaceSettings : IWorkspaceSettings
+{
+    public InMemoryWorkspaceSettings(WorkspaceOptions? initial = null)
+    {
+        Current = initial ?? new WorkspaceOptions();
+    }
+
+    public WorkspaceOptions Current { get; private set; }
+
+    public event EventHandler? Changed;
+
+    public Task SaveAsync(WorkspaceOptions options, CancellationToken cancellationToken = default)
+    {
+        Current = options ?? throw new ArgumentNullException(nameof(options));
+        Changed?.Invoke(this, EventArgs.Empty);
+        return Task.CompletedTask;
+    }
+}

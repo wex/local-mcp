@@ -37,9 +37,33 @@ internal sealed class DpapiSecretStore : ISecretStore, IDisposable
 
     public string SecretsDirectory { get; }
 
-    public string PathFor(Guid profileId) => Path.Combine(SecretsDirectory, profileId.ToString("D") + ".secret");
+    public string PathFor(Guid profileId) => PathFor(profileId, SecretKind.Password);
 
-    public async Task SetAsync(Guid profileId, string secret, CancellationToken cancellationToken = default)
+    /// <summary><c>&lt;id&gt;.secret</c> for the password (the original layout), <c>&lt;id&gt;.client-key.secret</c> for the client key password.</summary>
+    public string PathFor(Guid profileId, SecretKind kind) => Path.Combine(
+        SecretsDirectory,
+        profileId.ToString("D") + kind switch
+        {
+            SecretKind.Password => ".secret",
+            SecretKind.ClientKeyPassword => ".client-key.secret",
+            _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
+        });
+
+    public Task SetAsync(Guid profileId, string secret, CancellationToken cancellationToken = default) =>
+        SetAsync(profileId, SecretKind.Password, secret, cancellationToken);
+
+    public Task<string?> GetAsync(Guid profileId, CancellationToken cancellationToken = default) =>
+        GetAsync(profileId, SecretKind.Password, cancellationToken);
+
+    public async Task RemoveAsync(Guid profileId, CancellationToken cancellationToken = default)
+    {
+        foreach (var kind in Enum.GetValues<SecretKind>())
+        {
+            await RemoveAsync(profileId, kind, cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    public async Task SetAsync(Guid profileId, SecretKind kind, string secret, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(secret);
         if (!OperatingSystem.IsWindows())
@@ -51,7 +75,7 @@ internal sealed class DpapiSecretStore : ISecretStore, IDisposable
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            await AtomicFile.WriteAllBytesAsync(PathFor(profileId), payload, cancellationToken).ConfigureAwait(false);
+            await AtomicFile.WriteAllBytesAsync(PathFor(profileId, kind), payload, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -63,14 +87,14 @@ internal sealed class DpapiSecretStore : ISecretStore, IDisposable
         }
     }
 
-    public async Task<string?> GetAsync(Guid profileId, CancellationToken cancellationToken = default)
+    public async Task<string?> GetAsync(Guid profileId, SecretKind kind, CancellationToken cancellationToken = default)
     {
         if (!OperatingSystem.IsWindows())
         {
             throw NotSupported();
         }
 
-        var path = PathFor(profileId);
+        var path = PathFor(profileId, kind);
         byte[] payload;
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
@@ -94,14 +118,14 @@ internal sealed class DpapiSecretStore : ISecretStore, IDisposable
         return Unprotect(profileId, payload);
     }
 
-    public async Task RemoveAsync(Guid profileId, CancellationToken cancellationToken = default)
+    public async Task RemoveAsync(Guid profileId, SecretKind kind, CancellationToken cancellationToken = default)
     {
         if (!OperatingSystem.IsWindows())
         {
             throw NotSupported();
         }
 
-        var path = PathFor(profileId);
+        var path = PathFor(profileId, kind);
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {

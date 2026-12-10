@@ -36,6 +36,21 @@ public sealed record WorkspaceOptions
     public int Threads { get; init; } = Math.Clamp(Environment.ProcessorCount / 2, 1, 4);
 }
 
+/// <summary>
+/// The user's workspace settings, edited in the app and stored under
+/// <c>AppPaths.SettingsDirectory</c>. A new workspace takes <see cref="Current"/> when it is
+/// created; open workspaces keep the settings they started with.
+/// </summary>
+public interface IWorkspaceSettings
+{
+    WorkspaceOptions Current { get; }
+
+    /// <summary>Validates and stores; invalid values fail with <see cref="ErrorCode.Usage"/>.</summary>
+    Task SaveAsync(WorkspaceOptions options, CancellationToken cancellationToken = default);
+
+    event EventHandler? Changed;
+}
+
 /// <summary>Workspace table names: <c>[A-Za-z_][A-Za-z0-9_]{0,62}</c>, case-insensitive.</summary>
 public static class WorkspaceNames
 {

@@ -25,6 +25,12 @@ public sealed record ActivityEntry
     /// <summary>Parameters as a JSON array, if any.</summary>
     public string? ParametersJson { get; init; }
 
+    /// <summary>
+    /// The call's other arguments as a JSON object (table, schema, path, script name, ...),
+    /// for tools whose input is not one SQL statement. Null when there are none.
+    /// </summary>
+    public string? ArgumentsJson { get; init; }
+
     public long? RowCount { get; init; }
 
     public long ElapsedMs { get; init; }

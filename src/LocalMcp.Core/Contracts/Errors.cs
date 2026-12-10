@@ -92,5 +92,12 @@ public sealed class LocalMcpException : Exception
 
     public ErrorCode Code { get; }
 
+    /// <summary>
+    /// Optional structured context returned to the agent next to the code and message, e.g.
+    /// the captured <c>console</c> of a failed script. Same rules as the message: already
+    /// redacted, never a password or connection string.
+    /// </summary>
+    public System.Text.Json.Nodes.JsonObject? Details { get; init; }
+
     public override string ToString() => $"{Code.ToWire()}: {Message}";
 }

@@ -35,6 +35,14 @@ public enum AccessMode
     ReadWrite,
 }
 
+/// <summary>The secrets a connection may need. Never logged, never in a message.</summary>
+public sealed record ProfileSecrets(string? Password, string? ClientKeyPassword = null)
+{
+    public static ProfileSecrets None { get; } = new(Password: null);
+
+    public override string ToString() => "ProfileSecrets { (hidden) }";
+}
+
 /// <summary>SQL ready to send: placeholders rewritten for the dialect.</summary>
 public sealed record PreparedSql(string Text, int ParameterCount);
 
@@ -87,6 +95,14 @@ public interface IDatabaseDriver
     /// <c>PRAGMA query_only</c>.
     /// </summary>
     Task<DbConnection> OpenAsync(Profile profile, string? secret, AccessMode mode, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Like <see cref="OpenAsync(Profile, string?, AccessMode, CancellationToken)"/> with every
+    /// secret; the pipeline calls this one. Drivers that support an encrypted client
+    /// certificate key override it to apply <see cref="ProfileSecrets.ClientKeyPassword"/>.
+    /// </summary>
+    Task<DbConnection> OpenAsync(Profile profile, ProfileSecrets secrets, AccessMode mode, CancellationToken cancellationToken) =>
+        OpenAsync(profile, (secrets ?? ProfileSecrets.None).Password, mode, cancellationToken);
 
     /// <summary>
     /// Begins the transaction a statement runs in. In <see cref="AccessMode.ReadOnly"/>
@@ -201,4 +217,8 @@ public interface IQueryRunner
     /// saved yet. Ignores <see cref="Profile.EnabledForAgents"/>.
     /// </summary>
     Task TestConnectionAsync(Profile profile, string? secret, CancellationToken cancellationToken);
+
+    /// <summary>Like the other overload, with every secret (the profiles page passes the client key password too).</summary>
+    Task TestConnectionAsync(Profile profile, ProfileSecrets secrets, CancellationToken cancellationToken) =>
+        TestConnectionAsync(profile, (secrets ?? ProfileSecrets.None).Password, cancellationToken);
 }

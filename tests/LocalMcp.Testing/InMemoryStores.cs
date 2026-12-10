@@ -48,23 +48,39 @@ public sealed class InMemoryProfileStore : IProfileStore
     }
 }
 
-/// <summary>In-memory <see cref="ISecretStore"/>.</summary>
+/// <summary>In-memory <see cref="ISecretStore"/>, one secret per profile and kind.</summary>
 public sealed class InMemorySecretStore : ISecretStore
 {
-    private readonly ConcurrentDictionary<Guid, string> _secrets = new();
+    private readonly ConcurrentDictionary<(Guid, SecretKind), string> _secrets = new();
 
-    public Task SetAsync(Guid profileId, string secret, CancellationToken cancellationToken = default)
+    public Task SetAsync(Guid profileId, string secret, CancellationToken cancellationToken = default) =>
+        SetAsync(profileId, SecretKind.Password, secret, cancellationToken);
+
+    public Task SetAsync(Guid profileId, SecretKind kind, string secret, CancellationToken cancellationToken = default)
     {
-        _secrets[profileId] = secret;
+        _secrets[(profileId, kind)] = secret;
         return Task.CompletedTask;
     }
 
     public Task<string?> GetAsync(Guid profileId, CancellationToken cancellationToken = default) =>
-        Task.FromResult(_secrets.TryGetValue(profileId, out var s) ? s : null);
+        GetAsync(profileId, SecretKind.Password, cancellationToken);
+
+    public Task<string?> GetAsync(Guid profileId, SecretKind kind, CancellationToken cancellationToken = default) =>
+        Task.FromResult(_secrets.TryGetValue((profileId, kind), out var s) ? s : null);
 
     public Task RemoveAsync(Guid profileId, CancellationToken cancellationToken = default)
     {
-        _secrets.TryRemove(profileId, out _);
+        foreach (var kind in Enum.GetValues<SecretKind>())
+        {
+            _secrets.TryRemove((profileId, kind), out _);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    public Task RemoveAsync(Guid profileId, SecretKind kind, CancellationToken cancellationToken = default)
+    {
+        _secrets.TryRemove((profileId, kind), out _);
         return Task.CompletedTask;
     }
 }
