@@ -1,5 +1,6 @@
 using System.IO;
 using System.Windows;
+using LocalMcp.App.Localization;
 using Microsoft.Win32;
 
 namespace LocalMcp.App.Features.Folders;
@@ -19,7 +20,7 @@ internal sealed class WpfFolderDialogs : IFolderDialogs
     {
         var dialog = new OpenFolderDialog
         {
-            Title = "Choose a folder to share with agents",
+            Title = T.Get("Folders.PickFolderTitle"),
             Multiselect = false,
         };
         if (!string.IsNullOrWhiteSpace(initialFolder) && Directory.Exists(initialFolder))

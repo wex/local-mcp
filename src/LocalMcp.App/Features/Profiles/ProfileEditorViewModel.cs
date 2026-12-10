@@ -1,6 +1,7 @@
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using LocalMcp.App.Localization;
 using LocalMcp.Core.Contracts;
 
 namespace LocalMcp.App.Features.Profiles;
@@ -74,18 +75,19 @@ internal sealed partial class ProfileEditorViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(Heading))]
     public partial bool IsNew { get; private set; }
 
-    public string Heading => IsNew ? "New profile" : "Edit profile";
+    public string Heading => T.Get(IsNew ? "Profiles.HeadingNew" : "Profiles.HeadingEdit");
 
     /// <summary>Instance properties so the view can bind to them.</summary>
     public IReadOnlyList<DatabaseKind> Kinds { get; } = Enum.GetValues<DatabaseKind>();
 
-    public IReadOnlyList<WriteModeOption> WriteModes { get; } = AllWriteModes;
+    public IReadOnlyList<WriteModeOption> WriteModes { get; } = CreateWriteModes();
 
-    internal static IReadOnlyList<WriteModeOption> AllWriteModes { get; } =
+    /// <summary>The write modes with their text in the current UI language.</summary>
+    internal static IReadOnlyList<WriteModeOption> CreateWriteModes() =>
     [
-        new(WriteMode.Never, "Never (read-only)", "Agents can only read. Every writing statement fails with WRITE_NOT_ALLOWED."),
-        new(WriteMode.Ask, "Ask every time", "Each writing statement waits until you allow or deny it in a window that shows the statement and its parameters. Unanswered requests are denied after 2 minutes."),
-        new(WriteMode.Allow, "Allow without asking", "Agents may change data in this database without asking you. Use only for databases you can afford to lose."),
+        new(WriteMode.Never, T.Get("Profiles.WriteNeverTitle"), T.Get("Profiles.WriteNeverExplanation")),
+        new(WriteMode.Ask, T.Get("Profiles.WriteAskTitle"), T.Get("Profiles.WriteAskExplanation")),
+        new(WriteMode.Allow, T.Get("Profiles.WriteAllowTitle"), T.Get("Profiles.WriteAllowExplanation")),
     ];
 
     [ObservableProperty]
@@ -100,11 +102,12 @@ internal sealed partial class ProfileEditorViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(ClientKeyPasswordHint))]
     public partial DatabaseKind Kind { get; set; }
 
+    /// <summary>An example connection string; the keywords are the driver's and stay as they are.</summary>
     public string ConnectionStringExample => Kind switch
     {
-        DatabaseKind.PostgreSql => @"Example: Host=localhost;Port=5432;Database=shop;Username=reader",
-        DatabaseKind.MySql => @"Example: Server=localhost;Port=3306;Database=shop;User ID=reader",
-        DatabaseKind.Sqlite => @"Example: Data Source=C:\data\shop.db",
+        DatabaseKind.PostgreSql => T.Format("Profiles.ConnectionStringExample", "Host=localhost;Port=5432;Database=shop;Username=reader"),
+        DatabaseKind.MySql => T.Format("Profiles.ConnectionStringExample", "Server=localhost;Port=3306;Database=shop;User ID=reader"),
+        DatabaseKind.Sqlite => T.Format("Profiles.ConnectionStringExample", @"Data Source=C:\data\shop.db"),
         _ => string.Empty,
     };
 
@@ -123,9 +126,7 @@ internal sealed partial class ProfileEditorViewModel : ObservableObject
     [ObservableProperty]
     public partial bool RemoveStoredPassword { get; set; }
 
-    public string PasswordHint => HasStoredSecret
-        ? "A password is stored. Leave empty to keep it."
-        : "No password is stored. Leave empty if the database needs none.";
+    public string PasswordHint => T.Get(HasStoredSecret ? "Profiles.PasswordHintStored" : "Profiles.PasswordHintNone");
 
     /// <summary>
     /// True for the kinds whose driver can use an encrypted client certificate key
@@ -149,12 +150,9 @@ internal sealed partial class ProfileEditorViewModel : ObservableObject
     public partial bool RemoveStoredClientKeyPassword { get; set; }
 
     public string ClientKeyPasswordHint =>
-        (Kind == DatabaseKind.MySql
-            ? "Only for a client certificate file (Certificate File) that has a password. "
-            : "Only for an encrypted client certificate key (SSL Key). ")
-        + (HasStoredClientKeyPassword
-            ? "A key password is stored. Leave empty to keep it."
-            : "None is stored. Leave empty if there is none.");
+        T.Get(Kind == DatabaseKind.MySql ? "Profiles.ClientKeyHintMySql" : "Profiles.ClientKeyHintPostgreSql")
+        + " "
+        + T.Get(HasStoredClientKeyPassword ? "Profiles.ClientKeyHintStored" : "Profiles.ClientKeyHintNone");
 
     [ObservableProperty]
     public partial WriteMode WriteMode { get; set; }
@@ -227,9 +225,9 @@ internal sealed partial class ProfileEditorViewModel : ObservableObject
 
         InfoMessage = (password, clientKey) switch
         {
-            (true, true) => "The password and the client certificate key password were moved from the connection string to their password boxes. They are stored encrypted when you save.",
-            (true, false) => "The password was moved from the connection string to the password box. It is stored encrypted when you save.",
-            (false, true) => "The client certificate key password was moved from the connection string to its password box. It is stored encrypted when you save.",
+            (true, true) => T.Get("Profiles.MovedBothPasswords"),
+            (true, false) => T.Get("Profiles.MovedPassword"),
+            (false, true) => T.Get("Profiles.MovedClientKeyPassword"),
             _ => InfoMessage,
         };
     }
@@ -247,7 +245,7 @@ internal sealed partial class ProfileEditorViewModel : ObservableObject
         }
 
         TestState = ConnectionTestState.Running;
-        TestMessage = "Connecting...";
+        TestMessage = T.Get("Profiles.Connecting");
         try
         {
             var secrets = await ResolveSecretsForTestAsync().ConfigureAwait(true);
@@ -257,7 +255,7 @@ internal sealed partial class ProfileEditorViewModel : ObservableObject
             using var cts = new CancellationTokenSource(profile.QueryCeiling.Timeout + TimeSpan.FromSeconds(15));
             await _runner.TestConnectionAsync(profile, secrets, cts.Token).ConfigureAwait(true);
             TestState = ConnectionTestState.Succeeded;
-            TestMessage = "Connection succeeded.";
+            TestMessage = T.Get("Profiles.ConnectionSucceeded");
         }
         catch (LocalMcpException ex)
         {
@@ -267,14 +265,14 @@ internal sealed partial class ProfileEditorViewModel : ObservableObject
         catch (OperationCanceledException)
         {
             TestState = ConnectionTestState.Failed;
-            TestMessage = $"{ErrorCode.Timeout.ToWire()}: The connection attempt did not finish in time.";
+            TestMessage = T.Format("Profiles.TestTimedOut", ErrorCode.Timeout.ToWire());
         }
 #pragma warning disable CA1031 // Any failure of the test is reported to the user, never thrown.
         catch (Exception ex)
 #pragma warning restore CA1031
         {
             TestState = ConnectionTestState.Failed;
-            TestMessage = $"{ErrorCode.Internal.ToWire()}: Unexpected error ({ex.GetType().Name}).";
+            TestMessage = T.Format("Profiles.TestUnexpectedError", ErrorCode.Internal.ToWire(), ex.GetType().Name);
         }
     }
 
@@ -315,7 +313,7 @@ internal sealed partial class ProfileEditorViewModel : ObservableObject
         }
         catch (LocalMcpException ex)
         {
-            ErrorMessage = $"The profile was saved, but the password could not be stored: {ex.Message}";
+            ErrorMessage = T.Format("Profiles.PasswordNotStored", ex.Message);
             return;
         }
 
@@ -343,7 +341,7 @@ internal sealed partial class ProfileEditorViewModel : ObservableObject
         }
         catch (LocalMcpException ex)
         {
-            ErrorMessage = $"The profile was saved, but the client certificate key password could not be stored: {ex.Message}";
+            ErrorMessage = T.Format("Profiles.ClientKeyPasswordNotStored", ex.Message);
             return;
         }
 
@@ -352,7 +350,7 @@ internal sealed partial class ProfileEditorViewModel : ObservableObject
         ClientKeyPassword = string.Empty;
         RemoveStoredClientKeyPassword = false;
         IsNew = false;
-        InfoMessage = "Saved.";
+        InfoMessage = T.Get("Profiles.Saved");
         Saved?.Invoke(this, profile);
     }
 
@@ -390,22 +388,22 @@ internal sealed partial class ProfileEditorViewModel : ObservableObject
         var name = Name.Trim();
         if (name.Length == 0)
         {
-            errors.Add("Name is required.");
+            errors.Add(T.Get("Profiles.NameRequired"));
         }
 
         if (string.IsNullOrWhiteSpace(ConnectionString))
         {
-            errors.Add("Connection string is required.");
+            errors.Add(T.Get("Profiles.ConnectionStringRequired"));
         }
 
-        var maxRows = ParsePositive(MaxRowsText, "Max rows", errors, int.MaxValue);
-        var maxKiB = ParsePositive(MaxKiBText, "Max result size (KiB)", errors, long.MaxValue / KiB);
-        var timeoutSeconds = ParsePositive(TimeoutSecondsText, "Query timeout (seconds)", errors, 24 * 3600);
+        var maxRows = ParsePositive(MaxRowsText, T.Get("Profiles.MaxRows"), errors, int.MaxValue);
+        var maxKiB = ParsePositive(MaxKiBText, T.Get("Profiles.FieldMaxResultKiB"), errors, long.MaxValue / KiB);
+        var timeoutSeconds = ParsePositive(TimeoutSecondsText, T.Get("Profiles.FieldQueryTimeout"), errors, 24 * 3600);
         long? loadRows = string.IsNullOrWhiteSpace(LoadMaxRowsText)
             ? null
-            : ParsePositive(LoadMaxRowsText, "Workspace load rows", errors, long.MaxValue);
-        var loadMiB = ParsePositive(LoadMaxMiBText, "Workspace load size (MiB)", errors, long.MaxValue / MiB);
-        var loadMinutes = ParsePositive(LoadTimeoutMinutesText, "Workspace load timeout (minutes)", errors, 7 * 24 * 60);
+            : ParsePositive(LoadMaxRowsText, T.Get("Profiles.FieldLoadRows"), errors, long.MaxValue);
+        var loadMiB = ParsePositive(LoadMaxMiBText, T.Get("Profiles.FieldLoadMiB"), errors, long.MaxValue / MiB);
+        var loadMinutes = ParsePositive(LoadTimeoutMinutesText, T.Get("Profiles.FieldLoadTimeout"), errors, 7 * 24 * 60);
 
         if (errors.Count > 0)
         {
@@ -433,13 +431,13 @@ internal sealed partial class ProfileEditorViewModel : ObservableObject
     {
         if (!long.TryParse(text.Trim(), NumberStyles.Integer, CultureInfo.CurrentCulture, out var value) || value <= 0)
         {
-            errors.Add($"{label} must be a whole number greater than 0.");
+            errors.Add(T.Format("Profiles.MustBePositive", label));
             return 0;
         }
 
         if (value > max)
         {
-            errors.Add($"{label} can be at most {max.ToString("N0", CultureInfo.CurrentCulture)}.");
+            errors.Add(T.Format("Profiles.AtMost", label, max));
             return 0;
         }
 

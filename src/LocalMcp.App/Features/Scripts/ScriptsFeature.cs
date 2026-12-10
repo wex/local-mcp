@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using LocalMcp.App.Composition;
 using LocalMcp.App.Features.Profiles;
+using LocalMcp.App.Localization;
 using LocalMcp.Core.Contracts;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -11,10 +12,9 @@ namespace LocalMcp.App.Features.Scripts;
 /// <summary>The Scripts page (WP 3A-2, SPEC 9.5). Between Shared folders (250) and Clients (300).</summary>
 internal sealed class ScriptsFeature : IFeatureModule
 {
-    internal const string UnavailableMessage =
-        "The Scripts page is not available: the script library is not part of this build.";
+    internal static string UnavailableMessage => T.Get("Scripts.Unavailable");
 
-    public string Title => "Scripts";
+    public string Title => T.Get("Scripts.Title");
 
     public int Order => 280;
 

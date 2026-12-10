@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve"><value>Profiles</value></data>
+  <data name="Unavailable" xml:space="preserve"><value>The Profiles page is not available: {0}</value></data>
+  <data name="AddProfile" xml:space="preserve"><value>Add profile</value></data>
+  <data name="Remove" xml:space="preserve"><value>Remove</value></data>
+  <data name="ListWriteMode" xml:space="preserve"><value>write: {0}</value></data>
+  <data name="WriteModeNever" xml:space="preserve"><value>Never</value></data>
+  <data name="WriteModeAsk" xml:space="preserve"><value>Ask</value></data>
+  <data name="WriteModeAllow" xml:space="preserve"><value>Allow</value></data>
+  <data name="DisabledForAgents" xml:space="preserve"><value>Disabled for agents</value></data>
+  <data name="SelectOrAdd" xml:space="preserve"><value>Select a profile, or add one.</value></data>
+  <data name="HeadingNew" xml:space="preserve"><value>New profile</value></data>
+  <data name="HeadingEdit" xml:space="preserve"><value>Edit profile</value></data>
+  <data name="Name" xml:space="preserve"><value>Name</value></data>
+  <data name="NameHint" xml:space="preserve"><value>Letters, digits, '.', '_' and '-'. Agents use this name to pick the database.</value></data>
+  <data name="Description" xml:space="preserve"><value>Description</value></data>
+  <data name="DescriptionHint" xml:space="preserve"><value>Agents see this text. Say what the database contains and what it is for.</value></data>
+  <data name="Connection" xml:space="preserve"><value>Connection</value></data>
+  <data name="DatabaseKind" xml:space="preserve"><value>Database kind</value></data>
+  <data name="ConnectionString" xml:space="preserve"><value>Connection string</value></data>
+  <data name="ConnectionStringExample" xml:space="preserve"><value>Example: {0}</value></data>
+  <data name="ConnectionStringHint" xml:space="preserve"><value>Without passwords: enter them below (a pasted URL or connection string is split for you). Agents never see the connection string.</value></data>
+  <data name="Password" xml:space="preserve"><value>Password</value></data>
+  <data name="PasswordHintStored" xml:space="preserve"><value>A password is stored. Leave empty to keep it.</value></data>
+  <data name="PasswordHintNone" xml:space="preserve"><value>No password is stored. Leave empty if the database needs none.</value></data>
+  <data name="RemoveStoredPassword" xml:space="preserve"><value>Remove the stored password when saving</value></data>
+  <data name="ClientKeyPassword" xml:space="preserve"><value>Client certificate key password</value></data>
+  <data name="ClientKeyHintMySql" xml:space="preserve"><value>Only for a client certificate file (Certificate File) that has a password.</value></data>
+  <data name="ClientKeyHintPostgreSql" xml:space="preserve"><value>Only for an encrypted client certificate key (SSL Key).</value></data>
+  <data name="ClientKeyHintStored" xml:space="preserve"><value>A key password is stored. Leave empty to keep it.</value></data>
+  <data name="ClientKeyHintNone" xml:space="preserve"><value>None is stored. Leave empty if there is none.</value></data>
+  <data name="RemoveStoredClientKeyPassword" xml:space="preserve"><value>Remove the stored key password when saving</value></data>
+  <data name="TestConnection" xml:space="preserve"><value>Test connection</value></data>
+  <data name="Connecting" xml:space="preserve"><value>Connecting...</value></data>
+  <data name="ConnectionSucceeded" xml:space="preserve"><value>Connection succeeded.</value></data>
+  <data name="TestTimedOut" xml:space="preserve"><value>{0}: The connection attempt did not finish in time.</value></data>
+  <data name="TestUnexpectedError" xml:space="preserve"><value>{0}: Unexpected error ({1}).</value></data>
+  <data name="Writing" xml:space="preserve"><value>Writing</value></data>
+  <data name="WriteNeverTitle" xml:space="preserve"><value>Never (read-only)</value></data>
+  <data name="WriteNeverExplanation" xml:space="preserve"><value>Agents can only read. Every writing statement fails with WRITE_NOT_ALLOWED.</value></data>
+  <data name="WriteAskTitle" xml:space="preserve"><value>Ask every time</value></data>
+  <data name="WriteAskExplanation" xml:space="preserve"><value>Each writing statement waits until you allow or deny it in a window that shows the statement and its parameters. Unanswered requests are denied after 2 minutes.</value></data>
+  <data name="WriteAllowTitle" xml:space="preserve"><value>Allow without asking</value></data>
+  <data name="WriteAllowExplanation" xml:space="preserve"><value>Agents may change data in this database without asking you. Use only for databases you can afford to lose.</value></data>
+  <data name="Limits" xml:space="preserve"><value>Limits</value></data>
+  <data name="LimitsHint" xml:space="preserve"><value>Ceilings for this profile. A tool call can ask for less, never for more.</value></data>
+  <data name="QueryResults" xml:space="preserve"><value>Query results</value></data>
+  <data name="WorkspaceLoad" xml:space="preserve"><value>Workspace load</value></data>
+  <data name="MaxRows" xml:space="preserve"><value>Max rows</value></data>
+  <data name="MaxSizeKiB" xml:space="preserve"><value>Max size (KiB)</value></data>
+  <data name="TimeoutSeconds" xml:space="preserve"><value>Timeout (s)</value></data>
+  <data name="LoadMaxRows" xml:space="preserve"><value>Max rows (empty: no limit)</value></data>
+  <data name="MaxSizeMiB" xml:space="preserve"><value>Max size (MiB)</value></data>
+  <data name="TimeoutMinutes" xml:space="preserve"><value>Timeout (min)</value></data>
+  <data name="Availability" xml:space="preserve"><value>Availability</value></data>
+  <data name="EnabledForAgents" xml:space="preserve"><value>Enabled for agents</value></data>
+  <data name="EnabledForAgentsHint" xml:space="preserve"><value>When off, agents do not see this profile and cannot use it.</value></data>
+  <data name="MovedBothPasswords" xml:space="preserve"><value>The password and the client certificate key password were moved from the connection string to their password boxes. They are stored encrypted when you save.</value></data>
+  <data name="MovedPassword" xml:space="preserve"><value>The password was moved from the connection string to the password box. It is stored encrypted when you save.</value></data>
+  <data name="MovedClientKeyPassword" xml:space="preserve"><value>The client certificate key password was moved from the connection string to its password box. It is stored encrypted when you save.</value></data>
+  <data name="PasswordNotStored" xml:space="preserve"><value>The profile was saved, but the password could not be stored: {0}</value></data>
+  <data name="ClientKeyPasswordNotStored" xml:space="preserve"><value>The profile was saved, but the client certificate key password could not be stored: {0}</value></data>
+  <data name="Saved" xml:space="preserve"><value>Saved.</value></data>
+  <data name="NameRequired" xml:space="preserve"><value>Name is required.</value></data>
+  <data name="ConnectionStringRequired" xml:space="preserve"><value>Connection string is required.</value></data>
+  <data name="FieldMaxResultKiB" xml:space="preserve"><value>Max result size (KiB)</value></data>
+  <data name="FieldQueryTimeout" xml:space="preserve"><value>Query timeout (seconds)</value></data>
+  <data name="FieldLoadRows" xml:space="preserve"><value>Workspace load rows</value></data>
+  <data name="FieldLoadMiB" xml:space="preserve"><value>Workspace load size (MiB)</value></data>
+  <data name="FieldLoadTimeout" xml:space="preserve"><value>Workspace load timeout (minutes)</value></data>
+  <data name="MustBePositive" xml:space="preserve"><value>{0} must be a whole number greater than 0.</value></data>
+  <data name="AtMost" xml:space="preserve"><value>{0} can be at most {1:N0}.</value></data>
+  <data name="RemoveTitle" xml:space="preserve"><value>Remove profile</value></data>
+  <data name="RemoveQuestion" xml:space="preserve"><value>Remove the profile '{0}' and its stored passwords? Agents will no longer be able to use it.</value></data>
+  <data name="StoredPasswordUnreadable" xml:space="preserve"><value>The stored password could not be read: {0}</value></data>
+  <data name="StoredClientKeyPasswordUnreadable" xml:space="preserve"><value>The stored client certificate key password could not be read: {0}</value></data>
+</root>

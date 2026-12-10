@@ -1,9 +1,12 @@
 using LocalMcp.App.Features.Folders;
+using LocalMcp.App.Localization;
+using LocalMcp.App.Tests.Features.Profiles;
 using LocalMcp.Core.Contracts;
 using LocalMcp.Testing;
 
 namespace LocalMcp.App.Tests.Features.Folders;
 
+[EnglishUi]
 public sealed class FoldersViewModelTests
 {
     private readonly FakeDialogs _dialogs = new();
@@ -200,10 +203,10 @@ public sealed class FoldersViewModelTests
     [Fact]
     public void Access_explanations_say_what_agents_can_do()
     {
-        Assert.Contains("read", FoldersViewModel.ReadOnlyExplanation, StringComparison.Ordinal);
-        Assert.Contains("cannot create or change", FoldersViewModel.ReadOnlyExplanation, StringComparison.Ordinal);
-        Assert.Contains("create new files", FoldersViewModel.ReadWriteExplanation, StringComparison.Ordinal);
-        Assert.Contains("overwrite", FoldersViewModel.ReadWriteExplanation, StringComparison.Ordinal);
+        Assert.Contains("read", T.Get("Folders.ReadOnlyExplanation"), StringComparison.Ordinal);
+        Assert.Contains("cannot create or change", T.Get("Folders.ReadOnlyExplanation"), StringComparison.Ordinal);
+        Assert.Contains("create new files", T.Get("Folders.ReadWriteExplanation"), StringComparison.Ordinal);
+        Assert.Contains("overwrite", T.Get("Folders.ReadWriteExplanation"), StringComparison.Ordinal);
     }
 
     [Theory]

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve"><value>Shared folders</value></data>
+  <data name="Unavailable" xml:space="preserve"><value>The Shared folders page is not available: {0}</value></data>
+  <data name="Intro" xml:space="preserve"><value>Agents can use files only in the folders you share here. Nothing else on this computer is reachable through local-mcp.</value></data>
+  <data name="ShareFolder" xml:space="preserve"><value>Share a folder...</value></data>
+  <data name="StopSharing" xml:space="preserve"><value>Stop sharing</value></data>
+  <data name="NoFolders" xml:space="preserve"><value>No folders are shared yet.</value></data>
+  <data name="SelectOrShare" xml:space="preserve"><value>Select a shared folder, or click 'Share a folder...' to let agents import files from a folder or export results to it.</value></data>
+  <data name="HeadingNew" xml:space="preserve"><value>Share a folder</value></data>
+  <data name="HeadingEdit" xml:space="preserve"><value>Shared folder '{0}'</value></data>
+  <data name="Folder" xml:space="preserve"><value>Folder</value></data>
+  <data name="Browse" xml:space="preserve"><value>Browse...</value></data>
+  <data name="FolderHint" xml:space="preserve"><value>Its subfolders are shared too. Drives, system folders, your whole user profile and local-mcp's own settings cannot be shared.</value></data>
+  <data name="Name" xml:space="preserve"><value>Name</value></data>
+  <data name="NameHint" xml:space="preserve"><value>Letters, digits, '.', '_' and '-'. Agents see this name, never the folder's location.</value></data>
+  <data name="AgentPathLead" xml:space="preserve"><value>Agents name files as</value></data>
+  <data name="AgentPathForExample" xml:space="preserve"><value>, for example</value></data>
+  <data name="PathInsideFolder" xml:space="preserve"><value>&lt;path inside the folder&gt;</value></data>
+  <data name="NamePlaceholder" xml:space="preserve"><value>&lt;name&gt;</value></data>
+  <data name="WhatAgentsMayDo" xml:space="preserve"><value>What agents may do here</value></data>
+  <data name="ReadOnly" xml:space="preserve"><value>Read only</value></data>
+  <data name="ReadOnlyExplanation" xml:space="preserve"><value>Agents can read the files in this folder and its subfolders, for example to import a CSV or Parquet file into their workspace. They cannot create or change anything here.</value></data>
+  <data name="ReadWrite" xml:space="preserve"><value>Read and write</value></data>
+  <data name="ReadWriteExplanation" xml:space="preserve"><value>Agents can read files here and also create new files, for example to export query results. An existing file is replaced only when the agent explicitly asks to overwrite it. Agents cannot delete files.</value></data>
+  <data name="LinksHint" xml:space="preserve"><value>Links and shortcuts inside the folder are followed only when they lead to another place inside it.</value></data>
+  <data name="AccessReadWrite" xml:space="preserve"><value>Read-write</value></data>
+  <data name="AccessReadOnly" xml:space="preserve"><value>Read-only</value></data>
+  <data name="SavedReadWrite" xml:space="preserve"><value>Saved. Agents can now read and create files in '{0}'.</value></data>
+  <data name="SavedReadOnly" xml:space="preserve"><value>Saved. Agents can now read files in '{0}'.</value></data>
+  <data name="StopSharingTitle" xml:space="preserve"><value>Stop sharing folder</value></data>
+  <data name="StopSharingQuestion" xml:space="preserve"><value>Stop sharing '{0}'? Agents will no longer be able to read or write files there. The folder and its files are not touched.</value></data>
+  <data name="PickFolderTitle" xml:space="preserve"><value>Choose a folder to share with agents</value></data>
+</root>

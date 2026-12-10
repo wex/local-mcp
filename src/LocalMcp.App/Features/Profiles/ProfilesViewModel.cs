@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using LocalMcp.App.Localization;
 using LocalMcp.Core.Contracts;
 
 namespace LocalMcp.App.Features.Profiles;
@@ -94,8 +95,8 @@ internal sealed partial class ProfilesViewModel : ObservableObject
         }
 
         if (!_confirm.Confirm(
-            "Remove profile",
-            $"Remove the profile '{editor.Name}' and its stored passwords? Agents will no longer be able to use it."))
+            T.Get("Profiles.RemoveTitle"),
+            T.Format("Profiles.RemoveQuestion", editor.Name)))
         {
             return;
         }
@@ -131,8 +132,8 @@ internal sealed partial class ProfilesViewModel : ObservableObject
 
     private async Task OpenAsync(Profile profile)
     {
-        var hasSecret = await HasSecretAsync(profile.Id, SecretKind.Password, "password").ConfigureAwait(true);
-        var hasClientKeyPassword = await HasSecretAsync(profile.Id, SecretKind.ClientKeyPassword, "client certificate key password").ConfigureAwait(true);
+        var hasSecret = await HasSecretAsync(profile.Id, SecretKind.Password).ConfigureAwait(true);
+        var hasClientKeyPassword = await HasSecretAsync(profile.Id, SecretKind.ClientKeyPassword).ConfigureAwait(true);
 
         // The user may have picked another profile meanwhile.
         if (ReferenceEquals(SelectedProfile, profile))
@@ -142,7 +143,7 @@ internal sealed partial class ProfilesViewModel : ObservableObject
     }
 
     /// <summary>Whether a secret is stored; one that cannot be read counts as none, with a message.</summary>
-    private async Task<bool> HasSecretAsync(Guid profileId, SecretKind kind, string what)
+    private async Task<bool> HasSecretAsync(Guid profileId, SecretKind kind)
     {
         try
         {
@@ -150,7 +151,9 @@ internal sealed partial class ProfilesViewModel : ObservableObject
         }
         catch (LocalMcpException ex)
         {
-            ErrorMessage = $"The stored {what} could not be read: {ex.Message}";
+            ErrorMessage = T.Format(
+                kind == SecretKind.ClientKeyPassword ? "Profiles.StoredClientKeyPasswordUnreadable" : "Profiles.StoredPasswordUnreadable",
+                ex.Message);
             return false;
         }
     }

@@ -1,8 +1,8 @@
 using System.Collections.ObjectModel;
-using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LocalMcp.App.Features.Profiles;
+using LocalMcp.App.Localization;
 using LocalMcp.Core.Contracts;
 
 namespace LocalMcp.App.Features.Scripts;
@@ -31,7 +31,7 @@ internal sealed record ScriptListItem(SavedScript Script)
 
     public string UpdatedText => Script.Updated == default
         ? string.Empty
-        : "Updated " + Script.Updated.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.CurrentCulture);
+        : T.Format("Scripts.Updated", Script.Updated.ToLocalTime());
 }
 
 /// <summary>
@@ -40,8 +40,7 @@ internal sealed record ScriptListItem(SavedScript Script)
 /// </summary>
 internal sealed partial class ScriptsViewModel : ObservableObject
 {
-    internal const string DraftNotice =
-        "Pre-filled from a run_js call in the activity log. Review the source, give the script a name and describe it and its parameters for agents.";
+    internal static string DraftNotice => T.Get("Scripts.DraftNotice");
 
     private readonly IScriptLibrary _library;
     private readonly IConfirmationPrompt _confirm;
@@ -77,7 +76,7 @@ internal sealed partial class ScriptsViewModel : ObservableObject
         }
         catch (LocalMcpException ex)
         {
-            ErrorMessage = $"The saved scripts could not be read: {ex.Message}";
+            ErrorMessage = T.Format("Scripts.LoadFailed", ex.Message);
             list = [];
         }
 
@@ -123,8 +122,8 @@ internal sealed partial class ScriptsViewModel : ObservableObject
 
         var name = SelectedScript?.Name ?? editor.Name;
         if (!_confirm.Confirm(
-            "Remove script",
-            $"Remove the script '{name}'? Agents will no longer be able to run it. This cannot be undone."))
+            T.Get("Scripts.RemoveTitle"),
+            T.Format("Scripts.RemoveQuestion", name)))
         {
             return;
         }
