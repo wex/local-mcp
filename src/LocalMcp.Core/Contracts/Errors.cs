@@ -56,6 +56,12 @@ public enum ErrorCode
     /// call, which runs once the user has allowed it.
     /// </summary>
     ApprovalPending,
+
+    /// <summary>No such API source, or it is not enabled for agents (or not allowed for a remote client), like <see cref="UnknownProfile"/> (PLAN 7g).</summary>
+    UnknownApi,
+
+    /// <summary>An API refused or broke a request that the app made for a load or a description (an error status, or a body that is not what was expected). A plain call returns the status as data instead.</summary>
+    ApiError,
 }
 
 public static class ErrorCodes
@@ -78,6 +84,8 @@ public static class ErrorCodes
         ErrorCode.Internal => "INTERNAL",
         ErrorCode.NotAllowedForClient => "NOT_ALLOWED_FOR_CLIENT",
         ErrorCode.ApprovalPending => "APPROVAL_PENDING",
+        ErrorCode.UnknownApi => "UNKNOWN_API",
+        ErrorCode.ApiError => "API_ERROR",
         _ => throw new ArgumentOutOfRangeException(nameof(code), code, null),
     };
 }

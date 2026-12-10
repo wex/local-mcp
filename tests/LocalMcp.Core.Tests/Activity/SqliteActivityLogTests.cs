@@ -25,6 +25,7 @@ public sealed class SqliteActivityLogTests : ActivityLogFixture
             ParametersJson = """["Äänekoski", 42]""",
             ArgumentsJson = """{"table":"tilaukset","replace":true}""",
             RowCount = 1_234_567_890_123,
+            HttpStatus = 409,
             ElapsedMs = 9_876_543_210,
             Error = ErrorCode.ApprovalDenied,
             Message = "The user refused.",
@@ -393,9 +394,12 @@ public sealed class SqliteActivityLogTests : ActivityLogFixture
         using var query = check.CreateCommand();
         query.CommandText = "PRAGMA user_version;";
         Assert.Equal(ActivitySchema.CurrentVersion, Convert.ToInt32(query.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture));
-        Assert.Equal(3, ActivitySchema.CurrentVersion);
+        Assert.Equal(4, ActivitySchema.CurrentVersion);
         query.CommandText = "SELECT count(*) FROM pragma_table_info('activity') WHERE name = 'arguments_json';";
         Assert.Equal(1L, query.ExecuteScalar());
+        query.CommandText = "SELECT count(*) FROM pragma_table_info('activity') WHERE name = 'http_status';";
+        Assert.Equal(1L, query.ExecuteScalar());
+        Assert.Null(old.HttpStatus);
         query.CommandText = "SELECT count(*) FROM sqlite_master WHERE type = 'index' AND name LIKE 'ix_activity_%';";
         Assert.Equal(6L, query.ExecuteScalar());
     }

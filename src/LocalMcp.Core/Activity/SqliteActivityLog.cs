@@ -103,9 +103,9 @@ public sealed partial class SqliteActivityLog : IActivityLog, IDisposable
             using var command = connection.CreateCommand();
             command.CommandText = """
                 INSERT INTO activity (id, ts, offset_min, client, session_id, origin, tool, profile, profile_key,
-                                      statement, parameters_json, arguments_json, row_count, elapsed_ms, error, message)
+                                      statement, parameters_json, arguments_json, row_count, elapsed_ms, error, message, http_status)
                 VALUES ($id, $ts, $offset, $client, $session, $origin, $tool, $profile, $profileKey,
-                        $statement, $parameters, $arguments, $rows, $elapsed, $error, $message);
+                        $statement, $parameters, $arguments, $rows, $elapsed, $error, $message, $httpStatus);
                 """;
             command.Parameters.AddWithValue("$id", entry.Id.ToString("D"));
             command.Parameters.AddWithValue("$ts", entry.Timestamp.UtcTicks);
@@ -123,6 +123,7 @@ public sealed partial class SqliteActivityLog : IActivityLog, IDisposable
             command.Parameters.AddWithValue("$elapsed", entry.ElapsedMs);
             command.Parameters.AddWithValue("$error", (object?)entry.Error?.ToWire() ?? DBNull.Value);
             command.Parameters.AddWithValue("$message", (object?)entry.Message ?? DBNull.Value);
+            command.Parameters.AddWithValue("$httpStatus", (object?)entry.HttpStatus ?? DBNull.Value);
             await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
         }
         catch (SqliteException ex)
@@ -209,7 +210,7 @@ public sealed partial class SqliteActivityLog : IActivityLog, IDisposable
 
             var sql = new StringBuilder("""
                 SELECT id, ts, offset_min, client, session_id, tool, profile, statement,
-                       parameters_json, row_count, elapsed_ms, error, message, arguments_json, origin
+                       parameters_json, row_count, elapsed_ms, error, message, arguments_json, origin, http_status
                 FROM activity
                 """);
             if (where.Count > 0)
@@ -307,6 +308,7 @@ public sealed partial class SqliteActivityLog : IActivityLog, IDisposable
             Message = reader.IsDBNull(12) ? null : reader.GetString(12),
             ArgumentsJson = reader.IsDBNull(13) ? null : reader.GetString(13),
             Origin = reader.IsDBNull(14) ? null : ActivitySchema.OriginFromText(reader.GetString(14)),
+            HttpStatus = reader.IsDBNull(15) ? null : reader.GetInt32(15),
         };
     }
 

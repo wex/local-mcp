@@ -382,6 +382,12 @@ public sealed record ClientPolicy
     public IReadOnlyList<string> AllowedProfiles { get; init; } = [];
 
     /// <summary>
+    /// API sources the client may see and use, by name (case-insensitive; PLAN 7g). None by
+    /// default. Others are hidden from <c>list_apis</c> and refused as unknown.
+    /// </summary>
+    public IReadOnlyList<string> AllowedApis { get; init; } = [];
+
+    /// <summary>
     /// Whether the client may write (<c>db_exec</c>, writing scripts). Not offered for remote
     /// clients in v1 (decision 0001, 6.3); kept so the policy file need not change later.
     /// </summary>
@@ -402,6 +408,10 @@ public sealed record ClientPolicy
     /// <summary>Whether <paramref name="profile"/> is on <see cref="AllowedProfiles"/>.</summary>
     public bool AllowsProfile(string profile) =>
         AllowedProfiles.Any(p => string.Equals(p, profile, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Whether <paramref name="api"/> is on <see cref="AllowedApis"/>.</summary>
+    public bool AllowsApi(string api) =>
+        AllowedApis.Any(p => string.Equals(p, api, StringComparison.OrdinalIgnoreCase));
 }
 
 /// <summary>

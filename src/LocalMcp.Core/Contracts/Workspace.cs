@@ -144,7 +144,14 @@ public static class SavedWorkspaceNames
 /// A profile that rows of a workspace table came from: its <see cref="Profile.Id"/>, which stays
 /// when the profile is renamed, and its name when the rows were loaded.
 /// </summary>
-public sealed record SourceProfile(Guid Id, string Name);
+public sealed record SourceProfile(Guid Id, string Name, SourceKind Kind = SourceKind.Profile);
+
+/// <summary>What a <see cref="SourceProfile"/> names: a database profile or an API source (PLAN 7g).</summary>
+public enum SourceKind
+{
+    Profile,
+    Api,
+}
 
 /// <summary>
 /// Where the rows of one table came from (SPEC 9.2). <paramref name="Profiles"/> are the profiles

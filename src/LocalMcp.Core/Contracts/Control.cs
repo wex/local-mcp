@@ -17,6 +17,14 @@ namespace LocalMcp.Core.Contracts;
 /// and will repeat the call: allowing lets that one identical call run (PLAN 7e). The prompt
 /// says so, because the statement does not run the moment the user allows it.
 /// </param>
+/// <param name="Kind">
+/// What is approved (PLAN 7g). For <see cref="ApprovalKind.Http"/>, <paramref name="Profile"/> is
+/// the API source, <paramref name="Statement"/> the method and full URL
+/// (<c>POST https://api.example.com/v1/orders</c>, secrets redacted) and
+/// <paramref name="ParametersJson"/> the body as JSON (form fields as an object; <c>null</c>
+/// without a body). For <see cref="ApprovalKind.GraphQl"/>, <paramref name="Statement"/> is the
+/// document and <paramref name="ParametersJson"/> the variables.
+/// </param>
 public sealed record ApprovalRequest(
     string Client,
     string SessionId,
@@ -26,7 +34,21 @@ public sealed record ApprovalRequest(
     string ParametersJson,
     ClientOrigin Origin = ClientOrigin.Pipe,
     DateTimeOffset? Deadline = null,
-    bool RunsOnRetry = false);
+    bool RunsOnRetry = false,
+    ApprovalKind Kind = ApprovalKind.Sql);
+
+/// <summary>What an <see cref="ApprovalRequest"/> asks about.</summary>
+public enum ApprovalKind
+{
+    /// <summary>A SQL statement against a profile.</summary>
+    Sql,
+
+    /// <summary>An HTTP request to an API source.</summary>
+    Http,
+
+    /// <summary>A GraphQL mutation to an API source.</summary>
+    GraphQl,
+}
 
 public enum ApprovalDecision
 {

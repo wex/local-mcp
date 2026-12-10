@@ -36,6 +36,9 @@ public sealed record ActivityEntry
 
     public long? RowCount { get; init; }
 
+    /// <summary>The HTTP status an API answered with (PLAN 7g); null for other tools and entries written before Wave 9.</summary>
+    public int? HttpStatus { get; init; }
+
     public long ElapsedMs { get; init; }
 
     /// <summary>Null on success; the error code otherwise.</summary>

@@ -59,6 +59,11 @@ internal static class ActivitySchema
         ALTER TABLE activity ADD COLUMN origin TEXT;
         CREATE INDEX ix_activity_origin_ts ON activity (origin, ts);
         """,
+
+        // Version 4 (PLAN 7g): the HTTP status of an API call. Older rows keep NULL.
+        """
+        ALTER TABLE activity ADD COLUMN http_status INTEGER;
+        """,
     ];
 
     public static int CurrentVersion => Migrations.Length;

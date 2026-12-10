@@ -1158,13 +1158,19 @@ ceilings (rows, bytes, time), "enabled for agents", and the remote client policy
 
 ### Work packages
 
-**Step 9-0 (coordinator).** Contracts (`Contracts/Apis.cs`: `ApiSource`, `ApiKind`,
-`ApiAuth` and its kinds, `IApiSourceStore`, `IApiClient` with request and response
-records, `ApiLimits`), `ErrorCode.UnknownApi` ("UNKNOWN_API") and `ApiError`
-("API_ERROR", a load or describe that the API refused), `ClientPolicy.AllowedApis`, the
-approval request's HTTP form, activity entry fields for method and status, the saved
-workspace source record's kind, the `workspace_load` API arguments, and fakes in
-`tests/LocalMcp.Testing/` (a scripted HTTP handler, an in-memory store).
+**Step 9-0 (done, coordinator).** `Contracts/Apis.cs`: `ApiSource` (with `ApiAuth`,
+`ApiLimits`, allowed paths, read POST paths, default and allowed headers, OpenAPI URL,
+write mode, ceilings, rate limit), `IApiSourceStore`, `IApiClient` (`Classify`,
+`ParseOperation`, `DisplayUrl`, `SendAsync`, `GraphQlAsync`, `DescribeAsync`, with
+`ApiRequest`, `ApiBody`, `GraphQlRequest`, `ApiResponse`), `ApiPagination`,
+`ApiLoadRequest`/`ApiLoadResult` and `IApiWorkspaceLoader`. The secret of an API source is
+stored in `ISecretStore` under its id as `SecretKind.Password` (no new kind).
+`ErrorCode.UnknownApi` ("UNKNOWN_API") and `ApiError` ("API_ERROR");
+`ClientPolicy.AllowedApis` and `AllowsApi`; `ApprovalRequest.Kind` (`Sql`, `Http`,
+`GraphQl`); `SourceProfile.Kind` (`Profile`, `Api`); `ActivityEntry.HttpStatus`, stored
+by activity schema version 4 (done here, with its migration test). Fakes in
+`tests/LocalMcp.Testing/Wave9Fakes.cs`: `InMemoryApiSourceStore` and a scripted
+`FakeApiClient`.
 
 Phase 1, in parallel:
 
@@ -1177,7 +1183,7 @@ Phase 2, after 9A:
 
 | WP | Name | Owned paths |
 | --- | --- | --- |
-| 9C | API tools | `Server/Tools/Apis/` (new), `Server/Tools/Workspace/` (the API load), `Server/Approval/` (HTTP writes and remote retry), `Server/Policy/` (allowed APIs), `Server/Tools/Scripting/` and the worker's host API, tests under `Server.Tests/` for these |
+| 9C | API tools | `Server/Tools/Apis/` (new), `Server/Tools/Workspace/` (the API load), `Server/Approval/` (HTTP writes and remote retry), `Server/Policy/` and `Core/Policy/` (allowed APIs, stored and checked), `Core/Workspace/SavedWorkspaceSources.cs` (the source kind), `Server/Tools/Scripting/` and the worker's host API, tests under `Server.Tests/` and `Core.Tests/` for these |
 | 9D | App integration | `App/Features/Approval/` (HTTP prompt), `App/Features/Activity/`, `App/Features/Clients/ClientPolicyEditor*`, tests under the matching `App.Tests/Features/` folders |
 
 Done when: 9A, every guard refusal (path escape, encoded slash, foreign redirect, header
