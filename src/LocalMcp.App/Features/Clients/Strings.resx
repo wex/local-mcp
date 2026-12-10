@@ -85,11 +85,11 @@
   <data name="RemoteAccessLabel" xml:space="preserve"><value>Remote access:</value></data>
   <data name="KillSwitchHint" xml:space="preserve"><value>Turning it off is the kill switch: the remote listener stops and every remote session ends at once. The tray menu has the same switch.</value></data>
   <data name="PublicUrlLabel" xml:space="preserve"><value>Public URL of the tunnel</value></data>
-  <data name="PublicUrlHint" xml:space="preserve"><value>The https:// address the tunnel gives, without a path, e.g. https://abc123-47822.euw.devtunnels.ms. When local-mcp runs the tunnel, it fills this in.</value></data>
+  <data name="PublicUrlHint" xml:space="preserve"><value>The https:// address the tunnel gives, without a path, e.g. https://my-tunnel.example.com. When local-mcp runs the tunnel, it fills this in.</value></data>
   <data name="RemotePort" xml:space="preserve"><value>Remote port</value></data>
   <data name="RemotePortHint" xml:space="preserve"><value>The tunnel points here. Like the HTTP port, it listens on 127.0.0.1 and [::1] only, and accepts only remote tokens and OAuth sign-ins.</value></data>
   <data name="HostRewrites" xml:space="preserve"><value>Host rewrites</value></data>
-  <data name="HostRewritesHint" xml:space="preserve"><value>Extra Host values to accept, for tunnels that rewrite the header, e.g. localhost:47822 for Dev Tunnels. Separate them with commas or spaces.</value></data>
+  <data name="HostRewritesHint" xml:space="preserve"><value>Extra Host values to accept, for a tunnel that sends the app another host name than its public one, e.g. localhost:47822. Most tunnels pass the public name on and need none. Separate them with commas or spaces.</value></data>
   <data name="CheckThroughTunnel" xml:space="preserve"><value>Check through the tunnel</value></data>
   <data name="CheckThroughTunnelTip" xml:space="preserve"><value>Requests the public URL&apos;s /mcp without a token and reports what answered</value></data>
   <data name="ToggleOff" xml:space="preserve"><value>Turn remote access off</value></data>
@@ -124,15 +124,12 @@
   <data name="CopyCommands" xml:space="preserve"><value>Copy commands</value></data>
   <data name="CommandsCopied" xml:space="preserve"><value>{0}: commands copied.</value></data>
   <data name="NotRecommended" xml:space="preserve"><value>Not recommended: Tailscale Funnel (non-commercial use only on the free plan) and Cloudflare quick tunnels (trycloudflare.com: a new URL on every start and no streaming).</value></data>
-  <data name="DevTunnelsName" xml:space="preserve"><value>Microsoft Dev Tunnels (recommended)</value></data>
-  <data name="DevTunnelsSummary" xml:space="preserve"><value>Free, no domain needed, and the URL stays the same. Needs a Microsoft, Entra or GitHub sign-in to host.</value></data>
-  <data name="DevTunnelsNotes" xml:space="preserve"><value>Enter the https:// address &apos;devtunnel host&apos; prints for port {0} as the public URL (without a path). Dev Tunnels sends the app &apos;localhost&apos; as the host: add localhost:{0} and localhost to the host rewrites. A tunnel unused for 30 days is deleted.</value></data>
   <data name="NgrokName" xml:space="preserve"><value>ngrok</value></data>
   <data name="NgrokSummary" xml:space="preserve"><value>One free static domain per account. Create the domain in the ngrok dashboard first.</value></data>
-  <data name="NgrokNotes" xml:space="preserve"><value>Enter https://&lt;your-static-domain&gt; as the public URL. ngrok passes the public host on, so no host rewrite is needed; if you rewrite it (--host-header=rewrite), add localhost:{0} to the host rewrites.</value></data>
+  <data name="NgrokNotes" xml:space="preserve"><value>Enter https://&lt;your-static-domain&gt; as the public URL. ngrok passes the public host on, so no host rewrite is needed; if you rewrite it (--host-header=rewrite), add localhost:{0} to the host rewrites under Advanced.</value></data>
   <data name="CloudflareName" xml:space="preserve"><value>Cloudflare Tunnel</value></data>
   <data name="CloudflareSummary" xml:space="preserve"><value>For a domain you already have on Cloudflare. Cloudflare gives up on a request after 125 seconds.</value></data>
-  <data name="CloudflareNotes" xml:space="preserve"><value>Replace mcp.example.com with a name in your domain, and enter https://mcp.example.com as the public URL. The public host reaches the app unchanged; if you set httpHostHeader (or --http-host-header), add that value to the host rewrites.</value></data>
+  <data name="CloudflareNotes" xml:space="preserve"><value>Replace mcp.example.com with a name in your domain, and enter https://mcp.example.com as the public URL. The public host reaches the app unchanged; if you set httpHostHeader (or --http-host-header), add that value to the host rewrites under Advanced.</value></data>
   <data name="RemoteClients" xml:space="preserve"><value>Remote clients</value></data>
   <data name="RemoteTokenHint" xml:space="preserve"><value>A remote token works only on the remote port, and local tokens never work there. It is shown once; only a hash is kept. The vendor stores it: revoke it here when you stop using the client.</value></data>
   <data name="CreateRemoteToken" xml:space="preserve"><value>Create remote token</value></data>
@@ -184,7 +181,7 @@ Click "Connect a client" here first: ChatGPT can register and sign in only while
   <data name="ProbeUnreachable" xml:space="preserve"><value>{0} could not be reached ({1}). Check the URL and that the tunnel is running.</value></data>
   <data name="ProbeReachedOAuth" xml:space="preserve"><value>Reached local-mcp through the tunnel. It asks for a token and offers OAuth sign-in, as it should.</value></data>
   <data name="ProbeReached" xml:space="preserve"><value>Reached local-mcp through the tunnel. It asks for a token, as it should.</value></data>
-  <data name="ProbeForbidden" xml:space="preserve"><value>The tunnel answered {0} (refused). If it is local-mcp, the tunnel changes the Host header: add the host it sends (for Dev Tunnels: localhost:&lt;port&gt;) to the host rewrites.</value></data>
+  <data name="ProbeForbidden" xml:space="preserve"><value>The tunnel answered {0} (refused). If it is local-mcp, the tunnel changes the Host header: add the host it sends (often localhost:&lt;port&gt;) to the host rewrites under Advanced.</value></data>
   <data name="ProbeGateway" xml:space="preserve"><value>The tunnel answered {0}: it runs, but could not reach the app. Is remote access on, and does the tunnel point at the remote port?</value></data>
   <data name="ProbeRedirect" xml:space="preserve"><value>Something answered {0} with a redirect to {1}, probably the tunnel&apos;s sign-in page. Allow anonymous access on the tunnel: local-mcp checks the tokens itself.</value></data>
   <data name="ProbeRedirectElsewhere" xml:space="preserve"><value>Something answered {0} with a redirect to another page, probably the tunnel&apos;s sign-in page. Allow anonymous access on the tunnel: local-mcp checks the tokens itself.</value></data>
@@ -231,6 +228,9 @@ Click "Connect a client" here first: ChatGPT can register and sign in only while
   <data name="AdvancedWindowError" xml:space="preserve"><value>The counting period must be a whole number of seconds from {0} to {1}.</value></data>
   <data name="AdvancedLockError" xml:space="preserve"><value>The lock must last a whole number of minutes from {0} to {1}.</value></data>
   <data name="AdvancedSaved" xml:space="preserve"><value>Saved. The new limits apply at once; remote sessions continue.</value></data>
+  <!-- WP 8C: the Host rewrites moved under Advanced. -->
+  <data name="HostRewritesSaved" xml:space="preserve"><value>Saved.</value></data>
+  <data name="HostRewritesSavedRestart" xml:space="preserve"><value>Saved. The remote listener restarts with them, which ends the open remote sessions.</value></data>
   <data name="RedirectHostsTitle" xml:space="preserve"><value>OAuth redirect hosts</value></data>
   <data name="RedirectHostsIntro" xml:space="preserve"><value>After sign-in, local-mcp sends the authorization code only to these hosts. Each host you add lets the clients that return there ask to connect; you still approve every client here, while the pairing window is open.</value></data>
   <data name="RedirectHostsBuiltIn" xml:space="preserve"><value>Built in:</value></data>

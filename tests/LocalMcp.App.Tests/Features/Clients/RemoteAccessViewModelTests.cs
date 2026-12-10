@@ -8,7 +8,7 @@ namespace LocalMcp.App.Tests.Features.Clients;
 
 public sealed class RemoteAccessViewModelTests : IDisposable
 {
-    private const string Url = "https://abc123-47822.euw.devtunnels.ms";
+    private const string Url = "https://my-tunnel.example.com";
 
     private readonly InMemoryRemoteAccessSettings _settings = new();
     private readonly FakeTokenStore _tokens = new();
@@ -67,12 +67,9 @@ public sealed class RemoteAccessViewModelTests : IDisposable
         Assert.Equal(RemoteAccessViewModel.PlaceholderEndpoint, vm.EndpointUrl);
         Assert.False(vm.HasClients);
 
-        Assert.Equal(3, vm.Tunnels.Count);
-        Assert.StartsWith("Microsoft Dev Tunnels", vm.Tunnels[0].Name, StringComparison.Ordinal);
-        Assert.Contains("devtunnel port create local-mcp -p 47822", vm.Tunnels[0].Commands, StringComparison.Ordinal);
-        Assert.Contains("--allow-anonymous", vm.Tunnels[0].Commands, StringComparison.Ordinal);
-        Assert.Contains("ngrok http 47822", vm.Tunnels[1].Commands, StringComparison.Ordinal);
-        Assert.Contains("http://127.0.0.1:47822", vm.Tunnels[2].Commands, StringComparison.Ordinal);
+        Assert.Equal(["ngrok", "Cloudflare Tunnel"], vm.Tunnels.Select(t => t.Name));
+        Assert.Contains("ngrok http 47822", vm.Tunnels[0].Commands, StringComparison.Ordinal);
+        Assert.Contains("http://127.0.0.1:47822", vm.Tunnels[1].Commands, StringComparison.Ordinal);
         Assert.Contains("does not run a tunnel", RemoteSetupTexts.TunnelIntro, StringComparison.Ordinal);
     }
 
@@ -92,14 +89,12 @@ public sealed class RemoteAccessViewModelTests : IDisposable
 
         vm.PublicUrlText = " " + Url + "/ ";
         Assert.Null(vm.PublicUrlProblem);
-        vm.HostRewritesText = "localhost:47822, localhost";
         vm.IdleMinutesText = "45";
         await vm.SaveCommand.ExecuteAsync(null);
 
         Assert.Null(vm.ErrorMessage);
         Assert.False(_settings.Current.Enabled);
         Assert.Equal(Url, _settings.Current.PublicBaseUrl);
-        Assert.Equal(["localhost:47822", "localhost"], _settings.Current.AllowedHostRewrites);
         Assert.Equal(TimeSpan.FromMinutes(45), _settings.Current.IdleTimeout);
         Assert.Equal(Url + "/mcp", vm.EndpointUrl);
         Assert.True(vm.HasPublicUrl);
@@ -108,19 +103,16 @@ public sealed class RemoteAccessViewModelTests : IDisposable
     }
 
     [Theory]
-    [InlineData("abc", "30", "", "whole number")]
-    [InlineData("80", "30", "", "1024")]
-    [InlineData("47821", "30", "", "local HTTP port")]
-    [InlineData("47822", "0", "", "idle timeout")]
-    [InlineData("47822", "30", "localhost, local_host", "'local_host'")]
-    [InlineData("47822", "30", "localhost:47822/mcp", "localhost:47822/mcp")]
-    public async Task Invalid_values_are_refused_with_the_reason(string port, string minutes, string rewrites, string expected)
+    [InlineData("abc", "30", "whole number")]
+    [InlineData("80", "30", "1024")]
+    [InlineData("47821", "30", "local HTTP port")]
+    [InlineData("47822", "0", "idle timeout")]
+    public async Task Invalid_values_are_refused_with_the_reason(string port, string minutes, string expected)
     {
         using var vm = await LoadedAsync();
         vm.PublicUrlText = Url;
         vm.PortText = port;
         vm.IdleMinutesText = minutes;
-        vm.HostRewritesText = rewrites;
 
         await vm.SaveCommand.ExecuteAsync(null);
 

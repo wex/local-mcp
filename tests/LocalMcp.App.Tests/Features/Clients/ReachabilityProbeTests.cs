@@ -7,7 +7,7 @@ namespace LocalMcp.App.Tests.Features.Clients;
 
 public sealed class ReachabilityProbeTests
 {
-    private static readonly Uri PublicUrl = new("https://abc123-47822.euw.devtunnels.ms");
+    private static readonly Uri PublicUrl = new("https://my-tunnel.example.com");
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
@@ -58,7 +58,7 @@ public sealed class ReachabilityProbeTests
         Assert.DoesNotContain("OAuth", result.Message, StringComparison.Ordinal);
         Assert.NotNull(request);
         Assert.Equal(HttpMethod.Get, request.Method);
-        Assert.Equal(new Uri("https://abc123-47822.euw.devtunnels.ms/mcp"), request.RequestUri);
+        Assert.Equal(new Uri("https://my-tunnel.example.com/mcp"), request.RequestUri);
         Assert.Null(request.Headers.Authorization);
         Assert.False(request.Headers.Contains("X-Api-Key"));
     }
@@ -77,7 +77,7 @@ public sealed class ReachabilityProbeTests
     [InlineData(HttpStatusCode.BadGateway, "could not reach the app")]
     [InlineData(HttpStatusCode.ServiceUnavailable, "could not reach the app")]
     [InlineData((HttpStatusCode)530, "could not reach the app")]
-    [InlineData(HttpStatusCode.Forbidden, "host rewrites")]
+    [InlineData(HttpStatusCode.Forbidden, "host rewrites under Advanced")]
     [InlineData(HttpStatusCode.NotFound, "not local-mcp")]
     [InlineData(HttpStatusCode.OK, "not local-mcp")]
     [InlineData(HttpStatusCode.Unauthorized, "not local-mcp")]

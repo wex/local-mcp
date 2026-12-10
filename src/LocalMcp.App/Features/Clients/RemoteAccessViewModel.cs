@@ -1,6 +1,5 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
-using System.Text.RegularExpressions;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LocalMcp.App.Features.Profiles;
@@ -127,7 +126,7 @@ internal sealed partial class RemoteAccessViewModel : ObservableObject, IDisposa
 
     // ---- The switch and the settings -------------------------------------------------
 
-    /// <summary>The "Advanced" lockout values and the OAuth redirect hosts (PLAN 7e).</summary>
+    /// <summary>The "Advanced" lockout values and Host rewrites, and the OAuth redirect hosts (PLAN 7e, 7f).</summary>
     public RemoteAccessAdvancedViewModel Advanced { get; }
 
     /// <summary>Whether remote access is on, as stored. Changed only by <see cref="ToggleCommand"/>.</summary>
@@ -149,9 +148,6 @@ internal sealed partial class RemoteAccessViewModel : ObservableObject, IDisposa
     /// <summary>Why the URL as typed is not usable, or null.</summary>
     [ObservableProperty]
     public partial string? PublicUrlProblem { get; private set; }
-
-    [ObservableProperty]
-    public partial string HostRewritesText { get; set; } = string.Empty;
 
     [ObservableProperty]
     public partial string IdleMinutesText { get; set; } = string.Empty;
@@ -352,7 +348,7 @@ internal sealed partial class RemoteAccessViewModel : ObservableObject, IDisposa
         }
     }
 
-    /// <summary>Saves the port, URL, host rewrites and idle timeout; the switch stays as it is.</summary>
+    /// <summary>Saves the port, URL and idle timeout; the switch stays as it is.</summary>
     [RelayCommand]
     private async Task SaveAsync()
     {
@@ -609,20 +605,13 @@ internal sealed partial class RemoteAccessViewModel : ObservableObject, IDisposa
             return false;
         }
 
-        if (!TryParseHostRewrites(HostRewritesText, out var rewrites, out var badHost))
-        {
-            ErrorMessage = T.Format("Clients.HostRewriteError", badHost);
-            return false;
-        }
-
-        // Based on the stored settings, so what this part does not edit (the lockout values and
-        // redirect hosts of the Advanced part) is kept.
+        // Based on the stored settings, so what this part does not edit (the lockout values, Host
+        // rewrites and redirect hosts of the Advanced part) is kept.
         options = _settings.Current with
         {
             Enabled = enabled,
             Port = port,
             PublicBaseUrl = NormalizeUrl(PublicUrlText),
-            AllowedHostRewrites = rewrites,
             IdleTimeout = TimeSpan.FromMinutes(minutes),
         };
 
@@ -689,38 +678,11 @@ internal sealed partial class RemoteAccessViewModel : ObservableObject, IDisposa
         return string.IsNullOrEmpty(trimmed) ? null : trimmed;
     }
 
-    internal static bool TryParseHostRewrites(string text, out IReadOnlyList<string> hosts, out string? bad)
-    {
-        var list = new List<string>();
-        bad = null;
-        foreach (var part in text.Split([',', ';', ' ', '\t', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries))
-        {
-            if (!HostWithPort().IsMatch(part))
-            {
-                bad = part;
-                hosts = [];
-                return false;
-            }
-
-            if (!list.Contains(part, StringComparer.OrdinalIgnoreCase))
-            {
-                list.Add(part);
-            }
-        }
-
-        hosts = list;
-        return true;
-    }
-
-    [GeneratedRegex(@"^(\[[0-9A-Fa-f:.]+\]|[A-Za-z0-9]([A-Za-z0-9.-]{0,252}[A-Za-z0-9])?)(:[0-9]{1,5})?$", RegexOptions.CultureInvariant)]
-    private static partial Regex HostWithPort();
-
     /// <summary>Sets the edit fields and the saved state from <paramref name="options"/>.</summary>
     private void Fill(RemoteAccessOptions options)
     {
         PortText = options.Port.ToString(CultureInfo.InvariantCulture);
         PublicUrlText = _filledUrl = options.PublicBaseUrl ?? string.Empty;
-        HostRewritesText = string.Join(", ", options.AllowedHostRewrites);
         IdleMinutesText = ((int)options.IdleTimeout.TotalMinutes).ToString(CultureInfo.InvariantCulture);
         ReadSaved(options);
     }

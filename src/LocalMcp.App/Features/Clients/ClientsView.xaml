@@ -350,10 +350,6 @@
                         </Grid>
                         <TextBlock Style="{StaticResource Hint}" Text="{l:T Clients.RemotePortHint}" Margin="0,4,0,0" />
 
-                        <TextBlock Text="{l:T Clients.HostRewrites}" FontWeight="SemiBold" Margin="0,10,0,3" />
-                        <TextBox Text="{Binding HostRewritesText, UpdateSourceTrigger=PropertyChanged}" Padding="2" FontFamily="Consolas" />
-                        <TextBlock Style="{StaticResource Hint}" Text="{l:T Clients.HostRewritesHint}" Margin="0,2,0,0" />
-
                         <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
                             <Button Content="{l:T Common.Save}" Command="{Binding SaveCommand}" Padding="16,3" />
                             <Button Content="{l:T Clients.CheckThroughTunnel}" Command="{Binding CheckReachabilityCommand}" Padding="10,3" Margin="8,0,0,0"
@@ -404,7 +400,7 @@
                     </StackPanel>
                 </Border>
 
-                <!-- Advanced: the failed sign-in lockout (PLAN 7e). DataContext is RemoteAccessAdvancedViewModel. -->
+                <!-- Advanced: the failed sign-in lockout (PLAN 7e) and the Host rewrites (PLAN 7f). DataContext is RemoteAccessAdvancedViewModel. -->
                 <Border Style="{StaticResource Card}" DataContext="{Binding Advanced}">
                     <Expander Header="{l:T Clients.AdvancedTitle}" FontWeight="SemiBold">
                         <StackPanel TextElement.FontWeight="Normal" Margin="0,6,0,0">
@@ -442,6 +438,26 @@
                                                 <Setter Property="Visibility" Value="Collapsed" />
                                             </DataTrigger>
                                             <DataTrigger Binding="{Binding LockoutMessageIsError}" Value="True">
+                                                <Setter Property="Foreground" Value="Firebrick" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+
+                            <TextBlock Text="{l:T Clients.HostRewrites}" FontWeight="SemiBold" Margin="0,16,0,3" />
+                            <TextBox Text="{Binding HostRewritesText, UpdateSourceTrigger=PropertyChanged}" Padding="2" FontFamily="Consolas" />
+                            <TextBlock Style="{StaticResource Hint}" Text="{l:T Clients.HostRewritesHint}" Margin="0,2,0,0" />
+                            <Button Content="{l:T Common.Save}" Command="{Binding SaveHostRewritesCommand}" HorizontalAlignment="Left" Padding="16,3" Margin="0,10,0,0" />
+                            <TextBlock Text="{Binding HostRewritesMessage}" TextWrapping="Wrap" Margin="0,6,0,0">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Foreground" Value="ForestGreen" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding HostRewritesMessage}" Value="{x:Null}">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding HostRewritesMessageIsError}" Value="True">
                                                 <Setter Property="Foreground" Value="Firebrick" />
                                             </DataTrigger>
                                         </Style.Triggers>

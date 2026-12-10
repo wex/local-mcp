@@ -8,7 +8,7 @@
   <data name="Intro" xml:space="preserve"><value>Pilviasiakkaat tavoittavat sovelluksen tunnelin kautta, jolla on pysyvä julkinen osoite. local-mcp voi ajaa tunnelin puolestasi: se käynnistää tunneliohjelman vain etäyhteyden ollessa päällä, tarkistaa sen allekirjoituksen ennen jokaista käynnistystä ja säilyttää tunnuksesi salattuna Windows-käyttäjätilillesi.</value></data>
   <data name="ProviderLabel" xml:space="preserve"><value>Tunneli:</value></data>
   <data name="ProviderManual" xml:space="preserve"><value>Oma (ajan tunnelin itse)</value></data>
-  <data name="ProviderManualHint" xml:space="preserve"><value>Ajat tunnelin itse (esimerkiksi Dev Tunnels) ja kirjoitat sen julkisen osoitteen Etäyhteys-kohtaan. local-mcp ei aja mitään.</value></data>
+  <data name="ProviderManualHint" xml:space="preserve"><value>Ajat valitsemasi tunnelin itse ja kirjoitat sen julkisen osoitteen Etäyhteys-kohtaan. local-mcp ei aja mitään.</value></data>
   <data name="ProviderNgrok" xml:space="preserve"><value>ngrok (ilmainen pysyvä osoite)</value></data>
   <data name="ProviderNgrokHint" xml:space="preserve"><value>Asenna ngrok-tunneliohjelma ja liitä tunnuksesi (authtoken). Ilmaisella ngrok-tilillä saat yhden pysyvän osoitteen, esimerkiksi nimi.ngrok-free.app. Ilmaisessa paketissa on kuukausirajat, ja selain näyttää kerran ngrokin varoitussivun.</value></data>
   <data name="ProviderCloudflare" xml:space="preserve"><value>Cloudflare (oma verkkotunnus)</value></data>

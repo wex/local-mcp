@@ -1,4 +1,5 @@
 using LocalMcp.App.Features.Clients;
+using LocalMcp.App.Tests.Shell;
 using LocalMcp.Core.Clients;
 using LocalMcp.Core.Contracts;
 using LocalMcp.Testing;
@@ -9,7 +10,7 @@ namespace LocalMcp.App.Tests.Features.Clients;
 /// <summary>The "Advanced" lockout values and the OAuth redirect hosts of the Clients page (PLAN 7e).</summary>
 public sealed class RemoteAccessAdvancedViewModelTests : IDisposable
 {
-    private const string Url = "https://abc123-47822.euw.devtunnels.ms";
+    private const string Url = "https://my-tunnel.example.com";
 
     private readonly InMemoryRemoteAccessSettings _settings = new();
     private readonly FakeTimeProvider _time = new(new DateTimeOffset(2026, 12, 10, 12, 0, 0, TimeSpan.Zero));
@@ -130,6 +131,108 @@ public sealed class RemoteAccessAdvancedViewModelTests : IDisposable
         await _settings.SaveAsync(new RemoteAccessOptions { MaxFailedAuth = 40 }, Ct);
         vm.OnStoredChanged(_settings.Current);
         Assert.Equal("30", vm.MaxFailedAuthText);
+    }
+
+    // ---- Host rewrites (PLAN 7f: moved under Advanced) ------------------------------------
+
+    [Fact]
+    public async Task Shows_the_stored_host_rewrites_and_saving_them_keeps_every_other_setting()
+    {
+        await _settings.SaveAsync(new RemoteAccessOptions { PublicBaseUrl = Url, Port = 50000, MaxFailedAuth = 7, AllowedHostRewrites = ["localhost:50000"], ExtraRedirectHosts = ["login.example.com"] }, Ct);
+        var vm = NewViewModel();
+        Assert.Equal("localhost:50000", vm.HostRewritesText);
+
+        vm.HostRewritesText = " localhost:50000, localhost;LOCALHOST [::1]:50000\n";
+        await vm.SaveHostRewritesCommand.ExecuteAsync(null);
+
+        Assert.False(vm.HostRewritesMessageIsError);
+        Assert.Equal("Saved.", vm.HostRewritesMessage);
+        var stored = _settings.Current;
+        Assert.Equal(["localhost:50000", "localhost", "[::1]:50000"], stored.AllowedHostRewrites);
+        Assert.Equal("localhost:50000, localhost, [::1]:50000", vm.HostRewritesText);
+        Assert.False(stored.Enabled);
+        Assert.Equal(50000, stored.Port);
+        Assert.Equal(Url, stored.PublicBaseUrl);
+        Assert.Equal(7, stored.MaxFailedAuth);
+        Assert.Equal(["login.example.com"], stored.ExtraRedirectHosts);
+    }
+
+    [Fact]
+    public async Task Changing_the_host_rewrites_while_remote_access_is_on_says_the_sessions_end()
+    {
+        await _settings.SaveAsync(new RemoteAccessOptions { Enabled = true, PublicBaseUrl = Url }, Ct);
+        var vm = NewViewModel();
+
+        vm.HostRewritesText = "localhost:47822";
+        await vm.SaveHostRewritesCommand.ExecuteAsync(null);
+        Assert.Equal("Saved. The remote listener restarts with them, which ends the open remote sessions.", vm.HostRewritesMessage);
+        Assert.True(_settings.Current.Enabled);
+        Assert.Equal(["localhost:47822"], _settings.Current.AllowedHostRewrites);
+
+        // Saved again unchanged: nothing restarts.
+        await vm.SaveHostRewritesCommand.ExecuteAsync(null);
+        Assert.Equal("Saved.", vm.HostRewritesMessage);
+    }
+
+    [Theory]
+    [InlineData("localhost, local_host", "'local_host' is not a host name with an optional port, such as localhost:47822.")]
+    [InlineData("localhost:47822/mcp", "'localhost:47822/mcp' is not a host name with an optional port, such as localhost:47822.")]
+    [InlineData("https://my-tunnel.example.com", "'https://my-tunnel.example.com' is not a host name with an optional port, such as localhost:47822.")]
+    public async Task Invalid_host_rewrites_are_explained_and_not_saved(string typed, string message)
+    {
+        await _settings.SaveAsync(new RemoteAccessOptions { AllowedHostRewrites = ["localhost:47822"] }, Ct);
+        var vm = NewViewModel();
+        vm.HostRewritesText = typed;
+
+        await vm.SaveHostRewritesCommand.ExecuteAsync(null);
+
+        Assert.True(vm.HostRewritesMessageIsError);
+        Assert.Equal(message, vm.HostRewritesMessage);
+        Assert.Equal(["localhost:47822"], _settings.Current.AllowedHostRewrites);
+        Assert.Equal(typed, vm.HostRewritesText);
+    }
+
+    [Fact]
+    public async Task Emptying_the_host_rewrites_removes_them()
+    {
+        await _settings.SaveAsync(new RemoteAccessOptions { AllowedHostRewrites = ["localhost:47822"] }, Ct);
+        var vm = NewViewModel();
+        vm.HostRewritesText = "  ";
+
+        await vm.SaveHostRewritesCommand.ExecuteAsync(null);
+
+        Assert.Empty(_settings.Current.AllowedHostRewrites);
+        Assert.Equal(string.Empty, vm.HostRewritesText);
+    }
+
+    [Fact]
+    public async Task Stored_host_rewrites_from_elsewhere_refresh_the_field_unless_it_is_being_edited()
+    {
+        var vm = NewViewModel();
+        await _settings.SaveAsync(new RemoteAccessOptions { AllowedHostRewrites = ["localhost"] }, Ct);
+        vm.OnStoredChanged(_settings.Current);
+        Assert.Equal("localhost", vm.HostRewritesText);
+
+        vm.HostRewritesText = "localhost, localhost:47822";
+        await _settings.SaveAsync(new RemoteAccessOptions { AllowedHostRewrites = ["[::1]"] }, Ct);
+        vm.OnStoredChanged(_settings.Current);
+        Assert.Equal("localhost, localhost:47822", vm.HostRewritesText);
+    }
+
+    [Fact]
+    public async Task The_host_rewrites_speak_finnish_under_a_finnish_ui()
+    {
+        using var _ = UiCulture.Use("fi-FI");
+        await _settings.SaveAsync(new RemoteAccessOptions { Enabled = true, PublicBaseUrl = Url }, Ct);
+        var vm = NewViewModel();
+
+        vm.HostRewritesText = "local_host";
+        await vm.SaveHostRewritesCommand.ExecuteAsync(null);
+        Assert.Equal("'local_host' ei ole palvelimen nimi ja valinnainen portti, kuten localhost:47822.", vm.HostRewritesMessage);
+
+        vm.HostRewritesText = "localhost:47822";
+        await vm.SaveHostRewritesCommand.ExecuteAsync(null);
+        Assert.Equal("Tallennettu. Etäkuuntelija käynnistyy uudelleen niiden kanssa, joten avoimet etäistunnot päättyvät.", vm.HostRewritesMessage);
     }
 
     // ---- Redirect hosts -------------------------------------------------------------------
@@ -266,8 +369,10 @@ public sealed class RemoteAccessAdvancedViewModelTests : IDisposable
         vm.NewHostText = "login.example.com";
         vm.AddHostCommand.Execute(null);
 
+        vm.HostRewritesText = "localhost:47822";
         await vm.SaveRedirectHostsCommand.ExecuteAsync(null);
         await vm.SaveLockoutCommand.ExecuteAsync(null);
+        await vm.SaveHostRewritesCommand.ExecuteAsync(null);
 
         Assert.True(vm.HostsMessageIsError);
         Assert.Equal("The settings file is locked.", vm.HostsMessage);
@@ -275,19 +380,23 @@ public sealed class RemoteAccessAdvancedViewModelTests : IDisposable
         Assert.Equal(["login.example.com"], vm.OwnHosts);
         Assert.True(vm.LockoutMessageIsError);
         Assert.Equal("The settings file is locked.", vm.LockoutMessage);
+        Assert.True(vm.HostRewritesMessageIsError);
+        Assert.Equal("The settings file is locked.", vm.HostRewritesMessage);
+        Assert.Equal("localhost:47822", vm.HostRewritesText);
     }
 
     // ---- The remote section keeps them -------------------------------------------------------
 
     [Fact]
-    public async Task Saving_the_main_remote_settings_keeps_the_lockout_and_the_hosts()
+    public async Task Saving_the_main_remote_settings_keeps_the_lockout_the_host_rewrites_and_the_hosts()
     {
-        await _settings.SaveAsync(new RemoteAccessOptions { PublicBaseUrl = Url, MaxFailedAuth = 33, ExtraRedirectHosts = ["login.example.com"] }, Ct);
+        await _settings.SaveAsync(new RemoteAccessOptions { PublicBaseUrl = Url, MaxFailedAuth = 33, AllowedHostRewrites = ["localhost:47822"], ExtraRedirectHosts = ["login.example.com"] }, Ct);
         using var vm = new RemoteAccessViewModel(
             _settings, new FakeTokenStore(), _pairing, new ClientConfigTests.FakeClipboard(), new FakeConfirm { Answer = true }, new FakeProbe(), new FakeNotice { IsAcknowledged = true }, _time);
         await vm.LoadAsync();
         Assert.Equal("33", vm.Advanced.MaxFailedAuthText);
         Assert.Equal(["login.example.com"], vm.Advanced.OwnHosts);
+        Assert.Equal("localhost:47822", vm.Advanced.HostRewritesText);
 
         vm.IdleMinutesText = "45";
         await vm.SaveCommand.ExecuteAsync(null);
@@ -296,11 +405,13 @@ public sealed class RemoteAccessAdvancedViewModelTests : IDisposable
         Assert.True(_settings.Current.Enabled);
         Assert.Equal(TimeSpan.FromMinutes(45), _settings.Current.IdleTimeout);
         Assert.Equal(33, _settings.Current.MaxFailedAuth);
+        Assert.Equal(["localhost:47822"], _settings.Current.AllowedHostRewrites);
         Assert.Equal(["login.example.com"], _settings.Current.ExtraRedirectHosts);
 
         // And a change saved elsewhere reaches the advanced part.
-        await _settings.SaveAsync(_settings.Current with { MaxFailedAuth = 12 }, Ct);
+        await _settings.SaveAsync(_settings.Current with { MaxFailedAuth = 12, AllowedHostRewrites = ["localhost"] }, Ct);
         Assert.Equal("12", vm.Advanced.MaxFailedAuthText);
+        Assert.Equal("localhost", vm.Advanced.HostRewritesText);
     }
 
     // ---- Consent dialog ----------------------------------------------------------------------
