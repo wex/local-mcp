@@ -152,7 +152,9 @@ Rules for the database tools:
   identifiers, comments and PostgreSQL dollar quoting. The lexer exists for
   correctness and is not a security boundary.
 - MySQL executable comments (`/*! ... */`, `/*M! ... */`) are rejected with `USAGE`:
-  the server runs their content, so one call could otherwise run several statements.
+  the server runs their content, so the statement that runs would differ from the one
+  shown in an approval prompt. (A `;` inside one does not start a second statement on
+  MySQL 8.4 or MariaDB 10.6/11.4, as measured in CI; the rejection is a precaution.)
 - Known limitation: statements whose body contains `;` (SQLite `CREATE TRIGGER ...
   BEGIN ...; END`, PostgreSQL `BEGIN ATOMIC`, MySQL `CREATE PROCEDURE`) are rejected
   as multiple statements.

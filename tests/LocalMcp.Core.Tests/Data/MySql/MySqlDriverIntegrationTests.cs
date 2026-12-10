@@ -317,12 +317,14 @@ public abstract class MySqlDriverIntegrationTests(MySqlServerFixture server)
     }
 
     /// <summary>
-    /// What the driver's statement check guards against: MySqlConnector always enables
-    /// multi-statements and the server runs the content of /*! */ comments, so a ';' inside
-    /// one starts a second statement that a lexer reading the comment as a comment misses.
+    /// The server runs the content of /*! */ comments as part of the statement, so the SQL
+    /// that runs is not what a lexer reading the comment as a comment (or a person reading an
+    /// approval prompt) sees. Measured in CI on MySQL 8.4, MariaDB 10.6 and 11.4: a ';' inside
+    /// such a comment does not start a second statement (the server reports a syntax error),
+    /// so the driver's rejection is a precaution, not the only thing stopping a second statement.
     /// </summary>
     [Fact]
-    public async Task Executable_comments_can_carry_a_second_statement_so_the_driver_rejects_them()
+    public async Task Executable_comments_are_rejected_by_the_driver()
     {
         RequireServer();
         const string smuggled = "SELECT 1 /*!; SET @lm_smuggled = 7; SELECT /* */ 2";
@@ -332,14 +334,17 @@ public abstract class MySqlDriverIntegrationTests(MySqlServerFixture server)
             await connection.OpenAsync(Ct);
             await using (var command = new MySqlCommand(smuggled, connection))
             {
-                await using var reader = await command.ExecuteReaderAsync(Ct);
-                while (await reader.NextResultAsync(Ct))
+                await Assert.ThrowsAsync<MySqlException>(async () =>
                 {
-                }
+                    await using var reader = await command.ExecuteReaderAsync(Ct);
+                    while (await reader.NextResultAsync(Ct))
+                    {
+                    }
+                });
             }
 
             await using var check = new MySqlCommand("SELECT @lm_smuggled", connection);
-            Assert.Equal(7L, Convert.ToInt64(await check.ExecuteScalarAsync(Ct), CultureInfo.InvariantCulture));
+            Assert.True(await check.ExecuteScalarAsync(Ct) is null or DBNull, "The second statement must not have run.");
         }
 
         await using var driverConnection = await OpenAsync(AccessMode.ReadOnly);
@@ -633,7 +638,8 @@ public abstract class MySqlDriverIntegrationTests(MySqlServerFixture server)
         RequireServer();
         await using var connection = await OpenAsync(AccessMode.ReadOnly);
         await using var command = connection.CreateCommand();
-        command.CommandText = "SELECT SLEEP(10)";
+        // Not SLEEP(): MySQL 8.4 ends an interrupted SLEEP with the result 1 instead of an error.
+        command.CommandText = "SELECT BENCHMARK(5000000000, SHA2('local-mcp', 512))";
         command.CommandTimeout = 1;
         var ex = await Record.ExceptionAsync(() => command.ExecuteScalarAsync(Ct));
         Assert.NotNull(ex);

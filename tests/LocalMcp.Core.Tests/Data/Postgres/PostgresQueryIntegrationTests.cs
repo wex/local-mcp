@@ -23,7 +23,8 @@ public sealed class PostgresQueryIntegrationTests(PostgresServerFixture server)
         Assert.Equal("local-mcp", rows[0][1].Clr);
 
         // Persist Security Info is off, so the open connection no longer shows the password.
-        Assert.DoesNotContain(server.Secret!, connection.ConnectionString, StringComparison.Ordinal);
+        // (Checked by key: the container's default password is also its user and database name.)
+        Assert.DoesNotContain("Password", connection.ConnectionString, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

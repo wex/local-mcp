@@ -46,13 +46,15 @@ Why each step is needed:
    mode explicitly anyway.
 3. **One statement per call has to hold on the server, not only in the lexer.**
    MySqlConnector always enables `CLIENT_MULTI_STATEMENTS`. The server runs the content
-   of `/*! ... */` (and MariaDB's `/*M! ... */`) comments as SQL. So in
-   `SELECT 1 /*!; SET SESSION TRANSACTION READ WRITE; DROP TABLE t; SELECT /* */ 1` a
-   lexer that reads the comment as a comment sees one statement, but the server runs
-   four. The driver therefore rejects executable comments and any `;` followed by more
-   SQL with `USAGE`. It checks in `BindParameters`, with the quoting and comment rules
-   of MySqlConnector and the server. Tests:
-   `Executable_comments_can_carry_a_second_statement_so_the_driver_rejects_them`
+   of `/*! ... */` (and MariaDB's `/*M! ... */`) comments as SQL, so the statement that
+   runs is not the one a lexer (or a person reading an approval prompt) sees when it
+   reads the comment as a comment. The original concern was that a `;` inside such a
+   comment would start a second statement. **Measured in CI** (MySQL 8.4, MariaDB 10.6
+   and 11.4): it does not; `SELECT 1 /*!; SET @x = 7; SELECT /* */ 2` fails with a syntax
+   error and the `SET` does not run. The driver still rejects executable comments and any
+   `;` followed by more SQL with `USAGE`, as a precaution (and the lexer rejects
+   executable comments too). It checks in `BindParameters`, with the quoting and comment
+   rules of MySqlConnector and the server. Tests: `Executable_comments_are_rejected_by_the_driver`
    (server side) and `MySqlStatementScannerTests` (unit).
 4. **The server must read string literals the way the lexer does.** With
    `NO_BACKSLASH_ESCAPES` in the server's `sql_mode`, `'a\'` is a complete string to the

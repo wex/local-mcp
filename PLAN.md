@@ -241,8 +241,10 @@ All nine branches merged without conflicts. Integration 1 then:
   shows the connection string; `SqlDialects.ForKind`,
   `WellKnownNames.BridgeExecutable` and `StartMinimizedArgument` added.
 - **Security findings from 1D:** `START TRANSACTION READ ONLY` alone let DDL through
-  on MySQL/MariaDB, and `/*! */` comments let one call run several statements. The
-  driver sets the session read-only and rejects such statements; the lexer now
+  on MySQL/MariaDB, and `/*! */` comments were thought to let one call run several
+  statements (the first CI run with real servers showed they do not; the server runs
+  the comment's content but a `;` inside it is a syntax error). The driver sets the
+  session read-only and rejects such statements as a precaution; the lexer now
   rejects executable comments too, and the write gate validates SQL before asking the
   user.
 - **Wiring:** the bridge starts the app minimized, activity-log retention runs at
