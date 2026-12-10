@@ -30,6 +30,19 @@ internal sealed class ActivityRow
 
     public string SessionId => Entry.SessionId;
 
+    /// <summary>How the session reached the app: Pipe, HTTP or Remote; empty for entries written before Wave 5.</summary>
+    public string Origin => OriginText(Entry.Origin);
+
+    public bool IsRemote => Entry.Origin == ClientOrigin.Remote;
+
+    internal static string OriginText(ClientOrigin? origin) => origin switch
+    {
+        ClientOrigin.Pipe => "Pipe",
+        ClientOrigin.Http => "HTTP",
+        ClientOrigin.Remote => "Remote",
+        _ => string.Empty,
+    };
+
     public string Tool => Entry.Tool;
 
     public string Profile => Entry.Profile ?? string.Empty;

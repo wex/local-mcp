@@ -1,6 +1,8 @@
 using System.ComponentModel;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.Input;
+using LocalMcp.App.Shell.Tray;
+using LocalMcp.Core.Contracts;
 
 namespace LocalMcp.App.Shell;
 
@@ -13,16 +15,36 @@ public sealed record TrayMenuItem(string Text, ICommand? Command, bool IsDefault
 }
 
 /// <summary>
-/// The tray icon's state and menu: Open, Pause/Resume, Start with Windows, Exit. The menu is
-/// rebuilt each time it opens, so its labels always match the current state.
+/// The tray icon's state and menu: Open, Pause/Resume, Remote access, Start with Windows,
+/// Exit. The menu is rebuilt each time it opens, so its labels always match the current state.
 /// </summary>
 public sealed class TrayMenuViewModel : IDisposable
 {
+    public const string RemoteAccessText = "Remote access";
+
+    public const string TurnOnRemoteAccessText = "Remote access: turn on...";
+
     private readonly IShellCommands _shell;
     private readonly PauseSwitchViewModel _pause;
     private readonly StartWithWindowsViewModel _startWithWindows;
+    private readonly IRemoteAccessSettings? _remote;
+    private readonly IRemoteAccessPage? _remotePage;
+    private readonly IPairingWindow? _pairing;
+    private readonly SynchronizationContext? _context;
 
-    public TrayMenuViewModel(IShellCommands shell, PauseSwitchViewModel pause, StartWithWindowsViewModel startWithWindows)
+    /// <param name="shell">Shows the main window and exits.</param>
+    /// <param name="pause">The pause switch.</param>
+    /// <param name="startWithWindows">The Run key switch.</param>
+    /// <param name="remoteAccess">Remote access settings (WP 5A); without them the menu has no remote access item.</param>
+    /// <param name="remotePage">Opens the page where remote access is turned on; without it the main window opens.</param>
+    /// <param name="pairing">The OAuth pairing window, closed when remote access is turned off.</param>
+    public TrayMenuViewModel(
+        IShellCommands shell,
+        PauseSwitchViewModel pause,
+        StartWithWindowsViewModel startWithWindows,
+        IRemoteAccessSettings? remoteAccess = null,
+        IRemoteAccessPage? remotePage = null,
+        IPairingWindow? pairing = null)
     {
         ArgumentNullException.ThrowIfNull(shell);
         ArgumentNullException.ThrowIfNull(pause);
@@ -30,10 +52,22 @@ public sealed class TrayMenuViewModel : IDisposable
         _shell = shell;
         _pause = pause;
         _startWithWindows = startWithWindows;
+        _remote = remoteAccess;
+        _remotePage = remotePage;
+        _pairing = pairing;
+
+        // Created on the UI thread in the app; settings changes from other threads are posted there.
+        _context = SynchronizationContext.Current;
 
         OpenCommand = new RelayCommand(_shell.ShowMainWindow);
         ExitCommand = new RelayCommand(_shell.Exit);
+        TurnOffRemoteAccessCommand = new AsyncRelayCommand(TurnOffRemoteAccessAsync);
+        OpenRemoteAccessCommand = new RelayCommand(OpenRemoteAccess);
         _pause.PropertyChanged += OnPausePropertyChanged;
+        if (_remote is not null)
+        {
+            _remote.Changed += OnRemoteChanged;
+        }
     }
 
     /// <summary>Raised when <see cref="ToolTip"/> or <see cref="IsPaused"/> changed, so the icon must be redrawn.</summary>
@@ -44,32 +78,104 @@ public sealed class TrayMenuViewModel : IDisposable
 
     public ICommand ExitCommand { get; }
 
+    /// <summary>The kill switch: turns remote access off at once, with no question.</summary>
+    public IAsyncRelayCommand TurnOffRemoteAccessCommand { get; }
+
+    /// <summary>Opens the Clients page, where remote access is turned on.</summary>
+    public ICommand OpenRemoteAccessCommand { get; }
+
     public bool IsPaused => _pause.IsPaused;
 
-    public string ToolTip => $"local-mcp: {_pause.StatusText}";
+    /// <summary>Remote access is set up (a public URL is saved), so the tray offers its switch.</summary>
+    public bool IsRemoteAccessConfigured => _remote?.Current.PublicBaseUrl is not null;
+
+    public bool IsRemoteAccessOn => _remote?.Current.Enabled == true;
+
+    public string ToolTip => IsRemoteAccessOn
+        ? $"local-mcp: {_pause.StatusText}, remote access on"
+        : $"local-mcp: {_pause.StatusText}";
 
     /// <summary>The menu as it should look right now.</summary>
     public IReadOnlyList<TrayMenuItem> BuildMenu()
     {
         _startWithWindows.Refresh();
-        return
-        [
-            new TrayMenuItem("Open local-mcp", OpenCommand, IsDefault: true),
+        var items = new List<TrayMenuItem>
+        {
+            new("Open local-mcp", OpenCommand, IsDefault: true),
             TrayMenuItem.Separator,
-            new TrayMenuItem(_pause.ToggleText, _pause.ToggleCommand),
-            new TrayMenuItem("Start with Windows", _startWithWindows.ToggleCommand, IsChecked: _startWithWindows.IsEnabled),
-            TrayMenuItem.Separator,
-            new TrayMenuItem("Exit", ExitCommand),
-        ];
+            new(_pause.ToggleText, _pause.ToggleCommand),
+        };
+
+        if (IsRemoteAccessConfigured)
+        {
+            items.Add(IsRemoteAccessOn
+                ? new TrayMenuItem(RemoteAccessText, TurnOffRemoteAccessCommand, IsChecked: true)
+                : new TrayMenuItem(TurnOnRemoteAccessText, OpenRemoteAccessCommand));
+        }
+
+        items.Add(new("Start with Windows", _startWithWindows.ToggleCommand, IsChecked: _startWithWindows.IsEnabled));
+        items.Add(TrayMenuItem.Separator);
+        items.Add(new("Exit", ExitCommand));
+        return items;
     }
 
-    public void Dispose() => _pause.PropertyChanged -= OnPausePropertyChanged;
+    public void Dispose()
+    {
+        _pause.PropertyChanged -= OnPausePropertyChanged;
+        if (_remote is not null)
+        {
+            _remote.Changed -= OnRemoteChanged;
+        }
+    }
+
+    private async Task TurnOffRemoteAccessAsync()
+    {
+        if (_remote is null || !_remote.Current.Enabled)
+        {
+            return;
+        }
+
+        _pairing?.Close();
+        try
+        {
+            await _remote.SaveAsync(_remote.Current with { Enabled = false }).ConfigureAwait(true);
+        }
+        catch (LocalMcpException)
+        {
+            // The settings could not be saved: show the page, which reports the problem.
+            OpenRemoteAccess();
+        }
+    }
+
+    private void OpenRemoteAccess()
+    {
+        if (_remotePage is null)
+        {
+            _shell.ShowMainWindow();
+        }
+        else
+        {
+            _remotePage.Show();
+        }
+    }
 
     private void OnPausePropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(PauseSwitchViewModel.IsPaused))
         {
             AppearanceChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    private void OnRemoteChanged(object? sender, EventArgs e)
+    {
+        if (_context is null || SynchronizationContext.Current == _context)
+        {
+            AppearanceChanged?.Invoke(this, EventArgs.Empty);
+        }
+        else
+        {
+            _context.Post(_ => AppearanceChanged?.Invoke(this, EventArgs.Empty), null);
         }
     }
 }

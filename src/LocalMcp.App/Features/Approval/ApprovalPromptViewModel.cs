@@ -43,7 +43,26 @@ internal sealed partial class ApprovalPromptViewModel : ObservableObject
 
     public string RequestedAt { get; }
 
-    public string Title => $"Allow a write to '{Profile}'?";
+    /// <summary>The request comes from a cloud client through the tunnel (decision 0001, 4.6).</summary>
+    public bool IsRemote => Request.Origin == ClientOrigin.Remote;
+
+    /// <summary>How the client reached the app, for the details.</summary>
+    public string OriginText => Request.Origin switch
+    {
+        ClientOrigin.Remote => "Remote client (cloud, through the tunnel)",
+        ClientOrigin.Http => "Local HTTP",
+        _ => "Bridge (this computer)",
+    };
+
+    public string Title => IsRemote
+        ? $"Allow a remote client to write to '{Profile}'?"
+        : $"Allow a write to '{Profile}'?";
+
+    public string WindowTitle => IsRemote ? "local-mcp: approve a write from a remote client" : "local-mcp: approve a write";
+
+    public const string RemoteNotice =
+        "This request comes from a remote client: an agent running in a vendor's cloud, through your tunnel. "
+        + "Allow it only if you are using that client right now and expect this change.";
 
     /// <summary>Completes with the user's answer. Never faults.</summary>
     public Task<ApprovalDecision> Decision => _decision.Task;

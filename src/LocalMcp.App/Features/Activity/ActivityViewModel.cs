@@ -12,6 +12,12 @@ internal sealed record TimeRangeOption(string Label, TimeSpan? Span)
     public override string ToString() => Label;
 }
 
+/// <summary>A choice in the origin filter. A null origin means any origin.</summary>
+internal sealed record OriginOption(string Label, ClientOrigin? Origin)
+{
+    public override string ToString() => Label;
+}
+
 /// <summary>
 /// The Activity page (SPEC 7.3): entries from <see cref="IActivityLog.QueryAsync"/> with
 /// filters, and live updates from <see cref="IActivityLog.Appended"/>.
@@ -43,6 +49,7 @@ internal sealed partial class ActivityViewModel : ObservableObject, IDisposable
         _scriptDrafts = scriptDrafts;
         _uiContext = SynchronizationContext.Current;
         SelectedTimeRange = TimeRanges[1];
+        SelectedOrigin = OriginOptions[0];
         StartListening();
     }
 
@@ -53,6 +60,15 @@ internal sealed partial class ActivityViewModel : ObservableObject, IDisposable
         new("Last 7 days", TimeSpan.FromDays(7)),
         new("Last 30 days", TimeSpan.FromDays(30)),
         new("All", null),
+    ];
+
+    /// <summary>Any, or how the session reached the app (decision 0001, 4.6). Entries from before Wave 5 have no origin and show only under Any.</summary>
+    public IReadOnlyList<OriginOption> OriginOptions { get; } =
+    [
+        new("Any", null),
+        new("Pipe", ClientOrigin.Pipe),
+        new("HTTP", ClientOrigin.Http),
+        new("Remote", ClientOrigin.Remote),
     ];
 
     public ObservableCollection<ActivityRow> Entries { get; } = [];
@@ -66,6 +82,9 @@ internal sealed partial class ActivityViewModel : ObservableObject, IDisposable
 
     [ObservableProperty]
     public partial TimeRangeOption SelectedTimeRange { get; set; }
+
+    [ObservableProperty]
+    public partial OriginOption SelectedOrigin { get; set; }
 
     [ObservableProperty]
     public partial string? ClientFilter { get; set; }
@@ -101,6 +120,7 @@ internal sealed partial class ActivityViewModel : ObservableObject, IDisposable
     {
         From = SelectedTimeRange.Span is { } span ? _time.GetUtcNow() - span : null,
         Client = Normalize(ClientFilter),
+        Origin = SelectedOrigin.Origin,
         Tool = Normalize(ToolFilter),
         Profile = Normalize(ProfileFilter),
         FailuresOnly = FailuresOnly,
@@ -180,6 +200,7 @@ internal sealed partial class ActivityViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void ClearFilters()
     {
+        SelectedOrigin = OriginOptions[0];
         ClientFilter = null;
         ToolFilter = null;
         ProfileFilter = null;
@@ -190,6 +211,8 @@ internal sealed partial class ActivityViewModel : ObservableObject, IDisposable
     partial void OnSelectedTimeRangeChanged(TimeRangeOption value) => FilterChanged();
 
     partial void OnClientFilterChanged(string? value) => FilterChanged();
+
+    partial void OnSelectedOriginChanged(OriginOption value) => FilterChanged();
 
     partial void OnToolFilterChanged(string? value) => FilterChanged();
 
@@ -253,6 +276,7 @@ internal sealed partial class ActivityViewModel : ObservableObject, IDisposable
         (filter.From is not { } from || e.Timestamp >= from)
         && (filter.To is not { } to || e.Timestamp <= to)
         && (filter.Client is null || string.Equals(e.Client, filter.Client, StringComparison.OrdinalIgnoreCase))
+        && (filter.Origin is null || e.Origin == filter.Origin)
         && (filter.Tool is null || string.Equals(e.Tool, filter.Tool, StringComparison.OrdinalIgnoreCase))
         && (filter.Profile is null || string.Equals(e.Profile, filter.Profile, StringComparison.OrdinalIgnoreCase))
         && (!filter.FailuresOnly || e.Error is not null)

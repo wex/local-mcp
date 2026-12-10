@@ -43,6 +43,11 @@
                 <ComboBox ItemsSource="{Binding TimeRanges}" SelectedItem="{Binding SelectedTimeRange}" Width="110" />
             </StackPanel>
             <StackPanel Orientation="Horizontal" Margin="0,0,14,6">
+                <TextBlock Style="{StaticResource FilterLabel}" Text="Origin" />
+                <ComboBox ItemsSource="{Binding OriginOptions}" SelectedItem="{Binding SelectedOrigin}" Width="75"
+                          ToolTip="How the client reached the app: the bridge (Pipe), local HTTP, or a cloud client through the tunnel (Remote)" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Margin="0,0,14,6">
                 <TextBlock Style="{StaticResource FilterLabel}" Text="Client" />
                 <ComboBox ItemsSource="{Binding ClientOptions}" IsEditable="True"
                           Text="{Binding ClientFilter, UpdateSourceTrigger=PropertyChanged, Delay=300}" Width="120" />
@@ -82,6 +87,17 @@
             </DataGrid.RowStyle>
             <DataGrid.Columns>
                 <DataGridTextColumn Header="Time" Binding="{Binding Time}" Width="105" />
+                <DataGridTextColumn Header="Origin" Binding="{Binding Origin}" Width="58">
+                    <DataGridTextColumn.ElementStyle>
+                        <Style TargetType="TextBlock">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsRemote}" Value="True">
+                                    <Setter Property="FontWeight" Value="SemiBold" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </DataGridTextColumn.ElementStyle>
+                </DataGridTextColumn>
                 <DataGridTextColumn Header="Client" Binding="{Binding Client}" Width="95" />
                 <DataGridTextColumn Header="Tool" Binding="{Binding Tool}" Width="85" />
                 <DataGridTextColumn Header="Profile" Binding="{Binding Profile}" Width="75" />
@@ -142,6 +158,7 @@
                                 Visibility="{Binding DataContext.CanSaveSelectedAsScript, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVisibility}}" />
                         <TextBlock TextWrapping="Wrap" VerticalAlignment="Center">
                             <Run Text="{Binding FullTime, Mode=OneWay}" /><Run Text="  ·  " /><Run Text="{Binding Client, Mode=OneWay}" />
+                            <Run Text="{Binding Origin, Mode=OneWay}" Foreground="{x:Static SystemColors.GrayTextBrush}" />
                             <Run Text="session" Foreground="{x:Static SystemColors.GrayTextBrush}" /> <Run Text="{Binding SessionId, Mode=OneWay}" />
                             <Run Text="  ·  " /><Run Text="{Binding Tool, Mode=OneWay}" /><Run Text="  ·  " /><Run Text="{Binding Profile, Mode=OneWay}" />
                             <Run Text="  ·  " /><Run Text="{Binding Outcome, Mode=OneWay}" FontWeight="SemiBold" />
