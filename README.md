@@ -18,3 +18,15 @@ The full design is in [SPEC.md](SPEC.md). Status: draft, nothing is implemented 
   instead of into the model's context and analysed with SQL.
 - **Scripting:** sandboxed JavaScript (Jint) for reshaping small results.
 - **Technology:** C#, .NET 10, WPF. Windows only.
+
+## Install
+
+Download `local-mcp-win-Setup.exe` from the latest
+[GitHub release](https://github.com/wex/local-mcp/releases/latest) and run it. It installs
+for the current user (no administrator rights, no .NET install needed) into
+`%LocalAppData%\local-mcp` and adds Start menu and desktop shortcuts. Releases are not
+code-signed yet, so Windows SmartScreen may warn: choose "More info", then "Run anyway".
+
+The app checks for updates at start-up and once a day and downloads them in the
+background; it installs one only when you click "Restart to update" on the About page.
+Uninstall from Windows Settings, Apps. How releases are made: [docs/release.md](docs/release.md).
