@@ -11,50 +11,69 @@ public sealed class ShellControllerTests : IDisposable
     public void Dispose() => ShellTestSupport.DeleteQuietly(_paths);
 
     [Fact]
-    public void Closing_the_window_hides_it_to_the_tray_and_hints_once()
+    public void Closing_the_window_exits_the_app_once()
     {
-        var controller = new ShellController(ShellTestSupport.NewSettingsStore(_paths));
+        var controller = new ShellController();
+        var exits = 0;
+        controller.ExitRequested += (_, _) => exits++;
 
-        Assert.Equal(WindowCloseAction.HideToTrayWithHint, controller.OnMainWindowClosing());
-        Assert.Equal(WindowCloseAction.HideToTray, controller.OnMainWindowClosing());
-    }
-
-    [Fact]
-    public void The_hint_is_not_repeated_after_a_restart()
-    {
-        new ShellController(ShellTestSupport.NewSettingsStore(_paths)).OnMainWindowClosing();
-
-        var afterRestart = new ShellController(ShellTestSupport.NewSettingsStore(_paths));
-
-        Assert.Equal(WindowCloseAction.HideToTray, afterRestart.OnMainWindowClosing());
-    }
-
-    [Fact]
-    public void Closing_while_exiting_closes_the_window()
-    {
-        var controller = new ShellController(ShellTestSupport.NewSettingsStore(_paths));
+        controller.OnMainWindowClosed();
+        controller.OnMainWindowClosed();
         controller.Exit();
 
-        Assert.Equal(WindowCloseAction.Close, controller.OnMainWindowClosing());
+        Assert.True(controller.IsExiting);
+        Assert.Equal(1, exits);
+    }
+
+    [Fact]
+    public void Closing_the_window_while_exiting_raises_no_second_exit()
+    {
+        var controller = new ShellController();
+        var exits = 0;
+        controller.ExitRequested += (_, _) => exits++;
+
+        controller.Exit();
+        controller.OnMainWindowClosed();
+
+        Assert.Equal(1, exits);
     }
 
     [Fact]
     public void Session_end_closes_the_window_without_an_exit_request()
     {
-        var controller = new ShellController(ShellTestSupport.NewSettingsStore(_paths));
+        var controller = new ShellController();
         var exits = 0;
         controller.ExitRequested += (_, _) => exits++;
 
         controller.MarkExiting();
+        controller.OnMainWindowClosed();
 
-        Assert.Equal(WindowCloseAction.Close, controller.OnMainWindowClosing());
+        Assert.True(controller.IsExiting);
         Assert.Equal(0, exits);
+    }
+
+    [Fact]
+    public void Minimizing_the_window_hides_it_to_the_tray()
+    {
+        var controller = new ShellController();
+
+        Assert.True(controller.OnMainWindowMinimized());
+        Assert.False(controller.IsExiting);
+    }
+
+    [Fact]
+    public void Minimizing_while_exiting_does_not_hide()
+    {
+        var controller = new ShellController();
+        controller.MarkExiting();
+
+        Assert.False(controller.OnMainWindowMinimized());
     }
 
     [Fact]
     public void Show_requests_stop_once_exiting()
     {
-        var controller = new ShellController(ShellTestSupport.NewSettingsStore(_paths));
+        var controller = new ShellController();
         var shown = 0;
         controller.ShowMainWindowRequested += (_, _) => shown++;
 
@@ -71,13 +90,36 @@ public sealed class ShellControllerTests : IDisposable
         var store = ShellTestSupport.NewSettingsStore(_paths);
         Assert.Equal(new ShellSettings(), store.Load());
 
-        store.Update(s => s with { LastPage = "Profiles", TrayHintShown = true });
+        store.Update(s => s with { LastPage = "Profiles" });
 
         Assert.StartsWith(_paths.SettingsDirectory, store.FilePath, StringComparison.Ordinal);
         Assert.True(File.Exists(store.FilePath));
         var reloaded = ShellTestSupport.NewSettingsStore(_paths).Load();
         Assert.Equal("Profiles", reloaded.LastPage);
-        Assert.True(reloaded.TrayHintShown);
+    }
+
+    [Fact]
+    public void An_old_settings_file_with_the_tray_hint_still_loads_and_drops_it_on_save()
+    {
+        Directory.CreateDirectory(_paths.SettingsDirectory);
+        var path = Path.Combine(_paths.SettingsDirectory, ShellSettingsStore.FileName);
+        File.WriteAllText(path, """
+            {
+              "TrayHintShown": true,
+              "LastPage": "Profiles",
+              "Language": "fi"
+            }
+            """);
+        Assert.Equal("fi", ShellSettingsStore.ReadLanguage(_paths));
+
+        var store = ShellTestSupport.NewSettingsStore(_paths);
+        Assert.Equal(new ShellSettings { LastPage = "Profiles", Language = "fi" }, store.Load());
+
+        store.Update(s => s with { LastPage = "About" });
+
+        var saved = File.ReadAllText(path);
+        Assert.DoesNotContain("TrayHintShown", saved, StringComparison.Ordinal);
+        Assert.Equal(new ShellSettings { LastPage = "About", Language = "fi" }, ShellTestSupport.NewSettingsStore(_paths).Load());
     }
 
     [Fact]

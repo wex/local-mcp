@@ -21,7 +21,7 @@ public sealed class FinnishShellTests : IDisposable
         using var _ = UiCulture.Use("fi-FI");
         using var state = new PauseState();
         using var pause = new PauseSwitchViewModel(state);
-        using var tray = new TrayMenuViewModel(new ShellController(ShellTestSupport.NewSettingsStore(_paths)), pause, ShellTestSupport.NewStartWithWindows(new FakeRunKey()));
+        using var tray = new TrayMenuViewModel(new ShellController(), pause, ShellTestSupport.NewStartWithWindows(new FakeRunKey()));
 
         Assert.Equal(
             ["Avaa local-mcp", "Keskeytä", "Käynnistä Windowsin mukana", "Lopeta"],

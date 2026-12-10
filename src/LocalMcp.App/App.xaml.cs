@@ -10,8 +10,8 @@ namespace LocalMcp.App;
 
 /// <summary>
 /// Application entry (SPEC 4.2): single instance per user, then the host, the tray icon and
-/// the main window. Closing the window keeps the app in the tray; "Exit" stops the host,
-/// which ends every session.
+/// the main window. Minimizing the window hides it to the tray; closing it exits the app like
+/// the tray's "Exit": the host stops, which ends every session.
 /// </summary>
 public partial class App : Application
 {
@@ -71,7 +71,8 @@ public partial class App : Application
 
     protected override void OnSessionEnding(SessionEndingCancelEventArgs e)
     {
-        // Windows is signing out or shutting down: windows must close instead of hiding.
+        // Windows is signing out or shutting down: the main window closes without raising an
+        // exit of its own; OnExit stops the host.
         _controller?.MarkExiting();
         base.OnSessionEnding(e);
     }
@@ -99,9 +100,10 @@ public partial class App : Application
 
     private async void OnExitRequested(object? sender, EventArgs e)
     {
-        // Runs on the UI thread (tray menu or window). Remove the icon and window first so the
-        // app looks gone at once, then stop the host without blocking the dispatcher, which
-        // hosted services may still need while they shut down.
+        // Runs on the UI thread: the tray's "Exit", closing the main window, or "Restart to
+        // update". Remove the icon and window first so the app looks gone at once, then stop the
+        // host without blocking the dispatcher, which hosted services (approval prompts closing
+        // as Deny, for one) still need while they shut down.
         _shell?.Dispose();
         _shell = null;
 

@@ -5,12 +5,13 @@ using Microsoft.Extensions.Logging;
 
 namespace LocalMcp.App.Shell;
 
-/// <summary>Settings of the shell itself, kept in <c>shell.json</c> in the settings directory.</summary>
+/// <summary>
+/// Settings of the shell itself, kept in <c>shell.json</c> in the settings directory. Properties
+/// the app no longer uses are ignored when read and dropped at the next save, such as
+/// <c>TrayHintShown</c> from the days when closing the window kept the app in the tray.
+/// </summary>
 public sealed record ShellSettings
 {
-    /// <summary>The "still running in the tray" notice has been shown once.</summary>
-    public bool TrayHintShown { get; init; }
-
     /// <summary>Title of the page shown last, reopened at the next start.</summary>
     public string? LastPage { get; init; }
 

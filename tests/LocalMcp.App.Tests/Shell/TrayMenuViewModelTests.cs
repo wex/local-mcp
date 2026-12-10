@@ -14,7 +14,7 @@ public sealed class TrayMenuViewModelTests : IDisposable
     public TrayMenuViewModelTests()
     {
         _pause = new PauseSwitchViewModel(_state);
-        _controller = new ShellController(ShellTestSupport.NewSettingsStore());
+        _controller = new ShellController();
         _tray = new TrayMenuViewModel(_controller, _pause, ShellTestSupport.NewStartWithWindows(_runKey));
     }
 
