@@ -26,7 +26,8 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 60
     env:
-      # Optional code signing: the step below runs only when the certificate secret exists.
+      # Optional code signing: the signing, verification and certificate steps run only when
+      # the certificate secret exists.
       HAS_SIGNING_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE_PFX_BASE64 != '' }}
     steps:
       - uses: actions/checkout@v7
@@ -48,6 +49,16 @@ jobs:
           "version=$version" >> $env:GITHUB_OUTPUT
           "prerelease=$($version.Contains('-').ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
           Write-Host "Releasing local-mcp $version"
+
+      - name: Contributors (About page)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # Rewrites src/LocalMcp.App/Features/About/contributors.json from the GitHub API (users
+          # only, bots left out) before the build embeds it. Not committed back. A failed fetch
+          # fails the release.
+          ./build/contributors.ps1 -Repository '${{ github.repository }}'
 
       - run: dotnet restore LocalMcp.slnx
       - run: dotnet build LocalMcp.slnx --no-restore -c Release
@@ -83,7 +94,12 @@ jobs:
           $cert = Import-PfxCertificate -FilePath $pfx -CertStoreLocation Cert:\CurrentUser\My -Password $password
           Remove-Item $pfx
           "SIGN_PARAMS=/sha1 $($cert.Thumbprint) /s My /fd sha256 /tr $env:TIMESTAMP_URL /td sha256" >> $env:GITHUB_ENV
+          "SIGNING_THUMBPRINT=$($cert.Thumbprint)" >> $env:GITHUB_ENV
           Write-Host "Signing with '$($cert.Subject)', valid until $($cert.NotAfter.ToString('yyyy-MM-dd'))."
+          # The public part for the release (local-mcp-codesign.cer) and the notes' "Signature"
+          # section; prints the SHA-256 and SHA-1 thumbprints.
+          $docs = '${{ github.server_url }}/${{ github.repository }}/blob/${{ github.ref_name }}/docs/release.md#trusting-the-certificate'
+          ./build/export-certificate.ps1 -Thumbprint $cert.Thumbprint -OutputPath artifacts/local-mcp-codesign.cer -NotesPath artifacts/signature.md -DocsUrl $docs | Out-Null
 
       - name: Pack
         shell: pwsh
@@ -91,6 +107,16 @@ jobs:
           $pack = @{ Version = '${{ steps.version.outputs.version }}'; OutputDir = 'artifacts' }
           if ($env:SIGN_PARAMS) { $pack.SignParams = $env:SIGN_PARAMS }
           ./build/pack.ps1 @pack
+
+      - name: Verify signatures
+        if: env.HAS_SIGNING_CERTIFICATE == 'true'
+        shell: pwsh
+        run: |
+          # LocalMcp.exe, local-mcp-bridge.exe, LocalMcp.ScriptWorker.exe and the updater in the
+          # full package and the portable zip, and Setup.exe, must be signed (and timestamped)
+          # by the imported certificate. The chain is untrusted on the runner, so the signer's
+          # thumbprint is compared. Fails the release before anything is published.
+          ./build/verify-signatures.ps1 -Thumbprint $env:SIGNING_THUMBPRINT -Version '${{ steps.version.outputs.version }}' -OutputDir artifacts -RequireTimestamp
 
       - name: Publish the GitHub release
         shell: pwsh
@@ -109,3 +135,13 @@ jobs:
           if ('${{ steps.version.outputs.prerelease }}' -eq 'true') { $upload += '--pre' }
           dotnet @upload
           if ($LASTEXITCODE -ne 0) { throw "vpk upload failed with exit code $LASTEXITCODE." }
+
+      - name: Attach the certificate and the signature notes
+        if: env.HAS_SIGNING_CERTIFICATE == 'true'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # Uploads local-mcp-codesign.cer and appends the "Signature" section to the release
+          # notes, keeping what is there.
+          ./build/publish-signature.ps1 -Repository '${{ github.repository }}' -Tag '${{ github.ref_name }}' -CertificatePath artifacts/local-mcp-codesign.cer -NotesPath artifacts/signature.md
