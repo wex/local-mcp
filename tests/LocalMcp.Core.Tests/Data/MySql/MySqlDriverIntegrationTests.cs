@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json.Nodes;
 using LocalMcp.Core.Contracts;
 using LocalMcp.Core.Data.MySql;
+using LocalMcp.Testing;
 using MySqlConnector;
 
 namespace LocalMcp.Core.Tests.Data.MySql;
@@ -632,18 +633,40 @@ public abstract class MySqlDriverIntegrationTests(MySqlServerFixture server)
         Assert.Equal(ErrorCode.ReadOnlyViolation, (await RunReadOnlyAsync($"DELETE FROM {t}"))?.Code);
     }
 
+    /// <summary>A statement the server interrupts with an error ("Query execution was interrupted").</summary>
     [Fact]
     public async Task Command_timeout_is_timeout()
     {
         RequireServer();
         await using var connection = await OpenAsync(AccessMode.ReadOnly);
         await using var command = connection.CreateCommand();
-        // Not SLEEP(): MySQL 8.4 ends an interrupted SLEEP with the result 1 instead of an error.
-        command.CommandText = "SELECT BENCHMARK(5000000000, SHA2('local-mcp', 512))";
+        command.CommandText = "SELECT COUNT(*) FROM information_schema.COLUMNS a CROSS JOIN information_schema.COLUMNS b CROSS JOIN information_schema.COLUMNS c";
         command.CommandTimeout = 1;
         var ex = await Record.ExceptionAsync(() => command.ExecuteScalarAsync(Ct));
         Assert.NotNull(ex);
         Assert.Equal(ErrorCode.Timeout, _driver.TranslateException(ex)?.Code);
+    }
+
+    /// <summary>
+    /// SLEEP() and BENCHMARK() end with a normal result when the server interrupts them (seen
+    /// in CI on MySQL 8.4 and MariaDB), so only the query pipeline can tell it was a timeout.
+    /// </summary>
+    [Fact]
+    public async Task Pipeline_reports_a_timeout_even_when_the_server_returns_a_result()
+    {
+        RequireServer();
+        var profile = Profile; // one instance: the secret is stored under its Id
+        var secrets = new InMemorySecretStore();
+        await secrets.SetAsync(profile.Id, MySqlServerFixture.Password, Ct);
+        using var pause = new LocalMcp.Core.Runtime.PauseState();
+        var runner = new LocalMcp.Core.Data.QueryRunner(
+            new InMemoryProfileStore(profile), secrets, [_driver], new LocalMcp.Core.Sql.SqlPreparer(), pause, TimeProvider.System);
+
+        var ex = await Assert.ThrowsAsync<LocalMcpException>(() => runner.QueryAsync(
+            new StatementRequest(profile.Name, "SELECT SLEEP(10) AS s", [], new RequestedLimits(Timeout: TimeSpan.FromSeconds(1))),
+            Ct));
+
+        Assert.Equal(ErrorCode.Timeout, ex.Code);
     }
 
     [Fact]

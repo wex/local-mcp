@@ -401,37 +401,20 @@ internal sealed class QueryRunner : IQueryRunner
             : new CancellationTokenSource();
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutSource.Token, pauseToken);
 
+        T result;
         try
         {
             var connection = await driver.OpenAsync(profile, secret, mode, linked.Token).ConfigureAwait(false);
             await using (connection.ConfigureAwait(false))
             {
-                return await body(connection, linked.Token).ConfigureAwait(false);
+                result = await body(connection, linked.Token).ConfigureAwait(false);
             }
         }
         catch (Exception ex) when (linked.IsCancellationRequested && ex is not LocalMcpException)
         {
             // Engines report a cancelled statement in their own ways (an OperationCanceledException,
             // an "interrupted" error, ...); what matters is which token caused it.
-            if (cancellationToken.IsCancellationRequested)
-            {
-                throw new OperationCanceledException("The call was cancelled.", ex, cancellationToken);
-            }
-
-            if (pauseToken.IsCancellationRequested)
-            {
-                throw new LocalMcpException(ErrorCode.Paused, "The user paused the server; the statement was cancelled.", ex);
-            }
-
-            if (timeoutSource.IsCancellationRequested)
-            {
-                throw new LocalMcpException(
-                    ErrorCode.Timeout,
-                    string.Create(CultureInfo.InvariantCulture, $"The statement did not finish within {timeout.TotalSeconds:0.###} s."),
-                    ex);
-            }
-
-            throw;
+            throw Stopped(ex);
         }
         catch (LocalMcpException)
         {
@@ -451,6 +434,34 @@ internal sealed class QueryRunner : IQueryRunner
             }
 
             throw;
+        }
+
+        // Some statements end normally when the server interrupts them (MySQL's SLEEP() and
+        // BENCHMARK() return a value): a result that arrives after the timeout, a pause or a
+        // cancellation is not the statement's real result, so it is never returned.
+        if (linked.IsCancellationRequested)
+        {
+            throw Stopped(null);
+        }
+
+        return result;
+
+        Exception Stopped(Exception? inner)
+        {
+            if (cancellationToken.IsCancellationRequested)
+            {
+                return new OperationCanceledException("The call was cancelled.", inner, cancellationToken);
+            }
+
+            if (pauseToken.IsCancellationRequested)
+            {
+                return new LocalMcpException(ErrorCode.Paused, "The user paused the server; the statement was cancelled.", inner);
+            }
+
+            return new LocalMcpException(
+                ErrorCode.Timeout,
+                string.Create(CultureInfo.InvariantCulture, $"The statement did not finish within {timeout.TotalSeconds:0.###} s."),
+                inner);
         }
     }
 
