@@ -62,7 +62,8 @@ internal sealed class RemoteClientRow
             ? T.Get("Clients.PolicyNoProfiles")
             : T.Format("Clients.PolicyProfiles", string.Join(", ", policy.AllowedProfiles));
         var folders = policy.ReadSharedFolders ? T.Get("Clients.PolicyReadsFolders") : T.Get("Clients.PolicyNoFolders");
-        return T.Format("Clients.PolicySummary", profiles, folders);
+        var writes = policy.AllowWrites ? T.Get("Clients.PolicyWritesAsk") : T.Get("Clients.PolicyReadOnly");
+        return T.Format("Clients.PolicySummary", writes, profiles, folders);
     }
 
     private static string Format(DateTimeOffset time) => time.ToLocalTime().ToString("g", CultureInfo.CurrentCulture);

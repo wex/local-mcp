@@ -384,6 +384,12 @@ public sealed class RemoteAccessViewModelTests : IDisposable
         Assert.Same(ClientPolicy.RemoteDefault, _policies.Get(chatgpt.Id));
         Assert.Equal("Read-only, profiles: crm, shop, reads shared folders.", vm.Clients.Single(c => c.Id == claude.Id).PolicySummary);
 
+        // With writes on, the summary says so (WP 7A).
+        vm.PolicyEditor!.AllowWrites = true;
+        await vm.SavePolicyCommand.ExecuteAsync(null);
+        Assert.True(_policies.Get(claude.Id).AllowWrites);
+        Assert.Equal("Writes allowed (each one asks), profiles: crm, shop, reads shared folders.", vm.Clients.Single(c => c.Id == claude.Id).PolicySummary);
+
         // The other client shows its own (default) policy.
         vm.EditPolicyCommand.Execute(vm.Clients.Single(c => c.Id == chatgpt.Id));
         Assert.All(vm.PolicyEditor!.Profiles, p => Assert.False(p.IsAllowed));

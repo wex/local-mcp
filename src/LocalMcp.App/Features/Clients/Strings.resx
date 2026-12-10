@@ -161,7 +161,9 @@
   <data name="PolicyProfiles" xml:space="preserve"><value>profiles: {0}</value></data>
   <data name="PolicyReadsFolders" xml:space="preserve"><value>reads shared folders</value></data>
   <data name="PolicyNoFolders" xml:space="preserve"><value>no shared folders</value></data>
-  <data name="PolicySummary" xml:space="preserve"><value>Read-only, {0}, {1}.</value></data>
+  <data name="PolicySummary" xml:space="preserve"><value>{0}, {1}, {2}.</value></data>
+  <data name="PolicyReadOnly" xml:space="preserve"><value>Read-only</value></data>
+  <data name="PolicyWritesAsk" xml:space="preserve"><value>Writes allowed (each one asks)</value></data>
   <data name="OAuthTitle" xml:space="preserve"><value>Connect a client with OAuth</value></data>
   <data name="PairingHint" xml:space="preserve"><value>OAuth clients (ChatGPT, or Claude.ai without a token) can register and sign in only while this window is open. local-mcp then shows a dialog to approve the client and choose what it may use.</value></data>
   <data name="ConnectAClient" xml:space="preserve"><value>Connect a client...</value></data>
@@ -194,8 +196,6 @@ Click "Connect a client" here first: ChatGPT can register and sign in only while
   <data name="OtherProfilesHidden" xml:space="preserve"><value>Other profiles are hidden from it, as if they did not exist.</value></data>
   <data name="NoProfilesYet" xml:space="preserve"><value>There are no profiles yet. Add one on the Profiles page.</value></data>
   <data name="MayReadSharedFolders" xml:space="preserve"><value>May read shared folders (list them, import files, open DuckDB files). What it reads goes to the cloud too.</value></data>
-  <data name="WritesLabel" xml:space="preserve"><value>Writes:</value></data>
-  <data name="ReadOnlyText" xml:space="preserve"><value>Read-only. Remote clients cannot write in this version: db_exec and writing scripts are hidden from them.</value></data>
   <data name="Caps" xml:space="preserve"><value>Caps</value></data>
   <data name="Rows" xml:space="preserve"><value>Rows</value></data>
   <data name="Bytes" xml:space="preserve"><value>Bytes</value></data>

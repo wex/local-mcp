@@ -161,7 +161,9 @@
   <data name="PolicyProfiles" xml:space="preserve"><value>profiilit: {0}</value></data>
   <data name="PolicyReadsFolders" xml:space="preserve"><value>lukee jaettuja kansioita</value></data>
   <data name="PolicyNoFolders" xml:space="preserve"><value>ei jaettuja kansioita</value></data>
-  <data name="PolicySummary" xml:space="preserve"><value>Vain luku, {0}, {1}.</value></data>
+  <data name="PolicySummary" xml:space="preserve"><value>{0}, {1}, {2}.</value></data>
+  <data name="PolicyReadOnly" xml:space="preserve"><value>Vain luku</value></data>
+  <data name="PolicyWritesAsk" xml:space="preserve"><value>Kirjoitukset sallittu (jokaisesta kysytään)</value></data>
   <data name="OAuthTitle" xml:space="preserve"><value>Yhdistä asiakas OAuthilla</value></data>
   <data name="PairingHint" xml:space="preserve"><value>OAuth-asiakkaat (ChatGPT tai Claude.ai ilman tunnusta) voivat rekisteröityä ja kirjautua vain, kun tämä paritusikkuna on auki. Sen jälkeen local-mcp näyttää ikkunan, jossa hyväksyt asiakkaan ja valitset, mitä se saa käyttää.</value></data>
   <data name="ConnectAClient" xml:space="preserve"><value>Yhdistä asiakas...</value></data>
@@ -194,8 +196,6 @@ Valitse täällä ensin "Yhdistä asiakas": ChatGPT voi rekisteröityä ja kirja
   <data name="OtherProfilesHidden" xml:space="preserve"><value>Muut profiilit on piilotettu siltä, ikään kuin niitä ei olisi.</value></data>
   <data name="NoProfilesYet" xml:space="preserve"><value>Profiileja ei vielä ole. Lisää profiili Profiilit-sivulla.</value></data>
   <data name="MayReadSharedFolders" xml:space="preserve"><value>Saa lukea jaettuja kansioita (listata ne, tuoda tiedostoja, avata DuckDB-tiedostoja). Myös se, mitä se lukee, menee pilveen.</value></data>
-  <data name="WritesLabel" xml:space="preserve"><value>Kirjoitukset:</value></data>
-  <data name="ReadOnlyText" xml:space="preserve"><value>Vain luku. Etäasiakkaat eivät voi kirjoittaa tässä versiossa: db_exec ja kirjoittavat skriptit on piilotettu niiltä.</value></data>
   <data name="Caps" xml:space="preserve"><value>Rajat</value></data>
   <data name="Rows" xml:space="preserve"><value>Rivit</value></data>
   <data name="Bytes" xml:space="preserve"><value>Tavut</value></data>
