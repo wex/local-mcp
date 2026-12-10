@@ -12,8 +12,8 @@
     2. Publishes the bridge with Native AOT and puts local-mcp-bridge.exe over the JIT copy, so
        clients launch a small native exe that starts fast (SPEC 4.1).
     3. Checks the folder, then runs `vpk pack` (the vpk version is pinned in
-       .config/dotnet-tools.json). Signing happens in vpk when -SignParams or
-       -AzureTrustedSignFile is given.
+       .config/dotnet-tools.json) with --icon assets/local-mcp.ico for Setup.exe. Signing
+       happens in vpk when -SignParams or -AzureTrustedSignFile is given.
 
     Runtime version: every publish passes RuntimeFrameworkVersion=$RuntimeVersion. That pins
     the .NET runtime shipped inside the app (Microsoft.NETCore.App and
@@ -103,6 +103,9 @@ if (-not [System.IO.Path]::IsPathRooted($OutputDir)) {
 $publishDir = Join-Path $OutputDir 'publish'
 $releasesDir = Join-Path $OutputDir 'releases'
 $bridgeDir = Join-Path $OutputDir 'bridge-aot'
+# The app icon (build/make-icon.ps1). LocalMcp.exe and the bridge embed it at build time
+# (<ApplicationIcon>); vpk puts it on Setup.exe and Update.exe.
+$icon = Join-Path $repo 'assets\local-mcp.ico'
 
 # Native AOT links with the MSVC tools, which it finds through vcvarsall.bat; parts of
 # vcvarsall call vswhere.exe from PATH, which a plain shell (not a VS developer prompt) may
@@ -124,6 +127,8 @@ $common = @(
 
 Push-Location $repo
 try {
+    Assert-File $icon 'the app icon'
+
     foreach ($dir in @($publishDir, $bridgeDir)) {
         if (Test-Path $dir) { Remove-Item -Recurse -Force $dir }
     }
@@ -176,6 +181,7 @@ try {
         '--mainExe', 'LocalMcp.exe',
         '--packTitle', 'local-mcp',
         '--packAuthors', 'local-mcp',
+        '--icon', $icon,
         '--runtime', $runtime,
         '--outputDir', $releasesDir
     )
