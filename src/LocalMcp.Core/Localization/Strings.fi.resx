@@ -380,4 +380,57 @@
   <data name="OAuthPage.OtherBrowser" xml:space="preserve"><value>Tämä pyyntö aloitettiin toisessa selaimessa. Aloita yhdistäminen uudelleen asiakkaasta.</value></data>
   <data name="OAuthPage.AlreadyAnswered" xml:space="preserve"><value>Vastattu jo</value></data>
   <data name="OAuthPage.AlreadyAnsweredText" xml:space="preserve"><value>Tähän pyyntöön on jo vastattu.</value></data>
+  <data name="ApiSource.NoId" xml:space="preserve"><value>Rajapinnalla ei ole tunnistetta.</value></data>
+  <data name="ApiSource.BadName" xml:space="preserve"><value>Rajapinnan nimessä on oltava 1–{0} merkkiä, ja siinä saa käyttää vain kirjaimia A–Z ja a–z, numeroita sekä merkkejä '.', '_' ja '-'.</value></data>
+  <data name="ApiSource.UnknownKind" xml:space="preserve"><value>Rajapinnan laji on tuntematon.</value></data>
+  <data name="ApiSource.UnknownWriteMode" xml:space="preserve"><value>Rajapinnan kirjoitustila on tuntematon.</value></data>
+  <data name="ApiSource.BaseUrlEmpty" xml:space="preserve"><value>Perusosoite puuttuu.</value></data>
+  <data name="ApiSource.BaseUrlNotAbsolute" xml:space="preserve"><value>Perusosoitteen on oltava kokonainen osoite, esimerkiksi https://api.example.com/v1.</value></data>
+  <data name="ApiSource.BaseUrlNotHttps" xml:space="preserve"><value>Perusosoitteen on käytettävä https:ää. http on sallittu vain tähän tietokoneeseen (localhost, 127.x.x.x tai [::1]).</value></data>
+  <data name="ApiSource.BaseUrlUserInfo" xml:space="preserve"><value>Perusosoitteessa ei saa olla käyttäjänimeä eikä salasanaa; anna ne tunnistautumisen asetuksissa.</value></data>
+  <data name="ApiSource.BaseUrlQuery" xml:space="preserve"><value>Perusosoitteessa ei saa olla kyselyä (?...) eikä ankkuria (#...). Osoitteessa oleva API-avain annetaan tunnistautumisen asetuksissa.</value></data>
+  <data name="ApiSource.UnknownAuthKind" xml:space="preserve"><value>Rajapinnan tunnistautumistapa on tuntematon.</value></data>
+  <data name="ApiSource.AuthTextInvalid" xml:space="preserve"><value>Tunnistautumisen asetuksissa ei saa olla rivinvaihtoja eikä muita ohjausmerkkejä.</value></data>
+  <data name="ApiSource.AuthNameMissing" xml:space="preserve"><value>Anna sen otsakkeen tai kyselyparametrin nimi, jossa API-avain lähetetään.</value></data>
+  <data name="ApiSource.AuthHeaderForbidden" xml:space="preserve"><value>API-avainta ei voi lähettää otsakkeessa '{0}'.</value></data>
+  <data name="ApiSource.AuthQueryNameInvalid" xml:space="preserve"><value>'{0}' ei kelpaa API-avaimen kyselyparametrin nimeksi.</value></data>
+  <data name="ApiSource.UserNameMissing" xml:space="preserve"><value>Perustunnistautuminen tarvitsee käyttäjänimen.</value></data>
+  <data name="ApiSource.UserNameInvalid" xml:space="preserve"><value>Perustunnistautumisen käyttäjänimessä ei voi olla merkkiä ':'.</value></data>
+  <data name="ApiSource.ClientIdMissing" xml:space="preserve"><value>Asiakkaan tunnistetiedot tarvitsevat asiakastunnuksen.</value></data>
+  <data name="ApiSource.TokenUrlInvalid" xml:space="preserve"><value>Tokenin osoitteen on oltava kokonainen https-osoite (http vain tähän tietokoneeseen) ilman käyttäjänimeä, salasanaa ja ankkuria.</value></data>
+  <data name="ApiSource.TooManyPaths" xml:space="preserve"><value>Polkuja voi luetella enintään {0}.</value></data>
+  <data name="ApiSource.BadPath" xml:space="preserve"><value>'{0}' ei kelpaa poluksi: kirjoita polku kuten /v1/customers, ilman merkkejä '..', '?', '#', '\', '//' ja koodattuja kauttaviivoja ja pisteitä.</value></data>
+  <data name="ApiSource.TooManyHeaders" xml:space="preserve"><value>Otsakkeita voi luetella enintään {0}.</value></data>
+  <data name="ApiSource.BadHeaderName" xml:space="preserve"><value>'{0}' ei kelpaa otsakkeen nimeksi.</value></data>
+  <data name="ApiSource.ForbiddenHeader" xml:space="preserve"><value>Otsakkeen '{0}' asettaa local-mcp (tunnistautuminen, evästeet, Host, User-Agent ja vastaavat), eikä sitä voi luetella tässä.</value></data>
+  <data name="ApiSource.DuplicateHeader" xml:space="preserve"><value>Otsake '{0}' on lueteltu kahdesti.</value></data>
+  <data name="ApiSource.BadHeaderValue" xml:space="preserve"><value>Otsakkeen '{0}' arvossa ei saa olla rivinvaihtoja eikä muita ohjausmerkkejä, ja sen pituus on enintään {1} merkkiä.</value></data>
+  <data name="ApiSource.OpenApiUrlInvalid" xml:space="preserve"><value>OpenAPI-osoitteen on oltava perusosoitteen alla oleva polku (esimerkiksi /openapi.json) tai osoite rajapinnan omassa palvelimessa.</value></data>
+  <data name="ApiSource.ResponseLimitsMissing" xml:space="preserve"><value>Vastauksen rajat puuttuvat.</value></data>
+  <data name="ApiSource.ResponseBytesRange" xml:space="preserve"><value>Vastauksen kokorajan on oltava 1–{0} tavua.</value></data>
+  <data name="ApiSource.ResponseTimeoutRange" xml:space="preserve"><value>Vastauksen aikarajan on oltava positiivinen ja enintään 24 vuorokautta.</value></data>
+  <data name="ApiSource.RateRange" xml:space="preserve"><value>Pyyntörajan on oltava {0}–{1} pyyntöä minuutissa.</value></data>
+  <data name="ApiSource.NameTaken" xml:space="preserve"><value>Rajapinta nimeltä '{0}' on jo olemassa.</value></data>
+  <data name="ApiSource.NameTakenByProfile" xml:space="preserve"><value>Profiili nimeltä '{0}' on jo olemassa; rajapinnoilla ja profiileilla on yhteiset nimet.</value></data>
+  <data name="ApiSource.FileUnusable" xml:space="preserve"><value>Rajapintatiedostoa '{0}' ei voi käyttää: {1}. Tiedostoa ei ole muutettu; korjaa tai siirrä se ja yritä sitten uudelleen.</value></data>
+  <data name="ApiSource.FileNotSaved" xml:space="preserve"><value>Rajapintatiedostoa '{0}' ei voitu tallentaa: {1}</value></data>
+  <data name="ApiSource.EntryNull" xml:space="preserve"><value>rajapinta {0} on tyhjä (null)</value></data>
+  <data name="ApiSource.EntryMissing" xml:space="preserve"><value>rajapinnalta {0} puuttuu '{1}'</value></data>
+  <data name="ApiSource.EntryInvalid" xml:space="preserve"><value>rajapinta {0} on virheellinen: {1}</value></data>
+  <data name="ApiSource.EntrySameId" xml:space="preserve"><value>rajapinnalla {0} on sama tunniste kuin aiemmalla rajapinnalla</value></data>
+  <data name="ApiSource.EntrySameName" xml:space="preserve"><value>rajapinnalla {0} on sama nimi kuin aiemmalla rajapinnalla ('{1}')</value></data>
+  <data name="Api.NoSecret" xml:space="preserve"><value>Rajapinnalle '{0}' ei ole tallennettu tietoa: {1}. Anna se Rajapinnat-sivulla.</value></data>
+  <data name="Api.SecretApiKey" xml:space="preserve"><value>API-avain</value></data>
+  <data name="Api.SecretToken" xml:space="preserve"><value>tunnus</value></data>
+  <data name="Api.SecretPassword" xml:space="preserve"><value>salasana</value></data>
+  <data name="Api.SecretClientSecret" xml:space="preserve"><value>asiakkaan salaisuus</value></data>
+  <data name="Api.DnsFailed" xml:space="preserve"><value>Rajapinnan '{0}' palvelinta {1} ei löytynyt.</value></data>
+  <data name="Api.ConnectFailed" xml:space="preserve"><value>Yhteys palvelimeen {1} (rajapinta '{0}') ei onnistunut: yhteys torjuttiin tai se katkesi.</value></data>
+  <data name="Api.TlsFailed" xml:space="preserve"><value>Suojattu yhteys palvelimeen {1} (rajapinta '{0}') epäonnistui: varmenteeseen ei luoteta tai TLS-kättely epäonnistui. local-mcp ei ohita varmennevirheitä.</value></data>
+  <data name="Api.ProxyFailed" xml:space="preserve"><value>Välityspalvelin torjui yhteyden palvelimeen {1} (rajapinta '{0}') tai yhteys sen kautta epäonnistui.</value></data>
+  <data name="Api.ConnectionFailed" xml:space="preserve"><value>Yhteys palvelimeen {1} (rajapinta '{0}') epäonnistui.</value></data>
+  <data name="Api.TokenUrlInvalid" xml:space="preserve"><value>Rajapinnan '{0}' tokenin osoite ei kelpaa; korjaa se Rajapinnat-sivulla.</value></data>
+  <data name="Api.TokenFailed" xml:space="preserve"><value>Rajapinnan '{0}' tokenpalvelu ei hyväksynyt asiakkaan tunnistetietoja (HTTP {1}: {2}).</value></data>
+  <data name="Api.TokenInvalid" xml:space="preserve"><value>Rajapinnan '{0}' tokenpalvelu ei palauttanut käyttöoikeustunnusta.</value></data>
+  <data name="Api.TokenTypeUnsupported" xml:space="preserve"><value>Rajapinnan '{0}' tokenpalvelu palautti tunnuksen, jonka tyyppi on '{1}'; vain bearer-tunnukset ovat tuettuja.</value></data>
 </root>

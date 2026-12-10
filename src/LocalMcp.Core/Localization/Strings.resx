@@ -380,4 +380,57 @@
   <data name="OAuthPage.OtherBrowser" xml:space="preserve"><value>This request was started in another browser. Start connecting again from the client.</value></data>
   <data name="OAuthPage.AlreadyAnswered" xml:space="preserve"><value>Already answered</value></data>
   <data name="OAuthPage.AlreadyAnsweredText" xml:space="preserve"><value>This request has already been answered.</value></data>
+  <data name="ApiSource.NoId" xml:space="preserve"><value>The API source has no id.</value></data>
+  <data name="ApiSource.BadName" xml:space="preserve"><value>An API name must be 1-{0} characters long and use only the letters A-Z and a-z, digits, '.', '_' and '-'.</value></data>
+  <data name="ApiSource.UnknownKind" xml:space="preserve"><value>The API has an unknown kind.</value></data>
+  <data name="ApiSource.UnknownWriteMode" xml:space="preserve"><value>The API has an unknown write mode.</value></data>
+  <data name="ApiSource.BaseUrlEmpty" xml:space="preserve"><value>The base URL is empty.</value></data>
+  <data name="ApiSource.BaseUrlNotAbsolute" xml:space="preserve"><value>The base URL must be a full URL such as https://api.example.com/v1.</value></data>
+  <data name="ApiSource.BaseUrlNotHttps" xml:space="preserve"><value>The base URL must use https. http is allowed only to this computer (localhost, 127.x.x.x or [::1]).</value></data>
+  <data name="ApiSource.BaseUrlUserInfo" xml:space="preserve"><value>The base URL must not contain a user name or password; set them under authentication.</value></data>
+  <data name="ApiSource.BaseUrlQuery" xml:space="preserve"><value>The base URL must not have a query (?...) or a fragment (#...). An API key in the URL goes under authentication.</value></data>
+  <data name="ApiSource.UnknownAuthKind" xml:space="preserve"><value>The API has an unknown authentication kind.</value></data>
+  <data name="ApiSource.AuthTextInvalid" xml:space="preserve"><value>The authentication settings must not contain line breaks or other control characters.</value></data>
+  <data name="ApiSource.AuthNameMissing" xml:space="preserve"><value>Name the header or query parameter that carries the API key.</value></data>
+  <data name="ApiSource.AuthHeaderForbidden" xml:space="preserve"><value>The API key cannot be sent in the '{0}' header.</value></data>
+  <data name="ApiSource.AuthQueryNameInvalid" xml:space="preserve"><value>'{0}' is not a valid query parameter name for the API key.</value></data>
+  <data name="ApiSource.UserNameMissing" xml:space="preserve"><value>Basic authentication needs a user name.</value></data>
+  <data name="ApiSource.UserNameInvalid" xml:space="preserve"><value>The user name of basic authentication cannot contain ':'.</value></data>
+  <data name="ApiSource.ClientIdMissing" xml:space="preserve"><value>Client credentials need a client id.</value></data>
+  <data name="ApiSource.TokenUrlInvalid" xml:space="preserve"><value>The token URL must be a full https URL (http only to this computer) without a user name, password or fragment.</value></data>
+  <data name="ApiSource.TooManyPaths" xml:space="preserve"><value>At most {0} paths can be listed.</value></data>
+  <data name="ApiSource.BadPath" xml:space="preserve"><value>'{0}' is not a valid path: write a path such as /v1/customers, without '..', '?', '#', '\', '//' or encoded slashes and dots.</value></data>
+  <data name="ApiSource.TooManyHeaders" xml:space="preserve"><value>At most {0} headers can be listed.</value></data>
+  <data name="ApiSource.BadHeaderName" xml:space="preserve"><value>'{0}' is not a valid header name.</value></data>
+  <data name="ApiSource.ForbiddenHeader" xml:space="preserve"><value>The '{0}' header is set by local-mcp (authentication, cookies, Host, User-Agent and the like) and cannot be listed here.</value></data>
+  <data name="ApiSource.DuplicateHeader" xml:space="preserve"><value>The header '{0}' is listed twice.</value></data>
+  <data name="ApiSource.BadHeaderValue" xml:space="preserve"><value>The value of the '{0}' header must not contain line breaks or other control characters and can be at most {1} characters long.</value></data>
+  <data name="ApiSource.OpenApiUrlInvalid" xml:space="preserve"><value>The OpenAPI URL must be a path under the base URL (such as /openapi.json) or a URL on the API's own host.</value></data>
+  <data name="ApiSource.ResponseLimitsMissing" xml:space="preserve"><value>The response limits are missing.</value></data>
+  <data name="ApiSource.ResponseBytesRange" xml:space="preserve"><value>The response size limit must be between 1 and {0} bytes.</value></data>
+  <data name="ApiSource.ResponseTimeoutRange" xml:space="preserve"><value>The response timeout must be positive and at most 24 days.</value></data>
+  <data name="ApiSource.RateRange" xml:space="preserve"><value>The request limit must be between {0} and {1} requests per minute.</value></data>
+  <data name="ApiSource.NameTaken" xml:space="preserve"><value>An API named '{0}' already exists.</value></data>
+  <data name="ApiSource.NameTakenByProfile" xml:space="preserve"><value>A profile named '{0}' already exists; APIs and profiles share the same names.</value></data>
+  <data name="ApiSource.FileUnusable" xml:space="preserve"><value>The API file '{0}' cannot be used: {1}. It has been left unchanged; fix or move it, then try again.</value></data>
+  <data name="ApiSource.FileNotSaved" xml:space="preserve"><value>The API file '{0}' could not be saved: {1}</value></data>
+  <data name="ApiSource.EntryNull" xml:space="preserve"><value>API {0} is null</value></data>
+  <data name="ApiSource.EntryMissing" xml:space="preserve"><value>API {0} has no '{1}'</value></data>
+  <data name="ApiSource.EntryInvalid" xml:space="preserve"><value>API {0} is invalid: {1}</value></data>
+  <data name="ApiSource.EntrySameId" xml:space="preserve"><value>API {0} has the same id as an earlier one</value></data>
+  <data name="ApiSource.EntrySameName" xml:space="preserve"><value>API {0} has the same name as an earlier one ('{1}')</value></data>
+  <data name="Api.NoSecret" xml:space="preserve"><value>The API '{0}' has no saved {1}. Enter it on the APIs page.</value></data>
+  <data name="Api.SecretApiKey" xml:space="preserve"><value>API key</value></data>
+  <data name="Api.SecretToken" xml:space="preserve"><value>token</value></data>
+  <data name="Api.SecretPassword" xml:space="preserve"><value>password</value></data>
+  <data name="Api.SecretClientSecret" xml:space="preserve"><value>client secret</value></data>
+  <data name="Api.DnsFailed" xml:space="preserve"><value>The host {1} of the API '{0}' could not be found.</value></data>
+  <data name="Api.ConnectFailed" xml:space="preserve"><value>Could not connect to {1} (the API '{0}'): the connection was refused or failed.</value></data>
+  <data name="Api.TlsFailed" xml:space="preserve"><value>The secure connection to {1} (the API '{0}') failed: the certificate is not trusted or the TLS handshake failed. local-mcp does not ignore certificate errors.</value></data>
+  <data name="Api.ProxyFailed" xml:space="preserve"><value>The proxy refused or failed the connection to {1} (the API '{0}').</value></data>
+  <data name="Api.ConnectionFailed" xml:space="preserve"><value>The connection to {1} (the API '{0}') failed.</value></data>
+  <data name="Api.TokenUrlInvalid" xml:space="preserve"><value>The token URL of the API '{0}' is not valid; fix it on the APIs page.</value></data>
+  <data name="Api.TokenFailed" xml:space="preserve"><value>The token endpoint of the API '{0}' refused the client credentials (HTTP {1}: {2}).</value></data>
+  <data name="Api.TokenInvalid" xml:space="preserve"><value>The token endpoint of the API '{0}' did not return an access token.</value></data>
+  <data name="Api.TokenTypeUnsupported" xml:space="preserve"><value>The token endpoint of the API '{0}' returned a token of type '{1}'; only bearer tokens are supported.</value></data>
 </root>
