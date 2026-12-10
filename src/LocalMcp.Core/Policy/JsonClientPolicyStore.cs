@@ -78,7 +78,7 @@ internal sealed class JsonClientPolicyStore : IClientPolicyStore, IDisposable
             throw new LocalMcpException(ErrorCode.Usage, CoreText.Join(" ", errors));
         }
 
-        var copy = policy with { AllowedProfiles = [.. policy.AllowedProfiles] };
+        var copy = policy with { AllowedProfiles = [.. policy.AllowedProfiles], AllowedApis = [.. policy.AllowedApis] };
         await UpdateAsync(
             policies =>
             {
@@ -274,6 +274,9 @@ internal sealed class ClientPolicyDto
 
     public List<string>? AllowedProfiles { get; set; }
 
+    /// <summary>API sources the client may use (PLAN 7g); missing in files written before Wave 9, which means none.</summary>
+    public List<string>? AllowedApis { get; set; }
+
     public bool AllowWrites { get; set; }
 
     public bool ReadSharedFolders { get; set; }
@@ -288,6 +291,7 @@ internal sealed class ClientPolicyDto
     {
         PrincipalId = principalId,
         AllowedProfiles = [.. policy.AllowedProfiles],
+        AllowedApis = [.. policy.AllowedApis],
         AllowWrites = policy.AllowWrites,
         ReadSharedFolders = policy.ReadSharedFolders,
         MaxRows = policy.MaxRows,
@@ -299,6 +303,7 @@ internal sealed class ClientPolicyDto
     public ClientPolicy ToPolicy() => new()
     {
         AllowedProfiles = [.. AllowedProfiles ?? []],
+        AllowedApis = [.. AllowedApis ?? []],
         AllowWrites = AllowWrites,
         ReadSharedFolders = ReadSharedFolders,
         MaxRows = MaxRows,

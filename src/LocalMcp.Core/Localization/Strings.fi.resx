@@ -51,6 +51,9 @@
   <data name="OAuth.PoliciesUnavailable" xml:space="preserve"><value>Asiakkaiden käytännöt eivät ole käytettävissä, joten asiakasta ei voi hyväksyä.</value></data>
   <data name="OAuth.RegistrationExpired" xml:space="preserve"><value>Asiakkaan rekisteröinti on vanhentunut. Yhdistä se uudelleen.</value></data>
   <data name="Policy.ProfileNameMissing" xml:space="preserve"><value>Jokaisella sallitulla profiililla on oltava nimi.</value></data>
+  <data name="Policy.ApiNameMissing" xml:space="preserve"><value>Jokaisella sallitulla rajapinnalla on oltava nimi.</value></data>
+  <data name="Policy.ApiNameInvalid" xml:space="preserve"><value>'{0}' ei ole kelvollinen rajapinnan nimi.</value></data>
+  <data name="Policy.ApiTwice" xml:space="preserve"><value>Rajapinta '{0}' on sallittu kahdesti.</value></data>
   <data name="Policy.RowCap" xml:space="preserve"><value>Rivirajan on oltava positiivinen luku.</value></data>
   <data name="Policy.SizeCap" xml:space="preserve"><value>Kokorajan on oltava positiivinen määrä tavuja.</value></data>
   <data name="Policy.TimeCap" xml:space="preserve"><value>Aikarajan on oltava 1 sekunnin ja 1 tunnin väliltä.</value></data>
