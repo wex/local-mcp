@@ -94,14 +94,14 @@
   <data name="Signature.UntrustedRoot" xml:space="preserve"><value>Tiedoston {0} allekirjoitus ei johda luotettuun päävarmenteeseen. Tiedostoa ei käynnistetty.</value></data>
   <data name="Signature.RevocationUnknown" xml:space="preserve"><value>Tiedoston {0} allekirjoittaneen varmenteen mitätöintiä ei voitu tarkistaa (ei verkkoyhteyttä?). Tiedostoa ei käynnistetty.</value></data>
   <data name="Signature.Invalid" xml:space="preserve"><value>Tiedoston {0} allekirjoitus ei ole kelvollinen (0x{1:X8}). Tiedostoa ei käynnistetty.</value></data>
-  <data name="TunnelSecret.Ngrok" xml:space="preserve"><value>ngrokin tunnus (authtoken)</value></data>
+  <data name="TunnelSecret.Ngrok" xml:space="preserve"><value>ngrokin authtoken</value></data>
   <data name="TunnelSecret.Cloudflare" xml:space="preserve"><value>Cloudflare-tunnelin tunnus</value></data>
   <data name="TunnelSecret.Other" xml:space="preserve"><value>tunnelin tunnus</value></data>
-  <data name="TunnelSecret.NotRead" xml:space="preserve"><value>Tallennettua tunnusta ({0}) ei voitu lukea: {1}</value></data>
-  <data name="TunnelSecret.PasteFirst" xml:space="preserve"><value>Liitä ensin tunnus ({0}).</value></data>
-  <data name="TunnelSecret.LineBreaks" xml:space="preserve"><value>Se ei näytä tunnukselta ({0}): liitä se uudelleen ilman rivinvaihtoja.</value></data>
-  <data name="TunnelSecret.NotSaved" xml:space="preserve"><value>Tunnusta ({0}) ei voitu tallentaa: {1}</value></data>
-  <data name="TunnelSecret.NotRemoved" xml:space="preserve"><value>Tallennettua tunnusta ({0}) ei voitu poistaa: {1}</value></data>
+  <data name="TunnelSecret.NotRead" xml:space="preserve"><value>Tallennettu {0} ei ole luettavissa: {1}</value></data>
+  <data name="TunnelSecret.PasteFirst" xml:space="preserve"><value>Liitä ensin {0}.</value></data>
+  <data name="TunnelSecret.LineBreaks" xml:space="preserve"><value>Teksti ei näytä tunnukselta ({0}): liitä se uudelleen ilman rivinvaihtoja.</value></data>
+  <data name="TunnelSecret.NotSaved" xml:space="preserve"><value>Tunnusta ei voitu tallentaa ({0}): {1}</value></data>
+  <data name="TunnelSecret.NotRemoved" xml:space="preserve"><value>Tallennettu {0} jäi poistamatta: {1}</value></data>
   <data name="TunnelSecret.CannotDecrypt" xml:space="preserve"><value>Tallennetun tunnuksen ({0}) salausta ei voi purkaa; sen on ehkä tallentanut toinen Windows-käyttäjä tai se on tallennettu toisella koneella. Kirjaudu tunneliin uudelleen.</value></data>
   <data name="Cloudflare.StepLookUpDomain" xml:space="preserve"><value>verkkotunnuksen haku</value></data>
   <data name="Cloudflare.StepListTunnels" xml:space="preserve"><value>tunnelien haku</value></data>
@@ -121,7 +121,7 @@
   <data name="Download.HashMismatch" xml:space="preserve"><value>Ladattu cloudflared ei vastaa julkaisun ilmoittamaa SHA-256-tarkistussummaa. Se poistettiin.</value></data>
   <data name="Download.SignatureFailed" xml:space="preserve"><value>Ladattu cloudflared ei läpäissyt allekirjoituksen tarkistusta, ja se poistettiin: {0}</value></data>
   <data name="Download.NotSaved" xml:space="preserve"><value>cloudflaredia ei voitu tallentaa kansioon {0}: {1}</value></data>
-  <data name="Download.GitHubStatus" xml:space="preserve"><value>GitHub vastasi {0}, kun siltä kysyttiin cloudflaredin uusinta julkaisua. Yritä myöhemmin uudelleen.</value></data>
+  <data name="Download.GitHubStatus" xml:space="preserve"><value>GitHub vastasi koodilla {0}, kun siltä kysyttiin cloudflaredin uusinta julkaisua. Yritä myöhemmin uudelleen.</value></data>
   <data name="Download.GitHubUnreachable" xml:space="preserve"><value>GitHubiin ei saatu yhteyttä cloudflaredin lataamiseksi: {0}</value></data>
   <data name="Download.ReleaseNotUnderstood" xml:space="preserve"><value>GitHubin kuvausta cloudflaredin julkaisusta ei ymmärretty.</value></data>
   <data name="Download.NoAsset" xml:space="preserve"><value>cloudflaredin uusimmassa julkaisussa ei ole tiedostoa {0}.</value></data>
@@ -129,7 +129,7 @@
   <data name="Download.TooLarge" xml:space="preserve"><value>cloudflaredin lataus on odotettua suurempi, joten sitä ei ladattu.</value></data>
   <data name="Download.TwoHashes" xml:space="preserve"><value>cloudflaredin julkaisussa on kaksi eri SHA-256-tarkistussummaa, joten sitä ei ladattu.</value></data>
   <data name="Download.Failed" xml:space="preserve"><value>cloudflaredia ei voitu ladata: {0}</value></data>
-  <data name="Download.GitHubStatusDownloading" xml:space="preserve"><value>GitHub vastasi {0} cloudflaredia ladattaessa.</value></data>
+  <data name="Download.GitHubStatusDownloading" xml:space="preserve"><value>GitHub vastasi koodilla {0} cloudflaredia ladattaessa.</value></data>
   <data name="Download.Stopped" xml:space="preserve"><value>cloudflaredin lataus on odotettua suurempi, ja se keskeytettiin.</value></data>
   <data name="WorkspaceSettings.MemoryRange" xml:space="preserve"><value>Muistirajan on oltava vähintään {0} ja enintään tämän koneen muistin määrä ({1}).</value></data>
   <data name="WorkspaceSettings.ThreadsRange" xml:space="preserve"><value>Säikeitä on oltava 1–{0} (loogisten suorittimien määrä).</value></data>
@@ -195,10 +195,10 @@
   <data name="Profile.EntrySameName" xml:space="preserve"><value>profiililla {0} on sama nimi kuin aiemmalla profiililla ('{1}')</value></data>
   <data name="Secret.Password" xml:space="preserve"><value>salasana</value></data>
   <data name="Secret.ClientKeyPassword" xml:space="preserve"><value>asiakasvarmenteen avaimen salasana</value></data>
-  <data name="Secret.NotSaved" xml:space="preserve"><value>Profiilin {1} tietoa ({0}) ei voitu tallentaa: {2}</value></data>
-  <data name="Secret.NotRead" xml:space="preserve"><value>Profiilin {1} tallennettua tietoa ({0}) ei voitu lukea: {2}</value></data>
-  <data name="Secret.NotRemoved" xml:space="preserve"><value>Profiilin {1} tallennettua tietoa ({0}) ei voitu poistaa: {2}</value></data>
-  <data name="Secret.CannotDecrypt" xml:space="preserve"><value>Profiilin {1} tallennetun tiedon ({0}) salausta ei voi purkaa; sen on ehkä tallentanut toinen Windows-käyttäjä tai se on tallennettu toisella koneella. Kirjoita tieto ({0}) uudelleen sovelluksessa.</value></data>
+  <data name="Secret.NotSaved" xml:space="preserve"><value>Profiilin {1} {0} ei tallentunut: {2}</value></data>
+  <data name="Secret.NotRead" xml:space="preserve"><value>Profiilin {1} tallennettu {0} ei ole luettavissa: {2}</value></data>
+  <data name="Secret.NotRemoved" xml:space="preserve"><value>Profiilin {1} tallennettu {0} jäi poistamatta: {2}</value></data>
+  <data name="Secret.CannotDecrypt" xml:space="preserve"><value>Profiilin {1} tallennetun tiedon ({0}) salausta ei voi purkaa; sen on ehkä tallentanut toinen Windows-käyttäjä tai se on tallennettu toisella koneella. Kirjoita {0} uudelleen sovelluksessa.</value></data>
   <data name="Split.UnknownKind" xml:space="preserve"><value>Tuntematon tietokannan tyyppi.</value></data>
   <data name="Split.Empty" xml:space="preserve"><value>Liitä yhteysmerkkijono tai osoite (URL).</value></data>
   <data name="Split.UnknownScheme" xml:space="preserve"><value>local-mcp ei tunne osoitteen skeemaa. Käytä skeemaa {0} tai yhteysmerkkijonoa.</value></data>
