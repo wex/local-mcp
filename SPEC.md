@@ -108,8 +108,41 @@ unlike the bridge's). Requests are refused (403, no detail) unless the peer is l
 session in the app, like a pipe connection, bound to its token; it ends on DELETE, after
 an idle timeout (default 30 minutes), when its token is revoked or when HTTP is turned
 off. Stateful sessions are a back-compat mode since the 2026-07-28 MCP revision
-(SEP-2567); clients on that revision fall back to `initialize` today, and a sessionless
-mapping (one app session per token) is an open item (PLAN 7b).
+(SEP-2567); clients on that revision fall back to `initialize` on this local port. The
+local port also refuses remote tokens and any request carrying tunnel or forwarding
+headers (`X-Forwarded-*`, `Forwarded`, `CF-Connecting-IP`, `X-Tunnel-*`, `ngrok-*` and
+the like), so a tunnel pointed at it by mistake does not work.
+
+**Remote (cloud) clients** (decision 0001). ChatGPT, Claude.ai and other cloud clients
+reach the app through a tunnel the user runs (Dev Tunnels, ngrok or Cloudflare Tunnel;
+the app ships no tunnel). The tunnel points at a separate loopback listener (default port
+47822), off by default and switched on the Clients page or the tray; switching it off is
+the kill switch that ends every remote session. The listener accepts a request only when
+`Host` is the configured public URL's host or a configured rewrite (for tunnels that
+rewrite it, such as Dev Tunnels' `localhost:47822`) and `Origin` is absent or the public
+origin. Credentials are either a remote client token (created on the Clients page,
+`Authorization: Bearer` or `X-Api-Key`, never in a URL) or an OAuth 2.1 access token from
+the app's built-in authorization server (below); local tokens are refused. Ten failed
+credentials in a minute lock the listener for five minutes. The listener serves RFC 9728
+protected resource metadata and a `401` challenge naming it, all built from the configured
+public URL. Both MCP revisions work (`initialize`-based sessions and the sessionless
+2026-07-28 revision): each remote credential maps to one app session, shared by all its
+MCP sessions and requests and kept until the idle timeout, so its workspace survives
+across a cloud client's conversations (two parallel conversations of one client share it).
+
+**Built-in authorization server.** Authorization server metadata (RFC 8414), `/authorize`,
+`/token` and `/register` (RFC 7591) on the remote listener. Clients identify by a client
+ID metadata document (HTTPS, fetched with size and time caps, public addresses only,
+pinned against DNS rebinding) or by dynamic registration (public, or confidential with a
+secret). Authorization needs PKCE S256 and `resource` (the public URL + `/mcp`), and
+works only while the user has opened a ten-minute pairing window on the Clients page;
+redirect hosts must be `chatgpt.com`, `claude.ai` or `claude.com`. The browser shows a
+short code; the user approves on the desktop in a dialog showing the same code, the
+client's (unverified) name, its redirect host, a label and the client's policy (7.4).
+Responses carry `iss` (RFC 9207). Access tokens last an hour and are bound to the
+resource; refresh tokens last 30 days and rotate on every use, and reusing a rotated one
+revokes the grant. Codes, tokens and secrets are stored only as SHA-256 hashes in a
+DPAPI-protected file. Revoking a client on the Clients page ends its session.
 
 An agent running inside WSL can launch the Windows `bridge.exe` through WSL interop.
 This is expected to work and is tested before it is documented as supported.
@@ -328,8 +361,41 @@ Every tool call is recorded and shown in the app: time, client, session, tool,
 profile, SQL text or script source, parameters and the other arguments (table, schema,
 path, script name) including the limit arguments a call asked for (`max_rows`,
 `max_bytes`, `timeout_seconds`), row count, duration and outcome. Result data is
-not stored. Entries are kept for 30 days by default. The log is the user's view of
-what agents did; it is not exposed as an MCP tool.
+not stored. Each entry records how the session arrived (pipe, local HTTP or remote), and
+the Activity page filters by it. Entries are kept for 30 days by default. The log is the
+user's view of what agents did; it is not exposed as an MCP tool.
+
+### 7.4 Remote clients
+
+A session that arrives through the remote listener (4.1) is restricted by its client's
+policy, set on the Clients page or in the consent dialog. Local sessions (pipe, local
+HTTP) are not. The policy is read at every call, so a change applies at the next one;
+tools a widened policy adds appear in the client's next MCP session.
+
+- **Profiles:** only allowed profiles are listed (none by default); any other is refused
+  with `UNKNOWN_PROFILE`, exactly as a missing profile.
+- **Writes:** remote clients cannot write in this version: `db_exec` is hidden and
+  refused (`NOT_ALLOWED_FOR_CLIENT`), and writes from scripts are refused. Approval
+  prompts would outlast cloud clients' and tunnels' time limits (30-125 s). The policy
+  keeps an `AllowWrites` flag for later; when on, every write asks (`allow` becomes `ask`,
+  saved-script pre-approvals do not apply) and the prompt marks the client as remote.
+- **Shared folders:** never written (`workspace_export` is not offered). Reading them
+  (`list_shared_folders`, `list_shared_files`, `workspace_import`) is a per-client opt-in,
+  because what a cloud agent reads leaves the machine.
+- **Saved workspaces** are not offered (`list_saved_workspaces`, `workspace_save`,
+  `workspace_open`): a saved workspace does not record which profiles its tables came
+  from, so opening one could reach data outside the client's allowlist.
+- **Caps:** the client's row, size and time caps (25 s by default) lower the limits of
+  every query, load and script; the stricter value wins, and the time cap stops the
+  whole call (`TIMEOUT`).
+- **Saved scripts** that name a profile the client may not see are not listed and cannot
+  be run.
+- **New tools** are not offered to remote clients until a rule says they may be.
+- **Policy file:** `client-policies.json`. If it cannot be used, remote clients get
+  nothing and the file is left unchanged; the Clients page says so.
+- **Data leaves the machine:** the Clients page and the consent dialog say that results
+  go to the vendor's cloud, and turning remote access on the first time asks for
+  confirmation.
 
 ## 8. Profiles, secrets and shared folders
 
@@ -570,6 +636,11 @@ token that is valid for that run.
   and the Copilot CLI read, shows the `copilot mcp add` command, and shows VS Code's own
   `servers` format (Local harness, deprecated) for copying. A generic HTTP client entry
   shows the URL and the `Authorization` header.
+- Cloud clients (4.1, 7.4): the Clients page's remote section has the switch, the public
+  URL and a reachability check through the tunnel, copyable tunnel commands (Dev Tunnels
+  first, ngrok, Cloudflare Tunnel), remote tokens, approved OAuth clients with their
+  policies, and setup text for Claude.ai (connector URL plus a remote token, or OAuth)
+  and ChatGPT (connector URL, OAuth with the pairing window).
 - Installer and automatic updates with Velopack from GitHub releases. A `v*.*.*` tag
   builds, tests and publishes a release (`.github/workflows/release.yml`,
   `build/pack.ps1`, `docs/release.md`). The app checks for updates at start-up and daily
@@ -598,8 +669,11 @@ token that is valid for that run.
 
 ## 12. Later
 
-- Cloud clients (ChatGPT, Microsoft 365 Copilot) over a tunnel: planned, PLAN 7b (4B).
-- Per-client permissions and authenticated client identity.
+- Remote writes, with a short approval window and a desktop notification (7.4).
+- Saved workspaces for remote clients, once a saved workspace records its source profiles.
+- Microsoft 365 Copilot and Copilot Studio: built to the same standards, unverified until
+  an account is available; their OAuth redirect hosts are not on the list yet.
+- Per-client permissions for local clients.
 - More databases (SQL Server, Oracle, ClickHouse). SQL Server has no read-only
   transaction, so its read-only story needs its own design.
 - Python (9.3).
@@ -608,11 +682,10 @@ token that is valid for that run.
 
 ## 13. Open questions
 
-- **Cloud-hosted clients.** ChatGPT and Microsoft 365 Copilot reach MCP servers only from
-  their own cloud, over HTTPS, so a local server needs a tunnel. Planned as a spike
-  (PLAN 7b, 4B) that decides the tunnel, the authentication (OAuth 2.1 per the MCP
-  authorization spec, or the tunnel's access control) and a stricter per-client policy
-  before anything is built.
+- **Cloud clients in practice.** Decided in docs/decisions/0001-cloud-clients.md and built
+  in Wave 5; what each client really sends (protocol revision, sessions per
+  conversation, Host rewriting by each tunnel, time limits) is verified with real
+  Claude.ai and ChatGPT accounts (PLAN 7c, 5E).
 - **Code-signing certificate.** Which certificate and who holds it; the workflow is
   ready for one.
 

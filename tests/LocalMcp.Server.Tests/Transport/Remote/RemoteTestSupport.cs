@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging.Abstractions;
 using ModelContextProtocol;
 using ModelContextProtocol.Client;
@@ -163,6 +164,15 @@ internal sealed class RemoteTestServer : IAsyncDisposable
             if (extension is not null)
             {
                 services.AddSingleton<IRemoteAuthExtension>(extension);
+            }
+        },
+        afterModules: services =>
+        {
+            // Without a fake extension these tests run with none at all, not with the built-in
+            // authorization server (WP 5C) that the server assembly registers.
+            if (extension is null)
+            {
+                services.RemoveAll<IRemoteAuthExtension>();
             }
         });
         var remote = new RemoteTestServer(server, settings, tokens, observer, extension, oauthClients);

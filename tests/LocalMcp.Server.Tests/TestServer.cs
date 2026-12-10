@@ -23,7 +23,7 @@ internal sealed class TestServer : IAsyncDisposable
     private readonly ServiceProvider _provider;
     private readonly List<IAsyncDisposable> _clients = [];
 
-    private TestServer(InMemoryProfileStore profiles, Action<IServiceCollection>? configure)
+    private TestServer(InMemoryProfileStore profiles, Action<IServiceCollection>? configure, Action<IServiceCollection>? afterModules = null)
     {
         Profiles = profiles;
 
@@ -48,6 +48,9 @@ internal sealed class TestServer : IAsyncDisposable
         services.TryAddSingleton<IScriptLibrary>(Library);
         services.TryAddSingleton(new PipeServerOptions { PipeName = $"local-mcp-test-{Guid.NewGuid():N}" });
         services.AddServiceModules(typeof(ServerAssembly).Assembly);
+
+        // For tests that need a module's registration gone (e.g. no OAuth extension).
+        afterModules?.Invoke(services);
         _provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
         PipeName = _provider.GetRequiredService<PipeServerOptions>().PipeName;
         Listener = _provider.GetRequiredService<PipeListener>();
@@ -81,9 +84,9 @@ internal sealed class TestServer : IAsyncDisposable
 
     internal PipeListener Listener { get; }
 
-    public static async Task<TestServer> StartAsync(Profile[]? profiles = null, Action<IServiceCollection>? configure = null)
+    public static async Task<TestServer> StartAsync(Profile[]? profiles = null, Action<IServiceCollection>? configure = null, Action<IServiceCollection>? afterModules = null)
     {
-        var server = new TestServer(new InMemoryProfileStore(profiles ?? [TestProfiles.Sqlite("local")]), configure);
+        var server = new TestServer(new InMemoryProfileStore(profiles ?? [TestProfiles.Sqlite("local")]), configure, afterModules);
         await server.Listener.StartAsync(TestContext.Current.CancellationToken);
         return server;
     }

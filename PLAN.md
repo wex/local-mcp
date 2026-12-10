@@ -3,8 +3,9 @@
 This plan turns [SPEC.md](SPEC.md) into work packages that several agents can
 build at the same time. Section numbers such as "SPEC 7.2" refer to that file.
 
-Status: Waves 0-4 done; v0.2.0 released (unsigned). Wave 5 (cloud clients, decision
-0001) in progress: contracts done, 5A-5D running (section 7c).
+Status: Waves 0-5 done; v0.2.0 released (unsigned). Wave 5 (cloud clients, decision
+0001) is integrated; 5E, verification with real Claude.ai and ChatGPT accounts, is next
+(section 7c).
 
 ## 1. How the work is organised
 
@@ -604,6 +605,17 @@ change instead of making it.
 | 5B | Client policy | `Server/Policy/` (new), `Server/Approval/`, `Server/Tools/`, `Core/Policy/` (new: the policy store), `Core/Activity/` (origin column and filter), tests under `Server.Tests/Policy/`, `Server.Tests/Tools/`, `Server.Tests/Approval/`, `Core.Tests/Policy/`, `Core.Tests/Activity/` |
 | 5C | OAuth authorization server | `Server/Transport/Remote/OAuth/`, `Core/Clients/OAuth/`, tests under `Server.Tests/Transport/Remote/OAuth/`, `Core.Tests/Clients/OAuth/` |
 | 5D | Clients, activity and consent UI | `App/Features/Clients/`, `App/Features/Activity/`, `App/Features/Approval/`, `App/Shell/Tray/`, `App/Shell/TrayMenuViewModel.cs`, tests under `App.Tests/Features/`, `App.Tests/Shell/` |
+
+**Outcome (integration 5).** All four packages merged without conflicts. Integration:
+saved-workspace tools are not offered to remote clients (5B found that a saved
+workspace does not record its source profiles); `IClientPolicyStore.Problem` shown on
+the Clients page; the page shows the listener's own status; the server instructions
+mention `db_exec` only when the session has it; an end-to-end test runs the SDK's OAuth
+client through the real remote listener with a tunnel-style public host (dynamic
+registration, PKCE, desktop consent, the consented policy, the activity label, revoke).
+Open: remote writes; saved workspaces with source profiles; Microsoft redirect hosts and
+user-added hosts; a refresh-rotation grace period (a client retrying a refresh after a
+network drop revokes its own grant); lockout thresholds as settings.
 
 Done when, per package: the "Done when" column of decision 0001 section 7. After them:
 integration 5 (merge, SPEC 4.1, 7, 10, 12, 13, client setup notes, release), then 5E: the
