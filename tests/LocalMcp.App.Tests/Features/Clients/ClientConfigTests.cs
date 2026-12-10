@@ -255,7 +255,7 @@ public sealed class ClientConfigTests : IDisposable
     }
 
     [Fact]
-    public void Claude_desktop_config_prefers_the_msix_package_folder()
+    public void Claude_desktop_config_is_the_file_the_packaged_app_reads()
     {
         var appData = Path.Combine(_dir, "Roaming");
         var localAppData = Path.Combine(_dir, "Local");
@@ -268,11 +268,20 @@ public sealed class ClientConfigTests : IDisposable
         Directory.CreateDirectory(package);
         Assert.Equal(plain, DefaultClientConfigLocations.FindClaudeDesktopConfig(appData, localAppData));
 
+        // No file anywhere yet: a new file goes where the packaged app would create it.
         var redirected = Path.Combine(package, "LocalCache", "Roaming", "Claude");
         Directory.CreateDirectory(redirected);
-        Assert.Equal(
-            Path.Combine(redirected, "claude_desktop_config.json"),
-            DefaultClientConfigLocations.FindClaudeDesktopConfig(appData, localAppData));
+        var packaged = Path.Combine(redirected, "claude_desktop_config.json");
+        Assert.Equal(packaged, DefaultClientConfigLocations.FindClaudeDesktopConfig(appData, localAppData));
+
+        // Only the real file exists: the packaged app reads it, so it is the one to change.
+        Directory.CreateDirectory(Path.GetDirectoryName(plain)!);
+        File.WriteAllText(plain, "{}");
+        Assert.Equal(plain, DefaultClientConfigLocations.FindClaudeDesktopConfig(appData, localAppData));
+
+        // A private copy exists: the packaged app reads that one first.
+        File.WriteAllText(packaged, "{}");
+        Assert.Equal(packaged, DefaultClientConfigLocations.FindClaudeDesktopConfig(appData, localAppData));
     }
 
     private sealed record TempLocations(string BridgePath, string ClaudeDesktopConfigPath, string ClaudeCodeConfigPath)

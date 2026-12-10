@@ -39,26 +39,39 @@ internal sealed class DefaultClientConfigLocations : IClientConfigLocations
         Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".claude.json");
 
     /// <summary>
-    /// The Windows build of Claude Desktop ships as an MSIX package. A packaged app's writes
-    /// to %APPDATA% are redirected to <c>%LOCALAPPDATA%\Packages\&lt;package&gt;\LocalCache\Roaming</c>,
-    /// and the app reads its private copy first, so a file written to the real %APPDATA%
-    /// would be ignored. Use the package's folder when it exists.
+    /// The file Claude Desktop reads. The Windows build ships as an MSIX package, and for a
+    /// packaged app Windows opens a file from the package's private copy of %APPDATA%
+    /// (<c>%LOCALAPPDATA%\Packages\&lt;package&gt;\LocalCache\Roaming</c>) first and from the
+    /// real %APPDATA% only when there is no private copy; since Windows 10 1903, files that
+    /// already exist in the real %APPDATA% are changed in place and only new files go to the
+    /// private copy (learn.microsoft.com, "Behind the scenes of your packaged desktop
+    /// application"). So: the package's file if it exists; else the real file if it exists
+    /// (writing a new private copy would hide the user's other servers); else, for a new
+    /// file, the package folder when the package has one, as Claude itself would create it.
     /// </summary>
     internal static string FindClaudeDesktopConfig(string appData, string localAppData)
     {
+        var plain = Path.Combine(appData, "Claude", DesktopConfigFile);
+        string? packagedNew = null;
         var packages = Path.Combine(localAppData, "Packages");
         if (Directory.Exists(packages))
         {
             foreach (var package in Directory.EnumerateDirectories(packages, "Claude_*").Order(StringComparer.OrdinalIgnoreCase))
             {
                 var folder = Path.Combine(package, "LocalCache", "Roaming", "Claude");
-                if (Directory.Exists(folder))
+                var file = Path.Combine(folder, DesktopConfigFile);
+                if (File.Exists(file))
                 {
-                    return Path.Combine(folder, DesktopConfigFile);
+                    return file;
+                }
+
+                if (packagedNew is null && Directory.Exists(folder))
+                {
+                    packagedNew = file;
                 }
             }
         }
 
-        return Path.Combine(appData, "Claude", DesktopConfigFile);
+        return File.Exists(plain) ? plain : packagedNew ?? plain;
     }
 }
