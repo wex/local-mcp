@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Running" xml:space="preserve"><value>Käynnissä</value></data>
+  <data name="Paused" xml:space="preserve"><value>Keskeytetty</value></data>
+  <data name="RunningDetail" xml:space="preserve"><value>Agentit voivat kutsua työkaluja.</value></data>
+  <data name="PausedDetail" xml:space="preserve"><value>Keskeytetty: jokainen työkalukutsu epäonnistuu virheellä PAUSED, kunnes jatkat.</value></data>
+  <data name="Pause" xml:space="preserve"><value>Keskeytä</value></data>
+  <data name="Resume" xml:space="preserve"><value>Jatka</value></data>
+  <data name="PauseSwitchName" xml:space="preserve"><value>Keskeytä tai jatka työkalukutsuja</value></data>
+  <data name="ElevatedBanner" xml:space="preserve"><value>local-mcp on käynnissä järjestelmänvalvojana. Se ei tarvitse oikeuksia: käynnistä se tavallisesti, jotta millään, mitä se suorittaa agenteille, ei ole järjestelmänvalvojan oikeuksia. Skriptit käynnistetään jo ilman niitä.</value></data>
+  <data name="StartWithWindows" xml:space="preserve"><value>Käynnistä Windowsin mukana</value></data>
+  <data name="StartWithWindowsTip" xml:space="preserve"><value>Käynnistä local-mcp ilmoitusalueelle, kun kirjaudut sisään Windowsiin.</value></data>
+  <data name="StartWithWindowsFailed" xml:space="preserve"><value>Windowsin käynnistysasetusta ei voitu muuttaa: {0}</value></data>
+  <data name="Pages" xml:space="preserve"><value>Sivut</value></data>
+  <data name="PageFailed" xml:space="preserve"><value>Sivua ”{0}” ei voitu avata: {1}</value></data>
+  <data name="OtherSession" xml:space="preserve"><value>local-mcp on jo käynnissä tämän käyttäjän toisessa Windows-istunnossa.
+
+Käytä sitä siinä istunnossa tai lopeta se siellä (ilmoitusalueen kuvake, Lopeta) ja käynnistä local-mcp sitten täällä uudelleen.</value></data>
+  <data name="StartFailed" xml:space="preserve"><value>local-mcp ei käynnistynyt.
+
+{0}</value></data>
+</root>

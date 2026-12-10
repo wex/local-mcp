@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
 using LocalMcp.App.Composition;
+using LocalMcp.App.Localization;
 using Microsoft.Extensions.Logging;
 
 namespace LocalMcp.App.Shell;
@@ -12,6 +13,9 @@ namespace LocalMcp.App.Shell;
 /// </summary>
 public sealed partial class MainWindowViewModel : ObservableObject
 {
+    /// <summary>The product name, shown untranslated in the window title and header.</summary>
+    public const string AppName = "local-mcp";
+
     private readonly IServiceProvider _services;
     private readonly ShellSettingsStore _settings;
     private readonly ILogger<MainWindowViewModel> _logger;
@@ -38,9 +42,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         _settings = settings;
         _logger = logger;
 
-        var last = settings.Load().LastPage;
-        SelectedFeature = features.FirstOrDefault(f => string.Equals(f.Title, last, StringComparison.Ordinal))
-            ?? (features.Count > 0 ? features[0] : null);
+        SelectedFeature = LastShown(features, settings.Load()) ?? (features.Count > 0 ? features[0] : null);
     }
 
     public IReadOnlyList<IFeatureModule> Features { get; }
@@ -78,8 +80,21 @@ public sealed partial class MainWindowViewModel : ObservableObject
         CurrentView = value is null ? null : CreateView(value);
         if (value is not null)
         {
-            _settings.Update(s => s with { LastPage = value.Title });
+            _settings.Update(s => s with { LastPage = value.Title, LastPageType = value.GetType().FullName });
         }
+    }
+
+    /// <summary>The page shown last: by its title, or by its type when the title changed with the language.</summary>
+    private static IFeatureModule? LastShown(IReadOnlyList<IFeatureModule> features, ShellSettings settings)
+    {
+        var byTitle = features.FirstOrDefault(f => string.Equals(f.Title, settings.LastPage, StringComparison.Ordinal));
+        if (byTitle is not null || settings.LastPageType is null)
+        {
+            return byTitle;
+        }
+
+        var byType = features.Where(f => string.Equals(f.GetType().FullName, settings.LastPageType, StringComparison.Ordinal)).ToList();
+        return byType.Count == 1 ? byType[0] : null;
     }
 
     private FrameworkElement CreateView(IFeatureModule feature)
@@ -95,7 +110,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             LogViewFailed(feature.Title, ex);
             return new TextBlock
             {
-                Text = $"The page \"{feature.Title}\" could not be opened: {ex.Message}",
+                Text = T.Format("Shell.PageFailed", feature.Title, ex.Message),
                 TextWrapping = TextWrapping.Wrap,
             };
         }

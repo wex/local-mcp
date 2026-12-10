@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LocalMcp.App.Features.Scripts;
+using LocalMcp.App.Localization;
 using LocalMcp.Core.Contracts;
 
 namespace LocalMcp.App.Features.Activity;
@@ -55,20 +56,20 @@ internal sealed partial class ActivityViewModel : ObservableObject, IDisposable
 
     public IReadOnlyList<TimeRangeOption> TimeRanges { get; } =
     [
-        new("Last hour", TimeSpan.FromHours(1)),
-        new("Last 24 hours", TimeSpan.FromDays(1)),
-        new("Last 7 days", TimeSpan.FromDays(7)),
-        new("Last 30 days", TimeSpan.FromDays(30)),
-        new("All", null),
+        new(T.Get("Activity.LastHour"), TimeSpan.FromHours(1)),
+        new(T.Get("Activity.Last24Hours"), TimeSpan.FromDays(1)),
+        new(T.Get("Activity.Last7Days"), TimeSpan.FromDays(7)),
+        new(T.Get("Activity.Last30Days"), TimeSpan.FromDays(30)),
+        new(T.Get("Activity.AllTime"), null),
     ];
 
     /// <summary>Any, or how the session reached the app (decision 0001, 4.6). Entries from before Wave 5 have no origin and show only under Any.</summary>
     public IReadOnlyList<OriginOption> OriginOptions { get; } =
     [
-        new("Any", null),
-        new("Pipe", ClientOrigin.Pipe),
-        new("HTTP", ClientOrigin.Http),
-        new("Remote", ClientOrigin.Remote),
+        new(T.Get("Activity.AnyOrigin"), null),
+        new(ActivityRow.OriginText(ClientOrigin.Pipe), ClientOrigin.Pipe),
+        new(ActivityRow.OriginText(ClientOrigin.Http), ClientOrigin.Http),
+        new(ActivityRow.OriginText(ClientOrigin.Remote), ClientOrigin.Remote),
     ];
 
     public ObservableCollection<ActivityRow> Entries { get; } = [];
@@ -140,7 +141,7 @@ internal sealed partial class ActivityViewModel : ObservableObject, IDisposable
         }
         catch (LocalMcpException ex)
         {
-            ErrorMessage = $"The activity log could not be read: {ex.Message}";
+            ErrorMessage = T.Format("Activity.ReadFailed", ex.Message);
             return;
         }
 
@@ -193,7 +194,7 @@ internal sealed partial class ActivityViewModel : ObservableObject, IDisposable
 
         if (!_scriptDrafts.Open(new ScriptDraft(row.Statement)))
         {
-            ErrorMessage = "The Scripts page could not be opened.";
+            ErrorMessage = T.Get("Activity.ScriptsPageFailed");
         }
     }
 
@@ -311,8 +312,8 @@ internal sealed partial class ActivityViewModel : ObservableObject, IDisposable
     {
         var failures = Entries.Count(r => r.IsFailure);
         StatusText = Entries.Count >= Limit
-            ? $"Showing the newest {Limit} entries ({failures} failed). Narrow the filters to see older ones."
-            : $"{Entries.Count} entries, {failures} failed.";
+            ? T.Format("Activity.StatusLimited", Limit, failures)
+            : T.Format("Activity.Status", Entries.Count, failures);
     }
 
     private static string? Normalize(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();

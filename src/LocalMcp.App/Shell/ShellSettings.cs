@@ -15,6 +15,12 @@ public sealed record ShellSettings
     public string? LastPage { get; init; }
 
     /// <summary>
+    /// Full type name of the page shown last. Titles are translated, so after a language change
+    /// <see cref="LastPage"/> no longer matches and the page is found by its type.
+    /// </summary>
+    public string? LastPageType { get; init; }
+
+    /// <summary>
     /// UI language: null follows Windows' display language, otherwise one of
     /// <see cref="Localization.UiLanguage.Supported"/>. Applied at the next start (PLAN 7d).
     /// </summary>

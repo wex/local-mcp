@@ -1,7 +1,8 @@
 <UserControl x:Class="LocalMcp.App.Features.Activity.ActivityView"
              x:ClassModifier="internal"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:LocalMcp.App.Localization">
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
         <Style x:Key="FilterLabel" TargetType="TextBlock">
@@ -32,43 +33,43 @@
         </Grid.RowDefinitions>
 
         <DockPanel Grid.Row="0" Margin="0,0,0,8">
-            <Button DockPanel.Dock="Right" Content="Refresh" Command="{Binding RefreshCommand}" Padding="10,3" VerticalAlignment="Center" />
-            <TextBlock Text="Activity" FontSize="20" FontWeight="SemiBold" />
+            <Button DockPanel.Dock="Right" Content="{l:T Common.Refresh}" Command="{Binding RefreshCommand}" Padding="10,3" VerticalAlignment="Center" />
+            <TextBlock Text="{l:T Activity.Title}" FontSize="20" FontWeight="SemiBold" />
         </DockPanel>
 
         <!-- Filters -->
         <WrapPanel Grid.Row="1" Margin="0,0,0,8">
             <StackPanel Orientation="Horizontal" Margin="0,0,14,6">
-                <TextBlock Style="{StaticResource FilterLabel}" Text="Time" />
-                <ComboBox ItemsSource="{Binding TimeRanges}" SelectedItem="{Binding SelectedTimeRange}" Width="110" />
+                <TextBlock Style="{StaticResource FilterLabel}" Text="{l:T Activity.Time}" />
+                <ComboBox ItemsSource="{Binding TimeRanges}" SelectedItem="{Binding SelectedTimeRange}" MinWidth="110" />
             </StackPanel>
             <StackPanel Orientation="Horizontal" Margin="0,0,14,6">
-                <TextBlock Style="{StaticResource FilterLabel}" Text="Origin" />
-                <ComboBox ItemsSource="{Binding OriginOptions}" SelectedItem="{Binding SelectedOrigin}" Width="75"
-                          ToolTip="How the client reached the app: the bridge (Pipe), local HTTP, or a cloud client through the tunnel (Remote)" />
+                <TextBlock Style="{StaticResource FilterLabel}" Text="{l:T Activity.Origin}" />
+                <ComboBox ItemsSource="{Binding OriginOptions}" SelectedItem="{Binding SelectedOrigin}" MinWidth="75"
+                          ToolTip="{l:T Activity.OriginTip}" />
             </StackPanel>
             <StackPanel Orientation="Horizontal" Margin="0,0,14,6">
-                <TextBlock Style="{StaticResource FilterLabel}" Text="Client" />
+                <TextBlock Style="{StaticResource FilterLabel}" Text="{l:T Activity.Client}" />
                 <ComboBox ItemsSource="{Binding ClientOptions}" IsEditable="True"
                           Text="{Binding ClientFilter, UpdateSourceTrigger=PropertyChanged, Delay=300}" Width="120" />
             </StackPanel>
             <StackPanel Orientation="Horizontal" Margin="0,0,14,6">
-                <TextBlock Style="{StaticResource FilterLabel}" Text="Tool" />
+                <TextBlock Style="{StaticResource FilterLabel}" Text="{l:T Activity.Tool}" />
                 <ComboBox ItemsSource="{Binding ToolOptions}" IsEditable="True"
                           Text="{Binding ToolFilter, UpdateSourceTrigger=PropertyChanged, Delay=300}" Width="110" />
             </StackPanel>
             <StackPanel Orientation="Horizontal" Margin="0,0,14,6">
-                <TextBlock Style="{StaticResource FilterLabel}" Text="Profile" />
+                <TextBlock Style="{StaticResource FilterLabel}" Text="{l:T Activity.Profile}" />
                 <ComboBox ItemsSource="{Binding ProfileOptions}" IsEditable="True"
                           Text="{Binding ProfileFilter, UpdateSourceTrigger=PropertyChanged, Delay=300}" Width="110" />
             </StackPanel>
             <StackPanel Orientation="Horizontal" Margin="0,0,14,6">
-                <TextBlock Style="{StaticResource FilterLabel}" Text="Text" />
+                <TextBlock Style="{StaticResource FilterLabel}" Text="{l:T Activity.Text}" />
                 <TextBox Text="{Binding TextFilter, UpdateSourceTrigger=PropertyChanged, Delay=400}" Width="150" Padding="3,2"
-                         ToolTip="Matches the statement text and the arguments (table, path, script name), case-insensitive" />
+                         ToolTip="{l:T Activity.TextTip}" />
             </StackPanel>
-            <CheckBox Content="Failures only" IsChecked="{Binding FailuresOnly}" VerticalAlignment="Center" Margin="0,0,14,6" />
-            <Button Content="Clear filters" Command="{Binding ClearFiltersCommand}" Padding="8,2" Margin="0,0,0,6" />
+            <CheckBox Content="{l:T Activity.FailuresOnly}" IsChecked="{Binding FailuresOnly}" VerticalAlignment="Center" Margin="0,0,14,6" />
+            <Button Content="{l:T Activity.ClearFilters}" Command="{Binding ClearFiltersCommand}" Padding="8,2" Margin="0,0,0,6" />
         </WrapPanel>
 
         <!-- List -->
@@ -86,8 +87,8 @@
                 </Style>
             </DataGrid.RowStyle>
             <DataGrid.Columns>
-                <DataGridTextColumn Header="Time" Binding="{Binding Time}" Width="105" />
-                <DataGridTextColumn Header="Origin" Binding="{Binding Origin}" Width="58">
+                <DataGridTextColumn Header="{l:T Activity.Time}" Binding="{Binding Time}" Width="150" />
+                <DataGridTextColumn Header="{l:T Activity.Origin}" Binding="{Binding Origin}" Width="58">
                     <DataGridTextColumn.ElementStyle>
                         <Style TargetType="TextBlock">
                             <Style.Triggers>
@@ -98,13 +99,13 @@
                         </Style>
                     </DataGridTextColumn.ElementStyle>
                 </DataGridTextColumn>
-                <DataGridTextColumn Header="Client" Binding="{Binding Client}" Width="95" />
-                <DataGridTextColumn Header="Tool" Binding="{Binding Tool}" Width="85" />
-                <DataGridTextColumn Header="Profile" Binding="{Binding Profile}" Width="75" />
-                <DataGridTextColumn Header="Outcome" Binding="{Binding Outcome}" Width="120" />
-                <DataGridTextColumn Header="Rows" Binding="{Binding Rows}" Width="45" />
-                <DataGridTextColumn Header="Took" Binding="{Binding Duration}" Width="60" />
-                <DataGridTextColumn Header="Statement" Binding="{Binding StatementPreview}" Width="*" MinWidth="160" />
+                <DataGridTextColumn Header="{l:T Activity.Client}" Binding="{Binding Client}" Width="95" />
+                <DataGridTextColumn Header="{l:T Activity.Tool}" Binding="{Binding Tool}" Width="85" />
+                <DataGridTextColumn Header="{l:T Activity.Profile}" Binding="{Binding Profile}" Width="75" />
+                <DataGridTextColumn Header="{l:T Activity.Outcome}" Binding="{Binding Outcome}" Width="120" />
+                <DataGridTextColumn Header="{l:T Activity.Rows}" Binding="{Binding Rows}" Width="45" />
+                <DataGridTextColumn Header="{l:T Activity.Took}" Binding="{Binding Duration}" Width="60" />
+                <DataGridTextColumn Header="{l:T Activity.Statement}" Binding="{Binding StatementPreview}" Width="*" MinWidth="160" />
             </DataGrid.Columns>
         </DataGrid>
 
@@ -118,7 +119,7 @@
         <!-- Details -->
         <Border Grid.Row="4" BorderBrush="#FFD0D0D0" BorderThickness="0,1,0,0" Margin="0,5,0,0" Padding="0,4,0,0">
             <Grid>
-                <TextBlock Text="Select an entry to see the full statement, its arguments and its parameters." Foreground="{x:Static SystemColors.GrayTextBrush}" Margin="0,8,0,0">
+                <TextBlock Text="{l:T Activity.SelectEntry}" Foreground="{x:Static SystemColors.GrayTextBrush}" Margin="0,8,0,0">
                     <TextBlock.Style>
                         <Style TargetType="TextBlock">
                             <Setter Property="Visibility" Value="Collapsed" />
@@ -152,20 +153,20 @@
                     </Grid.RowDefinitions>
                     <DockPanel Grid.Row="0" Grid.ColumnSpan="3">
                         <!-- Only for run_js calls: opens the Scripts page with the source (SPEC 9.5). -->
-                        <Button DockPanel.Dock="Right" Content="Save as script..." Padding="10,2" Margin="12,0,0,0" VerticalAlignment="Top"
-                                ToolTip="Open the Scripts page with a new script holding this source"
+                        <Button DockPanel.Dock="Right" Content="{l:T Activity.SaveAsScript}" Padding="10,2" Margin="12,0,0,0" VerticalAlignment="Top"
+                                ToolTip="{l:T Activity.SaveAsScriptTip}"
                                 Command="{Binding DataContext.SaveAsScriptCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                 Visibility="{Binding DataContext.CanSaveSelectedAsScript, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVisibility}}" />
                         <TextBlock TextWrapping="Wrap" VerticalAlignment="Center">
                             <Run Text="{Binding FullTime, Mode=OneWay}" /><Run Text="  ·  " /><Run Text="{Binding Client, Mode=OneWay}" />
                             <Run Text="{Binding Origin, Mode=OneWay}" Foreground="{x:Static SystemColors.GrayTextBrush}" />
-                            <Run Text="session" Foreground="{x:Static SystemColors.GrayTextBrush}" /> <Run Text="{Binding SessionId, Mode=OneWay}" />
+                            <Run Text="{l:T Activity.Session}" Foreground="{x:Static SystemColors.GrayTextBrush}" /> <Run Text="{Binding SessionId, Mode=OneWay}" />
                             <Run Text="  ·  " /><Run Text="{Binding Tool, Mode=OneWay}" /><Run Text="  ·  " /><Run Text="{Binding Profile, Mode=OneWay}" />
                             <Run Text="  ·  " /><Run Text="{Binding Outcome, Mode=OneWay}" FontWeight="SemiBold" />
                             <Run Text="{Binding Message, Mode=OneWay}" />
                         </TextBlock>
                     </DockPanel>
-                    <TextBlock Grid.Row="1" Grid.Column="0" Style="{StaticResource DetailLabel}" Text="Statement" />
+                    <TextBlock Grid.Row="1" Grid.Column="0" Style="{StaticResource DetailLabel}" Text="{l:T Activity.Statement}" />
                     <TextBox Grid.Row="2" Grid.Column="0" Style="{StaticResource Code}" Text="{Binding Statement, Mode=OneWay}" />
                     <!-- Arguments (table, schema, path, script name) above the parameters, when the call has any. -->
                     <Grid Grid.Row="1" Grid.RowSpan="2" Grid.Column="2">
@@ -175,11 +176,11 @@
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="*" />
                         </Grid.RowDefinitions>
-                        <TextBlock Grid.Row="0" Style="{StaticResource DetailLabel}" Text="Arguments"
+                        <TextBlock Grid.Row="0" Style="{StaticResource DetailLabel}" Text="{l:T Activity.Arguments}"
                                    Visibility="{Binding HasArguments, Converter={StaticResource BoolToVisibility}}" />
                         <TextBox Grid.Row="1" Style="{StaticResource Code}" Text="{Binding Arguments, Mode=OneWay}" MaxHeight="90"
                                  Visibility="{Binding HasArguments, Converter={StaticResource BoolToVisibility}}" />
-                        <TextBlock Grid.Row="2" Style="{StaticResource DetailLabel}" Text="Parameters" />
+                        <TextBlock Grid.Row="2" Style="{StaticResource DetailLabel}" Text="{l:T Activity.Parameters}" />
                         <TextBox Grid.Row="3" Style="{StaticResource Code}" Text="{Binding Parameters, Mode=OneWay}" />
                     </Grid>
                 </Grid>

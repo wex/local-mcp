@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using LocalMcp.App.Localization;
 using LocalMcp.Core.Contracts;
 
 namespace LocalMcp.App.Shell;
@@ -26,15 +27,13 @@ public sealed partial class PauseSwitchViewModel : ObservableObject, IDisposable
     public bool IsPaused => _pause.IsPaused;
 
     /// <summary>"Running" or "Paused".</summary>
-    public string StatusText => IsPaused ? "Paused" : "Running";
+    public string StatusText => T.Get(IsPaused ? "Shell.Paused" : "Shell.Running");
 
     /// <summary>One line on what the state means for agents.</summary>
-    public string StatusDetail => IsPaused
-        ? "Paused: every tool call fails with PAUSED until you resume."
-        : "Agents can call tools.";
+    public string StatusDetail => T.Get(IsPaused ? "Shell.PausedDetail" : "Shell.RunningDetail");
 
     /// <summary>Label of the switch: the action it performs.</summary>
-    public string ToggleText => IsPaused ? "Resume" : "Pause";
+    public string ToggleText => T.Get(IsPaused ? "Shell.Resume" : "Shell.Pause");
 
     [RelayCommand]
     private void Toggle()

@@ -1,3 +1,4 @@
+using LocalMcp.App.Localization;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
@@ -132,7 +133,7 @@ internal sealed partial class UpdateService : BackgroundService
 
             // An update downloaded earlier can still be installed.
             var pending = previous.Status == UpdateStatus.ReadyToRestart ? previous.NewVersion : null;
-            SetState(new UpdateState(pending is null ? UpdateStatus.Failed : UpdateStatus.ReadyToRestart, pending, $"Could not check for updates: {Describe(ex)}", _time.GetUtcNow()));
+            SetState(new UpdateState(pending is null ? UpdateStatus.Failed : UpdateStatus.ReadyToRestart, pending, T.Format("About.CheckFailed", Describe(ex)), _time.GetUtcNow()));
         }
         finally
         {
@@ -148,7 +149,7 @@ internal sealed partial class UpdateService : BackgroundService
     {
         if (State.Status != UpdateStatus.ReadyToRestart)
         {
-            return "No update is ready to install.";
+            return T.Get("About.NoUpdateReady");
         }
 
         try
@@ -161,7 +162,7 @@ internal sealed partial class UpdateService : BackgroundService
 #pragma warning restore CA1031
         {
             LogApplyFailed(_logger, ex);
-            var message = $"The update could not be started: {Describe(ex)}";
+            var message = T.Format("About.ApplyFailed", Describe(ex));
             SetState(State with { Status = UpdateStatus.Failed, Error = message });
             return message;
         }

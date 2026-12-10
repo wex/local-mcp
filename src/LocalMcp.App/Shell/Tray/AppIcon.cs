@@ -4,6 +4,7 @@ using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using LocalMcp.App.Localization;
 using Microsoft.Win32.SafeHandles;
 
 namespace LocalMcp.App.Shell.Tray;
@@ -77,7 +78,7 @@ internal static class AppIcon
         var handle = NativeMethods.CreateIconFromResourceEx(png, (uint)png.Length, true, 0x00030000, size, size, 0);
         if (handle == IntPtr.Zero)
         {
-            throw new Win32Exception(Marshal.GetLastWin32Error(), "Could not create the tray icon.");
+            throw new Win32Exception(Marshal.GetLastWin32Error(), T.Get("Tray.IconFailed"));
         }
 
         return new IconHandle(handle);

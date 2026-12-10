@@ -2,7 +2,7 @@
         x:ClassModifier="internal"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:local="clr-namespace:LocalMcp.App.Features.Approval"
+        xmlns:l="clr-namespace:LocalMcp.App.Localization"
         Title="{Binding WindowTitle}"
         Width="640" Height="520" MinWidth="440" MinHeight="360"
         Topmost="True" ShowInTaskbar="True" ResizeMode="CanResizeWithGrip">
@@ -44,12 +44,12 @@
             <Border Background="#FFFDECEA" BorderBrush="#FFE57373" BorderThickness="1" Padding="8" Margin="0,0,0,6"
                     Visibility="{Binding IsRemote, Converter={StaticResource BoolToVisibility}}">
                 <StackPanel>
-                    <TextBlock Text="Remote client" FontWeight="Bold" Foreground="Firebrick" />
-                    <TextBlock TextWrapping="Wrap" Text="{x:Static local:ApprovalPromptViewModel.RemoteNotice}" />
+                    <TextBlock Text="{l:T Approval.RemoteClient}" FontWeight="Bold" Foreground="Firebrick" />
+                    <TextBlock TextWrapping="Wrap" Text="{l:T Approval.RemoteNotice}" />
                 </StackPanel>
             </Border>
             <TextBlock TextWrapping="Wrap" Foreground="{x:Static SystemColors.GrayTextBrush}"
-                       Text="An agent wants to change data. The statement runs only if you allow it." />
+                       Text="{l:T Approval.Intro}" />
         </StackPanel>
 
         <Grid Grid.Row="2" Margin="0,0,0,10">
@@ -65,25 +65,25 @@
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
-            <TextBlock Grid.Row="0" Style="{StaticResource Key}" Text="Profile" />
+            <TextBlock Grid.Row="0" Style="{StaticResource Key}" Text="{l:T Approval.Profile}" />
             <TextBlock Grid.Row="0" Grid.Column="1" Style="{StaticResource Value}" Text="{Binding Profile}" />
-            <TextBlock Grid.Row="1" Style="{StaticResource Key}" Text="Client" />
+            <TextBlock Grid.Row="1" Style="{StaticResource Key}" Text="{l:T Approval.Client}" />
             <TextBlock Grid.Row="1" Grid.Column="1" Style="{StaticResource Value}" Text="{Binding Client}" />
-            <TextBlock Grid.Row="2" Style="{StaticResource Key}" Text="Session" />
+            <TextBlock Grid.Row="2" Style="{StaticResource Key}" Text="{l:T Approval.Session}" />
             <TextBlock Grid.Row="2" Grid.Column="1" Style="{StaticResource Value}" Text="{Binding SessionId}" FontWeight="Normal" />
-            <TextBlock Grid.Row="3" Style="{StaticResource Key}" Text="Tool" />
+            <TextBlock Grid.Row="3" Style="{StaticResource Key}" Text="{l:T Approval.Tool}" />
             <TextBlock Grid.Row="3" Grid.Column="1" Style="{StaticResource Value}" Text="{Binding Tool}" />
-            <TextBlock Grid.Row="4" Style="{StaticResource Key}" Text="Requested at" />
+            <TextBlock Grid.Row="4" Style="{StaticResource Key}" Text="{l:T Approval.RequestedAt}" />
             <TextBlock Grid.Row="4" Grid.Column="1" Style="{StaticResource Value}" Text="{Binding RequestedAt}" FontWeight="Normal" />
-            <TextBlock Grid.Row="5" Style="{StaticResource Key}" Text="Connected through" />
+            <TextBlock Grid.Row="5" Style="{StaticResource Key}" Text="{l:T Approval.ConnectedThrough}" />
             <TextBlock Grid.Row="5" Grid.Column="1" Style="{StaticResource Value}" Text="{Binding OriginText}" />
         </Grid>
 
         <TextBox Grid.Row="3" Style="{StaticResource Code}" Text="{Binding Statement, Mode=OneWay}" />
 
-        <TextBlock Grid.Row="4" Text="Parameters" FontWeight="SemiBold" Margin="0,10,0,3" />
+        <TextBlock Grid.Row="4" Text="{l:T Approval.Parameters}" FontWeight="SemiBold" Margin="0,10,0,3" />
         <TextBox Grid.Row="5" Style="{StaticResource Code}" Text="{Binding Parameters, Mode=OneWay}" />
-        <TextBlock Grid.Row="5" Text="(none)" Foreground="{x:Static SystemColors.GrayTextBrush}" Margin="6,4,0,0">
+        <TextBlock Grid.Row="5" Text="{l:T Approval.NoParameters}" Foreground="{x:Static SystemColors.GrayTextBrush}" Margin="6,4,0,0">
             <TextBlock.Style>
                 <Style TargetType="TextBlock">
                     <Style.Triggers>
@@ -96,11 +96,11 @@
         </TextBlock>
 
         <TextBlock Grid.Row="6" TextWrapping="Wrap" Margin="0,10,0,0" Foreground="{x:Static SystemColors.GrayTextBrush}"
-                   Text="If you do not answer, the request is denied after 2 minutes. Closing this window denies it." />
+                   Text="{l:T Approval.TimeoutNote}" />
 
         <StackPanel Grid.Row="7" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
-            <Button Content="Deny" Command="{Binding DenyCommand}" IsCancel="True" MinWidth="90" Padding="12,4" />
-            <Button Content="Allow" Command="{Binding AllowCommand}" MinWidth="90" Padding="12,4" Margin="10,0,0,0" />
+            <Button Content="{l:T Approval.Deny}" Command="{Binding DenyCommand}" IsCancel="True" MinWidth="90" Padding="12,4" />
+            <Button Content="{l:T Approval.Allow}" Command="{Binding AllowCommand}" MinWidth="90" Padding="12,4" Margin="10,0,0,0" />
         </StackPanel>
     </Grid>
 </Window>

@@ -1,3 +1,4 @@
+using LocalMcp.App.Localization;
 using Microsoft.Extensions.Logging;
 using Velopack;
 using Velopack.Sources;
@@ -52,12 +53,12 @@ internal sealed partial class VelopackUpdateClient : IUpdateClient
     {
         var manager = Manager();
         var pending = manager.UpdatePendingRestart
-            ?? throw new InvalidOperationException("No downloaded update is waiting to be installed.");
+            ?? throw new InvalidOperationException(T.Get("About.NoPendingUpdate"));
         manager.WaitExitThenApplyUpdates(pending, silent: false, restart: true, restartArgs: []);
     }
 
     private UpdateManager Manager() =>
-        _manager.Value ?? throw new InvalidOperationException("local-mcp is not running from an installation, so it cannot update itself.");
+        _manager.Value ?? throw new InvalidOperationException(T.Get("About.NotAnInstallation"));
 
     private UpdateManager? Create()
     {

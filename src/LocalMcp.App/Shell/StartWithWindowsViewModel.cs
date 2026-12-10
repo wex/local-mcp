@@ -2,6 +2,7 @@ using System.IO;
 using System.Security;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using LocalMcp.App.Localization;
 using Microsoft.Extensions.Logging;
 
 namespace LocalMcp.App.Shell;
@@ -81,7 +82,7 @@ public sealed partial class StartWithWindowsViewModel : ObservableObject
         catch (Exception ex) when (ex is UnauthorizedAccessException or SecurityException or IOException)
         {
             LogRegistryFailed(ex);
-            Error = "Could not change the Windows start-up setting: " + ex.Message;
+            Error = T.Format("Shell.StartWithWindowsFailed", ex.Message);
             return false;
         }
     }

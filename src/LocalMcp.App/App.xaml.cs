@@ -1,5 +1,6 @@
 using System.Windows;
 using LocalMcp.App.Composition;
+using LocalMcp.App.Localization;
 using LocalMcp.App.Shell;
 using LocalMcp.App.Shell.Tray;
 using Microsoft.Extensions.DependencyInjection;
@@ -32,7 +33,7 @@ public partial class App : Application
             if (_instance.Role == InstanceRole.OtherSession)
             {
                 // Its window lives in the other Windows session and cannot be shown here.
-                MessageBox.Show(SingleInstance.OtherSessionMessage, "local-mcp", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show(SingleInstance.OtherSessionMessage, MainWindowViewModel.AppName, MessageBoxButton.OK, MessageBoxImage.Information);
             }
             else
             {
@@ -63,7 +64,7 @@ public partial class App : Application
         catch (Exception ex)
 #pragma warning restore CA1031
         {
-            MessageBox.Show($"local-mcp could not start.\n\n{ex.Message}", "local-mcp", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(T.Format("Shell.StartFailed", ex.Message), MainWindowViewModel.AppName, MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown(1);
         }
     }
