@@ -105,7 +105,7 @@ internal static partial class ProfileValidator
 
         if (secretSetting is not null)
         {
-            throw Usage($"The connection string contains a {secretSetting}. Passwords are not kept in the connection string: enter the password separately and it is stored encrypted.");
+            throw Usage($"The connection string contains a {secretSetting}. Passwords are not kept in the connection string: enter it in its own password box and it is stored encrypted.");
         }
     }
 
@@ -173,7 +173,7 @@ internal static partial class ProfileValidator
             return "password";
         }
 
-        return string.IsNullOrEmpty(builder.CertificatePassword) ? null : "client certificate password (CertificatePassword)";
+        return string.IsNullOrEmpty(builder.CertificatePassword) ? null : "client certificate key password (CertificatePassword)";
     }
 
     private static string? FindSqliteSecret(string connectionString)

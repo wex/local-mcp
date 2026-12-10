@@ -38,11 +38,15 @@ public sealed class MySqlDriver : IDatabaseDriver
 
     public SqlDialect Dialect => SqlDialect.MySql;
 
-    public async Task<DbConnection> OpenAsync(Profile profile, string? secret, AccessMode mode, CancellationToken cancellationToken)
+    public Task<DbConnection> OpenAsync(Profile profile, string? secret, AccessMode mode, CancellationToken cancellationToken) =>
+        OpenAsync(profile, new ProfileSecrets(secret), mode, cancellationToken);
+
+    /// <summary>Opens with the password and, when set, the client certificate key password (<c>CertificatePassword</c>).</summary>
+    public async Task<DbConnection> OpenAsync(Profile profile, ProfileSecrets secrets, AccessMode mode, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(profile);
 
-        var connection = new MySqlConnection(BuildConnectionString(profile.ConnectionString, secret));
+        var connection = new MySqlConnection(BuildConnectionString(profile.ConnectionString, secrets));
         try
         {
             await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
@@ -151,8 +155,17 @@ public sealed class MySqlDriver : IDatabaseDriver
     /// The profile's connection string with the password from the secret store and the
     /// options this driver relies on forced, whatever the profile says.
     /// </summary>
-    internal static string BuildConnectionString(string profileConnectionString, string? secret)
+    internal static string BuildConnectionString(string profileConnectionString, string? secret) =>
+        BuildConnectionString(profileConnectionString, new ProfileSecrets(secret));
+
+    /// <summary>
+    /// Like <see cref="BuildConnectionString(string, string?)"/>, and sets
+    /// <c>CertificatePassword</c> (the password of the client certificate file or key) when
+    /// <see cref="ProfileSecrets.ClientKeyPassword"/> is set. The result contains both secrets.
+    /// </summary>
+    internal static string BuildConnectionString(string profileConnectionString, ProfileSecrets secrets)
     {
+        secrets ??= ProfileSecrets.None;
         MySqlConnectionStringBuilder builder;
         try
         {
@@ -166,9 +179,14 @@ public sealed class MySqlDriver : IDatabaseDriver
                 "The profile's connection string is not a valid MySqlConnector connection string.");
         }
 
-        if (secret is not null)
+        if (secrets.Password is not null)
         {
-            builder.Password = secret;
+            builder.Password = secrets.Password;
+        }
+
+        if (secrets.ClientKeyPassword is not null)
+        {
+            builder.CertificatePassword = secrets.ClientKeyPassword;
         }
 
         // Never let the connection string (and so the password) be read back from an open connection.

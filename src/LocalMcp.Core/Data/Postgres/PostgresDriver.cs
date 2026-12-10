@@ -18,9 +18,13 @@ internal sealed class PostgresDriver : IDatabaseDriver
 
     public SqlDialect Dialect => SqlDialect.PostgreSql;
 
-    public async Task<DbConnection> OpenAsync(Profile profile, string? secret, AccessMode mode, CancellationToken cancellationToken)
+    public Task<DbConnection> OpenAsync(Profile profile, string? secret, AccessMode mode, CancellationToken cancellationToken) =>
+        OpenAsync(profile, new ProfileSecrets(secret), mode, cancellationToken);
+
+    /// <summary>Opens with the password and, when set, the client certificate key password (<c>SSL Password</c>).</summary>
+    public async Task<DbConnection> OpenAsync(Profile profile, ProfileSecrets secrets, AccessMode mode, CancellationToken cancellationToken)
     {
-        var connection = new NpgsqlConnection(PostgresConnectionStrings.Build(profile, secret, mode));
+        var connection = new NpgsqlConnection(PostgresConnectionStrings.Build(profile, secrets, mode));
         try
         {
             await connection.OpenAsync(cancellationToken).ConfigureAwait(false);

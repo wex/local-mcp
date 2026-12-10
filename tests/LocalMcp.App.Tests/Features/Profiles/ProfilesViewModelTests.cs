@@ -346,6 +346,249 @@ public sealed class ProfilesViewModelTests
         Assert.Equal("Host=db;Username=me", (await _store.FindAsync("pasted", Ct))!.ConnectionString);
     }
 
+    private static Profile Postgres(string name = "pg") =>
+        new() { Name = name, Kind = DatabaseKind.PostgreSql, ConnectionString = "Host=db;Username=u;SSL Mode=VerifyFull;SSL Key=C:\\c.key" };
+
+    [Fact]
+    public async Task Add_saves_both_secrets_under_their_kinds()
+    {
+        var vm = CreateViewModel();
+        vm.AddCommand.Execute(null);
+        var editor = vm.Editor!;
+        editor.Name = "pg";
+        editor.Kind = DatabaseKind.PostgreSql;
+        editor.ConnectionString = "Host=db;Username=u;SSL Key=C:\\c.key";
+        editor.Password = "s3cret";
+        editor.ClientKeyPassword = "k3y";
+
+        await editor.SaveCommand.ExecuteAsync(null);
+
+        Assert.Null(editor.ErrorMessage);
+        Assert.Equal("s3cret", await _secrets.GetAsync(editor.Id, SecretKind.Password, Ct));
+        Assert.Equal("k3y", await _secrets.GetAsync(editor.Id, SecretKind.ClientKeyPassword, Ct));
+        Assert.DoesNotContain("k3y", (await _store.FindAsync("pg", Ct))!.ConnectionString, StringComparison.Ordinal);
+        Assert.Equal(string.Empty, editor.Password);
+        Assert.Equal(string.Empty, editor.ClientKeyPassword);
+        Assert.True(editor.HasStoredSecret);
+        Assert.True(editor.HasStoredClientKeyPassword);
+        Assert.Contains("Leave empty to keep", editor.ClientKeyPasswordHint, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Selecting_a_profile_shows_whether_a_client_key_password_is_stored_but_never_its_value()
+    {
+        var withKey = Postgres("with-key");
+        var without = Postgres("without");
+        await _store.SaveAsync(withKey, Ct);
+        await _store.SaveAsync(without, Ct);
+        await _secrets.SetAsync(withKey.Id, SecretKind.ClientKeyPassword, "hidden-key", Ct);
+
+        var editor = await OpenAsync(withKey);
+        Assert.True(editor.SupportsClientKeyPassword);
+        Assert.True(editor.HasStoredClientKeyPassword);
+        Assert.False(editor.HasStoredSecret);
+        Assert.Equal(string.Empty, editor.ClientKeyPassword);
+
+        var other = await OpenAsync(without);
+        Assert.False(other.HasStoredClientKeyPassword);
+        Assert.Contains("None is stored", other.ClientKeyPasswordHint, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Empty_key_password_box_keeps_the_stored_one_while_the_password_changes()
+    {
+        var profile = Postgres();
+        await _store.SaveAsync(profile, Ct);
+        await _secrets.SetAsync(profile.Id, SecretKind.Password, "old", Ct);
+        await _secrets.SetAsync(profile.Id, SecretKind.ClientKeyPassword, "old-key", Ct);
+        var editor = await OpenAsync(profile);
+
+        editor.Password = "new";
+        await editor.SaveCommand.ExecuteAsync(null);
+
+        Assert.Equal("new", await _secrets.GetAsync(profile.Id, SecretKind.Password, Ct));
+        Assert.Equal("old-key", await _secrets.GetAsync(profile.Id, SecretKind.ClientKeyPassword, Ct));
+        Assert.True(editor.HasStoredClientKeyPassword);
+    }
+
+    [Fact]
+    public async Task New_key_password_replaces_only_the_key_password()
+    {
+        var profile = Postgres();
+        await _store.SaveAsync(profile, Ct);
+        await _secrets.SetAsync(profile.Id, SecretKind.Password, "old", Ct);
+        await _secrets.SetAsync(profile.Id, SecretKind.ClientKeyPassword, "old-key", Ct);
+        var editor = await OpenAsync(profile);
+
+        editor.ClientKeyPassword = "new-key";
+        await editor.SaveCommand.ExecuteAsync(null);
+
+        Assert.Equal("old", await _secrets.GetAsync(profile.Id, SecretKind.Password, Ct));
+        Assert.Equal("new-key", await _secrets.GetAsync(profile.Id, SecretKind.ClientKeyPassword, Ct));
+    }
+
+    [Fact]
+    public async Task Remove_stored_key_password_option_deletes_only_the_key_password()
+    {
+        var profile = Postgres();
+        await _store.SaveAsync(profile, Ct);
+        await _secrets.SetAsync(profile.Id, SecretKind.Password, "old", Ct);
+        await _secrets.SetAsync(profile.Id, SecretKind.ClientKeyPassword, "old-key", Ct);
+        var editor = await OpenAsync(profile);
+
+        editor.RemoveStoredClientKeyPassword = true;
+        await editor.SaveCommand.ExecuteAsync(null);
+
+        Assert.Equal("old", await _secrets.GetAsync(profile.Id, SecretKind.Password, Ct));
+        Assert.Null(await _secrets.GetAsync(profile.Id, SecretKind.ClientKeyPassword, Ct));
+        Assert.False(editor.HasStoredClientKeyPassword);
+        Assert.False(editor.RemoveStoredClientKeyPassword);
+        Assert.True(editor.HasStoredSecret);
+    }
+
+    [Fact]
+    public async Task Sqlite_has_no_key_password_and_a_stale_one_is_removed_on_save()
+    {
+        var profile = TestProfiles.Sqlite("local");
+        await _store.SaveAsync(profile, Ct);
+        await _secrets.SetAsync(profile.Id, SecretKind.ClientKeyPassword, "stale", Ct);
+        var editor = await OpenAsync(profile);
+        Assert.False(editor.SupportsClientKeyPassword);
+
+        editor.ClientKeyPassword = "ignored";
+        await editor.SaveCommand.ExecuteAsync(null);
+
+        Assert.Null(editor.ErrorMessage);
+        Assert.Null(await _secrets.GetAsync(profile.Id, SecretKind.ClientKeyPassword, Ct));
+        Assert.False(editor.HasStoredClientKeyPassword);
+    }
+
+    [Fact]
+    public void Kind_decides_whether_the_key_password_box_is_shown()
+    {
+        var vm = CreateViewModel();
+        vm.AddCommand.Execute(null);
+        var editor = vm.Editor!;
+        var changed = new List<string?>();
+        editor.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+        Assert.True(editor.SupportsClientKeyPassword); // a new profile starts as PostgreSQL
+        Assert.Contains("SSL Key", editor.ClientKeyPasswordHint, StringComparison.Ordinal);
+        editor.Kind = DatabaseKind.Sqlite;
+        Assert.False(editor.SupportsClientKeyPassword);
+        editor.Kind = DatabaseKind.MySql;
+        Assert.True(editor.SupportsClientKeyPassword);
+        Assert.Contains("Certificate File", editor.ClientKeyPasswordHint, StringComparison.Ordinal);
+        Assert.Equal(2, changed.Count(n => n == nameof(ProfileEditorViewModel.SupportsClientKeyPassword)));
+        Assert.Equal(2, changed.Count(n => n == nameof(ProfileEditorViewModel.ClientKeyPasswordHint)));
+    }
+
+    [Fact]
+    public async Task Test_connection_passes_both_typed_secrets()
+    {
+        var runner = new SecretsRecordingRunner();
+        var vm = new ProfilesViewModel(_store, _secrets, runner, _splitter, _confirm);
+        vm.AddCommand.Execute(null);
+        var editor = vm.Editor!;
+        editor.Name = "draft";
+        editor.Kind = DatabaseKind.MySql;
+        editor.ConnectionString = "Server=db;Certificate File=C:\\c.pfx";
+        editor.Password = "typed";
+        editor.ClientKeyPassword = "typed-key";
+
+        await editor.TestConnectionCommand.ExecuteAsync(null);
+
+        Assert.Equal(ConnectionTestState.Succeeded, editor.TestState);
+        var (profile, secrets) = Assert.Single(runner.Tests);
+        Assert.Equal("draft", profile.Name);
+        Assert.Equal(new ProfileSecrets("typed", "typed-key"), secrets);
+        Assert.Null(await _secrets.GetAsync(editor.Id, SecretKind.ClientKeyPassword, Ct)); // testing does not save
+    }
+
+    [Fact]
+    public async Task Test_connection_falls_back_to_both_stored_secrets_unless_removal_is_ticked()
+    {
+        var profile = Postgres();
+        await _store.SaveAsync(profile, Ct);
+        await _secrets.SetAsync(profile.Id, SecretKind.Password, "stored", Ct);
+        await _secrets.SetAsync(profile.Id, SecretKind.ClientKeyPassword, "stored-key", Ct);
+        var runner = new SecretsRecordingRunner();
+        var vm = new ProfilesViewModel(_store, _secrets, runner, _splitter, _confirm);
+        await vm.LoadAsync();
+        vm.SelectedProfile = vm.Profiles.Single();
+        await vm.EditorLoading;
+        var editor = vm.Editor!;
+
+        await editor.TestConnectionCommand.ExecuteAsync(null);
+        editor.RemoveStoredClientKeyPassword = true;
+        await editor.TestConnectionCommand.ExecuteAsync(null);
+        editor.RemoveStoredClientKeyPassword = false;
+        editor.ClientKeyPassword = "typed-key";
+        editor.RemoveStoredPassword = true;
+        await editor.TestConnectionCommand.ExecuteAsync(null);
+
+        Assert.Equal(
+            [new ProfileSecrets("stored", "stored-key"), new ProfileSecrets("stored", null), new ProfileSecrets(null, "typed-key")],
+            runner.Tests.Select(t => t.Secrets));
+    }
+
+    [Fact]
+    public async Task Test_connection_for_sqlite_passes_no_key_password()
+    {
+        var profile = TestProfiles.Sqlite("local");
+        await _store.SaveAsync(profile, Ct);
+        await _secrets.SetAsync(profile.Id, SecretKind.ClientKeyPassword, "stale", Ct);
+        var runner = new SecretsRecordingRunner();
+        var vm = new ProfilesViewModel(_store, _secrets, runner, _splitter, _confirm);
+        await vm.LoadAsync();
+        vm.SelectedProfile = vm.Profiles.Single();
+        await vm.EditorLoading;
+
+        await vm.Editor!.TestConnectionCommand.ExecuteAsync(null);
+
+        Assert.Equal(ProfileSecrets.None, Assert.Single(runner.Tests).Secrets);
+    }
+
+    [Fact]
+    public async Task Pasted_input_hook_moves_the_client_key_password_to_its_box()
+    {
+        _splitter.Result = new ConnectionInputSplit("Host=db;Username=me;SSL Key=C:\\c.key", "frompaste", "keyfrompaste");
+        var vm = CreateViewModel();
+        vm.AddCommand.Execute(null);
+        var editor = vm.Editor!;
+        editor.Name = "pasted";
+        editor.ConnectionString = "postgres://me:frompaste@db/app?sslkey=C:%5Cc.key&sslpassword=keyfrompaste";
+
+        editor.SplitConnectionInput();
+
+        Assert.Equal("Host=db;Username=me;SSL Key=C:\\c.key", editor.ConnectionString);
+        Assert.Equal("frompaste", editor.Password);
+        Assert.Equal("keyfrompaste", editor.ClientKeyPassword);
+        Assert.Contains("client certificate key password", editor.InfoMessage, StringComparison.Ordinal);
+
+        _splitter.Result = null;
+        await editor.SaveCommand.ExecuteAsync(null);
+        Assert.Equal("frompaste", await _secrets.GetAsync(editor.Id, SecretKind.Password, Ct));
+        Assert.Equal("keyfrompaste", await _secrets.GetAsync(editor.Id, SecretKind.ClientKeyPassword, Ct));
+    }
+
+    [Fact]
+    public async Task Removing_a_profile_removes_both_secrets()
+    {
+        var profile = Postgres();
+        await _store.SaveAsync(profile, Ct);
+        await _secrets.SetAsync(profile.Id, SecretKind.Password, "pw", Ct);
+        await _secrets.SetAsync(profile.Id, SecretKind.ClientKeyPassword, "kp", Ct);
+        var vm = CreateViewModel();
+        await vm.LoadAsync();
+        vm.SelectedProfile = vm.Profiles.Single();
+        await vm.EditorLoading;
+
+        await vm.RemoveCommand.ExecuteAsync(null);
+
+        Assert.Equal(ProfileSecrets.None, await ((ISecretStore)_secrets).GetAllAsync(profile.Id, Ct));
+    }
+
     private async Task<ProfileEditorViewModel> OpenAsync(Profile profile)
     {
         var vm = CreateViewModel();
@@ -366,6 +609,34 @@ public sealed class ProfilesViewModelTests
             Calls++;
             return Answer;
         }
+    }
+
+    /// <summary>Records <see cref="IQueryRunner.TestConnectionAsync(Profile, ProfileSecrets, CancellationToken)"/> calls; nothing else is used here.</summary>
+    private sealed class SecretsRecordingRunner : IQueryRunner
+    {
+        public List<(Profile Profile, ProfileSecrets Secrets)> Tests { get; } = [];
+
+        public Task TestConnectionAsync(Profile profile, ProfileSecrets secrets, CancellationToken cancellationToken)
+        {
+            Tests.Add((profile, secrets));
+            return Task.CompletedTask;
+        }
+
+        public Task TestConnectionAsync(Profile profile, string? secret, CancellationToken cancellationToken) =>
+            throw new InvalidOperationException("The editor used the password-only overload.");
+
+        public Task<QueryResult> QueryAsync(StatementRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<ExecResult> ExecAsync(StatementRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<IReadOnlyList<TableInfo>> ListTablesAsync(string profile, string? schema, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<TableDescription> DescribeAsync(string profile, string table, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<SchemaResult> SchemaAsync(string profile, string? schema, RequestedLimits? limits, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<T> StreamAsync<T>(StreamRequest request, Func<StreamContext, CancellationToken, Task<T>> consume, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
     }
 
     private sealed class FakeSplitter : IConnectionInputSplitter

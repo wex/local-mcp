@@ -102,13 +102,21 @@
                 <TextBox x:Name="ConnectionStringBox" Text="{Binding ConnectionString, UpdateSourceTrigger=PropertyChanged}"
                          FontFamily="Consolas" LostFocus="OnConnectionStringLostFocus" />
                 <TextBlock Style="{StaticResource Hint}" Text="{Binding ConnectionStringExample}" FontFamily="Consolas" />
-                <TextBlock Style="{StaticResource Hint}" Text="Without the password: enter it below. Agents never see the connection string." />
+                <TextBlock Style="{StaticResource Hint}" Text="Without passwords: enter them below (a pasted URL or connection string is split for you). Agents never see the connection string." />
 
                 <TextBlock Style="{StaticResource Label}" Text="Password" />
                 <PasswordBox x:Name="PasswordInput" PasswordChanged="OnPasswordChanged" Padding="3,2" />
                 <TextBlock Style="{StaticResource Hint}" Text="{Binding PasswordHint}" />
                 <CheckBox Content="Remove the stored password when saving" IsChecked="{Binding RemoveStoredPassword}" Margin="0,4,0,0"
                           Visibility="{Binding HasStoredSecret, Converter={StaticResource BoolToVisibility}}" />
+
+                <StackPanel Visibility="{Binding SupportsClientKeyPassword, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Style="{StaticResource Label}" Text="Client certificate key password" />
+                    <PasswordBox x:Name="ClientKeyPasswordInput" PasswordChanged="OnClientKeyPasswordChanged" Padding="3,2" />
+                    <TextBlock Style="{StaticResource Hint}" Text="{Binding ClientKeyPasswordHint}" />
+                    <CheckBox Content="Remove the stored key password when saving" IsChecked="{Binding RemoveStoredClientKeyPassword}" Margin="0,4,0,0"
+                              Visibility="{Binding HasStoredClientKeyPassword, Converter={StaticResource BoolToVisibility}}" />
+                </StackPanel>
 
                 <Button Content="Test connection" Command="{Binding TestConnectionCommand}" Padding="10,3" Margin="0,10,0,0" HorizontalAlignment="Left" />
                 <TextBlock Text="{Binding TestMessage}" Margin="0,6,0,0" TextWrapping="Wrap"

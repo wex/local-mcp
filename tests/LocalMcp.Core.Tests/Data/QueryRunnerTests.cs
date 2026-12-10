@@ -404,10 +404,10 @@ public sealed class QueryRunnerTests
         using var db = new TempSqliteDatabase();
         using var fixture = new RunnerFixture(db, enabled: false);
 
-        await fixture.Runner.TestConnectionAsync(fixture.Profile, null, Ct);
+        await fixture.Runner.TestConnectionAsync(fixture.Profile, secret: null, Ct);
 
         var missing = fixture.Profile with { ConnectionString = "Data Source=" + db.Path + ".missing" };
-        var ex = await Assert.ThrowsAsync<LocalMcpException>(() => fixture.Runner.TestConnectionAsync(missing, null, Ct));
+        var ex = await Assert.ThrowsAsync<LocalMcpException>(() => fixture.Runner.TestConnectionAsync(missing, secret: null, Ct));
         Assert.Equal(ErrorCode.ConnectionFailed, ex.Code);
     }
 
@@ -423,6 +423,105 @@ public sealed class QueryRunnerTests
         var result = await runner.QueryAsync(new StatementRequest("local", "SELECT 1", []), Ct);
 
         Assert.Equal(250, result.ElapsedMs);
+    }
+
+    [Fact]
+    public async Task Every_call_opens_with_both_stored_secrets()
+    {
+        using var db = new TempSqliteDatabase("CREATE TABLE t (a INTEGER)");
+        var profile = TestProfiles.Sqlite("local", db.Path, WriteMode.Allow);
+        var secrets = new InMemorySecretStore();
+        await secrets.SetAsync(profile.Id, SecretKind.Password, "db-pass", Ct);
+        await secrets.SetAsync(profile.Id, SecretKind.ClientKeyPassword, "key-pass", Ct);
+        var driver = new SecretsRecordingDriver(new SqliteDriver());
+        using var pause = new PauseState();
+        var runner = new QueryRunner(new InMemoryProfileStore(profile), secrets, [driver], new FakeSqlPreparer(), pause, TimeProvider.System);
+
+        await runner.QueryAsync(new StatementRequest("local", "SELECT 1", []), Ct);
+        await runner.ExecAsync(new StatementRequest("local", "INSERT INTO t VALUES (1)", []), Ct);
+        await runner.ListTablesAsync("local", null, Ct);
+        await runner.DescribeAsync("local", "t", Ct);
+        await runner.SchemaAsync("local", null, null, Ct);
+        await runner.StreamAsync(new StreamRequest("local", "SELECT a FROM t", []), (_, _) => Task.FromResult(0), Ct);
+
+        Assert.Equal(6, driver.Opened.Length);
+        Assert.All(driver.Opened, s => Assert.Equal(new ProfileSecrets("db-pass", "key-pass"), s));
+    }
+
+    [Fact]
+    public async Task A_profile_without_a_client_key_password_opens_with_the_password_only()
+    {
+        using var db = new TempSqliteDatabase();
+        var profile = TestProfiles.Sqlite("local", db.Path);
+        var secrets = new InMemorySecretStore();
+        await secrets.SetAsync(profile.Id, "db-pass", Ct);
+        var driver = new SecretsRecordingDriver(new SqliteDriver());
+        using var pause = new PauseState();
+        var runner = new QueryRunner(new InMemoryProfileStore(profile), secrets, [driver], new FakeSqlPreparer(), pause, TimeProvider.System);
+
+        await runner.QueryAsync(new StatementRequest("local", "SELECT 1", []), Ct);
+
+        Assert.Equal(new ProfileSecrets("db-pass", null), Assert.Single(driver.Opened));
+    }
+
+    [Fact]
+    public async Task Test_connection_passes_the_given_secrets_to_the_driver()
+    {
+        using var db = new TempSqliteDatabase();
+        var profile = TestProfiles.Sqlite("draft", db.Path);
+        var driver = new SecretsRecordingDriver(new SqliteDriver());
+        using var pause = new PauseState();
+        IQueryRunner runner = new QueryRunner(new InMemoryProfileStore(), new InMemorySecretStore(), [driver], new FakeSqlPreparer(), pause, TimeProvider.System);
+
+        await runner.TestConnectionAsync(profile, new ProfileSecrets("typed", "typed-key"), Ct);
+        await runner.TestConnectionAsync(profile, secret: "only-password", Ct);
+
+        Assert.Equal([new ProfileSecrets("typed", "typed-key"), new ProfileSecrets("only-password")], driver.Opened);
+    }
+
+    /// <summary>
+    /// Delegates to a real driver and records the secrets the pipeline opens with. The
+    /// password-only overload fails: the pipeline must always pass every secret.
+    /// </summary>
+    private sealed class SecretsRecordingDriver(IDatabaseDriver inner) : IDatabaseDriver
+    {
+        private readonly System.Collections.Concurrent.ConcurrentQueue<ProfileSecrets> _opened = new();
+
+        public ProfileSecrets[] Opened => _opened.ToArray();
+
+        public DatabaseKind Kind => inner.Kind;
+
+        public SqlDialect Dialect => inner.Dialect;
+
+        public Task<System.Data.Common.DbConnection> OpenAsync(Profile profile, string? secret, AccessMode mode, CancellationToken cancellationToken) =>
+            throw new InvalidOperationException("The pipeline used the password-only overload.");
+
+        public Task<System.Data.Common.DbConnection> OpenAsync(Profile profile, ProfileSecrets secrets, AccessMode mode, CancellationToken cancellationToken)
+        {
+            _opened.Enqueue(secrets);
+
+            // SQLite without encryption support rejects a password; the secrets are only recorded.
+            return inner.OpenAsync(profile, secret: null, mode, cancellationToken);
+        }
+
+        public Task<System.Data.Common.DbTransaction> BeginTransactionAsync(System.Data.Common.DbConnection connection, AccessMode mode, CancellationToken cancellationToken) =>
+            inner.BeginTransactionAsync(connection, mode, cancellationToken);
+
+        public void BindParameters(System.Data.Common.DbCommand command, IReadOnlyList<object?> parameters) =>
+            inner.BindParameters(command, parameters);
+
+        public string GetColumnTypeName(System.Data.Common.DbDataReader reader, int ordinal) => inner.GetColumnTypeName(reader, ordinal);
+
+        public bool TryReadValue(System.Data.Common.DbDataReader reader, int ordinal, out System.Text.Json.Nodes.JsonNode? value) =>
+            inner.TryReadValue(reader, ordinal, out value);
+
+        public Task<IReadOnlyList<TableInfo>> ListTablesAsync(System.Data.Common.DbConnection connection, string? schema, CancellationToken cancellationToken) =>
+            inner.ListTablesAsync(connection, schema, cancellationToken);
+
+        public Task<TableDescription?> DescribeTableAsync(System.Data.Common.DbConnection connection, string table, CancellationToken cancellationToken) =>
+            inner.DescribeTableAsync(connection, table, cancellationToken);
+
+        public LocalMcpException? TranslateException(Exception exception) => inner.TranslateException(exception);
     }
 
     /// <summary>Each timestamp read advances the clock by a fixed step.</summary>

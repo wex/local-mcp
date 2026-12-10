@@ -62,6 +62,115 @@ public sealed class SecretLeakTests : IDisposable
         SecretAssert.NotIn(Password, profiles.ToString());
     }
 
+    // A second canary for the client certificate key password.
+    private const string KeyPassword = "Kz4ClientKeyCanary61";
+
+    public static TheoryData<DatabaseKind, string> PastedWithKey => new()
+    {
+        { DatabaseKind.PostgreSql, $"postgres://app:{Password}@db.example.com/shop?sslmode=verify-full&sslkey=C:%5Cc.key&sslpassword={KeyPassword}" },
+        { DatabaseKind.PostgreSql, $"Host=db.example.com;Username=app;Password={Password};SSL Key=C:\\c.key;SSL Password={KeyPassword}" },
+        { DatabaseKind.PostgreSql, $"host=db.example.com user=app password={Password} sslkey=C:/c.key sslpassword={KeyPassword}" },
+        { DatabaseKind.MySql, $"mysql://app:{Password}@db.example.com/shop?CertificateFile=C:%5Cc.pfx&CertificatePassword={KeyPassword}" },
+        { DatabaseKind.MySql, $"Server=db.example.com;Uid=app;Pwd={Password};Certificate File=C:\\c.pfx;CertificatePassword={KeyPassword}" },
+    };
+
+    [Theory]
+    [MemberData(nameof(PastedWithKey))]
+    public async Task Pasted_client_key_password_reaches_only_the_secret_store(DatabaseKind kind, string input)
+    {
+        var split = ConnectionStringSplitter.Split(kind, input);
+        Assert.Equal(Password, split.Password);
+        Assert.Equal(KeyPassword, split.ClientKeyPassword);
+
+        var profile = new Profile { Name = "shop", Kind = kind, ConnectionString = split.ConnectionString };
+        using var profiles = new JsonProfileStore(_temp.Paths);
+        await profiles.SaveAsync(profile, Ct);
+
+        if (OperatingSystem.IsWindows())
+        {
+            using var secrets = new DpapiSecretStore(_temp.Paths);
+            await secrets.SetAsync(profile.Id, SecretKind.Password, split.Password!, Ct);
+            await secrets.SetAsync(profile.Id, SecretKind.ClientKeyPassword, split.ClientKeyPassword!, Ct);
+            var all = await ((ISecretStore)secrets).GetAllAsync(profile.Id, Ct);
+            Assert.Equal(Password, all.Password);
+            Assert.Equal(KeyPassword, all.ClientKeyPassword);
+            SecretAssert.NotIn(Password, all.ToString());
+            SecretAssert.NotIn(KeyPassword, all.ToString());
+            SecretAssert.NotIn(KeyPassword, secrets.ToString());
+        }
+
+        foreach (var (_, bytes) in _temp.SettingsFiles())
+        {
+            SecretAssert.NotIn(Password, bytes);
+            SecretAssert.NotIn(KeyPassword, bytes);
+        }
+
+        foreach (var text in new[] { split.ToString(), profile.ToString(), (await profiles.ListAsync(Ct)).Single().ToString() })
+        {
+            SecretAssert.NotIn(Password, text);
+            SecretAssert.NotIn(KeyPassword, text);
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(PastedWithKey))]
+    public async Task Saving_input_with_a_client_key_password_fails_without_quoting_either_secret(DatabaseKind kind, string input)
+    {
+        using var profiles = new JsonProfileStore(_temp.Paths);
+        var ex = await Assert.ThrowsAsync<LocalMcpException>(() =>
+            profiles.SaveAsync(new Profile { Name = "shop", Kind = kind, ConnectionString = input }, Ct));
+
+        Assert.Equal(ErrorCode.Usage, ex.Code);
+        foreach (var secret in new[] { Password, KeyPassword })
+        {
+            SecretAssert.NotIn(secret, ex.Message);
+            SecretAssert.NotIn(secret, ex.ToString());
+        }
+
+        Assert.Null(ex.InnerException);
+    }
+
+    [Theory]
+    [InlineData(DatabaseKind.PostgreSql, $"Host=db;SSL Password={KeyPassword}")]
+    [InlineData(DatabaseKind.MySql, $"Server=db;CertificatePassword={KeyPassword}")]
+    public async Task A_client_key_password_alone_is_still_refused_in_the_stored_connection_string(DatabaseKind kind, string connectionString)
+    {
+        using var profiles = new JsonProfileStore(_temp.Paths);
+        var ex = await Assert.ThrowsAsync<LocalMcpException>(() =>
+            profiles.SaveAsync(new Profile { Name = "shop", Kind = kind, ConnectionString = connectionString }, Ct));
+
+        Assert.Equal(ErrorCode.Usage, ex.Code);
+        Assert.Contains("client certificate key password", ex.Message, StringComparison.Ordinal);
+        SecretAssert.NotIn(KeyPassword, ex.ToString());
+    }
+
+    [Fact]
+    public async Task Undecryptable_client_key_password_error_names_it_and_never_quotes_it()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "DPAPI exists only on Windows.");
+        using var secrets = new DpapiSecretStore(_temp.Paths);
+        var id = Guid.NewGuid();
+        await secrets.SetAsync(id, SecretKind.Password, Password, Ct);
+        await secrets.SetAsync(id, SecretKind.ClientKeyPassword, KeyPassword, Ct);
+
+        var path = secrets.PathFor(id, SecretKind.ClientKeyPassword);
+        var bytes = await File.ReadAllBytesAsync(path, Ct);
+        bytes[^1] ^= 0xFF;
+        await File.WriteAllBytesAsync(path, bytes, Ct);
+
+        var ex = await Assert.ThrowsAsync<LocalMcpException>(() => ((ISecretStore)secrets).GetAllAsync(id, Ct));
+        Assert.Equal(ErrorCode.ConnectionFailed, ex.Code);
+        Assert.Contains("client certificate key password", ex.Message, StringComparison.Ordinal);
+        foreach (var secret in new[] { Password, KeyPassword })
+        {
+            SecretAssert.NotIn(secret, ex.Message);
+            SecretAssert.NotIn(secret, ex.ToString());
+        }
+
+        // The password itself is still readable.
+        Assert.Equal(Password, await secrets.GetAsync(id, SecretKind.Password, Ct));
+    }
+
     [Theory]
     [MemberData(nameof(Pasted))]
     public async Task Saving_the_unsplit_input_fails_without_quoting_the_password(DatabaseKind kind, string input)
