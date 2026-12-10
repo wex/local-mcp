@@ -206,6 +206,10 @@ public sealed class SavedWorkspaceTests
         await fx.Manager.SaveAsync("s1", Named("ONE"), true, Ct);
         Assert.Single(await fx.Manager.Saved.ListAsync(Ct));
 
+        // A second copy under another name does not fit. The size of a save varies a little
+        // from run to run, so the cap is set from the file now on disk: room for one and a half.
+        var onDisk = new FileInfo(Assert.Single(Directory.GetFiles(fx.Manager.Saved.Directory))).Length;
+        await settings.SaveAsync(settings.Current with { MaxBytesSavedWorkspaces = onDisk * 3 / 2 }, Ct);
         var second = await Assert.ThrowsAsync<LocalMcpException>(() => fx.Manager.SaveAsync("s1", Named("two"), false, Ct));
         Assert.Equal(ErrorCode.LimitExceeded, second.Code);
         Assert.Single(Directory.GetFiles(fx.Manager.Saved.Directory));
