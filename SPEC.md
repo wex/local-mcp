@@ -712,7 +712,6 @@ token that is valid for that run.
 ## 12. Later
 
 - Remote writes, with a short approval window and a desktop notification (7.4).
-- Saved workspaces for remote clients, once a saved workspace records its source profiles.
 - Microsoft 365 Copilot and Copilot Studio: built to the same standards, unverified until
   an account is available; their OAuth redirect hosts are not on the list yet.
 - Per-client permissions for local clients.

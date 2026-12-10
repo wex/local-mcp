@@ -3,11 +3,11 @@
 This plan turns [SPEC.md](SPEC.md) into work packages that several agents can
 build at the same time. Section numbers such as "SPEC 7.2" refer to that file.
 
-Status: Waves 0-5 done; v0.3.0 released (unsigned). 5E (real Claude.ai and ChatGPT
-accounts) is the user's next check. Wave 6 (tunnel automation, Finnish UI, project
-packages) done: the whole UI is in English and Finnish, ngrok and Cloudflare tunnels run
-from the app, and projects are shared as packages (section 7d). Hand checks with real
-tunnel accounts are open.
+Status: Waves 0-6 done; v0.4.0 released (unsigned). Wave 6 (tunnel automation, Finnish
+UI, project packages): the whole UI is in English and Finnish, ngrok and Cloudflare
+tunnels run from the app, and projects are shared as packages (section 7d). Open hand
+checks: 5E (real Claude.ai and ChatGPT accounts), real ngrok and Cloudflare accounts, a
+package shared with a second user.
 
 ## 1. How the work is organised
 
@@ -422,9 +422,9 @@ Still only verifiable by hand or by a real release: installing, updating and
 uninstalling with Setup.exe; "Start with Windows" against the real registry; two
 Windows sessions of one user; a client certificate key against a TLS server.
 
-## 7b. Wave 4: remote clients, saved workspaces and hardening (planned)
+## 7b. Wave 4: remote clients, saved workspaces and hardening
 
-Not started. Scope decided with the user: HTTP transport and more clients (VS Code
+Done (4B became Wave 5, section 7c). Scope decided with the user: HTTP transport and more clients (VS Code
 Copilot, ChatGPT, Microsoft 365 Copilot), persistent named workspaces, the pipe name and
 elevation issue, the installer icon, and workspace_load's limit arguments in the activity
 log. Per-client permissions (SPEC 12) come in only as far as remote clients need them.
