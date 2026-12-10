@@ -3,6 +3,7 @@ using System.IO.Compression;
 using System.Reflection;
 using System.Text.Json;
 using LocalMcp.Core.Contracts;
+using LocalMcp.Core.Localization;
 using LocalMcp.Core.Profiles;
 using LocalMcp.Core.Runtime;
 using LocalMcp.Core.Scripts;
@@ -66,12 +67,12 @@ internal sealed class ProjectPackageService : IProjectPackageService
         ArgumentException.ThrowIfNullOrEmpty(path);
         if (request.SavedWorkspace is null && request.Scripts.Count == 0 && request.Profiles.Count == 0)
         {
-            throw new LocalMcpException(ErrorCode.Usage, "Choose a saved workspace, scripts or profiles to put in the package.");
+            throw CoreText.Error(ErrorCode.Usage, "Package.ChooseContents");
         }
 
         if (request.CreatedBy.Length > ProjectPackageFormat.MaxLabelLength || request.Note.Length > ProjectPackageFormat.MaxNoteLength)
         {
-            throw new LocalMcpException(ErrorCode.Usage, $"The label may have at most {ProjectPackageFormat.MaxLabelLength} characters and the note at most {ProjectPackageFormat.MaxNoteLength}.");
+            throw CoreText.Error(ErrorCode.Usage, "Package.LabelLimits", ProjectPackageFormat.MaxLabelLength, ProjectPackageFormat.MaxNoteLength);
         }
 
         // Everything is looked up before the file is started, so an unknown name writes nothing.
@@ -79,7 +80,7 @@ internal sealed class ProjectPackageService : IProjectPackageService
         foreach (var name in request.Scripts.Distinct(StringComparer.OrdinalIgnoreCase))
         {
             scripts.Add(await _scripts.FindAsync(name, cancellationToken).ConfigureAwait(false)
-                ?? throw new LocalMcpException(ErrorCode.Usage, $"There is no saved script named '{name}'."));
+                ?? throw CoreText.Error(ErrorCode.Usage, "Package.NoSavedScript", name));
         }
 
         var allProfiles = await _profiles.ListAsync(cancellationToken).ConfigureAwait(false);
@@ -87,12 +88,12 @@ internal sealed class ProjectPackageService : IProjectPackageService
         foreach (var name in request.Profiles.Distinct(StringComparer.OrdinalIgnoreCase))
         {
             var profile = allProfiles.FirstOrDefault(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase))
-                ?? throw new LocalMcpException(ErrorCode.Usage, $"There is no profile named '{name}'.");
+                ?? throw CoreText.Error(ErrorCode.Usage, "Package.NoProfile", name);
             templates.Add(ProfileTemplates.From(profile, request.IncludeUsernames));
         }
 
         var target = Path.GetFullPath(path);
-        var directory = Path.GetDirectoryName(target) ?? throw new LocalMcpException(ErrorCode.Usage, "Choose a file in a folder.");
+        var directory = Path.GetDirectoryName(target) ?? throw CoreText.Error(ErrorCode.Usage, "Package.ChooseFileInFolder");
         var temp = Path.Combine(directory, "." + Path.GetFileName(target) + "." + Guid.NewGuid().ToString("N") + ".tmp");
         var tables = 0;
         try
@@ -162,14 +163,14 @@ internal sealed class ProjectPackageService : IProjectPackageService
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                throw new LocalMcpException(ErrorCode.Usage, $"The package could not be written to '{Path.GetFileName(target)}': {ex.Message}", ex);
+                throw CoreText.Error(ErrorCode.Usage, ex, "Package.NotWrittenTo", Path.GetFileName(target), ex.Message);
             }
 
             return new PackageExportResult(target, new FileInfo(target).Length, tables, scripts.Count, templates.Count);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            throw new LocalMcpException(ErrorCode.Usage, $"The package could not be written: {ex.Message}", ex);
+            throw CoreText.Error(ErrorCode.Usage, ex, "Package.NotWritten", ex.Message);
         }
         finally
         {
@@ -249,7 +250,7 @@ internal sealed class ProjectPackageService : IProjectPackageService
         ArgumentNullException.ThrowIfNull(request);
         if (!_opened.TryGetValue(packageId, out var opened))
         {
-            throw new LocalMcpException(ErrorCode.Usage, "The package is no longer open; open it again.");
+            throw CoreText.Error(ErrorCode.Usage, "Package.NoLongerOpen");
         }
 
         var contents = opened.Contents;
@@ -259,14 +260,14 @@ internal sealed class ProjectPackageService : IProjectPackageService
         {
             if (contents.WorkspaceFile is null)
             {
-                throw new LocalMcpException(ErrorCode.Usage, "The package has no tables.");
+                throw CoreText.Error(ErrorCode.Usage, "Package.NoTables");
             }
 
             SavedWorkspaceStore.RequireName(workspaceName);
             var saved = await _workspaces.Saved.ListAsync(cancellationToken).ConfigureAwait(false);
             if (saved.Any(s => string.Equals(s.Name, workspaceName, StringComparison.OrdinalIgnoreCase)))
             {
-                throw new LocalMcpException(ErrorCode.Usage, $"A saved workspace named '{workspaceName}' already exists. Choose another name.");
+                throw CoreText.Error(ErrorCode.Usage, "Package.WorkspaceNameTaken", workspaceName);
             }
         }
 
@@ -277,7 +278,7 @@ internal sealed class ProjectPackageService : IProjectPackageService
             s => s.Name,
             name => existingScripts.Any(s => string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase)),
             ScriptValidator.IsValidName,
-            "script",
+            "Script",
             ScriptValidator.NameRule);
         var existingProfiles = await _profiles.ListAsync(cancellationToken).ConfigureAwait(false);
         var profiles = Choose(
@@ -286,8 +287,8 @@ internal sealed class ProjectPackageService : IProjectPackageService
             p => p.Name,
             name => existingProfiles.Any(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase)),
             ProfileValidator.IsValidName,
-            "profile",
-            "A profile name must be 1-64 characters long and use only the letters A-Z and a-z, digits, '.', '_' and '-'.");
+            "Profile",
+            CoreText.Message("Profile.BadName", ProfileValidator.MaxNameLength));
 
         string? createdWorkspace = null;
         if (request.WorkspaceName is { } newWorkspace)
@@ -362,17 +363,17 @@ internal sealed class ProjectPackageService : IProjectPackageService
             var item = available.FirstOrDefault(i => string.Equals(nameOf(i), name, StringComparison.OrdinalIgnoreCase));
             if (item is null)
             {
-                throw new LocalMcpException(ErrorCode.Usage, $"The package has no {what} named '{name}'.");
+                throw CoreText.Error(ErrorCode.Usage, $"Package.No{what}InPackage", name);
             }
 
             if (!valid(newName))
             {
-                throw new LocalMcpException(ErrorCode.Usage, $"'{newName}' is not a valid {what} name. {rule}");
+                throw CoreText.Error(ErrorCode.Usage, $"Package.Bad{what}Name", newName, rule);
             }
 
             if (taken(newName) || !newNames.Add(newName))
             {
-                throw new LocalMcpException(ErrorCode.Usage, $"A {what} named '{newName}' already exists. Choose another name.");
+                throw CoreText.Error(ErrorCode.Usage, $"Package.{what}NameTaken", newName);
             }
 
             result.Add((item, newName));

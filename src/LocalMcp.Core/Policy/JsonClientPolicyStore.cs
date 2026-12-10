@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using LocalMcp.Core.Contracts;
+using LocalMcp.Core.Localization;
 using LocalMcp.Core.Profiles;
 using LocalMcp.Core.Runtime;
 
@@ -49,9 +50,7 @@ internal sealed class JsonClientPolicyStore : IClientPolicyStore, IDisposable
             lock (_lock)
             {
                 EnsureLoaded();
-                return _problem is null
-                    ? null
-                    : $"The client policy file '{FilePath}' {_problem}, so remote clients are allowed nothing. The file is left unchanged; fix or move it, then save again.";
+                return _problem is null ? null : CoreText.Message("Policy.FileProblem", FilePath, _problem);
             }
         }
     }
@@ -70,13 +69,13 @@ internal sealed class JsonClientPolicyStore : IClientPolicyStore, IDisposable
         ArgumentNullException.ThrowIfNull(policy);
         if (principalId == Guid.Empty)
         {
-            throw new LocalMcpException(ErrorCode.Usage, "A client policy needs the client's id.");
+            throw CoreText.Error(ErrorCode.Usage, "Policy.NoClientId");
         }
 
         var errors = ClientPolicyRules.Check(policy);
         if (errors.Count > 0)
         {
-            throw new LocalMcpException(ErrorCode.Usage, string.Join(" ", errors));
+            throw new LocalMcpException(ErrorCode.Usage, CoreText.Join(" ", errors));
         }
 
         var copy = policy with { AllowedProfiles = [.. policy.AllowedProfiles] };
@@ -109,9 +108,7 @@ internal sealed class JsonClientPolicyStore : IClientPolicyStore, IDisposable
                 Reload();
                 if (_problem is not null)
                 {
-                    throw new LocalMcpException(
-                        ErrorCode.Internal,
-                        $"The client policy file '{FilePath}' {_problem}. It has been left unchanged; fix or move it, then save again.");
+                    throw CoreText.Error(ErrorCode.Internal, "Policy.FileUnusable", FilePath, _problem);
                 }
 
                 next = new Dictionary<Guid, ClientPolicy>(_policies!);
@@ -129,7 +126,7 @@ internal sealed class JsonClientPolicyStore : IClientPolicyStore, IDisposable
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                throw new LocalMcpException(ErrorCode.Internal, $"The client policy file '{FilePath}' could not be saved: {ex.Message}", ex);
+                throw CoreText.Error(ErrorCode.Internal, ex, "Policy.FileNotSaved", FilePath, ex.Message);
             }
 
             lock (_lock)
@@ -182,7 +179,7 @@ internal sealed class JsonClientPolicyStore : IClientPolicyStore, IDisposable
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            throw new UnusableFileException($"could not be opened ({ex.Message})");
+            throw new UnusableFileException(CoreText.Message("SettingsFile.CouldNotOpen", ex.Message));
         }
 
         ClientPoliciesFileDto? dto;
@@ -192,24 +189,24 @@ internal sealed class JsonClientPolicyStore : IClientPolicyStore, IDisposable
         }
         catch (JsonException ex)
         {
-            var where = ex.LineNumber is { } line ? $" (line {line + 1})" : string.Empty;
-            throw new UnusableFileException($"is not valid JSON{where}");
+            throw new UnusableFileException(ex.LineNumber is { } line
+                ? CoreText.Message("SettingsFile.NotJsonAtLine", line + 1)
+                : CoreText.Message("SettingsFile.NotJson"));
         }
 
         if (dto is null)
         {
-            throw new UnusableFileException("is empty");
+            throw new UnusableFileException(CoreText.Message("SettingsFile.Empty"));
         }
 
         if (dto.SchemaVersion <= 0)
         {
-            throw new UnusableFileException("has no schemaVersion");
+            throw new UnusableFileException(CoreText.Message("SettingsFile.NoSchemaVersion"));
         }
 
         if (dto.SchemaVersion > ClientPoliciesFileDto.CurrentSchemaVersion)
         {
-            throw new UnusableFileException(
-                $"was written by a newer version of local-mcp (schema version {dto.SchemaVersion}, this version reads {ClientPoliciesFileDto.CurrentSchemaVersion})");
+            throw new UnusableFileException(CoreText.Message("SettingsFile.Newer", dto.SchemaVersion, ClientPoliciesFileDto.CurrentSchemaVersion));
         }
 
         var policies = new Dictionary<Guid, ClientPolicy>();
@@ -217,7 +214,7 @@ internal sealed class JsonClientPolicyStore : IClientPolicyStore, IDisposable
         {
             if (client is null || client.PrincipalId == Guid.Empty)
             {
-                throw new UnusableFileException("has a client without a principalId");
+                throw new UnusableFileException(CoreText.Message("Policy.NoPrincipalId"));
             }
 
             ClientPolicy policy;
@@ -227,18 +224,18 @@ internal sealed class JsonClientPolicyStore : IClientPolicyStore, IDisposable
             }
             catch (ArgumentException)
             {
-                throw new UnusableFileException($"holds an invalid time cap for client {client.PrincipalId}");
+                throw new UnusableFileException(CoreText.Message("Policy.BadTimeCap", client.PrincipalId));
             }
 
             var errors = ClientPolicyRules.Check(policy);
             if (errors.Count > 0)
             {
-                throw new UnusableFileException($"holds invalid values for client {client.PrincipalId}: {string.Join(" ", errors)}");
+                throw new UnusableFileException(CoreText.Message("Policy.BadValues", client.PrincipalId, CoreText.Join(" ", errors)));
             }
 
             if (!policies.TryAdd(client.PrincipalId, policy))
             {
-                throw new UnusableFileException($"lists client {client.PrincipalId} twice");
+                throw new UnusableFileException(CoreText.Message("Policy.Twice", client.PrincipalId));
             }
         }
 

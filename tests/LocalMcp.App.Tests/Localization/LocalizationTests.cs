@@ -9,12 +9,14 @@ namespace LocalMcp.App.Tests.Localization;
 /// <summary>
 /// Keeps the Finnish UI complete (PLAN 7d): every key the app uses exists in English and
 /// Finnish with the same placeholders, and XAML has no literal text outside the files still
-/// listed in <c>NotYetTranslated.txt</c> (the Wave 6 packages empty that list).
+/// listed in <c>NotYetTranslated.txt</c> (the Wave 6 packages empty that list). The same holds
+/// for Core's text the UI shows (<c>Core/Localization/Strings.resx</c>, PLAN 7e).
 /// </summary>
 public sealed partial class LocalizationTests
 {
     private static readonly string Root = FindRepositoryRoot();
     private static readonly string AppSource = Path.Combine(Root, "src", "LocalMcp.App");
+    private static readonly string CoreResources = Path.Combine(Root, "src", "LocalMcp.Core", "Localization", "Strings.resx");
 
     [Theory]
     [InlineData(null, "fi-FI", "fi-FI")]
@@ -76,7 +78,7 @@ public sealed partial class LocalizationTests
     public void Finnish_texts_have_the_same_placeholders_as_english()
     {
         var problems = new List<string>();
-        foreach (var english in Directory.EnumerateFiles(AppSource, "Strings.resx", SearchOption.AllDirectories).Where(NotBuildOutput))
+        foreach (var english in Directory.EnumerateFiles(AppSource, "Strings.resx", SearchOption.AllDirectories).Where(NotBuildOutput).Append(CoreResources))
         {
             var finnishPath = Path.ChangeExtension(english, null) + ".fi.resx";
             if (!File.Exists(finnishPath))
@@ -102,6 +104,57 @@ public sealed partial class LocalizationTests
             problems.AddRange(fi.Keys.Except(en.Keys).Select(extra => $"{Relative(finnishPath)}: '{extra}' is not in the English file."));
         }
 
+        Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
+    }
+
+    [Fact]
+    public void Every_core_text_the_code_names_exists_in_english_and_finnish()
+    {
+        var english = Read(CoreResources);
+        var finnish = Read(Path.ChangeExtension(CoreResources, null) + ".fi.resx");
+        var areas = english.Keys
+            .Select(k => k.IndexOf('.', StringComparison.Ordinal) is > 0 and var dot ? k[..dot] : string.Empty)
+            .Where(a => a.Length > 0)
+            .ToHashSet(StringComparer.Ordinal);
+        var problems = new List<string>();
+        var used = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var project in new[] { "LocalMcp.Core", "LocalMcp.Server", "LocalMcp.App" })
+        {
+            foreach (var file in Directory.EnumerateFiles(Path.Combine(Root, "src", project), "*.cs", SearchOption.AllDirectories).Where(NotBuildOutput))
+            {
+                var text = File.ReadAllText(file);
+
+                // CoreText.Message("Area.Name", ...) and the like; in Core also names handed to a helper that looks them up.
+                var names = CoreTextName().Matches(text).Select(m => m.Groups["key"].Value)
+                    .Concat(project == "LocalMcp.Core"
+                        ? QuotedName().Matches(text).Select(m => m.Groups["key"].Value).Where(k => areas.Contains(k[..k.IndexOf('.', StringComparison.Ordinal)]))
+                        : []);
+                foreach (var name in names.Distinct(StringComparer.Ordinal))
+                {
+                    used.Add(name);
+                    if (!english.ContainsKey(name))
+                    {
+                        problems.Add($"{Relative(file)}: '{name}' is not in {Relative(CoreResources)}.");
+                    }
+                    else if (!finnish.TryGetValue(name, out var fi) || string.IsNullOrWhiteSpace(fi))
+                    {
+                        problems.Add($"{Relative(file)}: '{name}' has no Finnish text.");
+                    }
+                }
+            }
+        }
+
+        Assert.True(used.Count > 250, $"Only {used.Count} Core text names were found; the scan is broken.");
+        Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems.Distinct()));
+    }
+
+    [Fact]
+    public void Core_english_texts_have_no_finnish_letters()
+    {
+        var problems = Read(CoreResources)
+            .Where(e => e.Value.IndexOfAny(['ä', 'ö', 'å', 'Ä', 'Ö', 'Å']) >= 0)
+            .Select(e => $"'{e.Key}' has Finnish letters in the English file: {e.Value}")
+            .ToList();
         Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
     }
 
@@ -214,4 +267,12 @@ public sealed partial class LocalizationTests
 
     [GeneratedRegex(@"\{(\d+)(?:[,:][^}]*)?\}")]
     private static partial Regex Placeholder();
+
+    /// <summary>The name in a <c>CoreText</c> lookup: its first string literal (for <c>Error</c>, the one after the code and the exception).</summary>
+    [GeneratedRegex(@"\bCoreText\.(?:Message|Get|Format|Invariant|InCulture|Error)\((?:[^""();]|\([^()]*\))*""(?<key>[A-Za-z]+\.[A-Za-z0-9]+)""")]
+    private static partial Regex CoreTextName();
+
+    /// <summary>A quoted <c>Area.Name</c> outside a <c>cref</c>: in Core, a resource name handed to a helper that looks it up.</summary>
+    [GeneratedRegex(@"(?<!cref=)""(?<key>[A-Z][A-Za-z]+\.[A-Z][A-Za-z0-9]+)""")]
+    private static partial Regex QuotedName();
 }

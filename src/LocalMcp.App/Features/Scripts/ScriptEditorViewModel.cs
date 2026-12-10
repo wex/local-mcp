@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using LocalMcp.App.Features.Profiles;
 using LocalMcp.App.Localization;
 using LocalMcp.Core.Contracts;
+using LocalMcp.Core.Localization;
 
 namespace LocalMcp.App.Features.Scripts;
 
@@ -181,7 +182,7 @@ internal sealed partial class ScriptEditorViewModel : ObservableObject
         }
         catch (LocalMcpException ex)
         {
-            var message = ex.Code == ErrorCode.Usage ? ex.Message : $"{ex.Code.ToWire()}: {ex.Message}";
+            var message = ex.Code == ErrorCode.Usage ? CoreText.ForUser(ex) : $"{ex.Code.ToWire()}: {CoreText.ForUser(ex)}";
             ErrorMessage = writesTurnedOff
                 ? message + Environment.NewLine + T.Get("Scripts.WritesTurnedOff")
                 : message;

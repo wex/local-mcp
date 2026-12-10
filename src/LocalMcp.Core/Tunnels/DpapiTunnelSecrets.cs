@@ -2,6 +2,7 @@ using System.Runtime.Versioning;
 using System.Security.Cryptography;
 using System.Text;
 using LocalMcp.Core.Contracts;
+using LocalMcp.Core.Localization;
 using LocalMcp.Core.Profiles;
 using LocalMcp.Core.Runtime;
 
@@ -71,7 +72,7 @@ internal sealed class DpapiTunnelSecrets : ITunnelSecrets, IDisposable
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            throw new LocalMcpException(ErrorCode.Internal, $"The saved {Describe(kind)} could not be read: {ex.Message}", ex);
+            throw CoreText.Error(ErrorCode.Internal, ex, "TunnelSecret.NotRead", Describe(kind), ex.Message);
         }
         finally
         {
@@ -92,12 +93,12 @@ internal sealed class DpapiTunnelSecrets : ITunnelSecrets, IDisposable
         var trimmed = value.Trim();
         if (trimmed.Length == 0)
         {
-            throw new LocalMcpException(ErrorCode.Usage, $"Paste the {Describe(kind)} first.");
+            throw CoreText.Error(ErrorCode.Usage, "TunnelSecret.PasteFirst", Describe(kind));
         }
 
         if (trimmed.Any(char.IsControl) || trimmed.Length > 4096)
         {
-            throw new LocalMcpException(ErrorCode.Usage, $"That does not look like a {Describe(kind)}: paste it again without line breaks.");
+            throw CoreText.Error(ErrorCode.Usage, "TunnelSecret.LineBreaks", Describe(kind));
         }
 
         var payload = Protect(trimmed);
@@ -108,7 +109,7 @@ internal sealed class DpapiTunnelSecrets : ITunnelSecrets, IDisposable
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            throw new LocalMcpException(ErrorCode.Internal, $"The {Describe(kind)} could not be saved: {ex.Message}", ex);
+            throw CoreText.Error(ErrorCode.Internal, ex, "TunnelSecret.NotSaved", Describe(kind), ex.Message);
         }
         finally
         {
@@ -138,7 +139,7 @@ internal sealed class DpapiTunnelSecrets : ITunnelSecrets, IDisposable
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            throw new LocalMcpException(ErrorCode.Internal, $"The saved {Describe(kind)} could not be removed: {ex.Message}", ex);
+            throw CoreText.Error(ErrorCode.Internal, ex, "TunnelSecret.NotRemoved", Describe(kind), ex.Message);
         }
         finally
         {
@@ -157,9 +158,9 @@ internal sealed class DpapiTunnelSecrets : ITunnelSecrets, IDisposable
 
     internal static string Describe(TunnelSecretKind kind) => kind switch
     {
-        TunnelSecretKind.NgrokAuthtoken => "ngrok authtoken",
-        TunnelSecretKind.CloudflareRunToken => "Cloudflare tunnel token",
-        _ => "tunnel token",
+        TunnelSecretKind.NgrokAuthtoken => CoreText.Message("TunnelSecret.Ngrok"),
+        TunnelSecretKind.CloudflareRunToken => CoreText.Message("TunnelSecret.Cloudflare"),
+        _ => CoreText.Message("TunnelSecret.Other"),
     };
 
     private static PlatformNotSupportedException NotSupported() =>
@@ -211,8 +212,6 @@ internal sealed class DpapiTunnelSecrets : ITunnelSecrets, IDisposable
         }
     }
 
-    private static LocalMcpException CannotDecrypt(TunnelSecretKind kind, Exception? inner) => new(
-        ErrorCode.ConnectionFailed,
-        $"The saved {Describe(kind)} cannot be decrypted; it may have been saved by another Windows user or on another computer. Sign in to the tunnel again.",
-        inner);
+    private static LocalMcpException CannotDecrypt(TunnelSecretKind kind, Exception? inner) =>
+        CoreText.Error(ErrorCode.ConnectionFailed, inner, "TunnelSecret.CannotDecrypt", Describe(kind));
 }

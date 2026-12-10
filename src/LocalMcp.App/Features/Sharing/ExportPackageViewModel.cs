@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LocalMcp.App.Localization;
 using LocalMcp.Core.Contracts;
+using LocalMcp.Core.Localization;
 using LocalMcp.Core.Workspace;
 
 namespace LocalMcp.App.Features.Sharing;
@@ -91,7 +92,7 @@ internal sealed partial class ExportPackageViewModel : ObservableObject
         }
         catch (Exception ex) when (ex is LocalMcpException or IOException or UnauthorizedAccessException)
         {
-            ErrorMessage = T.Format("Sharing.LoadFailed", ex.Message);
+            ErrorMessage = T.Format("Sharing.LoadFailed", CoreText.ForUser(ex));
         }
 
         ExportCommand.NotifyCanExecuteChanged();
@@ -136,7 +137,7 @@ internal sealed partial class ExportPackageViewModel : ObservableObject
         }
         catch (LocalMcpException ex)
         {
-            ErrorMessage = ex.Message;
+            ErrorMessage = CoreText.ForUser(ex);
         }
         finally
         {

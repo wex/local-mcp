@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using LocalMcp.Core.Contracts;
+using LocalMcp.Core.Localization;
 using Microsoft.Extensions.Logging;
 
 namespace LocalMcp.Core.Tunnels;
@@ -282,7 +283,7 @@ internal sealed partial class TunnelManager : ITunnelService, IAsyncDisposable
             Publish(new TunnelStatus(TunnelState.Error, options.Provider)
             {
                 Problem = TunnelProblem.SetupOutdated,
-                Detail = $"The Cloudflare tunnel routes to port {cf.Port}, but remote access uses port {remote.Port}. Set the tunnel up again.",
+                Detail = CoreText.Message("Tunnel.PortMismatch", cf.Port, remote.Port),
                 AgentPath = path,
             });
             return;
@@ -479,7 +480,7 @@ internal sealed partial class TunnelManager : ITunnelService, IAsyncDisposable
         }
         catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException)
         {
-            return new Outcome(new AgentEvent.Failed(TunnelProblem.AgentFailed, Redact(ex.Message, secret), Fatal: false), TimeSpan.Zero, "The agent could not be started.", Ended: false);
+            return new Outcome(new AgentEvent.Failed(TunnelProblem.AgentFailed, Redact(ex.Message, secret), Fatal: false), TimeSpan.Zero, CoreText.Message("Tunnel.AgentNotStarted"), Ended: false);
         }
 
         PublishFor(run, new TunnelStatus(TunnelState.Starting, run.Key.Provider) { AgentPath = run.Key.AgentPath });
@@ -538,7 +539,7 @@ internal sealed partial class TunnelManager : ITunnelService, IAsyncDisposable
 
                 var code = await process.Exited.WaitAsync(ct).ConfigureAwait(false);
                 var onlineFor = onlineAt is { } at ? _time.GetUtcNow() - at : TimeSpan.Zero;
-                return new Outcome(lastError, onlineFor, $"The agent stopped (exit code {code}).", Ended: false);
+                return new Outcome(lastError, onlineFor, CoreText.Message("Tunnel.AgentStopped", code), Ended: false);
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
             {

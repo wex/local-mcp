@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using LocalMcp.App.Features.Scripts;
 using LocalMcp.App.Localization;
 using LocalMcp.Core.Contracts;
+using LocalMcp.Core.Localization;
 
 namespace LocalMcp.App.Features.Activity;
 
@@ -141,7 +142,7 @@ internal sealed partial class ActivityViewModel : ObservableObject, IDisposable
         }
         catch (LocalMcpException ex)
         {
-            ErrorMessage = T.Format("Activity.ReadFailed", ex.Message);
+            ErrorMessage = T.Format("Activity.ReadFailed", CoreText.ForUser(ex));
             return;
         }
 

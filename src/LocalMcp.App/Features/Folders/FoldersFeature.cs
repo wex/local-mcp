@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using LocalMcp.App.Composition;
 using LocalMcp.App.Localization;
+using LocalMcp.Core.Localization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -29,7 +30,7 @@ internal sealed class FoldersFeature : IFeatureModule
         }
         catch (InvalidOperationException ex)
         {
-            return new TextBlock { Text = T.Format("Folders.Unavailable", ex.Message), TextWrapping = TextWrapping.Wrap };
+            return new TextBlock { Text = T.Format("Folders.Unavailable", CoreText.ForUser(ex)), TextWrapping = TextWrapping.Wrap };
         }
 
         var view = new FoldersView(viewModel);

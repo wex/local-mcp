@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LocalMcp.App.Localization;
 using LocalMcp.Core.Contracts;
+using LocalMcp.Core.Localization;
 using LocalMcp.Core.Workspace;
 
 namespace LocalMcp.App.Features.Sharing;
@@ -100,7 +101,7 @@ internal sealed partial class ImportPackageViewModel : ObservableObject
         }
         catch (Exception ex) when (ex is LocalMcpException or IOException or UnauthorizedAccessException)
         {
-            ErrorMessage = ex.Message;
+            ErrorMessage = CoreText.ForUser(ex);
         }
         finally
         {
@@ -147,7 +148,7 @@ internal sealed partial class ImportPackageViewModel : ObservableObject
         }
         catch (LocalMcpException ex)
         {
-            ErrorMessage = ex.Message;
+            ErrorMessage = CoreText.ForUser(ex);
         }
         finally
         {

@@ -4,6 +4,7 @@ using LocalMcp.App.Composition;
 using LocalMcp.App.Features.Profiles;
 using LocalMcp.App.Localization;
 using LocalMcp.Core.Contracts;
+using LocalMcp.Core.Localization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -35,7 +36,7 @@ internal sealed class WorkspaceFeature : IFeatureModule
         }
         catch (InvalidOperationException ex)
         {
-            return new TextBlock { Text = T.Format("Workspace.Unavailable", ex.Message), TextWrapping = TextWrapping.Wrap };
+            return new TextBlock { Text = T.Format("Workspace.Unavailable", CoreText.ForUser(ex)), TextWrapping = TextWrapping.Wrap };
         }
 
         var view = new WorkspaceView(viewModel);

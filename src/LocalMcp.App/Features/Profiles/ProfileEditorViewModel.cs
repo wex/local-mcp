@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LocalMcp.App.Localization;
 using LocalMcp.Core.Contracts;
+using LocalMcp.Core.Localization;
 
 namespace LocalMcp.App.Features.Profiles;
 
@@ -260,7 +261,7 @@ internal sealed partial class ProfileEditorViewModel : ObservableObject
         catch (LocalMcpException ex)
         {
             TestState = ConnectionTestState.Failed;
-            TestMessage = $"{ex.Code.ToWire()}: {ex.Message}";
+            TestMessage = $"{ex.Code.ToWire()}: {CoreText.ForUser(ex)}";
         }
         catch (OperationCanceledException)
         {
@@ -294,7 +295,7 @@ internal sealed partial class ProfileEditorViewModel : ObservableObject
         }
         catch (LocalMcpException ex)
         {
-            ErrorMessage = ex.Code == ErrorCode.Usage ? ex.Message : $"{ex.Code.ToWire()}: {ex.Message}";
+            ErrorMessage = ex.Code == ErrorCode.Usage ? CoreText.ForUser(ex) : $"{ex.Code.ToWire()}: {CoreText.ForUser(ex)}";
             return;
         }
 
@@ -313,7 +314,7 @@ internal sealed partial class ProfileEditorViewModel : ObservableObject
         }
         catch (LocalMcpException ex)
         {
-            ErrorMessage = T.Format("Profiles.PasswordNotStored", ex.Message);
+            ErrorMessage = T.Format("Profiles.PasswordNotStored", CoreText.ForUser(ex));
             return;
         }
 
@@ -341,7 +342,7 @@ internal sealed partial class ProfileEditorViewModel : ObservableObject
         }
         catch (LocalMcpException ex)
         {
-            ErrorMessage = T.Format("Profiles.ClientKeyPasswordNotStored", ex.Message);
+            ErrorMessage = T.Format("Profiles.ClientKeyPasswordNotStored", CoreText.ForUser(ex));
             return;
         }
 

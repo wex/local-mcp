@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LocalMcp.App.Localization;
 using LocalMcp.Core.Contracts;
+using LocalMcp.Core.Localization;
 
 namespace LocalMcp.App.Features.Profiles;
 
@@ -109,7 +110,7 @@ internal sealed partial class ProfilesViewModel : ObservableObject
         }
         catch (LocalMcpException ex)
         {
-            ErrorMessage = $"{ex.Code.ToWire()}: {ex.Message}";
+            ErrorMessage = $"{ex.Code.ToWire()}: {CoreText.ForUser(ex)}";
             return;
         }
 
@@ -153,7 +154,7 @@ internal sealed partial class ProfilesViewModel : ObservableObject
         {
             ErrorMessage = T.Format(
                 kind == SecretKind.ClientKeyPassword ? "Profiles.StoredClientKeyPasswordUnreadable" : "Profiles.StoredPasswordUnreadable",
-                ex.Message);
+                CoreText.ForUser(ex));
             return false;
         }
     }
@@ -193,7 +194,7 @@ internal sealed partial class ProfilesViewModel : ObservableObject
         }
         catch (LocalMcpException ex)
         {
-            ErrorMessage = $"{ex.Code.ToWire()}: {ex.Message}";
+            ErrorMessage = $"{ex.Code.ToWire()}: {CoreText.ForUser(ex)}";
         }
     }
 }

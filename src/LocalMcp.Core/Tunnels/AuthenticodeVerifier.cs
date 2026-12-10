@@ -1,7 +1,7 @@
-using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using System.Security.Cryptography.X509Certificates;
+using LocalMcp.Core.Localization;
 
 namespace LocalMcp.Core.Tunnels;
 
@@ -53,12 +53,12 @@ internal sealed class WinTrustVerifier(bool checkRevocation = true) : IAuthentic
         ArgumentException.ThrowIfNullOrEmpty(expectedSigner);
         if (!OperatingSystem.IsWindows())
         {
-            return SignatureCheck.Refused("Signatures can be checked only on Windows.");
+            return SignatureCheck.Refused(CoreText.Message("Signature.WindowsOnly"));
         }
 
         if (!File.Exists(path))
         {
-            return SignatureCheck.Refused($"{path} does not exist.");
+            return SignatureCheck.Refused(CoreText.Message("Signature.Missing", path));
         }
 
         return VerifyOnWindows(Path.GetFullPath(path), expectedSigner);
@@ -98,12 +98,12 @@ internal sealed class WinTrustVerifier(bool checkRevocation = true) : IAuthentic
             var signer = SignerName(data.StateData);
             if (signer is null)
             {
-                return SignatureCheck.Refused($"The signer of {path} could not be read.");
+                return SignatureCheck.Refused(CoreText.Message("Signature.SignerUnreadable", path));
             }
 
             return string.Equals(signer, expectedSigner, StringComparison.Ordinal)
                 ? SignatureCheck.Trusted(signer)
-                : SignatureCheck.Refused($"{path} is signed by \"{signer}\", not by \"{expectedSigner}\". It was not started.", signer);
+                : SignatureCheck.Refused(CoreText.Message("Signature.WrongSigner", path, signer, expectedSigner), signer);
         }
         finally
         {
@@ -150,12 +150,12 @@ internal sealed class WinTrustVerifier(bool checkRevocation = true) : IAuthentic
     [SupportedOSPlatform("windows")]
     private static string Describe(string path, int result) => result switch
     {
-        NativeMethods.TrustENoSignature => $"{path} has no Authenticode signature. It was not started.",
-        NativeMethods.TrustEBadDigest => $"{path} was changed after it was signed. It was not started.",
-        NativeMethods.CertERevoked => $"The certificate that signed {path} was revoked. It was not started.",
-        NativeMethods.CertEExpired => $"The signature of {path} is not valid (expired certificate). It was not started.",
-        NativeMethods.CertEUntrustedRoot => $"The signature of {path} does not chain to a trusted root. It was not started.",
-        NativeMethods.CertERevocationFailure => $"Whether the certificate that signed {path} was revoked could not be checked (no network?). It was not started.",
-        _ => string.Create(CultureInfo.InvariantCulture, $"The signature of {path} is not valid (0x{result:X8}). It was not started."),
+        NativeMethods.TrustENoSignature => CoreText.Message("Signature.None", path),
+        NativeMethods.TrustEBadDigest => CoreText.Message("Signature.Changed", path),
+        NativeMethods.CertERevoked => CoreText.Message("Signature.Revoked", path),
+        NativeMethods.CertEExpired => CoreText.Message("Signature.Expired", path),
+        NativeMethods.CertEUntrustedRoot => CoreText.Message("Signature.UntrustedRoot", path),
+        NativeMethods.CertERevocationFailure => CoreText.Message("Signature.RevocationUnknown", path),
+        _ => CoreText.Message("Signature.Invalid", path, result),
     };
 }

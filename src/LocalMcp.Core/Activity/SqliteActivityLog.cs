@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using LocalMcp.Core.Contracts;
+using LocalMcp.Core.Localization;
 using LocalMcp.Core.Runtime;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging;
@@ -126,7 +127,7 @@ public sealed partial class SqliteActivityLog : IActivityLog, IDisposable
         }
         catch (SqliteException ex)
         {
-            throw Failure("written", ex);
+            throw Failure("Activity.NotWritten", ex);
         }
         finally
         {
@@ -235,7 +236,7 @@ public sealed partial class SqliteActivityLog : IActivityLog, IDisposable
         }
         catch (SqliteException ex)
         {
-            throw Failure("read", ex);
+            throw Failure("Activity.NotRead", ex);
         }
     }
 
@@ -254,7 +255,7 @@ public sealed partial class SqliteActivityLog : IActivityLog, IDisposable
         }
         catch (SqliteException ex)
         {
-            throw Failure("pruned", ex);
+            throw Failure("Activity.NotPruned", ex);
         }
         finally
         {
@@ -316,17 +317,18 @@ public sealed partial class SqliteActivityLog : IActivityLog, IDisposable
     private static bool IsCorrupt(SqliteException ex) =>
         ex.SqliteErrorCode is SQLitePCL.raw.SQLITE_CORRUPT or SQLitePCL.raw.SQLITE_NOTADB;
 
-    private static LocalMcpException Failure(string verb, SqliteException ex)
+    /// <summary>The failure for <paramref name="message"/> (Activity.NotWritten and the like), with the reason in words.</summary>
+    private static LocalMcpException Failure(string message, SqliteException ex)
     {
         var reason = ex.SqliteErrorCode switch
         {
-            SQLitePCL.raw.SQLITE_BUSY or SQLitePCL.raw.SQLITE_LOCKED => "the database file is locked by another process",
-            SQLitePCL.raw.SQLITE_CORRUPT or SQLitePCL.raw.SQLITE_NOTADB => "the database file is corrupt",
-            SQLitePCL.raw.SQLITE_FULL => "the disk is full",
-            SQLitePCL.raw.SQLITE_READONLY or SQLitePCL.raw.SQLITE_CANTOPEN or SQLitePCL.raw.SQLITE_PERM => "the database file cannot be opened for writing",
-            _ => "SQLite error " + ex.SqliteErrorCode.ToString(CultureInfo.InvariantCulture),
+            SQLitePCL.raw.SQLITE_BUSY or SQLitePCL.raw.SQLITE_LOCKED => CoreText.Message("Activity.Locked"),
+            SQLitePCL.raw.SQLITE_CORRUPT or SQLitePCL.raw.SQLITE_NOTADB => CoreText.Message("Activity.Corrupt"),
+            SQLitePCL.raw.SQLITE_FULL => CoreText.Message("Activity.DiskFull"),
+            SQLitePCL.raw.SQLITE_READONLY or SQLitePCL.raw.SQLITE_CANTOPEN or SQLitePCL.raw.SQLITE_PERM => CoreText.Message("Activity.ReadOnly"),
+            _ => CoreText.Message("Activity.SqliteError", ex.SqliteErrorCode),
         };
-        return new LocalMcpException(ErrorCode.Internal, $"The activity log could not be {verb}: {reason}.", ex);
+        return CoreText.Error(ErrorCode.Internal, ex, message, reason);
     }
 
     private SqliteConnection Open()
@@ -375,7 +377,7 @@ public sealed partial class SqliteActivityLog : IActivityLog, IDisposable
         }
         catch (SqliteException ex)
         {
-            throw Failure("opened", ex);
+            throw Failure("Activity.NotOpened", ex);
         }
         finally
         {

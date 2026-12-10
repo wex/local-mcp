@@ -5,4 +5,379 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="LanguageName" xml:space="preserve"><value>suomi</value></data>
+  <data name="SettingsFile.CouldNotOpen" xml:space="preserve"><value>sitä ei voitu avata ({0})</value></data>
+  <data name="SettingsFile.NotJson" xml:space="preserve"><value>se ei ole kelvollista JSONia</value></data>
+  <data name="SettingsFile.NotJsonAtLine" xml:space="preserve"><value>se ei ole kelvollista JSONia (rivi {0})</value></data>
+  <data name="SettingsFile.Empty" xml:space="preserve"><value>se on tyhjä</value></data>
+  <data name="SettingsFile.NoSchemaVersion" xml:space="preserve"><value>siitä puuttuu schemaVersion</value></data>
+  <data name="SettingsFile.Newer" xml:space="preserve"><value>sen on kirjoittanut uudempi local-mcp-versio (skeemaversio {0}, tämä versio lukee versiota {1})</value></data>
+  <data name="SettingsFile.InvalidValues" xml:space="preserve"><value>siinä on virheellisiä arvoja: {0}</value></data>
+  <data name="SecureFile.CouldNotOpen" xml:space="preserve"><value>sitä ei voitu avata</value></data>
+  <data name="SecureFile.NotValid" xml:space="preserve"><value>se ei ole kelvollinen</value></data>
+  <data name="SecureFile.Newer" xml:space="preserve"><value>sen on kirjoittanut uudempi local-mcp-versio (skeemaversio {0})</value></data>
+  <data name="SecureFile.CannotDecrypt" xml:space="preserve"><value>sen salausta ei voi purkaa (se voi olla toisen Windows-käyttäjän tai toisen koneen)</value></data>
+  <data name="Settings.PortRange" xml:space="preserve"><value>Portin on oltava väliltä {0}–{1}.</value></data>
+  <data name="Settings.IdleTimeoutRange" xml:space="preserve"><value>Joutoajan on oltava 1 minuutin ja 24 tunnin väliltä.</value></data>
+  <data name="Http.FileProblem" xml:space="preserve"><value>HTTP-asetustiedostoa '{0}' ei voi käyttää, joten HTTP on pois päältä: {1}. Tiedostoa ei ole muutettu; korjaa tai siirrä se ja tallenna sitten uudelleen.</value></data>
+  <data name="Http.FileUnusable" xml:space="preserve"><value>HTTP-asetustiedostoa '{0}' ei voi käyttää: {1}. Tiedostoa ei ole muutettu; korjaa tai siirrä se ja tallenna sitten uudelleen.</value></data>
+  <data name="Http.FileNotSaved" xml:space="preserve"><value>HTTP-asetustiedostoa '{0}' ei voitu tallentaa: {1}</value></data>
+  <data name="Remote.MaxFailedAuthRange" xml:space="preserve"><value>Epäonnistuneiden kirjautumisten määrän ennen lukitusta on oltava väliltä {0}–{1}.</value></data>
+  <data name="Remote.FailedAuthWindowRange" xml:space="preserve"><value>Epäonnistuneiden kirjautumisten laskentajakson on oltava 10 sekunnin ja 1 tunnin väliltä.</value></data>
+  <data name="Remote.LockDurationRange" xml:space="preserve"><value>Lukituksen keston on oltava 1 minuutin ja 24 tunnin väliltä.</value></data>
+  <data name="Remote.RedirectHostsMissing" xml:space="preserve"><value>Lisättyjen paluuosoitteen palvelinten luettelo puuttuu.</value></data>
+  <data name="Remote.TooManyRedirectHosts" xml:space="preserve"><value>Paluuosoitteen palvelimia voi lisätä enintään {0}.</value></data>
+  <data name="Remote.BadRedirectHost" xml:space="preserve"><value>'{0}' ei kelpaa paluuosoitteen palvelimeksi: kirjoita palvelimen nimi, esimerkiksi login.example.com, ilman https://-alkua, porttia ja polkua.</value></data>
+  <data name="Remote.DuplicateRedirectHost" xml:space="preserve"><value>Kukin paluuosoitteen palvelin saa olla luettelossa vain kerran.</value></data>
+  <data name="Remote.PublicUrlInvalid" xml:space="preserve"><value>Julkisen osoitteen on oltava https://-osoite ilman polkua, esimerkiksi https://my-tunnel.example.com.</value></data>
+  <data name="Remote.PublicUrlRequired" xml:space="preserve"><value>Anna tunnelin julkinen osoite ennen kuin kytket etäyhteyden päälle.</value></data>
+  <data name="Remote.HostRewritesMissing" xml:space="preserve"><value>Sallittujen Host-arvojen luettelo puuttuu.</value></data>
+  <data name="Remote.BadHostRewrite" xml:space="preserve"><value>'{0}' ei ole palvelimen nimi, jonka perässä voi olla portti, esimerkiksi localhost:47822.</value></data>
+  <data name="Remote.FileProblem" xml:space="preserve"><value>Etäyhteyden asetustiedostoa '{0}' ei voi käyttää, joten etäyhteys on pois päältä: {1}. Tiedostoa ei ole muutettu; korjaa tai siirrä se ja tallenna sitten uudelleen.</value></data>
+  <data name="Remote.FileUnusable" xml:space="preserve"><value>Etäyhteyden asetustiedostoa '{0}' ei voi käyttää: {1}. Tiedostoa ei ole muutettu; korjaa tai siirrä se ja tallenna sitten uudelleen.</value></data>
+  <data name="Remote.FileNotSaved" xml:space="preserve"><value>Etäyhteyden asetustiedostoa '{0}' ei voitu tallentaa: {1}</value></data>
+  <data name="Label.Empty" xml:space="preserve"><value>Anna asiakkaalle nimi.</value></data>
+  <data name="Label.TooLong" xml:space="preserve"><value>Nimessä voi olla enintään {0} merkkiä.</value></data>
+  <data name="Label.BadCharacters" xml:space="preserve"><value>Käytä nimessä vain kirjaimia A–Z, numeroita sekä merkkejä '.', '_' ja '-', esimerkiksi vscode tai my-agent.</value></data>
+  <data name="Tokens.LabelTaken" xml:space="preserve"><value>Asiakkaalla '{0}' on jo tunnus. Peru se ensin tai käytä toista nimeä.</value></data>
+  <data name="Tokens.FileUnusable" xml:space="preserve"><value>Asiakastunnusten tiedostoa '{0}' ei voi käyttää: {1}. Tiedostoa ei ole muutettu, ja HTTP-asiakkaat torjutaan; siirrä tiedosto pois ja luo uudet tunnukset.</value></data>
+  <data name="Tokens.FileNotSaved" xml:space="preserve"><value>Asiakastunnusten tiedostoa '{0}' ei voitu tallentaa: {1}</value></data>
+  <data name="Tokens.InvalidEntry" xml:space="preserve"><value>siinä on virheellinen tunnus</value></data>
+  <data name="Tokens.WrongFile" xml:space="preserve"><value>se ei ole tämän version asiakastunnustiedosto</value></data>
+  <data name="OAuth.FileUnusable" xml:space="preserve"><value>OAuth-valtuutusten tiedostoa '{0}' ei voi käyttää: {1}. Tiedostoa ei ole muutettu, ja OAuth-asiakkaat torjutaan; siirrä tiedosto pois ja yhdistä asiakkaat uudelleen.</value></data>
+  <data name="OAuth.FileNotSaved" xml:space="preserve"><value>OAuth-valtuutusten tiedostoa '{0}' ei voitu tallentaa: {1}</value></data>
+  <data name="OAuth.InvalidEntry" xml:space="preserve"><value>siinä on virheellinen merkintä</value></data>
+  <data name="OAuth.WrongFile" xml:space="preserve"><value>se ei ole tämän version OAuth-valtuutustiedosto</value></data>
+  <data name="OAuth.RedirectNotAllowed" xml:space="preserve"><value>Paluuosoite ei ole palvelimella, jolle local-mcp lähettää valtuutuskoodeja ({0}).</value></data>
+  <data name="OAuth.PoliciesUnavailable" xml:space="preserve"><value>Asiakkaiden käytännöt eivät ole käytettävissä, joten asiakasta ei voi hyväksyä.</value></data>
+  <data name="OAuth.RegistrationExpired" xml:space="preserve"><value>Asiakkaan rekisteröinti on vanhentunut. Yhdistä se uudelleen.</value></data>
+  <data name="Policy.ProfileNameMissing" xml:space="preserve"><value>Jokaisella sallitulla profiililla on oltava nimi.</value></data>
+  <data name="Policy.RowCap" xml:space="preserve"><value>Rivirajan on oltava positiivinen luku.</value></data>
+  <data name="Policy.SizeCap" xml:space="preserve"><value>Kokorajan on oltava positiivinen määrä tavuja.</value></data>
+  <data name="Policy.TimeCap" xml:space="preserve"><value>Aikarajan on oltava 1 sekunnin ja 1 tunnin väliltä.</value></data>
+  <data name="Policy.NoClientId" xml:space="preserve"><value>Asiakkaan käytäntö tarvitsee asiakkaan tunnisteen.</value></data>
+  <data name="Policy.FileProblem" xml:space="preserve"><value>Asiakkaiden käytäntötiedostoa '{0}' ei voi käyttää, joten etäasiakkaille ei sallita mitään: {1}. Tiedostoa ei ole muutettu; korjaa tai siirrä se ja tallenna sitten uudelleen.</value></data>
+  <data name="Policy.FileUnusable" xml:space="preserve"><value>Asiakkaiden käytäntötiedostoa '{0}' ei voi käyttää: {1}. Tiedostoa ei ole muutettu; korjaa tai siirrä se ja tallenna sitten uudelleen.</value></data>
+  <data name="Policy.FileNotSaved" xml:space="preserve"><value>Asiakkaiden käytäntötiedostoa '{0}' ei voitu tallentaa: {1}</value></data>
+  <data name="Policy.NoPrincipalId" xml:space="preserve"><value>siinä on asiakas, jolta puuttuu principalId</value></data>
+  <data name="Policy.BadTimeCap" xml:space="preserve"><value>siinä on virheellinen aikaraja asiakkaalle {0}</value></data>
+  <data name="Policy.BadValues" xml:space="preserve"><value>siinä on virheellisiä arvoja asiakkaalle {0}: {1}</value></data>
+  <data name="Policy.Twice" xml:space="preserve"><value>siinä on asiakas {0} kahdesti</value></data>
+  <data name="Tunnel.UnknownProvider" xml:space="preserve"><value>Tunnelin tarjoaja on tuntematon.</value></data>
+  <data name="Tunnel.PathNotExe" xml:space="preserve"><value>Ohjelman {0} polun on oltava täydellinen polku .exe-tiedostoon.</value></data>
+  <data name="Tunnel.BadNgrokDomain" xml:space="preserve"><value>ngrok-verkkotunnuksen on oltava palvelimen nimi, esimerkiksi example.ngrok-free.app, ilman https://-alkua ja polkua.</value></data>
+  <data name="Tunnel.BadCloudflareHost" xml:space="preserve"><value>Cloudflaren palvelimen nimen on oltava palvelimen nimi, esimerkiksi mcp.example.com.</value></data>
+  <data name="Tunnel.CloudflareIncomplete" xml:space="preserve"><value>Cloudflare-tunnelin asetukset ovat puutteelliset; luo tunneli uudelleen.</value></data>
+  <data name="Tunnel.CloudflarePortRange" xml:space="preserve"><value>Cloudflare-tunnelin portin on oltava väliltä {0}–{1}.</value></data>
+  <data name="Tunnel.FileProblem" xml:space="preserve"><value>Tunnelin asetustiedostoa '{0}' ei voi käyttää, joten sovellus ei aja tunnelia: {1}. Tiedostoa ei ole muutettu; korjaa tai siirrä se ja tallenna sitten uudelleen.</value></data>
+  <data name="Tunnel.FileUnusable" xml:space="preserve"><value>Tunnelin asetustiedostoa '{0}' ei voi käyttää: {1}. Tiedostoa ei ole muutettu; korjaa tai siirrä se ja tallenna sitten uudelleen.</value></data>
+  <data name="Tunnel.FileNotSaved" xml:space="preserve"><value>Tunnelin asetustiedostoa '{0}' ei voitu tallentaa: {1}</value></data>
+  <data name="Tunnel.FileUnknownProvider" xml:space="preserve"><value>siinä on tuntematon tunnelin tarjoaja</value></data>
+  <data name="Tunnel.PortMismatch" xml:space="preserve"><value>Cloudflare-tunneli ohjaa porttiin {0}, mutta etäyhteys käyttää porttia {1}. Luo tunneli uudelleen.</value></data>
+  <data name="Tunnel.AgentNotStarted" xml:space="preserve"><value>Tunneliohjelmaa ei voitu käynnistää.</value></data>
+  <data name="Tunnel.AgentStopped" xml:space="preserve"><value>Tunneliohjelma pysähtyi (paluukoodi {0}).</value></data>
+  <data name="Tunnel.NotStarted" xml:space="preserve"><value>Ohjelmaa {0} ei voitu käynnistää.</value></data>
+  <data name="Tunnel.NotStartedBecause" xml:space="preserve"><value>Ohjelmaa {0} ei voitu käynnistää: {1}</value></data>
+  <data name="Tunnel.NoJobObject" xml:space="preserve"><value>Ohjelmaa {0} ei voitu liittää työobjektiin (job object): {1}</value></data>
+  <data name="Tunnel.JobObjectNotCreated" xml:space="preserve"><value>Työobjektia (job object) ei voitu luoda: {0}</value></data>
+  <data name="Tunnel.JobObjectNotSetUp" xml:space="preserve"><value>Työobjektin (job object) asetuksia ei voitu tehdä: {0}</value></data>
+  <data name="Tunnel.AgentNotFound" xml:space="preserve"><value>Ohjelmaa {0} ei löytynyt.</value></data>
+  <data name="Tunnel.EnterCloudflareHost" xml:space="preserve"><value>Kirjoita palvelimen nimi Cloudflaressa olevasta verkkotunnuksestasi, esimerkiksi mcp.example.com.</value></data>
+  <data name="Tunnel.PasteApiToken" xml:space="preserve"><value>Liitä ensin Cloudflaren API-tunnus.</value></data>
+  <data name="Signature.WindowsOnly" xml:space="preserve"><value>Allekirjoituksia voi tarkistaa vain Windowsissa.</value></data>
+  <data name="Signature.Missing" xml:space="preserve"><value>Tiedostoa {0} ei ole.</value></data>
+  <data name="Signature.SignerUnreadable" xml:space="preserve"><value>Tiedoston {0} allekirjoittajaa ei voitu lukea.</value></data>
+  <data name="Signature.WrongSigner" xml:space="preserve"><value>Tiedoston {0} on allekirjoittanut "{1}", ei "{2}". Sitä ei käynnistetty.</value></data>
+  <data name="Signature.None" xml:space="preserve"><value>Tiedostossa {0} ei ole Authenticode-allekirjoitusta. Sitä ei käynnistetty.</value></data>
+  <data name="Signature.Changed" xml:space="preserve"><value>Tiedostoa {0} on muutettu allekirjoittamisen jälkeen. Sitä ei käynnistetty.</value></data>
+  <data name="Signature.Revoked" xml:space="preserve"><value>Tiedoston {0} allekirjoittanut varmenne on mitätöity. Tiedostoa ei käynnistetty.</value></data>
+  <data name="Signature.Expired" xml:space="preserve"><value>Tiedoston {0} allekirjoitus ei ole kelvollinen (varmenne on vanhentunut). Tiedostoa ei käynnistetty.</value></data>
+  <data name="Signature.UntrustedRoot" xml:space="preserve"><value>Tiedoston {0} allekirjoitus ei johda luotettuun päävarmenteeseen. Tiedostoa ei käynnistetty.</value></data>
+  <data name="Signature.RevocationUnknown" xml:space="preserve"><value>Tiedoston {0} allekirjoittaneen varmenteen mitätöintiä ei voitu tarkistaa (ei verkkoyhteyttä?). Tiedostoa ei käynnistetty.</value></data>
+  <data name="Signature.Invalid" xml:space="preserve"><value>Tiedoston {0} allekirjoitus ei ole kelvollinen (0x{1:X8}). Tiedostoa ei käynnistetty.</value></data>
+  <data name="TunnelSecret.Ngrok" xml:space="preserve"><value>ngrokin authtoken</value></data>
+  <data name="TunnelSecret.Cloudflare" xml:space="preserve"><value>Cloudflare-tunnelin tunnus</value></data>
+  <data name="TunnelSecret.Other" xml:space="preserve"><value>tunnelin tunnus</value></data>
+  <data name="TunnelSecret.NotRead" xml:space="preserve"><value>Tallennettu {0} ei ole luettavissa: {1}</value></data>
+  <data name="TunnelSecret.PasteFirst" xml:space="preserve"><value>Liitä ensin {0}.</value></data>
+  <data name="TunnelSecret.LineBreaks" xml:space="preserve"><value>Teksti ei näytä tunnukselta ({0}): liitä se uudelleen ilman rivinvaihtoja.</value></data>
+  <data name="TunnelSecret.NotSaved" xml:space="preserve"><value>Tunnusta ei voitu tallentaa ({0}): {1}</value></data>
+  <data name="TunnelSecret.NotRemoved" xml:space="preserve"><value>Tallennettu {0} jäi poistamatta: {1}</value></data>
+  <data name="TunnelSecret.CannotDecrypt" xml:space="preserve"><value>Tallennetun tunnuksen ({0}) salausta ei voi purkaa; sen on ehkä tallentanut toinen Windows-käyttäjä tai se on tallennettu toisella koneella. Kirjaudu tunneliin uudelleen.</value></data>
+  <data name="Cloudflare.StepLookUpDomain" xml:space="preserve"><value>verkkotunnuksen haku</value></data>
+  <data name="Cloudflare.StepListTunnels" xml:space="preserve"><value>tunnelien haku</value></data>
+  <data name="Cloudflare.StepCreateTunnel" xml:space="preserve"><value>tunnelin luonti</value></data>
+  <data name="Cloudflare.StepGetToken" xml:space="preserve"><value>tunnelin tunnuksen haku</value></data>
+  <data name="Cloudflare.StepSetRoute" xml:space="preserve"><value>tunnelin reitin asetus</value></data>
+  <data name="Cloudflare.StepReadDns" xml:space="preserve"><value>DNS-tietueiden luku</value></data>
+  <data name="Cloudflare.StepAddDns" xml:space="preserve"><value>DNS-tietueen lisäys</value></data>
+  <data name="Cloudflare.Unreachable" xml:space="preserve"><value>Cloudflareen ei saatu yhteyttä (vaihe: {0}): {1}</value></data>
+  <data name="Cloudflare.NoAnswer" xml:space="preserve"><value>Cloudflare ei vastannut ajoissa (vaihe: {0}).</value></data>
+  <data name="Cloudflare.Refused" xml:space="preserve"><value>Cloudflare kieltäytyi (vaihe: {0}, HTTP {1}).</value></data>
+  <data name="Cloudflare.RefusedWithReasons" xml:space="preserve"><value>Cloudflare kieltäytyi (vaihe: {0}, HTTP {1}): {2}</value></data>
+  <data name="Cloudflare.TokenHint" xml:space="preserve"><value>{0} Tarkista, että API-tunnus on voimassa ja että sillä on tälle verkkotunnukselle oikeudet Cloudflare Tunnel Edit, DNS Edit ja Zone Read.</value></data>
+  <data name="Cloudflare.NotUnderstood" xml:space="preserve"><value>Cloudflaren vastausta ei ymmärretty (vaihe: {0}).</value></data>
+  <data name="Cloudflare.NoZone" xml:space="preserve"><value>Tällä API-tunnuksella ei löytynyt Cloudflaresta verkkotunnusta (zone) nimelle {0}. Verkkotunnuksen on oltava Cloudflaressa, ja tunnuksella on oltava sille oikeudet Zone Read, DNS Edit ja Cloudflare Tunnel Edit.</value></data>
+  <data name="Cloudflare.DnsTaken" xml:space="preserve"><value>Nimellä {0} on jo DNS-tietue Cloudflaressa. local-mcp ei muuta olemassa olevia tietueita: poista se Cloudflaren hallintapaneelissa tai valitse toinen palvelimen nimi.</value></data>
+  <data name="Download.HashMismatch" xml:space="preserve"><value>Ladattu cloudflared ei vastaa julkaisun ilmoittamaa SHA-256-tarkistussummaa. Se poistettiin.</value></data>
+  <data name="Download.SignatureFailed" xml:space="preserve"><value>Ladattu cloudflared ei läpäissyt allekirjoituksen tarkistusta, ja se poistettiin: {0}</value></data>
+  <data name="Download.NotSaved" xml:space="preserve"><value>cloudflaredia ei voitu tallentaa kansioon {0}: {1}</value></data>
+  <data name="Download.GitHubStatus" xml:space="preserve"><value>GitHub vastasi koodilla {0}, kun siltä kysyttiin cloudflaredin uusinta julkaisua. Yritä myöhemmin uudelleen.</value></data>
+  <data name="Download.GitHubUnreachable" xml:space="preserve"><value>GitHubiin ei saatu yhteyttä cloudflaredin lataamiseksi: {0}</value></data>
+  <data name="Download.ReleaseNotUnderstood" xml:space="preserve"><value>GitHubin kuvausta cloudflaredin julkaisusta ei ymmärretty.</value></data>
+  <data name="Download.NoAsset" xml:space="preserve"><value>cloudflaredin uusimmassa julkaisussa ei ole tiedostoa {0}.</value></data>
+  <data name="Download.WrongSite" xml:space="preserve"><value>cloudflaredin lataus ei ole osoitteessa github.com/cloudflare/cloudflared, joten sitä ei ladattu.</value></data>
+  <data name="Download.TooLarge" xml:space="preserve"><value>cloudflaredin lataus on odotettua suurempi, joten sitä ei ladattu.</value></data>
+  <data name="Download.TwoHashes" xml:space="preserve"><value>cloudflaredin julkaisussa on kaksi eri SHA-256-tarkistussummaa, joten sitä ei ladattu.</value></data>
+  <data name="Download.Failed" xml:space="preserve"><value>cloudflaredia ei voitu ladata: {0}</value></data>
+  <data name="Download.GitHubStatusDownloading" xml:space="preserve"><value>GitHub vastasi koodilla {0} cloudflaredia ladattaessa.</value></data>
+  <data name="Download.Stopped" xml:space="preserve"><value>cloudflaredin lataus on odotettua suurempi, ja se keskeytettiin.</value></data>
+  <data name="WorkspaceSettings.MemoryRange" xml:space="preserve"><value>Muistirajan on oltava vähintään {0} ja enintään tämän koneen muistin määrä ({1}).</value></data>
+  <data name="WorkspaceSettings.ThreadsRange" xml:space="preserve"><value>Säikeitä on oltava 1–{0} (loogisten suorittimien määrä).</value></data>
+  <data name="WorkspaceSettings.SizeCapMin" xml:space="preserve"><value>Työtilan kokorajan on oltava vähintään {0}.</value></data>
+  <data name="WorkspaceSettings.SavedSizeCapMin" xml:space="preserve"><value>Tallennettujen työtilojen kokorajan on oltava vähintään {0}.</value></data>
+  <data name="WorkspaceSettings.QueryLimitsMissing" xml:space="preserve"><value>workspace_query-rajat puuttuvat.</value></data>
+  <data name="WorkspaceSettings.QueryRows" xml:space="preserve"><value>workspace_query-rivirajan on oltava positiivinen.</value></data>
+  <data name="WorkspaceSettings.QuerySize" xml:space="preserve"><value>workspace_query-kokorajan on oltava positiivinen.</value></data>
+  <data name="WorkspaceSettings.QueryTimeout" xml:space="preserve"><value>workspace_query-aikarajan on oltava positiivinen ja enintään 24 vuorokautta.</value></data>
+  <data name="WorkspaceSettings.FileTimeout" xml:space="preserve"><value>Tuonnin ja viennin aikarajan on oltava positiivinen ja enintään 24 vuorokautta.</value></data>
+  <data name="WorkspaceSettings.FileProblem" xml:space="preserve"><value>Työtilan asetustiedostoa '{0}' ei voi käyttää, joten käytössä ovat oletusarvot: {1}. Tiedostoa ei ole muutettu; korjaa tai siirrä se ja tallenna sitten uudelleen.</value></data>
+  <data name="WorkspaceSettings.FileUnusable" xml:space="preserve"><value>Työtilan asetustiedostoa '{0}' ei voi käyttää: {1}. Tiedostoa ei ole muutettu; korjaa tai siirrä se ja tallenna sitten uudelleen.</value></data>
+  <data name="WorkspaceSettings.FileNotSaved" xml:space="preserve"><value>Työtilan asetustiedostoa '{0}' ei voitu tallentaa: {1}</value></data>
+  <data name="WorkspaceSettings.Lowered" xml:space="preserve"><value>Osa tallennetuista arvoista oli suurempia kuin tämä kone sallii, ja niitä on pienennetty tässä: {0}.</value></data>
+  <data name="WorkspaceSettings.LoweredMemory" xml:space="preserve"><value>muistiraja {0}</value></data>
+  <data name="WorkspaceSettings.LoweredThreads" xml:space="preserve"><value>säikeet {0}</value></data>
+  <data name="SavedWorkspace.NameRule" xml:space="preserve"><value>Käytä 1–{0} kirjainta, numeroa, pistettä, alaviivaa tai yhdysmerkkiä; nimen on alettava kirjaimella tai numerolla, eikä se saa päättyä pisteeseen (esimerkiksi 'myynti_2026').</value></data>
+  <data name="SavedWorkspace.BadFileName" xml:space="preserve"><value>Nimi ei kelpaa, joten agentit eivät voi käyttää työtilaa. Nimeä se uudelleen. {0}</value></data>
+  <data name="SavedWorkspace.BadName" xml:space="preserve"><value>'{0}' ei kelpaa tallennetun työtilan nimeksi. {1}</value></data>
+  <data name="SavedWorkspace.NotDeleted" xml:space="preserve"><value>Tallennettua työtilaa '{0}' ei voitu poistaa: {1}</value></data>
+  <data name="SavedWorkspace.NameTaken" xml:space="preserve"><value>Tallennettu työtila nimeltä '{0}' on jo olemassa.</value></data>
+  <data name="SavedWorkspace.NotRenamed" xml:space="preserve"><value>Tallennettua työtilaa '{0}' ei voitu nimetä uudelleen: {1}</value></data>
+  <data name="SavedWorkspace.Busy" xml:space="preserve"><value>Toinen istunto tallentaa tai avaa tallennettua työtilaa '{0}'; yritä myöhemmin uudelleen.</value></data>
+  <data name="SavedWorkspace.NotFound" xml:space="preserve"><value>Tallennettua työtilaa nimeltä '{0}' ei ole.</value></data>
+  <data name="SavedWorkspace.InUse" xml:space="preserve"><value>Tallennus tai avaus käyttää sitä juuri nyt.</value></data>
+  <data name="SavedWorkspace.NotDuckDb" xml:space="preserve"><value>Sitä ei voitu lukea DuckDB-tietokantana: {0}</value></data>
+  <data name="DuckDbFile.NotRead" xml:space="preserve"><value>Tiedostoa '{0}' ei voitu lukea.</value></data>
+  <data name="DuckDbFile.NotDuckDb" xml:space="preserve"><value>'{0}' ei ole DuckDB-tietokantatiedosto.</value></data>
+  <data name="DuckDbFile.Newer" xml:space="preserve"><value>Tiedoston '{0}' on kirjoittanut uudempi DuckDB-versio ({1}tallennusmuodon versio {2}). local-mcp lukee DuckDB:n tallennusmuodon versioita {3}–{4} (DuckDB 0.10–1.5). Tallenna tiedot uudelleen vanhemmalla DuckDB:llä tai Parquet-muodossa ja käytä workspace_import-työkalua.</value></data>
+  <data name="DuckDbFile.Older" xml:space="preserve"><value>Tiedoston '{0}' on kirjoittanut DuckDB:n versiota 0.10 vanhempi versio (tallennusmuodon versio {1}), jota local-mcp ei osaa lukea. Avaa se DuckDB:n versiolla 0.10 tai uudemmalla ja tallenna uudelleen.</value></data>
+  <data name="Profile.NoId" xml:space="preserve"><value>Profiililla ei ole tunnistetta.</value></data>
+  <data name="Profile.BadName" xml:space="preserve"><value>Profiilin nimessä on oltava 1–{0} merkkiä, ja siinä saa käyttää vain kirjaimia A–Z ja a–z, numeroita sekä merkkejä '.', '_' ja '-'.</value></data>
+  <data name="Profile.UnknownKind" xml:space="preserve"><value>Profiilin tietokannan tyyppi on tuntematon.</value></data>
+  <data name="Profile.UnknownWriteMode" xml:space="preserve"><value>Profiilin kirjoitustila on tuntematon.</value></data>
+  <data name="Profile.ConnectionStringEmpty" xml:space="preserve"><value>Yhteysmerkkijono on tyhjä.</value></data>
+  <data name="Profile.ConnectionStringNotPairs" xml:space="preserve"><value>Yhteysmerkkijono ei ole kelvollinen {0}-yhteysmerkkijono: sen on oltava luettelo Avain=Arvo-pareja, jotka on erotettu merkillä ';'.</value></data>
+  <data name="Profile.EmbeddedPassword" xml:space="preserve"><value>Yhteysmerkkijonossa näyttää olevan salasana toisen asetuksen sisällä. Liitä koko osoite tai yhteysmerkkijono uudelleen, jotta salasana voidaan erottaa siitä.</value></data>
+  <data name="Profile.ContainsSecret" xml:space="preserve"><value>Yhteysmerkkijonossa on {0}. Salasanoja ei säilytetä yhteysmerkkijonossa: kirjoita se omaan salasanakenttäänsä, niin se tallennetaan salattuna.</value></data>
+  <data name="Profile.SecretPassword" xml:space="preserve"><value>salasana</value></data>
+  <data name="Profile.SecretSslPassword" xml:space="preserve"><value>asiakasvarmenteen avaimen salasana (SSL Password)</value></data>
+  <data name="Profile.SecretCertificatePassword" xml:space="preserve"><value>asiakasvarmenteen avaimen salasana (CertificatePassword)</value></data>
+  <data name="Profile.QueryLimitsMissing" xml:space="preserve"><value>Kyselyn rajat puuttuvat.</value></data>
+  <data name="Profile.QueryLimitsPositive" xml:space="preserve"><value>Kyselyn rivi- ja tavurajojen on oltava positiivisia.</value></data>
+  <data name="Profile.LoadLimitsMissing" xml:space="preserve"><value>Työtilaan latauksen rajat puuttuvat.</value></data>
+  <data name="Profile.LoadLimitsPositive" xml:space="preserve"><value>Työtilaan latauksen rivi- ja tavurajojen on oltava positiivisia (rivirajan voi jättää pois).</value></data>
+  <data name="Profile.QueryTimeoutRange" xml:space="preserve"><value>Kyselyn aikarajan on oltava positiivinen ja enintään 24 vuorokautta.</value></data>
+  <data name="Profile.LoadTimeoutRange" xml:space="preserve"><value>Työtilaan latauksen aikarajan on oltava positiivinen ja enintään 24 vuorokautta.</value></data>
+  <data name="Profile.DriverRefused" xml:space="preserve"><value>Yhteysmerkkijono ei kelpaa tietokannalle {0}: siinä on asetus, jota ajuri ei tunne, tai väärän tyyppinen arvo.</value></data>
+  <data name="Profile.KindUnknown" xml:space="preserve"><value>tietokanta</value></data>
+  <data name="Profile.NameTaken" xml:space="preserve"><value>Profiili nimeltä '{0}' on jo olemassa.</value></data>
+  <data name="Profile.FileUnusable" xml:space="preserve"><value>Profiilitiedostoa '{0}' ei voi käyttää: {1}. Tiedostoa ei ole muutettu; korjaa tai siirrä se ja yritä sitten uudelleen.</value></data>
+  <data name="Profile.FileNotSaved" xml:space="preserve"><value>Profiilitiedostoa '{0}' ei voitu tallentaa: {1}</value></data>
+  <data name="StoreFile.CouldNotOpen" xml:space="preserve"><value>sitä ei voitu avata</value></data>
+  <data name="StoreFile.NotJson" xml:space="preserve"><value>se ei ole kelvollista JSONia</value></data>
+  <data name="StoreFile.NotJsonAtLine" xml:space="preserve"><value>se ei ole kelvollista JSONia (rivi {0})</value></data>
+  <data name="StoreFile.Empty" xml:space="preserve"><value>se on tyhjä</value></data>
+  <data name="StoreFile.NoSchemaVersion" xml:space="preserve"><value>siitä puuttuu schemaVersion</value></data>
+  <data name="StoreFile.Newer" xml:space="preserve"><value>sen on kirjoittanut uudempi local-mcp-versio (skeemaversio {0}, tämä versio lukee versiota {1})</value></data>
+  <data name="Profile.EntryNull" xml:space="preserve"><value>profiili {0} on tyhjä (null)</value></data>
+  <data name="Profile.EntryMissing" xml:space="preserve"><value>profiililta {0} puuttuu '{1}'</value></data>
+  <data name="Profile.EntryInvalid" xml:space="preserve"><value>profiili {0} on virheellinen: {1}</value></data>
+  <data name="Profile.EntrySameId" xml:space="preserve"><value>profiililla {0} on sama tunniste kuin aiemmalla profiililla</value></data>
+  <data name="Profile.EntrySameName" xml:space="preserve"><value>profiililla {0} on sama nimi kuin aiemmalla profiililla ('{1}')</value></data>
+  <data name="Secret.Password" xml:space="preserve"><value>salasana</value></data>
+  <data name="Secret.ClientKeyPassword" xml:space="preserve"><value>asiakasvarmenteen avaimen salasana</value></data>
+  <data name="Secret.NotSaved" xml:space="preserve"><value>Profiilin {1} {0} ei tallentunut: {2}</value></data>
+  <data name="Secret.NotRead" xml:space="preserve"><value>Profiilin {1} tallennettu {0} ei ole luettavissa: {2}</value></data>
+  <data name="Secret.NotRemoved" xml:space="preserve"><value>Profiilin {1} tallennettu {0} jäi poistamatta: {2}</value></data>
+  <data name="Secret.CannotDecrypt" xml:space="preserve"><value>Profiilin {1} tallennetun tiedon ({0}) salausta ei voi purkaa; sen on ehkä tallentanut toinen Windows-käyttäjä tai se on tallennettu toisella koneella. Kirjoita {0} uudelleen sovelluksessa.</value></data>
+  <data name="Split.UnknownKind" xml:space="preserve"><value>Tuntematon tietokannan tyyppi.</value></data>
+  <data name="Split.Empty" xml:space="preserve"><value>Liitä yhteysmerkkijono tai osoite (URL).</value></data>
+  <data name="Split.UnknownScheme" xml:space="preserve"><value>local-mcp ei tunne osoitteen skeemaa. Käytä skeemaa {0} tai yhteysmerkkijonoa.</value></data>
+  <data name="Split.SchemesPostgres" xml:space="preserve"><value>postgres://, postgresql:// tai pg://</value></data>
+  <data name="Split.SchemesMySql" xml:space="preserve"><value>mysql://, mariadb:// tai my://</value></data>
+  <data name="Split.SchemesSqlite" xml:space="preserve"><value>sqlite: tai file:</value></data>
+  <data name="Split.WrongKind" xml:space="preserve"><value>Tämä on {0}-osoite, mutta profiilin tietokannan tyyppi on {1}.</value></data>
+  <data name="Split.Malformed" xml:space="preserve"><value>Osoitetta ei voitu lukea: {0}. Käyttäjänimessä tai salasanassa olevat merkit kuten / ? # @ : on koodattava prosenttimerkinnällä (esimerkiksi %2F merkille /).</value></data>
+  <data name="Split.MustStartWith" xml:space="preserve"><value>sen on alettava tekstillä {0}</value></data>
+  <data name="Split.ContainsHash" xml:space="preserve"><value>siinä on merkki '#'</value></data>
+  <data name="Split.AtAfterHost" xml:space="preserve"><value>palvelimen jälkeisessä osassa on merkki '@'</value></data>
+  <data name="Split.SlashInDatabase" xml:space="preserve"><value>tietokannan nimessä on merkki '/'</value></data>
+  <data name="Split.Ipv6Bracket" xml:space="preserve"><value>IPv6-osoitteesta puuttuu ']'</value></data>
+  <data name="Split.AfterIpv6" xml:space="preserve"><value>IPv6-osoitteen jälkeen on ylimääräistä tekstiä</value></data>
+  <data name="Split.TwoColons" xml:space="preserve"><value>palvelimessa on useampi kuin yksi ':'; kirjoita IPv6-osoitteet [hakasulkeisiin]</value></data>
+  <data name="Split.EmptyHost" xml:space="preserve"><value>palvelimen nimi on tyhjä</value></data>
+  <data name="Split.BadPort" xml:space="preserve"><value>portti ei ole luku väliltä 1–65535</value></data>
+  <data name="Split.QueryParameter" xml:space="preserve"><value>kyselyparametri {0} ei ole muotoa nimi=arvo</value></data>
+  <data name="Split.NoDatabaseFile" xml:space="preserve"><value>siinä ei ole tietokantatiedoston nimeä</value></data>
+  <data name="Split.TwoPasswords" xml:space="preserve"><value>Syötteessä on kaksi eri salasanaa.</value></data>
+  <data name="Split.TwoKeyPasswords" xml:space="preserve"><value>Syötteessä on kaksi eri asiakasvarmenteen avaimen salasanaa.</value></data>
+  <data name="Split.UnknownSetting" xml:space="preserve"><value>Syötteen asetus {0} ei ole local-mcp:n tuntema {1}-asetus, tai sen arvo on virheellinen.</value></data>
+  <data name="Split.BadValue" xml:space="preserve"><value>Asetuksen {0} arvoa ei tueta. Käytä jotakin näistä: {1}.</value></data>
+  <data name="Split.WholeSeconds" xml:space="preserve"><value>kokonainen määrä sekunteja</value></data>
+  <data name="Split.PortNumber" xml:space="preserve"><value>luku väliltä 1–65535</value></data>
+  <data name="Split.MySqlPorts" xml:space="preserve"><value>MySQL-yhteydessä kaikilla palvelimilla on sama portti; osoitteessa on eri portteja.</value></data>
+  <data name="Script.NameRule" xml:space="preserve"><value>Skriptin nimessä on oltava 1–64 merkkiä, siinä saa käyttää vain kirjaimia A–Z ja a–z, numeroita sekä merkkejä '.', '_' ja '-', ja siinä on oltava ainakin yksi kirjain tai numero.</value></data>
+  <data name="Script.ParameterNameRule" xml:space="preserve"><value>Parametrin nimessä on oltava 1–64 merkkiä, ja siinä saa käyttää vain kirjaimia A–Z ja a–z, numeroita ja merkkiä '_'.</value></data>
+  <data name="Script.NoId" xml:space="preserve"><value>Skriptillä ei ole tunnistetta.</value></data>
+  <data name="Script.DescriptionTooLong" xml:space="preserve"><value>Skriptin '{0}' kuvaus on yli {1} merkkiä pitkä.</value></data>
+  <data name="Script.NoSource" xml:space="preserve"><value>Skriptillä '{0}' ei ole lähdekoodia.</value></data>
+  <data name="Script.NoParameterList" xml:space="preserve"><value>Skriptiltä '{0}' puuttuu parametriluettelo.</value></data>
+  <data name="Script.ParameterMissing" xml:space="preserve"><value>Skriptin '{1}' parametri {0} puuttuu.</value></data>
+  <data name="Script.ParameterBadName" xml:space="preserve"><value>Skriptin '{1}' parametrin {0} nimi ei kelpaa. {2}</value></data>
+  <data name="Script.ParameterTwice" xml:space="preserve"><value>Skriptillä '{0}' on useampi kuin yksi parametri nimeltä '{1}'.</value></data>
+  <data name="Script.ParameterDescriptionTooLong" xml:space="preserve"><value>Parametrin '{0}' kuvaus on yli {1} merkkiä pitkä.</value></data>
+  <data name="Script.NeedsReview" xml:space="preserve"><value>Skripti '{0}' on tarkistettava, ennen kuin sen voi ottaa agenttien käyttöön. Tarkista se Skriptit-sivulla.</value></data>
+  <data name="Script.NameTaken" xml:space="preserve"><value>Skripti nimeltä '{0}' on jo olemassa.</value></data>
+  <data name="Script.FileUnusable" xml:space="preserve"><value>Skriptitiedostoa '{0}' ei voi käyttää: {1}. Tiedostoa ei ole muutettu; korjaa tai siirrä se ja yritä sitten uudelleen.</value></data>
+  <data name="Script.FileNotSaved" xml:space="preserve"><value>Skriptitiedostoa '{0}' ei voitu tallentaa: {1}</value></data>
+  <data name="Script.EntryNull" xml:space="preserve"><value>skripti {0} on tyhjä (null)</value></data>
+  <data name="Script.EntryMissing" xml:space="preserve"><value>skriptiltä {0} puuttuu '{1}'</value></data>
+  <data name="Script.EntryInvalid" xml:space="preserve"><value>skripti {0} on virheellinen: {1}</value></data>
+  <data name="Script.EntrySameId" xml:space="preserve"><value>skriptillä {0} on sama tunniste kuin aiemmalla skriptillä</value></data>
+  <data name="Script.EntrySameName" xml:space="preserve"><value>skriptillä {0} on sama nimi kuin aiemmalla skriptillä ('{1}')</value></data>
+  <data name="Folder.NameRule" xml:space="preserve"><value>Käytä 1–{0} merkkiä: kirjaimia A–Z, numeroita sekä merkkejä '.', '_' ja '-'; mukana on oltava ainakin yksi kirjain tai numero.</value></data>
+  <data name="Folder.NoId" xml:space="preserve"><value>Jaetulla kansiolla ei ole tunnistetta.</value></data>
+  <data name="Folder.BadName" xml:space="preserve"><value>'{0}' ei kelpaa nimeksi. {1}</value></data>
+  <data name="Folder.ChooseAccess" xml:space="preserve"><value>Valitse vain luku tai luku ja kirjoitus.</value></data>
+  <data name="Folder.Missing" xml:space="preserve"><value>Kansiota '{0}' ei ole.</value></data>
+  <data name="Folder.NameTaken" xml:space="preserve"><value>Jaettu kansio nimeltä '{0}' on jo olemassa.</value></data>
+  <data name="Folder.ChooseFolder" xml:space="preserve"><value>Valitse kansio.</value></data>
+  <data name="Folder.DevicePath" xml:space="preserve"><value>Käytä tavallista kansiopolkua, esimerkiksi C:\Data\Exports, älä laitepolkua.</value></data>
+  <data name="Folder.NotAbsolute" xml:space="preserve"><value>'{0}' ei ole täydellinen kansiopolku. Käytä täydellistä polkua, esimerkiksi C:\Data\Exports.</value></data>
+  <data name="Folder.BadPath" xml:space="preserve"><value>'{0}' ei ole kelvollinen kansiopolku.</value></data>
+  <data name="Folder.AlreadyShared" xml:space="preserve"><value>Tämä kansio on jo jaettu nimellä '{0}'.</value></data>
+  <data name="Folder.InsideReadWrite" xml:space="preserve"><value>Tämä kansio on luku- ja kirjoitusoikeudella jaetun kansion '{0}' sisällä, joten agentit voisivat kirjoittaa tänne joka tapauksessa. Muuta kansio '{0}' vain luku -kansioksi tai jaa tämä kansio luku- ja kirjoitusoikeudella.</value></data>
+  <data name="Folder.ContainsReadOnly" xml:space="preserve"><value>Vain luku -oikeudella jaettu kansio '{0}' on tämän kansion sisällä, joten agentit voisivat kirjoittaa sinne tämän kansion kautta. Jaa tämä kansio vain luku -oikeudella tai poista ensin kansio '{0}'.</value></data>
+  <data name="Folder.WholeDrive" xml:space="preserve"><value>Kokonaista asemaa tai verkkojakoa ei voi jakaa. Valitse sen sisältä kansio.</value></data>
+  <data name="Folder.IsBroad" xml:space="preserve"><value>Tämä kansio on {0}, joka on liian laaja jaettavaksi. Valitse kansio sen sisältä.</value></data>
+  <data name="Folder.ContainsBroad" xml:space="preserve"><value>Tässä kansiossa on {0}, joka on liian laaja jaettavaksi. Valitse suppeampi kansio.</value></data>
+  <data name="Folder.IsProtected" xml:space="preserve"><value>Tämä kansio on {0} tai sen sisällä, eikä sitä voi jakaa.</value></data>
+  <data name="Folder.ContainsProtected" xml:space="preserve"><value>Tässä kansiossa on {0}, jota ei voi jakaa. Valitse suppeampi kansio.</value></data>
+  <data name="Folder.LabelSettings" xml:space="preserve"><value>local-mcp:n asetuskansio</value></data>
+  <data name="Folder.LabelData" xml:space="preserve"><value>local-mcp:n datakansio</value></data>
+  <data name="Folder.LabelWindows" xml:space="preserve"><value>Windows-kansio</value></data>
+  <data name="Folder.LabelUserProfile" xml:space="preserve"><value>käyttäjäprofiilisi kansio</value></data>
+  <data name="Folder.LabelRoaming" xml:space="preserve"><value>AppData\Roaming-kansiosi</value></data>
+  <data name="Folder.LabelLocal" xml:space="preserve"><value>AppData\Local-kansiosi</value></data>
+  <data name="Folder.LabelProgramFiles" xml:space="preserve"><value>Program Files -kansio</value></data>
+  <data name="Folder.LabelProgramFilesX86" xml:space="preserve"><value>Program Files (x86) -kansio</value></data>
+  <data name="Folder.LabelProgramData" xml:space="preserve"><value>ProgramData-kansio</value></data>
+  <data name="Folder.FileUnusable" xml:space="preserve"><value>Jaettujen kansioiden tiedostoa '{0}' ei voi käyttää: {1}. Tiedostoa ei ole muutettu; korjaa tai siirrä se ja yritä sitten uudelleen.</value></data>
+  <data name="Folder.FileNotSaved" xml:space="preserve"><value>Jaettujen kansioiden tiedostoa '{0}' ei voitu tallentaa: {1}</value></data>
+  <data name="Folder.EntryNull" xml:space="preserve"><value>kansio {0} on tyhjä (null)</value></data>
+  <data name="Folder.EntryMissing" xml:space="preserve"><value>kansiolta {0} puuttuu '{1}'</value></data>
+  <data name="Folder.EntryBadName" xml:space="preserve"><value>kansion {0} nimi ei kelpaa</value></data>
+  <data name="Folder.EntryBadAccess" xml:space="preserve"><value>kansiolla {0} on tuntematon käyttöoikeus</value></data>
+  <data name="Folder.EntryNotNormal" xml:space="preserve"><value>kansion {0} polku ei ole normaalimuodossa</value></data>
+  <data name="Folder.EntryBadPath" xml:space="preserve"><value>kansion {0} polku ei kelpaa: {1}</value></data>
+  <data name="Folder.EntrySameId" xml:space="preserve"><value>kansiolla {0} on sama tunniste kuin aiemmalla kansiolla</value></data>
+  <data name="Folder.EntrySameName" xml:space="preserve"><value>kansiolla {0} on sama nimi kuin aiemmalla kansiolla ('{1}')</value></data>
+  <data name="Package.Refused" xml:space="preserve"><value>Pakettia ei voi avata. {0}</value></data>
+  <data name="Package.NotOpened" xml:space="preserve"><value>Tiedostoa ei voitu avata.</value></data>
+  <data name="Package.TooLarge" xml:space="preserve"><value>Tiedosto on suurempi kuin paketti saa olla ({0}).</value></data>
+  <data name="Package.NotZip" xml:space="preserve"><value>Tiedosto ei ole local-mcp-paketti (se ei ole zip-arkisto, tai arkisto on vioittunut).</value></data>
+  <data name="Package.EntryDamaged" xml:space="preserve"><value>Paketti on vioittunut: sen sisältämää tiedostoa ei voitu purkaa.</value></data>
+  <data name="Package.TooManyEntries" xml:space="preserve"><value>Paketissa on enemmän tiedostoja kuin paketissa saa olla ({0}).</value></data>
+  <data name="Package.DuplicateEntry" xml:space="preserve"><value>Paketissa on kaksi samannimistä tiedostoa.</value></data>
+  <data name="Package.Encrypted" xml:space="preserve"><value>Paketissa on salattu tiedosto.</value></data>
+  <data name="Package.EntryTooLarge" xml:space="preserve"><value>'{0}' on suurempi kuin se saa olla ({1}).</value></data>
+  <data name="Package.EntryRatio" xml:space="preserve"><value>'{0}' purkautuu moninkertaiseksi pakattuun kokoonsa nähden, mitä mikään oikea paketti ei tee.</value></data>
+  <data name="Package.TotalTooLarge" xml:space="preserve"><value>Paketti purkautuu suuremmaksi kuin paketti saa olla ({0}).</value></data>
+  <data name="Package.NoManifest" xml:space="preserve"><value>Tiedosto ei ole local-mcp-paketti: siinä ei ole tiedostoa manifest.json.</value></data>
+  <data name="Package.TablesMismatch" xml:space="preserve"><value>Manifesti ja paketin taulut eivät vastaa toisiaan.</value></data>
+  <data name="Package.Empty" xml:space="preserve"><value>Paketti on tyhjä.</value></data>
+  <data name="Package.BadEntryName" xml:space="preserve"><value>Paketissa on tiedosto, jonka nimi ei ole sallittu (täydellinen polku, asema, kenoviiva tai ohjausmerkki).</value></data>
+  <data name="Package.EntryOutside" xml:space="preserve"><value>Paketissa on tiedosto, jonka polku johtaa paketin ulkopuolelle ('..') tai ei ole tavallinen polku.</value></data>
+  <data name="Package.EntryLink" xml:space="preserve"><value>Paketissa on tiedosto, joka on linkki.</value></data>
+  <data name="Package.OtherKind" xml:space="preserve"><value>Tiedosto ei ole local-mcp-paketti: sen manifesti on toisenlainen.</value></data>
+  <data name="Package.Newer" xml:space="preserve"><value>Paketti on tehty uudemmalla local-mcp-versiolla (paketin muoto {0}; tämä versio lukee muotoa {1}). Päivitä local-mcp ja avaa paketti uudelleen.</value></data>
+  <data name="Package.NoFormatVersion" xml:space="preserve"><value>Paketin manifestissa ei ole kelvollista muodon versiota.</value></data>
+  <data name="Package.NoAppVersion" xml:space="preserve"><value>Paketin manifestista puuttuu sovelluksen versio tai luontiaika.</value></data>
+  <data name="Package.LabelTooLong" xml:space="preserve"><value>Paketin manifestissa on liian pitkä nimi tai huomautus.</value></data>
+  <data name="Package.BadWorkspaceName" xml:space="preserve"><value>Paketin manifestissa on tallennetun työtilan nimi, joka ei kelpaa.</value></data>
+  <data name="Package.BadTable" xml:space="preserve"><value>Paketin manifestissa on taulu, jonka nimi tai lähdeprofiili ei kelpaa.</value></data>
+  <data name="Package.TooManyTables" xml:space="preserve"><value>Paketin manifestissa on liikaa tauluja.</value></data>
+  <data name="Package.EntryMismatch" xml:space="preserve"><value>Manifesti ja {0} eivät vastaa toisiaan.</value></data>
+  <data name="Package.ScriptIncomplete" xml:space="preserve"><value>Paketissa olevalta skriptiltä puuttuu nimi tai lähdekoodi.</value></data>
+  <data name="Package.ParameterNoName" xml:space="preserve"><value>Skriptin '{0}' parametrilta puuttuu nimi.</value></data>
+  <data name="Package.ScriptInvalid" xml:space="preserve"><value>Paketissa oleva skripti '{0}' ei kelpaa: {1}</value></data>
+  <data name="Package.TemplateNoName" xml:space="preserve"><value>Paketissa olevalla profiilipohjalla ei ole kelvollista nimeä.</value></data>
+  <data name="Package.TemplateUnknownKind" xml:space="preserve"><value>Profiilipohjan '{0}' tietokannan tyyppi on tuntematon.</value></data>
+  <data name="Package.TemplateOutOfRange" xml:space="preserve"><value>Profiilipohjassa '{0}' on arvo, joka on sallitun alueen ulkopuolella.</value></data>
+  <data name="Package.TemplateInvalid" xml:space="preserve"><value>Profiilipohja '{0}' ei kelpaa: {1}</value></data>
+  <data name="Package.EntryOverflow" xml:space="preserve"><value>'{0}' purkautuu suuremmaksi kuin se ilmoittaa tai kuin se saa olla.</value></data>
+  <data name="Package.EntrySizeMismatch" xml:space="preserve"><value>'{0}' on vioittunut: se purkautuu eri kokoiseksi kuin se ilmoittaa.</value></data>
+  <data name="Package.EntryEmpty" xml:space="preserve"><value>Paketissa oleva {0} on tyhjä.</value></data>
+  <data name="Package.EntryNotJson" xml:space="preserve"><value>Paketissa oleva {0} ei ole odotetun muotoista JSONia.</value></data>
+  <data name="Package.ChooseContents" xml:space="preserve"><value>Valitse pakettiin tallennettu työtila, skriptejä tai profiileja.</value></data>
+  <data name="Package.LabelLimits" xml:space="preserve"><value>Nimessä saa olla enintään {0} merkkiä ja huomautuksessa enintään {1}.</value></data>
+  <data name="Package.NoSavedScript" xml:space="preserve"><value>Tallennettua skriptiä nimeltä '{0}' ei ole.</value></data>
+  <data name="Package.NoProfile" xml:space="preserve"><value>Profiilia nimeltä '{0}' ei ole.</value></data>
+  <data name="Package.ChooseFileInFolder" xml:space="preserve"><value>Valitse tiedosto jostakin kansiosta.</value></data>
+  <data name="Package.NotWrittenTo" xml:space="preserve"><value>Pakettia ei voitu kirjoittaa tiedostoon '{0}': {1}</value></data>
+  <data name="Package.NotWritten" xml:space="preserve"><value>Pakettia ei voitu kirjoittaa: {0}</value></data>
+  <data name="Package.NoLongerOpen" xml:space="preserve"><value>Paketti ei ole enää auki; avaa se uudelleen.</value></data>
+  <data name="Package.NoTables" xml:space="preserve"><value>Paketissa ei ole tauluja.</value></data>
+  <data name="Package.WorkspaceNameTaken" xml:space="preserve"><value>Tallennettu työtila nimeltä '{0}' on jo olemassa. Valitse toinen nimi.</value></data>
+  <data name="Package.NoScriptInPackage" xml:space="preserve"><value>Paketissa ei ole skriptiä nimeltä '{0}'.</value></data>
+  <data name="Package.NoProfileInPackage" xml:space="preserve"><value>Paketissa ei ole profiilia nimeltä '{0}'.</value></data>
+  <data name="Package.BadScriptName" xml:space="preserve"><value>'{0}' ei kelpaa skriptin nimeksi. {1}</value></data>
+  <data name="Package.BadProfileName" xml:space="preserve"><value>'{0}' ei kelpaa profiilin nimeksi. {1}</value></data>
+  <data name="Package.ScriptNameTaken" xml:space="preserve"><value>Skripti nimeltä '{0}' on jo olemassa. Valitse toinen nimi.</value></data>
+  <data name="Package.ProfileNameTaken" xml:space="preserve"><value>Profiili nimeltä '{0}' on jo olemassa. Valitse toinen nimi.</value></data>
+  <data name="Package.ProfileUnknownKind" xml:space="preserve"><value>Profiilin '{0}' tietokannan tyyppi on tuntematon.</value></data>
+  <data name="Package.TemplateKindUnknown" xml:space="preserve"><value>Profiilipohjan tietokannan tyyppi on tuntematon.</value></data>
+  <data name="Package.TemplateBadValue" xml:space="preserve"><value>Profiilipohjassa on asetukselle '{0}' arvo, jota local-mcp ei hyväksy.</value></data>
+  <data name="Package.SavedUnreadable" xml:space="preserve"><value>Tallennettua työtilaa '{0}' ei voi lukea: {1}</value></data>
+  <data name="Package.FileNoTables" xml:space="preserve"><value>Tiedostossa '{0}' ei ole tauluja.</value></data>
+  <data name="Package.GeneratedColumn" xml:space="preserve"><value>Tiedoston '{1}' taulussa '{0}' on laskettu sarake (generated column). Tiedostoja, joissa on laskettuja sarakkeita, ei tuoda, koska sarakkeen lauseke suoritettaisiin.</value></data>
+  <data name="Package.NotDuckDb" xml:space="preserve"><value>Tiedostoa '{0}' ei voitu lukea DuckDB-tietokantana: {1}</value></data>
+  <data name="Activity.NotWritten" xml:space="preserve"><value>Toimintalokiin ei voitu kirjoittaa: {0}.</value></data>
+  <data name="Activity.NotRead" xml:space="preserve"><value>Toimintalokia ei voitu lukea: {0}.</value></data>
+  <data name="Activity.NotPruned" xml:space="preserve"><value>Toimintalokin vanhoja merkintöjä ei voitu poistaa: {0}.</value></data>
+  <data name="Activity.NotOpened" xml:space="preserve"><value>Toimintalokia ei voitu avata: {0}.</value></data>
+  <data name="Activity.Locked" xml:space="preserve"><value>toinen prosessi on lukinnut tietokantatiedoston</value></data>
+  <data name="Activity.Corrupt" xml:space="preserve"><value>tietokantatiedosto on vioittunut</value></data>
+  <data name="Activity.DiskFull" xml:space="preserve"><value>levy on täynnä</value></data>
+  <data name="Activity.ReadOnly" xml:space="preserve"><value>tietokantatiedostoa ei voi avata kirjoittamista varten</value></data>
+  <data name="Activity.SqliteError" xml:space="preserve"><value>SQLite-virhe {0}</value></data>
+  <data name="Activity.NewerSchema" xml:space="preserve"><value>Toimintalokin skeemaversio on {0}, joka on uudempi kuin tämä local-mcp-versio tukee ({1}).</value></data>
+  <data name="OAuthPage.HtmlLang" xml:space="preserve"><value>fi</value></data>
+  <data name="OAuthPage.NotAvailable" xml:space="preserve"><value>Ei käytettävissä</value></data>
+  <data name="OAuthPage.NotSetUp" xml:space="preserve"><value>Etäyhteyttä ei ole otettu käyttöön local-mcp:ssä.</value></data>
+  <data name="OAuthPage.NotAccepting" xml:space="preserve"><value>Uusia yhteyksiä ei oteta vastaan</value></data>
+  <data name="OAuthPage.PairingClosed" xml:space="preserve"><value>local-mcp yhdistää uuden asiakkaan vain, kun sen paritusikkuna on auki. Avaa local-mcp:ssä Asiakkaat-sivu ja valitse Yhdistä asiakas, ja aloita sitten yhdistäminen uudelleen.</value></data>
+  <data name="OAuthPage.NoConsent" xml:space="preserve"><value>local-mcp ei voi pyytää hyväksyntää juuri nyt.</value></data>
+  <data name="OAuthPage.InvalidRequest" xml:space="preserve"><value>Virheellinen pyyntö</value></data>
+  <data name="OAuthPage.RepeatedParameter" xml:space="preserve"><value>Parametri on pyynnössä useammin kuin kerran. Aloita yhdistäminen uudelleen asiakkaasta.</value></data>
+  <data name="OAuthPage.NoClient" xml:space="preserve"><value>Pyynnöstä puuttuu asiakas tai paluuosoite. Aloita yhdistäminen uudelleen asiakkaasta.</value></data>
+  <data name="OAuthPage.UnknownClient" xml:space="preserve"><value>Tuntematon asiakas</value></data>
+  <data name="OAuthPage.TooManyAttempts" xml:space="preserve"><value>Liian monta yhdistämisyritystä. Odota hetki ja yritä uudelleen.</value></data>
+  <data name="OAuthPage.ClientNotKnown" xml:space="preserve"><value>local-mcp ei tunne asiakasta.</value></data>
+  <data name="OAuthPage.ClientNotRegistered" xml:space="preserve"><value>local-mcp ei tunne asiakasta. Rekisteröi se uudelleen tai käytä sen metatietoasiakirjaa.</value></data>
+  <data name="OAuthPage.MetadataUnusable" xml:space="preserve"><value>Asiakkaan metatietoasiakirjaa ei voitu käyttää.</value></data>
+  <data name="OAuthPage.RedirectNotAllowed" xml:space="preserve"><value>Paluuosoite ei ole sallittu</value></data>
+  <data name="OAuthPage.RedirectNotRegistered" xml:space="preserve"><value>Paluuosoitetta ei ole rekisteröity tälle asiakkaalle, tai se ei ole palvelimella, jolle local-mcp lähettää koodeja ({0}).</value></data>
+  <data name="OAuthPage.StateTooLong" xml:space="preserve"><value>state-parametri on liian pitkä.</value></data>
+  <data name="OAuthPage.AnotherWaiting" xml:space="preserve"><value>Toinen pyyntö odottaa</value></data>
+  <data name="OAuthPage.AnotherWaitingText" xml:space="preserve"><value>Toinen asiakas odottaa hyväksyntää local-mcp:ssä. Vastaa siihen tai sulje se ensin, ja aloita sitten yhdistäminen uudelleen.</value></data>
+  <data name="OAuthPage.Approve" xml:space="preserve"><value>Hyväksy local-mcp:ssä</value></data>
+  <data name="OAuthPage.WantsToConnect" xml:space="preserve"><value>{0} haluaa yhdistää local-mcp:hen ja lähettää tulokset palvelimelle {1}.</value></data>
+  <data name="OAuthPage.ApproveIfSameCode" xml:space="preserve"><value>Hyväksy se koneesi local-mcp-ikkunassa, jos siinä näkyvä koodi on sama kuin tämä. Tämä sivu jatkaa itsestään.</value></data>
+  <data name="OAuthPage.Waiting" xml:space="preserve"><value>Odotetaan hyväksyntää koneesi local-mcp-ikkunassa. Tämä sivu jatkaa itsestään.</value></data>
+  <data name="OAuthPage.RequestNotFound" xml:space="preserve"><value>Pyyntöä ei löytynyt</value></data>
+  <data name="OAuthPage.NoLongerWaiting" xml:space="preserve"><value>Tämä pyyntö ei enää odota. Aloita yhdistäminen uudelleen asiakkaasta.</value></data>
+  <data name="OAuthPage.WrongBrowser" xml:space="preserve"><value>Väärä selain</value></data>
+  <data name="OAuthPage.OtherBrowser" xml:space="preserve"><value>Tämä pyyntö aloitettiin toisessa selaimessa. Aloita yhdistäminen uudelleen asiakkaasta.</value></data>
+  <data name="OAuthPage.AlreadyAnswered" xml:space="preserve"><value>Vastattu jo</value></data>
+  <data name="OAuthPage.AlreadyAnsweredText" xml:space="preserve"><value>Tähän pyyntöön on jo vastattu.</value></data>
 </root>

@@ -1,3 +1,5 @@
+using LocalMcp.Core.Localization;
+
 namespace LocalMcp.Core.Contracts;
 
 /// <summary>
@@ -37,12 +39,12 @@ public sealed record HttpTransportOptions
         var errors = new List<string>();
         if (Port is < MinPort or > MaxPort)
         {
-            errors.Add($"The port must be between {MinPort} and {MaxPort}.");
+            errors.Add(CoreText.Message("Settings.PortRange", MinPort, MaxPort));
         }
 
         if (IdleTimeout < MinIdleTimeout || IdleTimeout > MaxIdleTimeout)
         {
-            errors.Add("The idle timeout must be between 1 minute and 24 hours.");
+            errors.Add(CoreText.Message("Settings.IdleTimeoutRange"));
         }
 
         return errors;
@@ -151,17 +153,17 @@ public static class ClientTokenLabels
     {
         if (string.IsNullOrWhiteSpace(label))
         {
-            return "Enter a name for the client.";
+            return CoreText.Message("Label.Empty");
         }
 
         if (label.Length > BridgeHandshake.MaxLabelLength)
         {
-            return $"The name can have at most {BridgeHandshake.MaxLabelLength} characters.";
+            return CoreText.Message("Label.TooLong", BridgeHandshake.MaxLabelLength);
         }
 
         if (BridgeHandshake.SanitizeLabel(label) != label || label == BridgeHandshake.UnknownClient)
         {
-            return "Use only letters A-Z, digits, '.', '_' and '-' in the name, for example vscode or my-agent.";
+            return CoreText.Message("Label.BadCharacters");
         }
 
         return null;
@@ -265,52 +267,52 @@ public sealed record RemoteAccessOptions
         var errors = new List<string>();
         if (Port is < HttpTransportOptions.MinPort or > HttpTransportOptions.MaxPort)
         {
-            errors.Add($"The port must be between {HttpTransportOptions.MinPort} and {HttpTransportOptions.MaxPort}.");
+            errors.Add(CoreText.Message("Settings.PortRange", HttpTransportOptions.MinPort, HttpTransportOptions.MaxPort));
         }
 
         if (MaxFailedAuth is < MinMaxFailedAuth or > MaxMaxFailedAuth)
         {
-            errors.Add($"The number of failed sign-ins before the lock must be between {MinMaxFailedAuth} and {MaxMaxFailedAuth}.");
+            errors.Add(CoreText.Message("Remote.MaxFailedAuthRange", MinMaxFailedAuth, MaxMaxFailedAuth));
         }
 
         if (FailedAuthWindow < MinFailedAuthWindow || FailedAuthWindow > MaxFailedAuthWindow)
         {
-            errors.Add("The time window for failed sign-ins must be between 10 seconds and 1 hour.");
+            errors.Add(CoreText.Message("Remote.FailedAuthWindowRange"));
         }
 
         if (LockDuration < MinLockDuration || LockDuration > MaxLockDuration)
         {
-            errors.Add("The lock duration must be between 1 minute and 24 hours.");
+            errors.Add(CoreText.Message("Remote.LockDurationRange"));
         }
 
         if (ExtraRedirectHosts is null)
         {
-            errors.Add("The list of extra redirect hosts is missing.");
+            errors.Add(CoreText.Message("Remote.RedirectHostsMissing"));
         }
         else
         {
             if (ExtraRedirectHosts.Count > MaxExtraRedirectHosts)
             {
-                errors.Add($"At most {MaxExtraRedirectHosts} extra redirect hosts are allowed.");
+                errors.Add(CoreText.Message("Remote.TooManyRedirectHosts", MaxExtraRedirectHosts));
             }
 
             foreach (var host in ExtraRedirectHosts)
             {
                 if (!IsRedirectHostName(host))
                 {
-                    errors.Add($"'{host}' is not a valid redirect host: enter a host name such as login.example.com, without https://, a port or a path.");
+                    errors.Add(CoreText.Message("Remote.BadRedirectHost", host));
                 }
             }
 
             if (ExtraRedirectHosts.Where(IsRedirectHostName).Distinct(StringComparer.Ordinal).Count() != ExtraRedirectHosts.Count(IsRedirectHostName))
             {
-                errors.Add("Each extra redirect host may be listed only once.");
+                errors.Add(CoreText.Message("Remote.DuplicateRedirectHost"));
             }
         }
 
         if (IdleTimeout < HttpTransportOptions.MinIdleTimeout || IdleTimeout > HttpTransportOptions.MaxIdleTimeout)
         {
-            errors.Add("The idle timeout must be between 1 minute and 24 hours.");
+            errors.Add(CoreText.Message("Settings.IdleTimeoutRange"));
         }
 
         if (PublicBaseUrl is not null
@@ -321,12 +323,12 @@ public sealed record RemoteAccessOptions
                 || !string.IsNullOrEmpty(url.Fragment)
                 || !string.IsNullOrEmpty(url.UserInfo)))
         {
-            errors.Add("The public URL must be an https:// address without a path, for example https://my-tunnel.example.com.");
+            errors.Add(CoreText.Message("Remote.PublicUrlInvalid"));
         }
 
         if (Enabled && PublicBaseUrl is null)
         {
-            errors.Add("Enter the tunnel's public URL before turning remote access on.");
+            errors.Add(CoreText.Message("Remote.PublicUrlRequired"));
         }
 
         return errors;

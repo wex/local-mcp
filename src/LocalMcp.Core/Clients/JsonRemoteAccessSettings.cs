@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using LocalMcp.Core.Contracts;
+using LocalMcp.Core.Localization;
 using LocalMcp.Core.Profiles;
 using LocalMcp.Core.Runtime;
 
@@ -56,9 +57,7 @@ internal sealed class JsonRemoteAccessSettings : IRemoteAccessSettings, IDisposa
             lock (_lock)
             {
                 EnsureLoaded();
-                return _problem is null
-                    ? null
-                    : $"The remote access settings file '{FilePath}' {_problem}, so remote access is off. The file is left unchanged; fix or move it, then save again.";
+                return _problem is null ? null : CoreText.Message("Remote.FileProblem", FilePath, _problem);
             }
         }
     }
@@ -70,7 +69,7 @@ internal sealed class JsonRemoteAccessSettings : IRemoteAccessSettings, IDisposa
         var errors = options.Check().ToList();
         if (options.AllowedHostRewrites is null)
         {
-            errors.Add("The list of allowed Host values is missing.");
+            errors.Add(CoreText.Message("Remote.HostRewritesMissing"));
             return errors;
         }
 
@@ -78,7 +77,7 @@ internal sealed class JsonRemoteAccessSettings : IRemoteAccessSettings, IDisposa
         {
             if (!IsHostValue(entry))
             {
-                errors.Add($"'{Shorten(entry)}' is not a host name with an optional port, for example localhost:47822.");
+                errors.Add(CoreText.Message("Remote.BadHostRewrite", Shorten(entry)));
             }
         }
 
@@ -91,7 +90,7 @@ internal sealed class JsonRemoteAccessSettings : IRemoteAccessSettings, IDisposa
         var errors = Validate(options);
         if (errors.Count > 0)
         {
-            throw new LocalMcpException(ErrorCode.Usage, string.Join(" ", errors));
+            throw new LocalMcpException(ErrorCode.Usage, CoreText.Join(" ", errors));
         }
 
         // A copy, so a caller changing its list afterwards cannot change the stored settings.
@@ -109,9 +108,7 @@ internal sealed class JsonRemoteAccessSettings : IRemoteAccessSettings, IDisposa
                 Reload();
                 if (_problem is not null)
                 {
-                    throw new LocalMcpException(
-                        ErrorCode.Internal,
-                        $"The remote access settings file '{FilePath}' {_problem}. It has been left unchanged; fix or move it, then save again.");
+                    throw CoreText.Error(ErrorCode.Internal, "Remote.FileUnusable", FilePath, _problem);
                 }
             }
 
@@ -122,7 +119,7 @@ internal sealed class JsonRemoteAccessSettings : IRemoteAccessSettings, IDisposa
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                throw new LocalMcpException(ErrorCode.Internal, $"The remote access settings file '{FilePath}' could not be saved: {ex.Message}", ex);
+                throw CoreText.Error(ErrorCode.Internal, ex, "Remote.FileNotSaved", FilePath, ex.Message);
             }
 
             lock (_lock)
@@ -199,7 +196,7 @@ internal sealed class JsonRemoteAccessSettings : IRemoteAccessSettings, IDisposa
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            throw new UnusableFileException($"could not be opened ({ex.Message})");
+            throw new UnusableFileException(CoreText.Message("SettingsFile.CouldNotOpen", ex.Message));
         }
 
         RemoteAccessSettingsDto? dto;
@@ -209,31 +206,31 @@ internal sealed class JsonRemoteAccessSettings : IRemoteAccessSettings, IDisposa
         }
         catch (JsonException ex)
         {
-            var where = ex.LineNumber is { } line ? $" (line {line + 1})" : string.Empty;
-            throw new UnusableFileException($"is not valid JSON{where}");
+            throw new UnusableFileException(ex.LineNumber is { } line
+                ? CoreText.Message("SettingsFile.NotJsonAtLine", line + 1)
+                : CoreText.Message("SettingsFile.NotJson"));
         }
 
         if (dto is null)
         {
-            throw new UnusableFileException("is empty");
+            throw new UnusableFileException(CoreText.Message("SettingsFile.Empty"));
         }
 
         if (dto.SchemaVersion <= 0)
         {
-            throw new UnusableFileException("has no schemaVersion");
+            throw new UnusableFileException(CoreText.Message("SettingsFile.NoSchemaVersion"));
         }
 
         if (dto.SchemaVersion > RemoteAccessSettingsDto.CurrentSchemaVersion)
         {
-            throw new UnusableFileException(
-                $"was written by a newer version of local-mcp (schema version {dto.SchemaVersion}, this version reads {RemoteAccessSettingsDto.CurrentSchemaVersion})");
+            throw new UnusableFileException(CoreText.Message("SettingsFile.Newer", dto.SchemaVersion, RemoteAccessSettingsDto.CurrentSchemaVersion));
         }
 
         var options = dto.ToOptions(defaults);
         var errors = Validate(options);
         if (errors.Count > 0)
         {
-            throw new UnusableFileException($"holds invalid values: {string.Join(" ", errors)}");
+            throw new UnusableFileException(CoreText.Message("SettingsFile.InvalidValues", CoreText.Join(" ", errors)));
         }
 
         return options;

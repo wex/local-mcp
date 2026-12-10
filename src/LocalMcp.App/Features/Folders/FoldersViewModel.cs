@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LocalMcp.App.Localization;
 using LocalMcp.Core.Contracts;
+using LocalMcp.Core.Localization;
 
 namespace LocalMcp.App.Features.Folders;
 
@@ -125,7 +126,7 @@ internal sealed partial class FoldersViewModel : ObservableObject
         }
         catch (LocalMcpException ex)
         {
-            ListError = ex.Message;
+            ListError = CoreText.ForUser(ex);
             list = [];
         }
 
@@ -205,7 +206,7 @@ internal sealed partial class FoldersViewModel : ObservableObject
         }
         catch (LocalMcpException ex)
         {
-            ErrorMessage = ex.Message;
+            ErrorMessage = CoreText.ForUser(ex);
             return;
         }
 
@@ -246,7 +247,7 @@ internal sealed partial class FoldersViewModel : ObservableObject
         }
         catch (LocalMcpException ex)
         {
-            ErrorMessage = ex.Message;
+            ErrorMessage = CoreText.ForUser(ex);
             return;
         }
 

@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Text;
 using LocalMcp.Core.Contracts;
+using LocalMcp.Core.Localization;
 
 namespace LocalMcp.Core.Tunnels;
 
@@ -26,13 +27,13 @@ internal sealed class ConsoleCommandRunner : IVisibleCommandRunner
 
         try
         {
-            using var process = Process.Start(info) ?? throw new LocalMcpException(ErrorCode.Internal, $"{fileName} could not be started.");
+            using var process = Process.Start(info) ?? throw CoreText.Error(ErrorCode.Internal, "Tunnel.NotStarted", fileName);
             await process.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
             return process.ExitCode;
         }
         catch (Win32Exception ex)
         {
-            throw new LocalMcpException(ErrorCode.Internal, $"{fileName} could not be started: {ex.Message}", ex);
+            throw CoreText.Error(ErrorCode.Internal, ex, "Tunnel.NotStartedBecause", fileName, ex.Message);
         }
     }
 }
@@ -67,7 +68,7 @@ internal sealed class TunnelSetup(
         var path = p.Locate(settings.Current);
         if (path is null)
         {
-            return new TunnelAgentInfo(provider, null, null, $"{p.ProgramName} was not found.");
+            return new TunnelAgentInfo(provider, null, null, CoreText.Message("Tunnel.AgentNotFound", p.ProgramName));
         }
 
         var check = verifier.Verify(path, p.Signer);
@@ -92,12 +93,12 @@ internal sealed class TunnelSetup(
         apiToken = apiToken.Trim();
         if (!TunnelHostNames.IsValid(hostname))
         {
-            throw new LocalMcpException(ErrorCode.Usage, "Enter a host name on your Cloudflare domain, for example mcp.example.com.");
+            throw CoreText.Error(ErrorCode.Usage, "Tunnel.EnterCloudflareHost");
         }
 
         if (apiToken.Length == 0 || apiToken.Any(char.IsControl) || apiToken.Contains(' ', StringComparison.Ordinal))
         {
-            throw new LocalMcpException(ErrorCode.Usage, "Paste the Cloudflare API token first.");
+            throw CoreText.Error(ErrorCode.Usage, "Tunnel.PasteApiToken");
         }
 
         var port = remote.Current.Port;

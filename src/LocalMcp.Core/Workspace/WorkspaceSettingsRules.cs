@@ -1,5 +1,6 @@
 using System.Globalization;
 using LocalMcp.Core.Contracts;
+using LocalMcp.Core.Localization;
 
 namespace LocalMcp.Core.Workspace;
 
@@ -54,7 +55,7 @@ public sealed class WorkspaceSettingsRules
         var errors = Check(options);
         if (errors.Count > 0)
         {
-            throw new LocalMcpException(ErrorCode.Usage, string.Join(" ", errors));
+            throw new LocalMcpException(ErrorCode.Usage, CoreText.Join(" ", errors));
         }
     }
 
@@ -66,49 +67,49 @@ public sealed class WorkspaceSettingsRules
 
         if (options.MemoryLimitBytes < MinMemoryLimitBytes || options.MemoryLimitBytes > PhysicalMemoryBytes)
         {
-            errors.Add($"The memory limit must be between {FormatBytes(MinMemoryLimitBytes)} and this computer's memory ({FormatBytes(PhysicalMemoryBytes)}).");
+            errors.Add(CoreText.Message("WorkspaceSettings.MemoryRange", FormatBytes(MinMemoryLimitBytes), FormatBytes(PhysicalMemoryBytes)));
         }
 
         if (options.Threads < 1 || options.Threads > ProcessorCount)
         {
-            errors.Add($"Threads must be between 1 and {ProcessorCount.ToString(CultureInfo.InvariantCulture)} (the number of logical processors).");
+            errors.Add(CoreText.Message("WorkspaceSettings.ThreadsRange", ProcessorCount));
         }
 
         if (options.MaxBytesPerWorkspace < MinMaxBytesPerWorkspace)
         {
-            errors.Add($"The workspace size cap must be at least {FormatBytes(MinMaxBytesPerWorkspace)}.");
+            errors.Add(CoreText.Message("WorkspaceSettings.SizeCapMin", FormatBytes(MinMaxBytesPerWorkspace)));
         }
 
         if (options.MaxBytesSavedWorkspaces < MinMaxBytesSavedWorkspaces)
         {
-            errors.Add($"The size cap of the saved workspaces must be at least {FormatBytes(MinMaxBytesSavedWorkspaces)}.");
+            errors.Add(CoreText.Message("WorkspaceSettings.SavedSizeCapMin", FormatBytes(MinMaxBytesSavedWorkspaces)));
         }
 
         if (options.QueryLimits is not { } limits)
         {
-            errors.Add("The workspace_query limits are missing.");
+            errors.Add(CoreText.Message("WorkspaceSettings.QueryLimitsMissing"));
         }
         else
         {
             if (limits.MaxRows <= 0)
             {
-                errors.Add("The workspace_query row limit must be positive.");
+                errors.Add(CoreText.Message("WorkspaceSettings.QueryRows"));
             }
 
             if (limits.MaxBytes <= 0)
             {
-                errors.Add("The workspace_query size limit must be positive.");
+                errors.Add(CoreText.Message("WorkspaceSettings.QuerySize"));
             }
 
             if (limits.Timeout <= TimeSpan.Zero || limits.Timeout > MaxTimeout)
             {
-                errors.Add("The workspace_query timeout must be positive and at most 24 days.");
+                errors.Add(CoreText.Message("WorkspaceSettings.QueryTimeout"));
             }
         }
 
         if (options.FileTimeout <= TimeSpan.Zero || options.FileTimeout > MaxTimeout)
         {
-            errors.Add("The import and export timeout must be positive and at most 24 days.");
+            errors.Add(CoreText.Message("WorkspaceSettings.FileTimeout"));
         }
 
         return errors;

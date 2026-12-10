@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using LocalMcp.App.Localization;
 using LocalMcp.Core.Clients.OAuth;
 using LocalMcp.Core.Contracts;
+using LocalMcp.Core.Localization;
 
 namespace LocalMcp.App.Features.Clients;
 
@@ -77,7 +78,7 @@ internal sealed partial class ConsentPromptViewModel : ObservableObject
         var label = Label.Trim();
         if (ClientTokenLabels.Check(label) is { } problem)
         {
-            ErrorMessage = problem;
+            ErrorMessage = CoreText.ForUser(problem);
             return;
         }
 

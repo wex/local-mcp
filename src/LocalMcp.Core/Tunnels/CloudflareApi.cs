@@ -5,6 +5,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using LocalMcp.Core.Contracts;
+using LocalMcp.Core.Localization;
 
 namespace LocalMcp.Core.Tunnels;
 
@@ -28,7 +29,7 @@ internal sealed class CloudflareApi(HttpClient http, Uri? baseAddress = null)
         for (var i = 0; i < labels.Length - 1; i++)
         {
             var name = string.Join('.', labels[i..]);
-            var result = await SendAsync(token, HttpMethod.Get, $"zones?name={Uri.EscapeDataString(name)}", null, "look up the domain", ct).ConfigureAwait(false);
+            var result = await SendAsync(token, HttpMethod.Get, $"zones?name={Uri.EscapeDataString(name)}", null, CoreText.Message("Cloudflare.StepLookUpDomain"), ct).ConfigureAwait(false);
             if (result is JsonArray { Count: > 0 } zones && zones[0] is JsonObject zone
                 && Str(zone, "id") is { } id && zone["account"] is JsonObject account && Str(account, "id") is { } accountId)
             {
@@ -36,9 +37,7 @@ internal sealed class CloudflareApi(HttpClient http, Uri? baseAddress = null)
             }
         }
 
-        throw new LocalMcpException(
-            ErrorCode.ConnectionFailed,
-            $"No Cloudflare zone for {hostname} was found with this API token. The domain must be on Cloudflare, and the token needs Zone Read, DNS Edit and Cloudflare Tunnel Edit for it.");
+        throw CoreText.Error(ErrorCode.ConnectionFailed, "Cloudflare.NoZone", hostname);
     }
 
     /// <summary>The id of the account's tunnel named <paramref name="name"/> that is not deleted, or null.</summary>
@@ -49,7 +48,7 @@ internal sealed class CloudflareApi(HttpClient http, Uri? baseAddress = null)
             HttpMethod.Get,
             $"accounts/{Uri.EscapeDataString(accountId)}/cfd_tunnel?is_deleted=false&name={Uri.EscapeDataString(name)}",
             null,
-            "list the tunnels",
+            CoreText.Message("Cloudflare.StepListTunnels"),
             ct).ConfigureAwait(false);
         return result is JsonArray tunnels
             ? tunnels.OfType<JsonObject>().Where(t => Str(t, "name") == name && t["deleted_at"] is null).Select(t => Str(t, "id")).FirstOrDefault(id => id is not null)
@@ -60,10 +59,10 @@ internal sealed class CloudflareApi(HttpClient http, Uri? baseAddress = null)
     public async Task<string> CreateTunnelAsync(string token, string accountId, string name, CancellationToken ct)
     {
         var body = new JsonObject { ["name"] = name, ["config_src"] = "cloudflare" };
-        var result = await SendAsync(token, HttpMethod.Post, $"accounts/{Uri.EscapeDataString(accountId)}/cfd_tunnel", body, "create the tunnel", ct).ConfigureAwait(false);
+        var result = await SendAsync(token, HttpMethod.Post, $"accounts/{Uri.EscapeDataString(accountId)}/cfd_tunnel", body, CoreText.Message("Cloudflare.StepCreateTunnel"), ct).ConfigureAwait(false);
         return result is JsonObject tunnel && Str(tunnel, "id") is { } id
             ? id
-            : throw Unexpected("create the tunnel");
+            : throw Unexpected(CoreText.Message("Cloudflare.StepCreateTunnel"));
     }
 
     /// <summary>The tunnel's run token (a secret: the caller stores it with DPAPI and passes it only as <c>TUNNEL_TOKEN</c>).</summary>
@@ -74,11 +73,11 @@ internal sealed class CloudflareApi(HttpClient http, Uri? baseAddress = null)
             HttpMethod.Get,
             $"accounts/{Uri.EscapeDataString(accountId)}/cfd_tunnel/{Uri.EscapeDataString(tunnelId)}/token",
             null,
-            "get the tunnel's token",
+            CoreText.Message("Cloudflare.StepGetToken"),
             ct).ConfigureAwait(false);
         return result is JsonValue value && value.TryGetValue<string>(out var runToken) && runToken.Length > 0
             ? runToken
-            : throw Unexpected("get the tunnel's token");
+            : throw Unexpected(CoreText.Message("Cloudflare.StepGetToken"));
     }
 
     /// <summary>Routes <c>https://hostname</c> to <c>http://127.0.0.1:port</c> and everything else to 404.</summary>
@@ -104,7 +103,7 @@ internal sealed class CloudflareApi(HttpClient http, Uri? baseAddress = null)
             HttpMethod.Put,
             $"accounts/{Uri.EscapeDataString(accountId)}/cfd_tunnel/{Uri.EscapeDataString(tunnelId)}/configurations",
             body,
-            "set the tunnel's route",
+            CoreText.Message("Cloudflare.StepSetRoute"),
             ct).ConfigureAwait(false);
     }
 
@@ -121,7 +120,7 @@ internal sealed class CloudflareApi(HttpClient http, Uri? baseAddress = null)
             HttpMethod.Get,
             $"zones/{Uri.EscapeDataString(zoneId)}/dns_records?name={Uri.EscapeDataString(hostname)}",
             null,
-            "read the DNS records",
+            CoreText.Message("Cloudflare.StepReadDns"),
             ct).ConfigureAwait(false);
         if (existing is JsonArray { Count: > 0 } records)
         {
@@ -133,9 +132,7 @@ internal sealed class CloudflareApi(HttpClient http, Uri? baseAddress = null)
                 return;
             }
 
-            throw new LocalMcpException(
-                ErrorCode.ConnectionFailed,
-                $"{hostname} already has a DNS record at Cloudflare. local-mcp does not change existing records: remove it in the Cloudflare dashboard or choose another host name.");
+            throw CoreText.Error(ErrorCode.ConnectionFailed, "Cloudflare.DnsTaken", hostname);
         }
 
         var body = new JsonObject
@@ -146,7 +143,7 @@ internal sealed class CloudflareApi(HttpClient http, Uri? baseAddress = null)
             ["proxied"] = true,
             ["comment"] = "local-mcp tunnel",
         };
-        await SendAsync(token, HttpMethod.Post, $"zones/{Uri.EscapeDataString(zoneId)}/dns_records", body, "add the DNS record", ct).ConfigureAwait(false);
+        await SendAsync(token, HttpMethod.Post, $"zones/{Uri.EscapeDataString(zoneId)}/dns_records", body, CoreText.Message("Cloudflare.StepAddDns"), ct).ConfigureAwait(false);
     }
 
     private async Task<JsonNode?> SendAsync(string token, HttpMethod method, string path, JsonObject? body, string what, CancellationToken ct)
@@ -166,11 +163,11 @@ internal sealed class CloudflareApi(HttpClient http, Uri? baseAddress = null)
         }
         catch (HttpRequestException ex)
         {
-            throw new LocalMcpException(ErrorCode.ConnectionFailed, $"Cloudflare could not be reached to {what}: {ex.Message}", ex);
+            throw CoreText.Error(ErrorCode.ConnectionFailed, ex, "Cloudflare.Unreachable", what, ex.Message);
         }
         catch (TaskCanceledException ex) when (!ct.IsCancellationRequested)
         {
-            throw new LocalMcpException(ErrorCode.ConnectionFailed, $"Cloudflare did not answer in time to {what}.", ex);
+            throw CoreText.Error(ErrorCode.ConnectionFailed, ex, "Cloudflare.NoAnswer", what);
         }
 
         using (response)
@@ -194,12 +191,13 @@ internal sealed class CloudflareApi(HttpClient http, Uri? baseAddress = null)
             var reasons = envelope?["errors"] is JsonArray errors
                 ? string.Join("; ", errors.OfType<JsonObject>().Select(e => $"{Str(e, "message") ?? "error"} ({e["code"]?.ToJsonString() ?? "?"})"))
                 : string.Empty;
-            var hint = response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden
-                ? " Check that the API token is valid and has Cloudflare Tunnel Edit, DNS Edit and Zone Read for this domain."
-                : string.Empty;
+            var status = (int)response.StatusCode;
+            var refused = reasons.Length > 0
+                ? CoreText.Message("Cloudflare.RefusedWithReasons", what, status, Shorten(reasons))
+                : CoreText.Message("Cloudflare.Refused", what, status);
             throw new LocalMcpException(
                 ErrorCode.ConnectionFailed,
-                string.Create(CultureInfo.InvariantCulture, $"Cloudflare refused to {what} (HTTP {(int)response.StatusCode}){(reasons.Length > 0 ? ": " + Shorten(reasons) : ".")}{hint}"));
+                response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden ? CoreText.Message("Cloudflare.TokenHint", refused) : refused);
         }
     }
 
@@ -209,5 +207,5 @@ internal sealed class CloudflareApi(HttpClient http, Uri? baseAddress = null)
     private static string Shorten(string text) => text.Length <= 400 ? text : text[..400] + "...";
 
     private static LocalMcpException Unexpected(string what) =>
-        new(ErrorCode.ConnectionFailed, $"Cloudflare's answer when trying to {what} was not understood.");
+        CoreText.Error(ErrorCode.ConnectionFailed, "Cloudflare.NotUnderstood", what);
 }

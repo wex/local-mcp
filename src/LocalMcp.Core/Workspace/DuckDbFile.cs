@@ -1,7 +1,7 @@
 using System.Buffers.Binary;
-using System.Globalization;
 using System.Text;
 using LocalMcp.Core.Contracts;
+using LocalMcp.Core.Localization;
 
 namespace LocalMcp.Core.Workspace;
 
@@ -44,30 +44,24 @@ internal static class DuckDbFile
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            throw new LocalMcpException(ErrorCode.Usage, $"'{display}' could not be read.", ex);
+            throw CoreText.Error(ErrorCode.Usage, ex, "DuckDbFile.NotRead", display);
         }
 
         if (read < 20 || !header.AsSpan(8, 4).SequenceEqual("DUCK"u8))
         {
-            throw new LocalMcpException(ErrorCode.Usage, $"'{display}' is not a DuckDB database file.");
+            throw CoreText.Error(ErrorCode.Usage, "DuckDbFile.NotDuckDb", display);
         }
 
         var version = BinaryPrimitives.ReadUInt64LittleEndian(header.AsSpan(12, 8));
         if (version > MaxStorageVersion)
         {
             var writer = read >= HeaderBytes ? WriterVersion(header.AsSpan(52, 32)) : null;
-            throw new LocalMcpException(
-                ErrorCode.Usage,
-                $"'{display}' was written by a newer version of DuckDB ({(writer is null ? string.Empty : writer + ", ")}storage version {version.ToString(CultureInfo.InvariantCulture)}). "
-                + $"local-mcp reads DuckDB storage versions {MinStorageVersion} to {MaxStorageVersion} (DuckDB 0.10 to 1.5). "
-                + "Save the data again with an older DuckDB, or as Parquet and use workspace_import.");
+            throw CoreText.Error(ErrorCode.Usage, "DuckDbFile.Newer", display, writer is null ? string.Empty : writer + ", ", version, MinStorageVersion, MaxStorageVersion);
         }
 
         if (version < MinStorageVersion)
         {
-            throw new LocalMcpException(
-                ErrorCode.Usage,
-                $"'{display}' was written by a DuckDB older than 0.10 (storage version {version.ToString(CultureInfo.InvariantCulture)}), which local-mcp cannot read. Open it with DuckDB 0.10 or later and save it again.");
+            throw CoreText.Error(ErrorCode.Usage, "DuckDbFile.Older", display, version);
         }
     }
 

@@ -5,6 +5,7 @@ using LocalMcp.App.Features.Clients;
 using LocalMcp.App.Features.Profiles;
 using LocalMcp.App.Localization;
 using LocalMcp.Core.Contracts;
+using LocalMcp.Core.Localization;
 
 namespace LocalMcp.App.Features.Tunnel;
 
@@ -484,7 +485,7 @@ internal sealed partial class TunnelViewModel : ObservableObject, IDisposable
 
             if (_settings.Problem is { } problem)
             {
-                Show(problem, error: true);
+                Show(CoreText.ForUser(problem), error: true);
             }
         }
         finally
@@ -511,7 +512,7 @@ internal sealed partial class TunnelViewModel : ObservableObject, IDisposable
         AgentText = info switch
         {
             { Path: null } => provider == TunnelProvider.Ngrok ? T.Get("Tunnel.NgrokNotFound") : T.Get("Tunnel.CloudflaredNotFound"),
-            { Problem: { } problem } => T.Format("Tunnel.AgentRefused", info.Path, problem),
+            { Problem: { } problem } => T.Format("Tunnel.AgentRefused", info.Path, CoreText.ForUser(problem)),
             _ => T.Format("Tunnel.AgentFound", info.Path, info.Signer ?? string.Empty),
         };
 
@@ -549,7 +550,7 @@ internal sealed partial class TunnelViewModel : ObservableObject, IDisposable
         }
 
         (StatusText, StatusKind) = Describe(status, remote.Enabled);
-        StatusDetail = status.Detail;
+        StatusDetail = CoreText.ForUser(status.Detail);
         CanStart = status.State is TunnelState.Stopped or TunnelState.Error;
         CanStop = status.State is TunnelState.WaitingForListener or TunnelState.Starting or TunnelState.Online or TunnelState.UrlChanged;
     }
@@ -599,11 +600,11 @@ internal sealed partial class TunnelViewModel : ObservableObject, IDisposable
         }
         catch (LocalMcpException ex)
         {
-            Show(ex.Message, error: true);
+            Show(CoreText.ForUser(ex), error: true);
         }
         catch (PlatformNotSupportedException ex)
         {
-            Show(ex.Message, error: true);
+            Show(CoreText.ForUser(ex), error: true);
         }
         finally
         {

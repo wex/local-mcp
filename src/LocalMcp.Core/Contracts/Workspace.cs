@@ -1,3 +1,5 @@
+using LocalMcp.Core.Localization;
+
 namespace LocalMcp.Core.Contracts;
 
 /// <summary>File formats the workspace imports and exports (SPEC 9.2).</summary>
@@ -117,8 +119,7 @@ public static class SavedWorkspaceNames
     }
 
     /// <summary>Why <paramref name="name"/> is not valid, for a <see cref="ErrorCode.Usage"/> message.</summary>
-    public static string Rule =>
-        $"Use 1-{MaxLength} letters, digits, dots, underscores or hyphens, starting with a letter or digit and not ending with a dot (for example 'sales_2026').";
+    public static string Rule => CoreText.Message("SavedWorkspace.NameRule", MaxLength);
 }
 
 /// <summary>

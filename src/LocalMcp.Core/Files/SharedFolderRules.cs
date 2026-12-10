@@ -1,4 +1,5 @@
 using LocalMcp.Core.Contracts;
+using LocalMcp.Core.Localization;
 using LocalMcp.Core.Runtime;
 
 namespace LocalMcp.Core.Files;
@@ -47,8 +48,7 @@ internal sealed class SharedFolderRules
         return hasAlphanumeric;
     }
 
-    public static string NameRule =>
-        $"Use 1-{MaxNameLength} characters: letters A-Z, digits, '.', '_' and '-', with at least one letter or digit.";
+    public static string NameRule => CoreText.Message("Folder.NameRule", MaxNameLength);
 
     /// <summary>
     /// Checks the final (link-resolved) location of a folder. Returns null when it may be
@@ -62,7 +62,7 @@ internal sealed class SharedFolderRules
         var root = Path.GetPathRoot(folder);
         if (string.IsNullOrEmpty(root) || string.Equals(Path.TrimEndingDirectorySeparator(root), folder, comparison))
         {
-            return "A whole drive or network share cannot be shared. Choose a folder on it.";
+            return CoreText.Message("Folder.WholeDrive");
         }
 
         // The folder itself or anything containing it; folders inside are fine. Checked first
@@ -72,7 +72,7 @@ internal sealed class SharedFolderRules
         {
             if (string.Equals(folder, path, comparison))
             {
-                return $"This folder is {label}, which is too broad to share. Choose a folder inside it.";
+                return CoreText.Message("Folder.IsBroad", label);
             }
         }
 
@@ -80,7 +80,7 @@ internal sealed class SharedFolderRules
         {
             if (FileSystemPaths.IsSameOrInside(path, folder, comparison))
             {
-                return $"This folder contains {label}, which is too broad to share. Choose a narrower folder.";
+                return CoreText.Message("Folder.ContainsBroad", label);
             }
         }
 
@@ -89,12 +89,12 @@ internal sealed class SharedFolderRules
         {
             if (FileSystemPaths.IsSameOrInside(folder, path, comparison))
             {
-                return $"This folder is {label} or inside it, which cannot be shared.";
+                return CoreText.Message("Folder.IsProtected", label);
             }
 
             if (FileSystemPaths.IsSameOrInside(path, folder, comparison))
             {
-                return $"This folder contains {label}, which cannot be shared. Choose a narrower folder.";
+                return CoreText.Message("Folder.ContainsProtected", label);
             }
         }
 
@@ -103,12 +103,12 @@ internal sealed class SharedFolderRules
 
     private IEnumerable<(string Path, string Label)> ProtectedFolders()
     {
-        yield return (FileSystemPaths.Canonicalize(_paths.SettingsDirectory), "local-mcp's settings folder");
-        yield return (FileSystemPaths.Canonicalize(_paths.DataDirectory), "local-mcp's data folder");
+        yield return (FileSystemPaths.Canonicalize(_paths.SettingsDirectory), CoreText.Message("Folder.LabelSettings"));
+        yield return (FileSystemPaths.Canonicalize(_paths.DataDirectory), CoreText.Message("Folder.LabelData"));
 
         if (Special(Environment.SpecialFolder.Windows) is { } windows)
         {
-            yield return (windows, "the Windows folder");
+            yield return (windows, CoreText.Message("Folder.LabelWindows"));
         }
     }
 
@@ -116,12 +116,12 @@ internal sealed class SharedFolderRules
     {
         (Environment.SpecialFolder Folder, string Label)[] folders =
         [
-            (Environment.SpecialFolder.UserProfile, "your user profile folder"),
-            (Environment.SpecialFolder.ApplicationData, "your AppData\\Roaming folder"),
-            (Environment.SpecialFolder.LocalApplicationData, "your AppData\\Local folder"),
-            (Environment.SpecialFolder.ProgramFiles, "the Program Files folder"),
-            (Environment.SpecialFolder.ProgramFilesX86, "the Program Files (x86) folder"),
-            (Environment.SpecialFolder.CommonApplicationData, "the ProgramData folder"),
+            (Environment.SpecialFolder.UserProfile, CoreText.Message("Folder.LabelUserProfile")),
+            (Environment.SpecialFolder.ApplicationData, CoreText.Message("Folder.LabelRoaming")),
+            (Environment.SpecialFolder.LocalApplicationData, CoreText.Message("Folder.LabelLocal")),
+            (Environment.SpecialFolder.ProgramFiles, CoreText.Message("Folder.LabelProgramFiles")),
+            (Environment.SpecialFolder.ProgramFilesX86, CoreText.Message("Folder.LabelProgramFilesX86")),
+            (Environment.SpecialFolder.CommonApplicationData, CoreText.Message("Folder.LabelProgramData")),
         ];
 
         foreach (var (folder, label) in folders)

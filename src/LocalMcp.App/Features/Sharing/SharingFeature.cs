@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using LocalMcp.App.Composition;
 using LocalMcp.App.Localization;
+using LocalMcp.Core.Localization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -34,7 +35,7 @@ internal sealed class SharingFeature : IFeatureModule
         }
         catch (InvalidOperationException ex)
         {
-            return new TextBlock { Text = T.Format("Sharing.PageUnavailable", ex.Message), TextWrapping = TextWrapping.Wrap };
+            return new TextBlock { Text = T.Format("Sharing.PageUnavailable", CoreText.ForUser(ex)), TextWrapping = TextWrapping.Wrap };
         }
 
         var view = new SharingView(viewModel);

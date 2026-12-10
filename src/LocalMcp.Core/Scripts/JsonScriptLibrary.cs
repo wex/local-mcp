@@ -1,5 +1,6 @@
 using System.Text.Json;
 using LocalMcp.Core.Contracts;
+using LocalMcp.Core.Localization;
 using LocalMcp.Core.Profiles;
 using LocalMcp.Core.Runtime;
 
@@ -78,7 +79,7 @@ internal sealed class JsonScriptLibrary : IScriptLibrary, IDisposable
             var current = await LoadAsync(cancellationToken).ConfigureAwait(false);
             if (current.Exists(s => s.Id != script.Id && NamesEqual(s.Name, script.Name)))
             {
-                throw ScriptValidator.Usage($"A script named '{script.Name}' already exists.");
+                throw ScriptValidator.Usage(CoreText.Message("Script.NameTaken", script.Name));
             }
 
             var saved = script with { Updated = _time.GetUtcNow() };
@@ -155,7 +156,7 @@ internal sealed class JsonScriptLibrary : IScriptLibrary, IDisposable
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            throw Unreadable("it could not be opened", ex);
+            throw Unreadable(CoreText.Message("StoreFile.CouldNotOpen"), ex);
         }
 
         ScriptsFileDto? file;
@@ -165,23 +166,22 @@ internal sealed class JsonScriptLibrary : IScriptLibrary, IDisposable
         }
         catch (JsonException ex)
         {
-            var where = ex.LineNumber is { } line ? $" (line {line + 1})" : string.Empty;
-            throw Unreadable($"it is not valid JSON{where}", null);
+            throw Unreadable(ex.LineNumber is { } line ? CoreText.Message("StoreFile.NotJsonAtLine", line + 1) : CoreText.Message("StoreFile.NotJson"), null);
         }
 
         if (file is null)
         {
-            throw Unreadable("it is empty", null);
+            throw Unreadable(CoreText.Message("StoreFile.Empty"), null);
         }
 
         if (file.SchemaVersion <= 0)
         {
-            throw Unreadable("it has no schemaVersion", null);
+            throw Unreadable(CoreText.Message("StoreFile.NoSchemaVersion"), null);
         }
 
         if (file.SchemaVersion > ScriptsFileDto.CurrentSchemaVersion)
         {
-            throw Unreadable($"it was written by a newer version of local-mcp (schema version {file.SchemaVersion}, this version reads {ScriptsFileDto.CurrentSchemaVersion})", null);
+            throw Unreadable(CoreText.Message("StoreFile.Newer", file.SchemaVersion, ScriptsFileDto.CurrentSchemaVersion), null);
         }
 
         var scripts = new List<SavedScript>();
@@ -191,11 +191,11 @@ internal sealed class JsonScriptLibrary : IScriptLibrary, IDisposable
             index++;
             if (dto is null)
             {
-                throw Unreadable($"script {index} is null", null);
+                throw Unreadable(CoreText.Message("Script.EntryNull", index), null);
             }
 
             var script = dto.ToScript(out var missing)
-                ?? throw Unreadable($"script {index} has no '{missing}'", null);
+                ?? throw Unreadable(CoreText.Message("Script.EntryMissing", index, missing), null);
 
             try
             {
@@ -203,17 +203,17 @@ internal sealed class JsonScriptLibrary : IScriptLibrary, IDisposable
             }
             catch (LocalMcpException ex)
             {
-                throw Unreadable($"script {index} is invalid: {ex.Message}", null);
+                throw Unreadable(CoreText.Message("Script.EntryInvalid", index, ex.Message), null);
             }
 
             if (scripts.Exists(s => s.Id == script.Id))
             {
-                throw Unreadable($"script {index} has the same id as an earlier one", null);
+                throw Unreadable(CoreText.Message("Script.EntrySameId", index), null);
             }
 
             if (scripts.Exists(s => NamesEqual(s.Name, script.Name)))
             {
-                throw Unreadable($"script {index} has the same name as an earlier one ('{script.Name}')", null);
+                throw Unreadable(CoreText.Message("Script.EntrySameName", index, script.Name), null);
             }
 
             scripts.Add(script);
@@ -238,15 +238,10 @@ internal sealed class JsonScriptLibrary : IScriptLibrary, IDisposable
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            throw new LocalMcpException(
-                ErrorCode.Internal,
-                $"The scripts file '{FilePath}' could not be saved: {ex.Message}",
-                ex);
+            throw CoreText.Error(ErrorCode.Internal, ex, "Script.FileNotSaved", FilePath, ex.Message);
         }
     }
 
-    private LocalMcpException Unreadable(string reason, Exception? inner) => new(
-        ErrorCode.Internal,
-        $"The scripts file '{FilePath}' cannot be used: {reason}. It has been left unchanged; fix or move it, then try again.",
-        inner);
+    private LocalMcpException Unreadable(string reason, Exception? inner) =>
+        CoreText.Error(ErrorCode.Internal, inner, "Script.FileUnusable", FilePath, reason);
 }

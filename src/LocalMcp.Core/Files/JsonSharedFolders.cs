@@ -1,5 +1,6 @@
 using System.Text.Json;
 using LocalMcp.Core.Contracts;
+using LocalMcp.Core.Localization;
 using LocalMcp.Core.Profiles;
 using LocalMcp.Core.Runtime;
 
@@ -71,24 +72,24 @@ internal sealed class JsonSharedFolders : ISharedFolders, IDisposable
         ArgumentNullException.ThrowIfNull(folder);
         if (folder.Id == Guid.Empty)
         {
-            throw Usage("The shared folder has no id.");
+            throw Usage(CoreText.Message("Folder.NoId"));
         }
 
         if (!SharedFolderRules.IsValidName(folder.Name))
         {
-            throw Usage($"'{folder.Name}' is not a valid name. {SharedFolderRules.NameRule}");
+            throw Usage(CoreText.Message("Folder.BadName", folder.Name, SharedFolderRules.NameRule));
         }
 
         if (!Enum.IsDefined(folder.Access))
         {
-            throw Usage("Choose read-only or read-write access.");
+            throw Usage(CoreText.Message("Folder.ChooseAccess"));
         }
 
         var path = NormalizeFolderPath(folder.Path);
         folder = folder with { Path = path };
         if (!FileSystemPaths.TryResolve(path, out var target) || !target.IsDirectory)
         {
-            throw Usage($"The folder '{path}' does not exist.");
+            throw Usage(CoreText.Message("Folder.Missing", path));
         }
 
         if (_rules.CheckLocation(target.FinalPath) is { } reason)
@@ -103,7 +104,7 @@ internal sealed class JsonSharedFolders : ISharedFolders, IDisposable
             var others = current.Where(f => f.Id != folder.Id).ToList();
             if (others.Find(f => NamesEqual(f.Name, folder.Name)) is { } sameName)
             {
-                throw Usage($"A shared folder named '{sameName.Name}' already exists.");
+                throw Usage(CoreText.Message("Folder.NameTaken", sameName.Name));
             }
 
             CheckOverlap(folder, target.FinalPath, others);
@@ -224,7 +225,7 @@ internal sealed class JsonSharedFolders : ISharedFolders, IDisposable
     {
         if (string.IsNullOrWhiteSpace(path))
         {
-            throw Usage("Choose a folder.");
+            throw Usage(CoreText.Message("Folder.ChooseFolder"));
         }
 
         path = path.Trim();
@@ -232,17 +233,17 @@ internal sealed class JsonSharedFolders : ISharedFolders, IDisposable
             || path.StartsWith("//?/", StringComparison.Ordinal) || path.StartsWith("//./", StringComparison.Ordinal)
             || path.StartsWith(@"\??\", StringComparison.Ordinal))
         {
-            throw Usage("Use a normal folder path, such as C:\\Data\\Exports, not a device path.");
+            throw Usage(CoreText.Message("Folder.DevicePath"));
         }
 
         if (!Path.IsPathFullyQualified(path))
         {
-            throw Usage($"'{path}' is not an absolute folder path. Use a full path such as C:\\Data\\Exports.");
+            throw Usage(CoreText.Message("Folder.NotAbsolute", path));
         }
 
         if (OperatingSystem.IsWindows() && path.IndexOf(':', 2) >= 0)
         {
-            throw Usage($"'{path}' is not a valid folder path.");
+            throw Usage(CoreText.Message("Folder.BadPath", path));
         }
 
         string full;
@@ -252,7 +253,7 @@ internal sealed class JsonSharedFolders : ISharedFolders, IDisposable
         }
         catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
         {
-            throw Usage($"'{path}' is not a valid folder path.");
+            throw Usage(CoreText.Message("Folder.BadPath", path));
         }
 
         return Path.TrimEndingDirectorySeparator(full);
@@ -266,19 +267,19 @@ internal sealed class JsonSharedFolders : ISharedFolders, IDisposable
             var otherPath = FileSystemPaths.Canonicalize(other.Path);
             if (string.Equals(otherPath, finalPath, comparison))
             {
-                throw Usage($"This folder is already shared as '{other.Name}'.");
+                throw Usage(CoreText.Message("Folder.AlreadyShared", other.Name));
             }
 
             if (folder.Access == FolderAccess.ReadOnly && other.Access == FolderAccess.ReadWrite
                 && FileSystemPaths.IsSameOrInside(finalPath, otherPath, comparison))
             {
-                throw Usage($"This folder is inside the read-write shared folder '{other.Name}', so agents could write here anyway. Make '{other.Name}' read-only, or share this folder read-write.");
+                throw Usage(CoreText.Message("Folder.InsideReadWrite", other.Name));
             }
 
             if (folder.Access == FolderAccess.ReadWrite && other.Access == FolderAccess.ReadOnly
                 && FileSystemPaths.IsSameOrInside(otherPath, finalPath, comparison))
             {
-                throw Usage($"The read-only shared folder '{other.Name}' is inside this folder, so agents could write there through this one. Share this folder read-only, or remove '{other.Name}' first.");
+                throw Usage(CoreText.Message("Folder.ContainsReadOnly", other.Name));
             }
         }
     }
@@ -308,7 +309,7 @@ internal sealed class JsonSharedFolders : ISharedFolders, IDisposable
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            throw Unreadable("it could not be opened", ex);
+            throw Unreadable(CoreText.Message("StoreFile.CouldNotOpen"), ex);
         }
 
         SharedFoldersFileDto? file;
@@ -318,23 +319,22 @@ internal sealed class JsonSharedFolders : ISharedFolders, IDisposable
         }
         catch (JsonException ex)
         {
-            var where = ex.LineNumber is { } line ? $" (line {line + 1})" : string.Empty;
-            throw Unreadable($"it is not valid JSON{where}", null);
+            throw Unreadable(ex.LineNumber is { } line ? CoreText.Message("StoreFile.NotJsonAtLine", line + 1) : CoreText.Message("StoreFile.NotJson"), null);
         }
 
         if (file is null)
         {
-            throw Unreadable("it is empty", null);
+            throw Unreadable(CoreText.Message("StoreFile.Empty"), null);
         }
 
         if (file.SchemaVersion <= 0)
         {
-            throw Unreadable("it has no schemaVersion", null);
+            throw Unreadable(CoreText.Message("StoreFile.NoSchemaVersion"), null);
         }
 
         if (file.SchemaVersion > SharedFoldersFileDto.CurrentSchemaVersion)
         {
-            throw Unreadable($"it was written by a newer version of local-mcp (schema version {file.SchemaVersion}, this version reads {SharedFoldersFileDto.CurrentSchemaVersion})", null);
+            throw Unreadable(CoreText.Message("StoreFile.Newer", file.SchemaVersion, SharedFoldersFileDto.CurrentSchemaVersion), null);
         }
 
         var folders = new List<SharedFolder>();
@@ -344,44 +344,44 @@ internal sealed class JsonSharedFolders : ISharedFolders, IDisposable
             index++;
             if (dto is null)
             {
-                throw Unreadable($"folder {index} is null", null);
+                throw Unreadable(CoreText.Message("Folder.EntryNull", index), null);
             }
 
             var folder = dto.ToFolder(out var missing)
-                ?? throw Unreadable($"folder {index} has no '{missing}'", null);
+                ?? throw Unreadable(CoreText.Message("Folder.EntryMissing", index, missing), null);
 
             // Existence and location are checked when a path is resolved, so an unplugged
             // drive makes one folder unavailable instead of the whole file unreadable.
             if (!SharedFolderRules.IsValidName(folder.Name))
             {
-                throw Unreadable($"folder {index} has an invalid name", null);
+                throw Unreadable(CoreText.Message("Folder.EntryBadName", index), null);
             }
 
             if (!Enum.IsDefined(folder.Access))
             {
-                throw Unreadable($"folder {index} has an unknown access value", null);
+                throw Unreadable(CoreText.Message("Folder.EntryBadAccess", index), null);
             }
 
             try
             {
                 if (!string.Equals(NormalizeFolderPath(folder.Path), folder.Path, StringComparison.Ordinal))
                 {
-                    throw Unreadable($"folder {index} has a path that is not in normal form", null);
+                    throw Unreadable(CoreText.Message("Folder.EntryNotNormal", index), null);
                 }
             }
             catch (LocalMcpException ex) when (ex.Code == ErrorCode.Usage)
             {
-                throw Unreadable($"folder {index} has an invalid path: {ex.Message}", null);
+                throw Unreadable(CoreText.Message("Folder.EntryBadPath", index, ex.Message), null);
             }
 
             if (folders.Exists(f => f.Id == folder.Id))
             {
-                throw Unreadable($"folder {index} has the same id as an earlier one", null);
+                throw Unreadable(CoreText.Message("Folder.EntrySameId", index), null);
             }
 
             if (folders.Exists(f => NamesEqual(f.Name, folder.Name)))
             {
-                throw Unreadable($"folder {index} has the same name as an earlier one ('{folder.Name}')", null);
+                throw Unreadable(CoreText.Message("Folder.EntrySameName", index, folder.Name), null);
             }
 
             folders.Add(folder);
@@ -406,14 +406,12 @@ internal sealed class JsonSharedFolders : ISharedFolders, IDisposable
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            throw new LocalMcpException(ErrorCode.Internal, $"The shared folders file '{FilePath}' could not be saved: {ex.Message}", ex);
+            throw CoreText.Error(ErrorCode.Internal, ex, "Folder.FileNotSaved", FilePath, ex.Message);
         }
     }
 
-    private LocalMcpException Unreadable(string reason, Exception? inner) => new(
-        ErrorCode.Internal,
-        $"The shared folders file '{FilePath}' cannot be used: {reason}. It has been left unchanged; fix or move it, then try again.",
-        inner);
+    private LocalMcpException Unreadable(string reason, Exception? inner) =>
+        CoreText.Error(ErrorCode.Internal, inner, "Folder.FileUnusable", FilePath, reason);
 
     private static LocalMcpException Usage(string message) => new(ErrorCode.Usage, message);
 }

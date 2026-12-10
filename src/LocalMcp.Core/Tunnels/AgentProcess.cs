@@ -4,6 +4,7 @@ using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using System.Text;
 using System.Threading.Channels;
+using LocalMcp.Core.Localization;
 using Microsoft.Win32.SafeHandles;
 
 namespace LocalMcp.Core.Tunnels;
@@ -129,14 +130,14 @@ internal sealed class JobAgentLauncher : IAgentLauncher
             {
                 if (!process.Start())
                 {
-                    throw new InvalidOperationException($"{launch.FileName} could not be started.");
+                    throw new InvalidOperationException(CoreText.Message("Tunnel.NotStarted", launch.FileName));
                 }
             }
             catch (Win32Exception ex)
             {
                 process.Dispose();
                 job.Dispose();
-                throw new InvalidOperationException($"{launch.FileName} could not be started: {ex.Message}", ex);
+                throw new InvalidOperationException(CoreText.Message("Tunnel.NotStartedBecause", launch.FileName, ex.Message), ex);
             }
 
             if (!NativeMethods.AssignProcessToJobObject(job, process.SafeHandle))
@@ -145,7 +146,7 @@ internal sealed class JobAgentLauncher : IAgentLauncher
                 TryKill(process);
                 process.Dispose();
                 job.Dispose();
-                throw new InvalidOperationException($"{launch.FileName} could not be put in a job object: {new Win32Exception(error).Message}");
+                throw new InvalidOperationException(CoreText.Message("Tunnel.NoJobObject", launch.FileName, new Win32Exception(error).Message));
             }
 
             process.StandardInput.Close();
@@ -196,7 +197,7 @@ internal sealed class JobAgentLauncher : IAgentLauncher
             {
                 var error = Marshal.GetLastPInvokeError();
                 job.Dispose();
-                throw new InvalidOperationException($"A job object could not be created: {new Win32Exception(error).Message}");
+                throw new InvalidOperationException(CoreText.Message("Tunnel.JobObjectNotCreated", new Win32Exception(error).Message));
             }
 
             var limits = new NativeMethods.JobObjectExtendedLimitInformationData
@@ -210,7 +211,7 @@ internal sealed class JobAgentLauncher : IAgentLauncher
             {
                 var error = Marshal.GetLastPInvokeError();
                 job.Dispose();
-                throw new InvalidOperationException($"The job object could not be set up: {new Win32Exception(error).Message}");
+                throw new InvalidOperationException(CoreText.Message("Tunnel.JobObjectNotSetUp", new Win32Exception(error).Message));
             }
 
             return job;

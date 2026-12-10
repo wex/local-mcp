@@ -1,5 +1,6 @@
 using System.Globalization;
 using LocalMcp.Core.Contracts;
+using LocalMcp.Core.Localization;
 using LocalMcp.Core.Profiles;
 using Microsoft.Data.Sqlite;
 using MySqlConnector;
@@ -73,7 +74,7 @@ internal static class ProfileTemplates
             }
 
             default:
-                throw new LocalMcpException(ErrorCode.Usage, $"The profile '{profile.Name}' has an unknown database kind.");
+                throw CoreText.Error(ErrorCode.Usage, "Package.ProfileUnknownKind", profile.Name);
         }
     }
 
@@ -176,7 +177,7 @@ internal static class ProfileTemplates
             }
 
             default:
-                throw new LocalMcpException(ErrorCode.Usage, "The profile template has an unknown database kind.");
+                throw CoreText.Error(ErrorCode.Usage, "Package.TemplateKindUnknown");
         }
     }
 
@@ -214,5 +215,5 @@ internal static class ProfileTemplates
         value is null || (value.Length <= MaxTextOption && !value.Any(char.IsControl)) ? value : throw Invalid(key);
 
     private static LocalMcpException Invalid(string key) =>
-        new(ErrorCode.Usage, $"A profile template has a value for '{key}' that local-mcp does not accept.");
+        CoreText.Error(ErrorCode.Usage, "Package.TemplateBadValue", key);
 }

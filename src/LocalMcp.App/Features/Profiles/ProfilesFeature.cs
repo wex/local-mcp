@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using LocalMcp.App.Composition;
 using LocalMcp.App.Localization;
+using LocalMcp.Core.Localization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -32,7 +33,7 @@ internal sealed class ProfilesFeature : IFeatureModule
         {
             // A store is not registered (e.g. a branch without WP 1E). Show why instead of
             // taking the whole window down.
-            return new TextBlock { Text = T.Format("Profiles.Unavailable", ex.Message), TextWrapping = TextWrapping.Wrap };
+            return new TextBlock { Text = T.Format("Profiles.Unavailable", CoreText.ForUser(ex)), TextWrapping = TextWrapping.Wrap };
         }
 
         var view = new ProfilesView(viewModel);

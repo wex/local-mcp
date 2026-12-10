@@ -1,4 +1,5 @@
 using LocalMcp.Core.Contracts;
+using LocalMcp.Core.Localization;
 
 namespace LocalMcp.Core.Policy;
 
@@ -15,22 +16,22 @@ public static class ClientPolicyRules
         var errors = new List<string>();
         if (policy.AllowedProfiles is null || policy.AllowedProfiles.Any(string.IsNullOrWhiteSpace))
         {
-            errors.Add("Each allowed profile must have a name.");
+            errors.Add(CoreText.Message("Policy.ProfileNameMissing"));
         }
 
         if (policy.MaxRows is <= 0)
         {
-            errors.Add("The row cap must be a positive number.");
+            errors.Add(CoreText.Message("Policy.RowCap"));
         }
 
         if (policy.MaxBytes is <= 0)
         {
-            errors.Add("The size cap must be a positive number of bytes.");
+            errors.Add(CoreText.Message("Policy.SizeCap"));
         }
 
         if (policy.Timeout is { } timeout && (timeout < TimeSpan.FromSeconds(1) || timeout > MaxTimeout))
         {
-            errors.Add("The time cap must be between 1 second and 1 hour.");
+            errors.Add(CoreText.Message("Policy.TimeCap"));
         }
 
         return errors;

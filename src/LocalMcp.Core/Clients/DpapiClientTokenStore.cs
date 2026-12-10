@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using LocalMcp.Core.Contracts;
+using LocalMcp.Core.Localization;
 using LocalMcp.Core.Profiles;
 using LocalMcp.Core.Runtime;
 
@@ -99,7 +100,7 @@ internal sealed class DpapiClientTokenStore : IClientTokenStore, IDisposable
             var current = await LoadAsync(cancellationToken).ConfigureAwait(false);
             if (current.Exists(t => string.Equals(t.Label, label, StringComparison.OrdinalIgnoreCase)))
             {
-                throw new LocalMcpException(ErrorCode.Usage, $"A token for '{label}' already exists. Revoke it first, or use another name.");
+                throw CoreText.Error(ErrorCode.Usage, "Tokens.LabelTaken", label);
             }
 
             var next = current.Append(stored).ToList();
@@ -242,7 +243,7 @@ internal sealed class DpapiClientTokenStore : IClientTokenStore, IDisposable
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            throw Unusable("could not be opened", ex);
+            throw Unusable(CoreText.Message("SecureFile.CouldNotOpen"), ex);
         }
 
         if (!OperatingSystem.IsWindows())
@@ -258,17 +259,17 @@ internal sealed class DpapiClientTokenStore : IClientTokenStore, IDisposable
         }
         catch (JsonException)
         {
-            throw Unusable("is not valid", null);
+            throw Unusable(CoreText.Message("SecureFile.NotValid"), null);
         }
 
         if (file is null || file.SchemaVersion <= 0)
         {
-            throw Unusable("is not valid", null);
+            throw Unusable(CoreText.Message("SecureFile.NotValid"), null);
         }
 
         if (file.SchemaVersion > TokensFileDto.CurrentSchemaVersion)
         {
-            throw Unusable($"was written by a newer version of local-mcp (schema version {file.SchemaVersion})", null);
+            throw Unusable(CoreText.Message("SecureFile.Newer", file.SchemaVersion), null);
         }
 
         var tokens = new List<StoredToken>();
@@ -276,7 +277,7 @@ internal sealed class DpapiClientTokenStore : IClientTokenStore, IDisposable
         {
             if (token is null || token.Hash is not { Length: 32 } || ClientTokenLabels.Check(token.Label) is not null || tokens.Exists(t => t.Id == token.Id))
             {
-                throw Unusable("holds an invalid token entry", null);
+                throw Unusable(CoreText.Message("Tokens.InvalidEntry"), null);
             }
 
             tokens.Add(token);
@@ -302,7 +303,7 @@ internal sealed class DpapiClientTokenStore : IClientTokenStore, IDisposable
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            throw new LocalMcpException(ErrorCode.Internal, $"The client tokens file '{FilePath}' could not be saved: {ex.Message}", ex);
+            throw CoreText.Error(ErrorCode.Internal, ex, "Tokens.FileNotSaved", FilePath, ex.Message);
         }
     }
 
@@ -321,7 +322,7 @@ internal sealed class DpapiClientTokenStore : IClientTokenStore, IDisposable
     {
         if (payload.Length < 2 || payload[0] != FormatVersion)
         {
-            throw Unusable("is not a client tokens file of this version", null);
+            throw Unusable(CoreText.Message("Tokens.WrongFile"), null);
         }
 
         try
@@ -330,14 +331,12 @@ internal sealed class DpapiClientTokenStore : IClientTokenStore, IDisposable
         }
         catch (CryptographicException ex)
         {
-            throw Unusable("cannot be decrypted (it may come from another Windows user or computer)", ex);
+            throw Unusable(CoreText.Message("SecureFile.CannotDecrypt"), ex);
         }
     }
 
-    private LocalMcpException Unusable(string reason, Exception? inner) => new(
-        ErrorCode.Internal,
-        $"The client tokens file '{FilePath}' {reason}. It has been left unchanged and HTTP clients are refused; move it away and create new tokens.",
-        inner);
+    private LocalMcpException Unusable(string reason, Exception? inner) =>
+        CoreText.Error(ErrorCode.Internal, inner, "Tokens.FileUnusable", FilePath, reason);
 }
 
 /// <summary>One stored token: never the value, only its hash.</summary>

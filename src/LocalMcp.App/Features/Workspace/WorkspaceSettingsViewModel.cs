@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LocalMcp.App.Localization;
 using LocalMcp.Core.Contracts;
+using LocalMcp.Core.Localization;
 using LocalMcp.Core.Runtime;
 using LocalMcp.Core.Workspace;
 
@@ -134,7 +135,7 @@ internal sealed partial class WorkspaceSettingsViewModel : ObservableObject
         }
         catch (LocalMcpException ex)
         {
-            ErrorMessage = ex.Message;
+            ErrorMessage = CoreText.ForUser(ex);
             ReadFileStatus();
             return;
         }
@@ -200,8 +201,8 @@ internal sealed partial class WorkspaceSettingsViewModel : ObservableObject
     private void ReadFileStatus()
     {
         var file = _settings as IWorkspaceSettingsFile;
-        FileProblem = file?.Problem;
-        Adjustment = file?.Adjustment;
+        FileProblem = CoreText.ForUser(file?.Problem);
+        Adjustment = CoreText.ForUser(file?.Adjustment);
     }
 
     private void Fill(WorkspaceOptions options)

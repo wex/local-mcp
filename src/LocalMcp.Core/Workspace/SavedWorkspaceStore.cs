@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using DuckDB.NET.Data;
 using LocalMcp.Core.Contracts;
+using LocalMcp.Core.Localization;
 using LocalMcp.Core.Runtime;
 
 namespace LocalMcp.Core.Workspace;
@@ -57,7 +58,7 @@ internal sealed class SavedWorkspaceStore : ISavedWorkspaces
             var modified = new DateTimeOffset(file.LastWriteTimeUtc, TimeSpan.Zero);
             if (!SavedWorkspaceNames.IsValid(name))
             {
-                result.Add(new SavedWorkspaceInfo(name, size, [], modified, $"The name is not valid, so agents cannot use it. Rename it. {SavedWorkspaceNames.Rule}"));
+                result.Add(new SavedWorkspaceInfo(name, size, [], modified, CoreText.Message("SavedWorkspace.BadFileName", SavedWorkspaceNames.Rule)));
                 continue;
             }
 
@@ -84,7 +85,7 @@ internal sealed class SavedWorkspaceStore : ISavedWorkspaces
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                throw new LocalMcpException(ErrorCode.Usage, $"The saved workspace '{name}' could not be deleted: {ex.Message}", ex);
+                throw CoreText.Error(ErrorCode.Usage, ex, "SavedWorkspace.NotDeleted", name, ex.Message);
             }
 
             _tables.TryRemove(name, out _);
@@ -122,7 +123,7 @@ internal sealed class SavedWorkspaceStore : ISavedWorkspaces
                 var target = PathFor(newName);
                 if (!sameName && ExistingPath(newName) is { } taken)
                 {
-                    throw new LocalMcpException(ErrorCode.Usage, $"A saved workspace named '{ActualName(taken)}' already exists.");
+                    throw CoreText.Error(ErrorCode.Usage, "SavedWorkspace.NameTaken", ActualName(taken));
                 }
 
                 try
@@ -143,7 +144,7 @@ internal sealed class SavedWorkspaceStore : ISavedWorkspaces
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
                 {
-                    throw new LocalMcpException(ErrorCode.Usage, $"The saved workspace '{name}' could not be renamed: {ex.Message}", ex);
+                    throw CoreText.Error(ErrorCode.Usage, ex, "SavedWorkspace.NotRenamed", name, ex.Message);
                 }
 
                 _tables.TryRemove(name, out _);
@@ -168,7 +169,7 @@ internal sealed class SavedWorkspaceStore : ISavedWorkspaces
         if (!SavedWorkspaceNames.IsValid(name))
         {
             var shown = name is null ? string.Empty : name.Length <= 80 ? name : string.Concat(name.AsSpan(0, 80), "...");
-            throw new LocalMcpException(ErrorCode.Usage, $"'{shown}' is not a valid saved workspace name. {SavedWorkspaceNames.Rule}");
+            throw CoreText.Error(ErrorCode.Usage, "SavedWorkspace.BadName", shown, SavedWorkspaceNames.Rule);
         }
     }
 
@@ -198,7 +199,7 @@ internal sealed class SavedWorkspaceStore : ISavedWorkspaces
         var gate = Lock(name);
         if (!await gate.WaitAsync(timeout, cancellationToken).ConfigureAwait(false))
         {
-            throw new LocalMcpException(ErrorCode.Timeout, $"The saved workspace '{name}' is being saved or opened by another session; try again later.");
+            throw CoreText.Error(ErrorCode.Timeout, "SavedWorkspace.Busy", name);
         }
 
         return new Lease(gate);
@@ -330,7 +331,7 @@ internal sealed class SavedWorkspaceStore : ISavedWorkspaces
         var path = name.Length == 0 || name.IndexOfAny(['/', '\\', ':']) >= 0 ? null : ExistingPath(name);
         if (path is null)
         {
-            throw new LocalMcpException(ErrorCode.Usage, $"There is no saved workspace named '{name}'.");
+            throw CoreText.Error(ErrorCode.Usage, "SavedWorkspace.NotFound", name);
         }
 
         return path;
@@ -350,7 +351,7 @@ internal sealed class SavedWorkspaceStore : ISavedWorkspaces
         var gate = Lock(name);
         if (!await gate.WaitAsync(TimeSpan.Zero, cancellationToken).ConfigureAwait(false))
         {
-            return cached is null ? ([], "In use by a save or open right now.") : (cached.Tables, cached.Problem);
+            return cached is null ? ([], CoreText.Message("SavedWorkspace.InUse")) : (cached.Tables, cached.Problem);
         }
 
         try
@@ -395,7 +396,7 @@ internal sealed class SavedWorkspaceStore : ISavedWorkspaces
         {
             var message = ex.Message.Replace(path, name + SavedWorkspaceNames.FileExtension, StringComparison.OrdinalIgnoreCase)
                 .Replace(Directory, "<saved workspaces>", StringComparison.OrdinalIgnoreCase);
-            return ([], $"Could not be read as a DuckDB database: {message}");
+            return ([], CoreText.Message("SavedWorkspace.NotDuckDb", message));
         }
         finally
         {
