@@ -38,4 +38,10 @@ internal sealed class ToolCall
 
     /// <summary>Rows returned or affected, when the tool has such a count.</summary>
     public long? RowCount { get; set; }
+
+    /// <summary>
+    /// What the activity entry of a successful call says (e.g. that the user approved a remote
+    /// write); the body may set it. A failed call's entry has the error message instead.
+    /// </summary>
+    public string? Note { get; set; }
 }

@@ -150,7 +150,7 @@ internal sealed partial class ToolExecutor
             RowCount = error is null ? call.RowCount : null,
             ElapsedMs = (long)elapsed.TotalMilliseconds,
             Error = error,
-            Message = message,
+            Message = error is null ? call.Note : message,
         };
 
         try
