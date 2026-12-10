@@ -35,7 +35,7 @@ public sealed class RemoteWriteRetryTests
         var first = await harness.RemoteAsync(Ct);
 
         var call = first.Client.CallToolAsync("db_exec", Delete(), cancellationToken: Ct).AsTask();
-        await WaitUntilAsync(() => pending.Waiting == 1, Ct);
+        await WaitUntilAsync(() => pending.Waiting == 1 && approvals.Open.Count == 1, Ct); // the prompt opens just after the wait starts
         var prompt = Assert.Single(approvals.Open);
         Assert.True(prompt.Request.RunsOnRetry);
         Assert.Equal(harness.Server.Time.GetUtcNow() + TimeSpan.FromMinutes(10), prompt.Request.Deadline);
@@ -75,7 +75,7 @@ public sealed class RemoteWriteRetryTests
         var remote = await harness.RemoteAsync(Ct);
 
         var call = remote.Client.CallToolAsync("db_exec", Delete(), cancellationToken: Ct).AsTask();
-        await WaitUntilAsync(() => pending.Waiting == 1, Ct);
+        await WaitUntilAsync(() => pending.Waiting == 1 && approvals.Open.Count == 1, Ct); // the prompt opens just after the wait starts
         Assert.Single(approvals.Open).Allow();
 
         Success(await call);
@@ -90,7 +90,7 @@ public sealed class RemoteWriteRetryTests
         var remote = await harness.RemoteAsync(Ct);
 
         var call = remote.Client.CallToolAsync("db_exec", Delete(), cancellationToken: Ct).AsTask();
-        await WaitUntilAsync(() => pending.Waiting == 1, Ct);
+        await WaitUntilAsync(() => pending.Waiting == 1 && approvals.Open.Count == 1, Ct); // the prompt opens just after the wait starts
         harness.Server.Time.Advance(TimeSpan.FromSeconds(20));
         Error(await call, "APPROVAL_PENDING");
         Assert.Single(approvals.Prompts).Allow();
@@ -111,7 +111,7 @@ public sealed class RemoteWriteRetryTests
         var remote = await harness.RemoteAsync(Ct);
 
         var call = remote.Client.CallToolAsync("db_exec", Delete(), cancellationToken: Ct).AsTask();
-        await WaitUntilAsync(() => pending.Waiting == 1, Ct);
+        await WaitUntilAsync(() => pending.Waiting == 1 && approvals.Open.Count == 1, Ct); // the prompt opens just after the wait starts
         harness.Server.Time.Advance(TimeSpan.FromSeconds(20));
         Error(await call, "APPROVAL_PENDING");
 
