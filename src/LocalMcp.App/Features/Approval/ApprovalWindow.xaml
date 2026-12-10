@@ -46,8 +46,12 @@
                 <StackPanel>
                     <TextBlock Text="{l:T Approval.RemoteClient}" FontWeight="Bold" Foreground="Firebrick" />
                     <TextBlock TextWrapping="Wrap" Text="{l:T Approval.RemoteNotice}" />
+                    <TextBlock TextWrapping="Wrap" Margin="0,4,0,0" Text="{l:T Approval.RunsOnRetryNote}"
+                               Visibility="{Binding RunsOnRetry, Converter={StaticResource BoolToVisibility}}" />
                 </StackPanel>
             </Border>
+            <TextBlock Text="{Binding TimeLeft}" FontWeight="SemiBold" Margin="0,0,0,6"
+                       Visibility="{Binding HasDeadline, Converter={StaticResource BoolToVisibility}}" />
             <TextBlock TextWrapping="Wrap" Foreground="{x:Static SystemColors.GrayTextBrush}"
                        Text="{l:T Approval.Intro}" />
         </StackPanel>
@@ -96,7 +100,7 @@
         </TextBlock>
 
         <TextBlock Grid.Row="6" TextWrapping="Wrap" Margin="0,10,0,0" Foreground="{x:Static SystemColors.GrayTextBrush}"
-                   Text="{l:T Approval.TimeoutNote}" />
+                   Text="{Binding TimeoutNote, Mode=OneTime}" />
 
         <StackPanel Grid.Row="7" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
             <Button Content="{l:T Approval.Deny}" Command="{Binding DenyCommand}" IsCancel="True" MinWidth="90" Padding="12,4" />

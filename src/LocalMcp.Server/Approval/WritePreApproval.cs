@@ -46,6 +46,29 @@ internal enum WriteAuthorization
     /// <summary>The user allowed it at the prompt.</summary>
     Approved,
 
+    /// <summary>
+    /// A remote client's <c>db_exec</c>: the user allowed it at a prompt an earlier, identical
+    /// call opened (that call came back <see cref="ErrorCode.ApprovalPending"/>), and this call used the approval.
+    /// </summary>
+    ApprovedOnRetry,
+
     /// <summary>The profile asks, but a <see cref="WritePreApproval"/> skipped the prompt.</summary>
     PreApproved,
+}
+
+/// <summary>What the activity log adds about a remote client's write the user approved (PLAN 7e).</summary>
+internal static class RemoteApprovalNotes
+{
+    public const string Approved = "Approved by the user at the approval prompt in the local-mcp app.";
+
+    public const string ApprovedOnRetry =
+        "Approved by the user at the approval prompt in the local-mcp app; this identical call ran after an earlier one came back APPROVAL_PENDING.";
+
+    /// <summary>The note for a remote write let through as <paramref name="authorization"/>, or null when there is nothing to add.</summary>
+    public static string? For(WriteAuthorization authorization) => authorization switch
+    {
+        WriteAuthorization.Approved => Approved,
+        WriteAuthorization.ApprovedOnRetry => ApprovedOnRetry,
+        _ => null,
+    };
 }

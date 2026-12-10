@@ -100,6 +100,12 @@ internal sealed class ScriptRunService
             limits = limits with { Timeout = timeout };
         }
 
+        // A remote client's write waits for the user only while the run may still go on.
+        if (host is SessionScriptHost sessionHost && session.Origin == ClientOrigin.Remote)
+        {
+            sessionHost.RunEndsAt = RemoteWriteWait.EndOf(_time.GetUtcNow(), limits.Timeout);
+        }
+
         var request = new ScriptRequest(source, ConvertArgs(args), limits);
         var result = await _runner.RunAsync(request, host, cancellationToken).ConfigureAwait(false);
         var truncated = (host as SessionScriptHost)?.TruncatedResults ?? 0;

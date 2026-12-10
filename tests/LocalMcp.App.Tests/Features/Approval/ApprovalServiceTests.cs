@@ -172,10 +172,11 @@ public sealed class ApprovalServiceTests
     }
 
     /// <summary>Records shown prompts; the test answers through the prompt like the window would.</summary>
-    private sealed class FakePresenter : IApprovalPresenter
+    internal sealed class FakePresenter : IApprovalPresenter
     {
         private readonly ConcurrentQueue<ApprovalPromptViewModel> _shown = new();
         private readonly ConcurrentQueue<ApprovalPromptViewModel> _closed = new();
+        private readonly ConcurrentQueue<ApprovalPromptViewModel> _activated = new();
         private readonly Channel<ApprovalPromptViewModel> _unread = Channel.CreateUnbounded<ApprovalPromptViewModel>();
 
         public ApprovalPromptViewModel[] Shown => _shown.ToArray();
@@ -193,6 +194,14 @@ public sealed class ApprovalServiceTests
         {
             prompt.Expire();
             _closed.Enqueue(prompt);
+            return Task.CompletedTask;
+        }
+
+        public ApprovalPromptViewModel[] Activated => _activated.ToArray();
+
+        public Task ActivateAsync(ApprovalPromptViewModel prompt)
+        {
+            _activated.Enqueue(prompt);
             return Task.CompletedTask;
         }
 

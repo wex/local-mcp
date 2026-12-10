@@ -1,3 +1,4 @@
+using LocalMcp.App.Shell.Tray;
 using LocalMcp.Core.Contracts;
 
 namespace LocalMcp.App.Features.Approval;
@@ -6,19 +7,23 @@ namespace LocalMcp.App.Features.Approval;
 /// The app's <see cref="IApprovalService"/> (SPEC 7.2): one modeless window per request, so
 /// several requests can wait at once and be answered in any order. The server owns the
 /// two-minute timeout and cancels the token; the window is then closed and
-/// <see cref="OperationCanceledException"/> is thrown.
+/// <see cref="OperationCanceledException"/> is thrown. A remote client's prompt (PLAN 7e) also
+/// shows a Windows notification from the tray icon, because the user may not be looking at the
+/// app; clicking it brings the prompt to the front.
 /// </summary>
 internal sealed class ApprovalService : IApprovalService
 {
     private readonly IApprovalPresenter _presenter;
     private readonly TimeProvider _time;
+    private readonly ITrayNotifications? _notifications;
     private readonly Lock _gate = new();
     private readonly List<ApprovalPromptViewModel> _pending = [];
 
-    public ApprovalService(IApprovalPresenter presenter, TimeProvider time)
+    public ApprovalService(IApprovalPresenter presenter, TimeProvider time, ITrayNotifications? notifications = null)
     {
         _presenter = presenter;
         _time = time;
+        _notifications = notifications;
     }
 
     /// <summary>Prompts waiting for an answer, oldest first.</summary>
@@ -38,7 +43,7 @@ internal sealed class ApprovalService : IApprovalService
         ArgumentNullException.ThrowIfNull(request);
         cancellationToken.ThrowIfCancellationRequested();
 
-        var prompt = new ApprovalPromptViewModel(request, _time.GetUtcNow());
+        var prompt = new ApprovalPromptViewModel(request, _time.GetUtcNow(), _time);
         lock (_gate)
         {
             _pending.Add(prompt);
@@ -47,6 +52,11 @@ internal sealed class ApprovalService : IApprovalService
         try
         {
             await _presenter.ShowAsync(prompt).ConfigureAwait(false);
+            if (prompt.IsRemote)
+            {
+                _notifications?.Show(ApprovalPromptViewModel.NotificationTitle, prompt.NotificationText, () => _ = _presenter.ActivateAsync(prompt));
+            }
+
             return await prompt.Decision.WaitAsync(cancellationToken).ConfigureAwait(false);
         }
         finally
@@ -57,6 +67,7 @@ internal sealed class ApprovalService : IApprovalService
             }
 
             await _presenter.CloseAsync(prompt).ConfigureAwait(false);
+            prompt.Dispose();
         }
     }
 }

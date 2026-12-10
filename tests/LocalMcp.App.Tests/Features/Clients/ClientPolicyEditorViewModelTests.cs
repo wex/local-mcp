@@ -42,12 +42,39 @@ public sealed class ClientPolicyEditorViewModelTests
     }
 
     [Fact]
-    public void Writes_are_never_allowed_even_if_a_stored_policy_had_them()
+    public void Writes_are_off_by_default_and_the_switch_is_saved()
+    {
+        var editor = new ClientPolicyEditorViewModel(ClientPolicy.RemoteDefault, ["shop"]);
+        Assert.False(editor.AllowWrites);
+        Assert.False(editor.TryBuild(out _)!.AllowWrites);
+
+        editor.AllowWrites = true;
+
+        Assert.True(editor.TryBuild(out _)!.AllowWrites);
+    }
+
+    [Fact]
+    public void A_stored_policy_with_writes_shows_the_switch_on_and_keeps_it()
     {
         var editor = new ClientPolicyEditorViewModel(new ClientPolicy { AllowWrites = true }, []);
 
-        Assert.False(editor.TryBuild(out _)!.AllowWrites);
+        Assert.True(editor.AllowWrites);
+        Assert.True(editor.TryBuild(out _)!.AllowWrites);
         Assert.False(editor.HasProfiles);
+
+        editor.AllowWrites = false;
+        Assert.False(editor.TryBuild(out _)!.AllowWrites);
+    }
+
+    [Fact]
+    public void The_writes_warning_says_the_user_must_approve_at_the_desktop_and_the_change_comes_from_the_cloud()
+    {
+        Assert.Contains("at the desktop", ClientPolicyEditorViewModel.WritesWarning, StringComparison.Ordinal);
+        Assert.Contains("vendor's cloud", ClientPolicyEditorViewModel.WritesWarning, StringComparison.Ordinal);
+
+        using var _ = LocalMcp.App.Tests.Shell.UiCulture.Use("fi-FI");
+        Assert.Contains("koneen ääressä", ClientPolicyEditorViewModel.WritesWarning, StringComparison.Ordinal);
+        Assert.Contains("palveluntarjoajan pilvessä", ClientPolicyEditorViewModel.WritesWarning, StringComparison.Ordinal);
     }
 
     [Theory]

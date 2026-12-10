@@ -25,4 +25,10 @@
   <data name="TimeoutNote" xml:space="preserve"><value>If you do not answer, the request is denied after 2 minutes. Closing this window denies it.</value></data>
   <data name="Allow" xml:space="preserve"><value>Allow</value></data>
   <data name="Deny" xml:space="preserve"><value>Deny</value></data>
+  <data name="TimeLeft" xml:space="preserve"><value>Time left: {0}</value></data>
+  <data name="RunsOnRetryNote" xml:space="preserve"><value>The agent is told to call again with exactly the same statement once you have answered. Allowing does not run it at once (unless the agent is still waiting): it lets the agent's next identical call run, once.</value></data>
+  <data name="TimeoutNoteRetry" xml:space="preserve"><value>If you do not answer before the time runs out, the request is denied. Closing this window denies it.</value></data>
+  <data name="TimeoutNoteShort" xml:space="preserve"><value>The script waits only this long: if you do not answer in time, the write is denied. Closing this window denies it.</value></data>
+  <data name="NotifyTitle" xml:space="preserve"><value>A remote client wants to write</value></data>
+  <data name="NotifyText" xml:space="preserve"><value>{0} wants to change data in '{1}'. Open the approval prompt to allow or deny it.</value></data>
 </root>

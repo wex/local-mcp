@@ -164,7 +164,7 @@ public sealed class RemoteWriteTests
         var entries = harness.Server.Activity.Entries.Where(e => e.Tool == "run_saved_script/exec").ToList();
         Assert.Equal(2, entries.Count);
         Assert.Contains("Pre-approved", entries[0].Message, StringComparison.Ordinal);
-        Assert.Null(entries[1].Message);
+        Assert.Equal(LocalMcp.Server.Approval.RemoteApprovalNotes.Approved, entries[1].Message);
     }
 
     [Fact]

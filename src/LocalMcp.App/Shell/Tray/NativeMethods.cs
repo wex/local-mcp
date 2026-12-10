@@ -18,6 +18,10 @@ internal static class NativeMethods
     public const int NifInfo = 0x10;
 
     public const int NiifInfo = 0x01;
+    public const int NiifWarning = 0x02;
+
+    // Sent in the icon's callback message when the user clicks a notification (WM_USER + 5).
+    public const int NinBalloonUserClick = 0x0405;
 
     public const int WmNull = 0x0000;
     public const int WmLButtonUp = 0x0202;

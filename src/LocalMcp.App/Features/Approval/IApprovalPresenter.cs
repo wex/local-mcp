@@ -15,4 +15,10 @@ internal interface IApprovalPresenter
     /// open. Safe to call more than once.
     /// </summary>
     Task CloseAsync(ApprovalPromptViewModel prompt);
+
+    /// <summary>
+    /// Brings the prompt's window to the front (the user clicked its Windows notification). Does
+    /// nothing when the prompt is closed.
+    /// </summary>
+    Task ActivateAsync(ApprovalPromptViewModel prompt);
 }

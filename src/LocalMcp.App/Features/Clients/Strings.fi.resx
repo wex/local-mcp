@@ -218,4 +218,7 @@ Valitse täällä ensin "Yhdistä asiakas": ChatGPT voi rekisteröityä ja kirja
   <data name="RequestedAt" xml:space="preserve"><value>Pyydetty</value></data>
   <data name="NameInLocalMcp" xml:space="preserve"><value>Nimi local-mcp:ssä</value></data>
   <data name="NameHint" xml:space="preserve"><value>Näkyy toimintalokissa ja hyväksyntäkyselyissä. Kirjaimet A–Z, numerot, &apos;.&apos;, &apos;_&apos; ja &apos;-&apos;.</value></data>
+  <data name="PolicyWritesAllow" xml:space="preserve"><value>Salli kirjoitukset (jokaisesta kysytään)</value></data>
+  <data name="PolicyWritesOffHint" xml:space="preserve"><value>Pois: db_exec ja kirjoittavat skriptit on piilotettu tältä asiakkaalta; se voi vain lukea.</value></data>
+  <data name="PolicyWritesOnWarning" xml:space="preserve"><value>Jokainen kirjoitus avaa hyväksyntäkyselyn tällä tietokoneella, joten sinun pitää olla koneen ääressä hyväksymässä se, ja hyväksytyn muutoksen tekee agentti, joka toimii palveluntarjoajan pilvessä. db_exec odottaa vastaustasi enintään 10 minuuttia, kun agentti kutsuu uudelleen; skriptin kirjoitus odottaa vain noin 20 sekuntia ja hylätään sitten.</value></data>
 </root>
