@@ -79,4 +79,5 @@
   <data name="RemoveQuestion" xml:space="preserve"><value>Remove the profile '{0}' and its stored passwords? Agents will no longer be able to use it.</value></data>
   <data name="StoredPasswordUnreadable" xml:space="preserve"><value>The stored password could not be read: {0}</value></data>
   <data name="StoredClientKeyPasswordUnreadable" xml:space="preserve"><value>The stored client certificate key password could not be read: {0}</value></data>
+  <data name="NameTakenByApi" xml:space="preserve"><value>An API named '{0}' already exists; profiles and APIs share the same names.</value></data>
 </root>

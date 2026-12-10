@@ -31,4 +31,19 @@
   <data name="TimeoutNoteShort" xml:space="preserve"><value>Skripti odottaa vain tämän ajan: jos et vastaa ajoissa, kirjoitus hylätään. Ikkunan sulkeminen hylkää sen.</value></data>
   <data name="NotifyTitle" xml:space="preserve"><value>Etäasiakas haluaa kirjoittaa</value></data>
   <data name="NotifyText" xml:space="preserve"><value>{0} haluaa muuttaa tietoja profiilissa ”{1}”. Avaa hyväksyntäkysely ja hyväksy tai hylkää kirjoitus.</value></data>
+  <data name="TitleHttp" xml:space="preserve"><value>Hyväksytäänkö kirjoitus rajapintaan ”{0}”?</value></data>
+  <data name="TitleHttpRemote" xml:space="preserve"><value>Hyväksytäänkö etäasiakkaan kirjoitus rajapintaan ”{0}”?</value></data>
+  <data name="TitleGraphQl" xml:space="preserve"><value>Hyväksytäänkö GraphQL-mutaatio rajapintaan ”{0}”?</value></data>
+  <data name="TitleGraphQlRemote" xml:space="preserve"><value>Hyväksytäänkö etäasiakkaan GraphQL-mutaatio rajapintaan ”{0}”?</value></data>
+  <data name="IntroHttp" xml:space="preserve"><value>Agentti haluaa lähettää pyynnön, joka muuttaa tietoja. Pyyntö lähetetään vain, jos hyväksyt sen.</value></data>
+  <data name="IntroGraphQl" xml:space="preserve"><value>Agentti haluaa lähettää GraphQL-mutaation, joka muuttaa tietoja. Se lähetetään vain, jos hyväksyt sen.</value></data>
+  <data name="Api" xml:space="preserve"><value>Rajapinta</value></data>
+  <data name="Request" xml:space="preserve"><value>Pyyntö (metodi ja osoite)</value></data>
+  <data name="Mutation" xml:space="preserve"><value>Mutaatio</value></data>
+  <data name="Body" xml:space="preserve"><value>Sisältö</value></data>
+  <data name="NoBody" xml:space="preserve"><value>(ei sisältöä)</value></data>
+  <data name="Variables" xml:space="preserve"><value>Muuttujat</value></data>
+  <data name="NoVariables" xml:space="preserve"><value>(ei muuttujia)</value></data>
+  <data name="RunsOnRetryNoteApi" xml:space="preserve"><value>Agentille kerrotaan, että sen pitää lähettää täsmälleen sama pyyntö uudelleen, kun olet vastannut. Hyväksyminen ei lähetä pyyntöä heti (ellei agentti vielä odota), vaan sallii agentin seuraavan täsmälleen samanlaisen kutsun yhden kerran.</value></data>
+  <data name="NotifyTextApi" xml:space="preserve"><value>{0} haluaa muuttaa tietoja rajapinnan ”{1}” kautta. Avaa hyväksyntäkysely ja hyväksy tai hylkää kirjoitus.</value></data>
 </root>

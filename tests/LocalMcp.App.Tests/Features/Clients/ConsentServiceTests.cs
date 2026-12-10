@@ -3,6 +3,7 @@ using System.Threading.Channels;
 using LocalMcp.App.Composition;
 using LocalMcp.App.Features.Clients;
 using LocalMcp.App.Shell.Tray;
+using LocalMcp.App.Tests.Features.Apis;
 using LocalMcp.Core.Contracts;
 using LocalMcp.Core.Runtime;
 using LocalMcp.Testing;
@@ -143,6 +144,44 @@ public sealed class ConsentServiceTests
         Assert.IsType<ShellRemoteAccessPage>(host.Services.GetRequiredService<IRemoteAccessPage>());
         Assert.IsType<FileRemoteAccessNotice>(host.Services.GetRequiredService<IRemoteAccessNotice>());
         Assert.IsType<HttpReachabilityProbe>(host.Services.GetRequiredService<IReachabilityProbe>());
+    }
+
+    [Fact]
+    public async Task The_dialog_offers_the_api_sources_and_approve_returns_the_allowed_ones()
+    {
+        var apis = new InMemoryApiSourceStore(TestApis.Rest("crm-api"), TestApis.GraphQl("gql"));
+        var service = new ConsentService(_presenter, new FakeTimeProvider(DateTimeOffset.UnixEpoch), _profiles, apis);
+
+        var task = service.RequestAsync(Request(), Ct);
+        var prompt = await _presenter.NextShownAsync();
+
+        Assert.Equal(["crm-api", "gql"], prompt.Policy.Apis.Select(a => a.Name));
+        Assert.All(prompt.Policy.Apis, a => Assert.False(a.IsAllowed));
+        Assert.Null(prompt.Policy.ApisProblem);
+
+        prompt.Policy.Apis.Single(a => a.Name == "gql").IsAllowed = true;
+        prompt.ApproveCommand.Execute(null);
+
+        var decision = await task;
+        Assert.Equal(["gql"], decision.Policy!.AllowedApis);
+        Assert.Empty(decision.Policy.AllowedProfiles);
+    }
+
+    [Fact]
+    public async Task The_dialog_opens_without_apis_when_their_file_is_unusable()
+    {
+        var apis = new FailingApiSourceStore { ListError = () => new LocalMcpException(ErrorCode.Internal, "api-sources.json cannot be used.") };
+        var service = new ConsentService(_presenter, new FakeTimeProvider(DateTimeOffset.UnixEpoch), _profiles, apis);
+
+        var task = service.RequestAsync(Request(), Ct);
+        var prompt = await _presenter.NextShownAsync();
+
+        Assert.Empty(prompt.Policy.Apis);
+        Assert.Contains("api-sources.json cannot be used.", prompt.Policy.ApisProblem, StringComparison.Ordinal);
+        Assert.Equal(["crm", "shop"], prompt.Policy.Profiles.Select(p => p.Name));
+
+        prompt.ApproveCommand.Execute(null);
+        Assert.Empty((await task).Policy!.AllowedApis);
     }
 
     [Fact]

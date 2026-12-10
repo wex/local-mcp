@@ -257,7 +257,7 @@ public sealed class RemoteAccessViewModelTests : IDisposable
         Assert.Equal("claude-ai", row.Label);
         Assert.False(row.IsOAuth);
         Assert.Equal("Never", row.LastUsed);
-        Assert.Equal("Read-only, no profiles, no shared folders.", row.PolicySummary);
+        Assert.Equal("Read-only, no profiles, no APIs, no shared folders.", row.PolicySummary);
 
         // The new client is selected, so its (empty) policy can be set right away.
         Assert.Same(row, vm.SelectedClient);
@@ -374,13 +374,13 @@ public sealed class RemoteAccessViewModelTests : IDisposable
         Assert.Equal(1_000_000, saved.MaxBytes);
         Assert.Equal(TimeSpan.FromSeconds(20), saved.Timeout);
         Assert.Same(ClientPolicy.RemoteDefault, _policies.Get(chatgpt.Id));
-        Assert.Equal("Read-only, profiles: crm, shop, reads shared folders.", vm.Clients.Single(c => c.Id == claude.Id).PolicySummary);
+        Assert.Equal("Read-only, profiles: crm, shop, no APIs, reads shared folders.", vm.Clients.Single(c => c.Id == claude.Id).PolicySummary);
 
         // With writes on, the summary says so (WP 7A).
         vm.PolicyEditor!.AllowWrites = true;
         await vm.SavePolicyCommand.ExecuteAsync(null);
         Assert.True(_policies.Get(claude.Id).AllowWrites);
-        Assert.Equal("Writes allowed (each one asks), profiles: crm, shop, reads shared folders.", vm.Clients.Single(c => c.Id == claude.Id).PolicySummary);
+        Assert.Equal("Writes allowed (each one asks), profiles: crm, shop, no APIs, reads shared folders.", vm.Clients.Single(c => c.Id == claude.Id).PolicySummary);
 
         // The other client shows its own (default) policy.
         vm.EditPolicyCommand.Execute(vm.Clients.Single(c => c.Id == chatgpt.Id));

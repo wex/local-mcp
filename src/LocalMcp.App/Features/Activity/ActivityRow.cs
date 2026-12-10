@@ -47,7 +47,33 @@ internal sealed class ActivityRow
 
     public string Tool => Entry.Tool;
 
+    /// <summary>The profile, or the API source of an API call (PLAN 7g).</summary>
     public string Profile => Entry.Profile ?? string.Empty;
+
+    /// <summary>The HTTP status the API answered with; empty for other tools and entries written before Wave 9.</summary>
+    public string HttpStatus => Entry.HttpStatus?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
+
+    public bool HasHttpStatus => Entry.HttpStatus is not null;
+
+    /// <summary>"HTTP 404" for the details line; empty without a status.</summary>
+    public string HttpStatusText => Entry.HttpStatus is { } status ? T.Format("Activity.HttpStatusText", status.ToString(CultureInfo.InvariantCulture)) : string.Empty;
+
+    /// <summary>
+    /// A call to an API source (PLAN 7g): one with an HTTP status, an API tool (<c>api_get</c>,
+    /// <c>api_request</c>, <c>graphql</c>, <c>api_describe</c>, <c>list_apis</c>), a script's API
+    /// call (<c>run_js/api_get</c>, ...) or a workspace load from an API. Its statement is the
+    /// request (method and URL, or a GraphQL document) and its parameters the body or variables.
+    /// </summary>
+    public bool IsApi => Entry.HttpStatus is not null || IsApiTool(Entry.Tool) || IsApiLoad;
+
+    /// <summary>A GraphQL call: its statement is a document and its parameters the variables.</summary>
+    public bool IsGraphQl => Method(Entry.Tool).Contains("graphql", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The heading of <see cref="Statement"/> in the details: statement, request or GraphQL document.</summary>
+    public string StatementLabel => IsGraphQl ? T.Get("Activity.GraphQlDocument") : IsApi ? T.Get("Activity.Request") : T.Get("Activity.Statement");
+
+    /// <summary>The heading of <see cref="Parameters"/> in the details: parameters, body or variables.</summary>
+    public string ParametersLabel => IsGraphQl ? T.Get("Activity.Variables") : IsApi ? T.Get("Activity.Body") : T.Get("Activity.Parameters");
 
     public bool IsFailure => Entry.Error is not null;
 
@@ -115,6 +141,45 @@ internal sealed class ActivityRow
     internal const string RunJsTool = "run_js";
 
     private const int MaxPreviewChars = 160;
+
+    /// <summary>The API tools of PLAN 7g, by their MCP names.</summary>
+    private static readonly HashSet<string> ApiTools = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "api_get", "api_request", "graphql", "api_describe", "list_apis",
+    };
+
+    /// <summary>The tool, or for a script's host call (<c>run_js/api_get</c>) the call after the slash.</summary>
+    private static string Method(string tool) => tool.LastIndexOf('/') is >= 0 and var slash ? tool[(slash + 1)..] : tool;
+
+    // A script's API call is "<tool>/<call>" with the call named after the tool (api_get) or the host function (api.get, api.graphql).
+    private static bool IsApiTool(string tool)
+    {
+        var method = Method(tool);
+        return ApiTools.Contains(method)
+            || (method.Length < tool.Length
+                && (method.StartsWith("api", StringComparison.OrdinalIgnoreCase) || method.Contains("graphql", StringComparison.OrdinalIgnoreCase)));
+    }
+
+    /// <summary>A <c>workspace_load</c> whose arguments name an API source (<c>api</c>) rather than a profile.</summary>
+    private bool IsApiLoad
+    {
+        get
+        {
+            if (!string.Equals(Method(Entry.Tool), "workspace_load", StringComparison.OrdinalIgnoreCase) || string.IsNullOrWhiteSpace(Entry.ArgumentsJson))
+            {
+                return false;
+            }
+
+            try
+            {
+                return JsonNode.Parse(Entry.ArgumentsJson) is JsonObject arguments && arguments.ContainsKey("api");
+            }
+            catch (JsonException)
+            {
+                return false;
+            }
+        }
+    }
 
     /// <summary>
     /// The culture's short date and long time with milliseconds after the seconds

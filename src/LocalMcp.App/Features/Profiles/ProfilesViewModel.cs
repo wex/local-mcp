@@ -15,6 +15,7 @@ internal sealed partial class ProfilesViewModel : ObservableObject
     private readonly IQueryRunner _runner;
     private readonly IConnectionInputSplitter _splitter;
     private readonly IConfirmationPrompt _confirm;
+    private readonly IApiSourceStore? _apis;
     private bool _suppressOpen;
 
     public ProfilesViewModel(
@@ -22,13 +23,15 @@ internal sealed partial class ProfilesViewModel : ObservableObject
         ISecretStore secrets,
         IQueryRunner runner,
         IConnectionInputSplitter splitter,
-        IConfirmationPrompt confirm)
+        IConfirmationPrompt confirm,
+        IApiSourceStore? apis = null)
     {
         _profiles = profiles;
         _secrets = secrets;
         _runner = runner;
         _splitter = splitter;
         _confirm = confirm;
+        _apis = apis;
     }
 
     public ObservableCollection<Profile> Profiles { get; } = [];
@@ -160,7 +163,7 @@ internal sealed partial class ProfilesViewModel : ObservableObject
     }
 
     private ProfileEditorViewModel CreateEditor(Profile? profile, bool hasStoredSecret, bool hasStoredClientKeyPassword = false) =>
-        new(profile, hasStoredSecret, hasStoredClientKeyPassword, _profiles, _secrets, _runner, _splitter);
+        new(profile, hasStoredSecret, hasStoredClientKeyPassword, _profiles, _secrets, _runner, _splitter, _apis);
 
     private void SetEditor(ProfileEditorViewModel? editor)
     {

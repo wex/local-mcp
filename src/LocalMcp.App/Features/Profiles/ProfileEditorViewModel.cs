@@ -32,7 +32,12 @@ internal sealed partial class ProfileEditorViewModel : ObservableObject
     private readonly ISecretStore _secrets;
     private readonly IQueryRunner _runner;
     private readonly IConnectionInputSplitter _splitter;
+    private readonly IApiSourceStore? _apis;
 
+    /// <param name="apis">
+    /// The API sources, whose names profiles may not take (PLAN 7g: one namespace). The profile
+    /// store cannot check them itself (the API source store depends on it), so the editor does.
+    /// </param>
     public ProfileEditorViewModel(
         Profile? existing,
         bool hasStoredSecret,
@@ -40,12 +45,14 @@ internal sealed partial class ProfileEditorViewModel : ObservableObject
         IProfileStore profiles,
         ISecretStore secrets,
         IQueryRunner runner,
-        IConnectionInputSplitter splitter)
+        IConnectionInputSplitter splitter,
+        IApiSourceStore? apis = null)
     {
         _profiles = profiles;
         _secrets = secrets;
         _runner = runner;
         _splitter = splitter;
+        _apis = apis;
 
         var p = existing ?? new Profile { Name = string.Empty, Kind = DatabaseKind.PostgreSql, ConnectionString = string.Empty };
         Id = p.Id;
@@ -289,6 +296,12 @@ internal sealed partial class ProfileEditorViewModel : ObservableObject
             return;
         }
 
+        if (await ApiNamedAsync(profile.Name).ConfigureAwait(true) is { } api)
+        {
+            ErrorMessage = T.Format("Profiles.NameTakenByApi", api);
+            return;
+        }
+
         try
         {
             await _profiles.SaveAsync(profile).ConfigureAwait(true);
@@ -353,6 +366,28 @@ internal sealed partial class ProfileEditorViewModel : ObservableObject
         IsNew = false;
         InfoMessage = T.Get("Profiles.Saved");
         Saved?.Invoke(this, profile);
+    }
+
+    /// <summary>
+    /// The name of the API source called <paramref name="name"/> (case-insensitive), or null. An
+    /// API source store that is missing or cannot be read does not stop the save: the API store
+    /// refuses its own changes until its file is fixed.
+    /// </summary>
+    private async Task<string?> ApiNamedAsync(string name)
+    {
+        if (_apis is null)
+        {
+            return null;
+        }
+
+        try
+        {
+            return (await _apis.FindAsync(name).ConfigureAwait(true))?.Name;
+        }
+        catch (LocalMcpException)
+        {
+            return null;
+        }
     }
 
     /// <summary>The typed secrets, falling back to the stored ones unless the user asked to remove them.</summary>

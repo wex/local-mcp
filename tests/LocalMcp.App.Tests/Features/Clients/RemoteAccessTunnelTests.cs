@@ -145,7 +145,7 @@ public sealed class RemoteAccessTunnelTests : IDisposable
         var row = Assert.Single(vm.Clients);
         Assert.Equal("Etätunnus", row.KindText);
         Assert.Equal("Ei koskaan", row.LastUsed);
-        Assert.Equal("Vain luku, ei profiileja, ei jaettuja kansioita.", RemoteClientRow.Summarize(ClientPolicy.RemoteDefault));
+        Assert.Equal("Vain luku, ei profiileja, ei rajapintoja, ei jaettuja kansioita.", RemoteClientRow.Summarize(ClientPolicy.RemoteDefault));
     }
 
     [Fact]

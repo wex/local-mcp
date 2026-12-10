@@ -101,8 +101,10 @@
                 </DataGridTextColumn>
                 <DataGridTextColumn Header="{l:T Activity.Client}" Binding="{Binding Client}" Width="95" />
                 <DataGridTextColumn Header="{l:T Activity.Tool}" Binding="{Binding Tool}" Width="85" />
-                <DataGridTextColumn Header="{l:T Activity.Profile}" Binding="{Binding Profile}" Width="75" />
+                <DataGridTextColumn Header="{l:T Activity.Profile}" Binding="{Binding Profile}" Width="110" />
                 <DataGridTextColumn Header="{l:T Activity.Outcome}" Binding="{Binding Outcome}" Width="120" />
+                <!-- The status an API answered with (PLAN 7g); empty for other calls. -->
+                <DataGridTextColumn Header="{l:T Activity.HttpStatus}" Binding="{Binding HttpStatus}" Width="45" />
                 <DataGridTextColumn Header="{l:T Activity.Rows}" Binding="{Binding Rows}" Width="45" />
                 <DataGridTextColumn Header="{l:T Activity.Took}" Binding="{Binding Duration}" Width="60" />
                 <DataGridTextColumn Header="{l:T Activity.Statement}" Binding="{Binding StatementPreview}" Width="*" MinWidth="160" />
@@ -163,10 +165,11 @@
                             <Run Text="{l:T Activity.Session}" Foreground="{x:Static SystemColors.GrayTextBrush}" /> <Run Text="{Binding SessionId, Mode=OneWay}" />
                             <Run Text="  ·  " /><Run Text="{Binding Tool, Mode=OneWay}" /><Run Text="  ·  " /><Run Text="{Binding Profile, Mode=OneWay}" />
                             <Run Text="  ·  " /><Run Text="{Binding Outcome, Mode=OneWay}" FontWeight="SemiBold" />
+                            <Run Text="{Binding HttpStatusText, Mode=OneWay}" />
                             <Run Text="{Binding Message, Mode=OneWay}" />
                         </TextBlock>
                     </DockPanel>
-                    <TextBlock Grid.Row="1" Grid.Column="0" Style="{StaticResource DetailLabel}" Text="{l:T Activity.Statement}" />
+                    <TextBlock Grid.Row="1" Grid.Column="0" Style="{StaticResource DetailLabel}" Text="{Binding StatementLabel, Mode=OneWay}" />
                     <TextBox Grid.Row="2" Grid.Column="0" Style="{StaticResource Code}" Text="{Binding Statement, Mode=OneWay}" />
                     <!-- Arguments (table, schema, path, script name) above the parameters, when the call has any. -->
                     <Grid Grid.Row="1" Grid.RowSpan="2" Grid.Column="2">
@@ -180,7 +183,7 @@
                                    Visibility="{Binding HasArguments, Converter={StaticResource BoolToVisibility}}" />
                         <TextBox Grid.Row="1" Style="{StaticResource Code}" Text="{Binding Arguments, Mode=OneWay}" MaxHeight="90"
                                  Visibility="{Binding HasArguments, Converter={StaticResource BoolToVisibility}}" />
-                        <TextBlock Grid.Row="2" Style="{StaticResource DetailLabel}" Text="{l:T Activity.Parameters}" />
+                        <TextBlock Grid.Row="2" Style="{StaticResource DetailLabel}" Text="{Binding ParametersLabel, Mode=OneWay}" />
                         <TextBox Grid.Row="3" Style="{StaticResource Code}" Text="{Binding Parameters, Mode=OneWay}" />
                     </Grid>
                 </Grid>

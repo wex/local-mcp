@@ -31,4 +31,19 @@
   <data name="TimeoutNoteShort" xml:space="preserve"><value>The script waits only this long: if you do not answer in time, the write is denied. Closing this window denies it.</value></data>
   <data name="NotifyTitle" xml:space="preserve"><value>A remote client wants to write</value></data>
   <data name="NotifyText" xml:space="preserve"><value>{0} wants to change data in '{1}'. Open the approval prompt to allow or deny it.</value></data>
+  <data name="TitleHttp" xml:space="preserve"><value>Allow a write to the API '{0}'?</value></data>
+  <data name="TitleHttpRemote" xml:space="preserve"><value>Allow a remote client to write to the API '{0}'?</value></data>
+  <data name="TitleGraphQl" xml:space="preserve"><value>Allow a GraphQL mutation to the API '{0}'?</value></data>
+  <data name="TitleGraphQlRemote" xml:space="preserve"><value>Allow a remote client's GraphQL mutation to the API '{0}'?</value></data>
+  <data name="IntroHttp" xml:space="preserve"><value>An agent wants to send a request that changes data. The request is sent only if you allow it.</value></data>
+  <data name="IntroGraphQl" xml:space="preserve"><value>An agent wants to send a GraphQL mutation, which changes data. It is sent only if you allow it.</value></data>
+  <data name="Api" xml:space="preserve"><value>API</value></data>
+  <data name="Request" xml:space="preserve"><value>Request (method and URL)</value></data>
+  <data name="Mutation" xml:space="preserve"><value>Mutation</value></data>
+  <data name="Body" xml:space="preserve"><value>Body</value></data>
+  <data name="NoBody" xml:space="preserve"><value>(no body)</value></data>
+  <data name="Variables" xml:space="preserve"><value>Variables</value></data>
+  <data name="NoVariables" xml:space="preserve"><value>(no variables)</value></data>
+  <data name="RunsOnRetryNoteApi" xml:space="preserve"><value>The agent is told to send exactly the same request again once you have answered. Allowing does not send it at once (unless the agent is still waiting): it lets the agent's next identical call go through, once.</value></data>
+  <data name="NotifyTextApi" xml:space="preserve"><value>{0} wants to change data through the API '{1}'. Open the approval prompt to allow or deny it.</value></data>
 </root>

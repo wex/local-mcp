@@ -79,4 +79,5 @@
   <data name="RemoveQuestion" xml:space="preserve"><value>Poistetaanko profiili '{0}' ja sen tallennetut salasanat? Agentit eivät voi enää käyttää sitä.</value></data>
   <data name="StoredPasswordUnreadable" xml:space="preserve"><value>Tallennettua salasanaa ei voitu lukea: {0}</value></data>
   <data name="StoredClientKeyPasswordUnreadable" xml:space="preserve"><value>Tallennettua asiakasvarmenteen avaimen salasanaa ei voitu lukea: {0}</value></data>
+  <data name="NameTakenByApi" xml:space="preserve"><value>Rajapinta nimeltä '{0}' on jo olemassa; profiileilla ja rajapinnoilla on yhteiset nimet.</value></data>
 </root>

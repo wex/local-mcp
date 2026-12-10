@@ -32,9 +32,9 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="2*" />
+            <RowDefinition x:Name="StatementRow" Height="2*" />
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
+            <RowDefinition x:Name="ParametersRow" Height="*" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
@@ -46,14 +46,14 @@
                 <StackPanel>
                     <TextBlock Text="{l:T Approval.RemoteClient}" FontWeight="Bold" Foreground="Firebrick" />
                     <TextBlock TextWrapping="Wrap" Text="{l:T Approval.RemoteNotice}" />
-                    <TextBlock TextWrapping="Wrap" Margin="0,4,0,0" Text="{l:T Approval.RunsOnRetryNote}"
+                    <TextBlock TextWrapping="Wrap" Margin="0,4,0,0" Text="{Binding RetryText, Mode=OneTime}"
                                Visibility="{Binding RunsOnRetry, Converter={StaticResource BoolToVisibility}}" />
                 </StackPanel>
             </Border>
             <TextBlock Text="{Binding TimeLeft}" FontWeight="SemiBold" Margin="0,0,0,6"
                        Visibility="{Binding HasDeadline, Converter={StaticResource BoolToVisibility}}" />
             <TextBlock TextWrapping="Wrap" Foreground="{x:Static SystemColors.GrayTextBrush}"
-                       Text="{l:T Approval.Intro}" />
+                       Text="{Binding Intro, Mode=OneTime}" />
         </StackPanel>
 
         <Grid Grid.Row="2" Margin="0,0,0,10">
@@ -69,7 +69,7 @@
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
-            <TextBlock Grid.Row="0" Style="{StaticResource Key}" Text="{l:T Approval.Profile}" />
+            <TextBlock Grid.Row="0" Style="{StaticResource Key}" Text="{Binding ProfileLabel, Mode=OneTime}" />
             <TextBlock Grid.Row="0" Grid.Column="1" Style="{StaticResource Value}" Text="{Binding Profile}" />
             <TextBlock Grid.Row="1" Style="{StaticResource Key}" Text="{l:T Approval.Client}" />
             <TextBlock Grid.Row="1" Grid.Column="1" Style="{StaticResource Value}" Text="{Binding Client}" />
@@ -83,11 +83,16 @@
             <TextBlock Grid.Row="5" Grid.Column="1" Style="{StaticResource Value}" Text="{Binding OriginText}" />
         </Grid>
 
-        <TextBox Grid.Row="3" Style="{StaticResource Code}" Text="{Binding Statement, Mode=OneWay}" />
+        <!-- An API request has a heading (request or mutation) above its text; a SQL statement has none. -->
+        <DockPanel Grid.Row="3">
+            <TextBlock DockPanel.Dock="Top" Text="{Binding StatementLabel, Mode=OneTime}" FontWeight="SemiBold" Margin="0,0,0,3"
+                       Visibility="{Binding IsApi, Converter={StaticResource BoolToVisibility}}" />
+            <TextBox Style="{StaticResource Code}" Text="{Binding Statement, Mode=OneWay}" />
+        </DockPanel>
 
-        <TextBlock Grid.Row="4" Text="{l:T Approval.Parameters}" FontWeight="SemiBold" Margin="0,10,0,3" />
+        <TextBlock Grid.Row="4" Text="{Binding ParametersLabel, Mode=OneTime}" FontWeight="SemiBold" Margin="0,10,0,3" />
         <TextBox Grid.Row="5" Style="{StaticResource Code}" Text="{Binding Parameters, Mode=OneWay}" />
-        <TextBlock Grid.Row="5" Text="{l:T Approval.NoParameters}" Foreground="{x:Static SystemColors.GrayTextBrush}" Margin="6,4,0,0">
+        <TextBlock Grid.Row="5" Text="{Binding NoParametersText, Mode=OneTime}" Foreground="{x:Static SystemColors.GrayTextBrush}" Margin="6,4,0,0">
             <TextBlock.Style>
                 <Style TargetType="TextBlock">
                     <Style.Triggers>
