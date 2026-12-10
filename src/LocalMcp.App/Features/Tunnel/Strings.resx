@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="PageTitle" xml:space="preserve"><value>Tunnel</value></data>
+  <data name="NotAvailable" xml:space="preserve"><value>Tunnel automation is not available in this build.</value></data>
+  <data name="Title" xml:space="preserve"><value>Tunnel</value></data>
+  <data name="Intro" xml:space="preserve"><value>Cloud clients reach this app through a tunnel with a fixed public URL. local-mcp can run the tunnel for you: it starts the tunnel agent only while remote access is on, checks its signature before every start, and keeps your token encrypted for your Windows account.</value></data>
+  <data name="ProviderLabel" xml:space="preserve"><value>Tunnel:</value></data>
+  <data name="ProviderManual" xml:space="preserve"><value>Manual (I run the tunnel myself)</value></data>
+  <data name="ProviderManualHint" xml:space="preserve"><value>You run a tunnel yourself (for example Dev Tunnels) and enter its public URL under Remote access. local-mcp runs nothing.</value></data>
+  <data name="ProviderNgrok" xml:space="preserve"><value>ngrok (free fixed domain)</value></data>
+  <data name="ProviderNgrokHint" xml:space="preserve"><value>Install the ngrok agent and paste your authtoken. A free ngrok account gets one fixed domain such as name.ngrok-free.app. The free plan has monthly limits, and browsers see an ngrok warning page once.</value></data>
+  <data name="ProviderCloudflare" xml:space="preserve"><value>Cloudflare (your own domain)</value></data>
+  <data name="ProviderCloudflareHint" xml:space="preserve"><value>For a domain on Cloudflare. local-mcp creates a named tunnel and its DNS record with an API token you paste once, then runs cloudflared.</value></data>
+  <data name="StatusLabel" xml:space="preserve"><value>Status:</value></data>
+  <data name="EndpointLabel" xml:space="preserve"><value>MCP endpoint for cloud clients</value></data>
+  <data name="UrlChangedOAuth" xml:space="preserve"><value>Clients connected with OAuth (ChatGPT, Claude.ai) are bound to the old URL and stop working: you must connect them again. Clients with a remote token need the new URL in their settings.</value></data>
+  <data name="UseNewUrl" xml:space="preserve"><value>Use the new URL...</value></data>
+  <data name="KeepUrl" xml:space="preserve"><value>Keep the current URL</value></data>
+  <data name="Start" xml:space="preserve"><value>Start</value></data>
+  <data name="Stop" xml:space="preserve"><value>Stop</value></data>
+  <data name="StartWithRemoteAccess" xml:space="preserve"><value>Start the tunnel whenever remote access is on</value></data>
+  <data name="NgrokStepInstall" xml:space="preserve"><value>1. The ngrok agent</value></data>
+  <data name="InstallWithWinget" xml:space="preserve"><value>Install with winget...</value></data>
+  <data name="InstallHint" xml:space="preserve"><value>Opens a window that runs winget install --id Ngrok.Ngrok -e. winget may ask you to accept its terms there.</value></data>
+  <data name="NgrokStepSignIn" xml:space="preserve"><value>2. Sign in</value></data>
+  <data name="NgrokTokenHint" xml:space="preserve"><value>Copy your authtoken from the ngrok dashboard and paste it here. It is stored encrypted for your Windows account and given to the agent only when it starts.</value></data>
+  <data name="OpenNgrokTokenPage" xml:space="preserve"><value>Open the authtoken page in the browser</value></data>
+  <data name="SignIn" xml:space="preserve"><value>Sign in</value></data>
+  <data name="SignOut" xml:space="preserve"><value>Sign out</value></data>
+  <data name="NgrokSignedIn" xml:space="preserve"><value>Signed in: the authtoken is stored.</value></data>
+  <data name="NgrokStepDomain" xml:space="preserve"><value>3. Domain (optional)</value></data>
+  <data name="NgrokDomainHint" xml:space="preserve"><value>Leave empty to use the dev domain ngrok assigned to your account. To choose one, enter a domain from the ngrok dashboard, such as name.ngrok-free.app.</value></data>
+  <data name="OpenNgrokDomains" xml:space="preserve"><value>Open your ngrok domains in the browser</value></data>
+  <data name="CloudflareStepAgent" xml:space="preserve"><value>1. cloudflared</value></data>
+  <data name="DownloadCloudflared" xml:space="preserve"><value>Download cloudflared...</value></data>
+  <data name="DownloadHint" xml:space="preserve"><value>Downloads cloudflared from Cloudflare&apos;s GitHub releases into local-mcp&apos;s data folder and checks its checksum and signature.</value></data>
+  <data name="CloudflareStepSetUp" xml:space="preserve"><value>2. Create the tunnel</value></data>
+  <data name="CloudflareTokenHint" xml:space="preserve"><value>Create an API token with Account: Cloudflare Tunnel Edit, Zone: DNS Edit and Zone: Zone Read for your domain. It is used once to create the tunnel and its DNS record and is not kept; only the tunnel&apos;s own token is stored, encrypted.</value></data>
+  <data name="OpenCloudflareTokenPage" xml:space="preserve"><value>Open Cloudflare&apos;s API tokens page in the browser</value></data>
+  <data name="HostnameLabel" xml:space="preserve"><value>Public host name, for example mcp.example.com</value></data>
+  <data name="ApiTokenLabel" xml:space="preserve"><value>Cloudflare API token</value></data>
+  <data name="SetUp" xml:space="preserve"><value>Create tunnel</value></data>
+  <data name="ForgetCloudflare" xml:space="preserve"><value>Forget the tunnel token</value></data>
+  <data name="PasteTokenFirst" xml:space="preserve"><value>Paste the token first.</value></data>
+  <data name="SignedIn" xml:space="preserve"><value>Signed in. Start the tunnel when you are ready.</value></data>
+  <data name="SignOutTitle" xml:space="preserve"><value>Sign out of the tunnel</value></data>
+  <data name="SignOutQuestion" xml:space="preserve"><value>Stop the tunnel and delete the stored token? You need to paste it again to use the tunnel.</value></data>
+  <data name="SignedOut" xml:space="preserve"><value>Signed out: the token was deleted.</value></data>
+  <data name="SettingUp" xml:space="preserve"><value>Creating the tunnel at Cloudflare...</value></data>
+  <data name="SetUpDone" xml:space="preserve"><value>The tunnel for {0} is ready. The API token was not kept. Start the tunnel when you are ready.</value></data>
+  <data name="InstallTitle" xml:space="preserve"><value>Install ngrok</value></data>
+  <data name="InstallQuestion" xml:space="preserve"><value>local-mcp opens a window that runs:
+
+{0}
+
+The ngrok agent comes from the winget community repository. Continue?</value></data>
+  <data name="Installing" xml:space="preserve"><value>winget is running in its own window. Close that window when it is done.</value></data>
+  <data name="Installed" xml:space="preserve"><value>The ngrok agent was found.</value></data>
+  <data name="InstallFailed" xml:space="preserve"><value>ngrok was not found after winget ended (exit code {0}). Read the message in its window and try again.</value></data>
+  <data name="DownloadTitle" xml:space="preserve"><value>Download cloudflared</value></data>
+  <data name="DownloadQuestion" xml:space="preserve"><value>Download cloudflared (about 60 MB) from github.com/cloudflare/cloudflared into local-mcp&apos;s data folder? Its checksum and Authenticode signature are checked before use.</value></data>
+  <data name="Downloading" xml:space="preserve"><value>Downloading cloudflared...</value></data>
+  <data name="Downloaded" xml:space="preserve"><value>cloudflared was downloaded and its signature checked.</value></data>
+  <data name="Saved" xml:space="preserve"><value>Saved.</value></data>
+  <data name="UrlChangedTitle" xml:space="preserve"><value>Use the tunnel&apos;s new URL</value></data>
+  <data name="UrlChangedQuestion" xml:space="preserve"><value>The public URL changes from
+{0}
+to
+{1}.
+
+Clients connected with OAuth stop working and must be connected again, and every client needs the new URL. Change it?</value></data>
+  <data name="UrlAccepted" xml:space="preserve"><value>The new URL is in use. Connect your OAuth clients again.</value></data>
+  <data name="UrlKept" xml:space="preserve"><value>The current URL was kept and the tunnel stopped.</value></data>
+  <data name="Copied" xml:space="preserve"><value>Copied.</value></data>
+  <data name="ClipboardBusy" xml:space="preserve"><value>The clipboard is busy. Try again.</value></data>
+  <data name="CloudflareSetUpAs" xml:space="preserve"><value>Set up: {0} (tunnel {1}).</value></data>
+  <data name="NgrokNotFound" xml:space="preserve"><value>The ngrok agent was not found (PATH, winget links folder).</value></data>
+  <data name="CloudflaredNotFound" xml:space="preserve"><value>cloudflared was not found.</value></data>
+  <data name="AgentRefused" xml:space="preserve"><value>{0} cannot be used: {1}</value></data>
+  <data name="AgentFound" xml:space="preserve"><value>Found: {0} (signed by {1}).</value></data>
+  <data name="UrlChangedWarning" xml:space="preserve"><value>The tunnel reports {0}, but the public URL of remote access is {1}. Nothing was changed: until you decide, the remote listener refuses requests to the new URL.</value></data>
+  <data name="StatusManual" xml:space="preserve"><value>Not run by local-mcp.</value></data>
+  <data name="StatusNotInstalledNgrok" xml:space="preserve"><value>The ngrok agent is not installed.</value></data>
+  <data name="StatusNotInstalledCloudflare" xml:space="preserve"><value>cloudflared is not installed.</value></data>
+  <data name="StatusNotSignedInNgrok" xml:space="preserve"><value>Not signed in: paste your ngrok authtoken.</value></data>
+  <data name="StatusNotSetUpCloudflare" xml:space="preserve"><value>Not set up: create the tunnel with a Cloudflare API token.</value></data>
+  <data name="StatusUrlLearned" xml:space="preserve"><value>Stopped. The tunnel&apos;s public URL is {0}. Turn remote access on to use it.</value></data>
+  <data name="StatusStopped" xml:space="preserve"><value>Stopped.</value></data>
+  <data name="StatusStoppedRemoteOff" xml:space="preserve"><value>Stopped: remote access is off. Start learns the tunnel&apos;s URL; the tunnel itself runs while remote access is on.</value></data>
+  <data name="StatusWaiting" xml:space="preserve"><value>Waiting for the remote listener to start.</value></data>
+  <data name="StatusStarting" xml:space="preserve"><value>Starting...</value></data>
+  <data name="StatusRestarting" xml:space="preserve"><value>The agent stopped; restarting at {0}.</value></data>
+  <data name="StatusOnline" xml:space="preserve"><value>Online at {0} since {1}.</value></data>
+  <data name="StatusUrlChanged" xml:space="preserve"><value>The tunnel&apos;s URL changed: choose below.</value></data>
+  <data name="ProblemBadToken" xml:space="preserve"><value>The provider refused the token. Sign out and sign in again with a new token.</value></data>
+  <data name="ProblemQuota" xml:space="preserve"><value>The account&apos;s usage limit was reached. Check your plan in the provider&apos;s dashboard.</value></data>
+  <data name="ProblemUrlInUse" xml:space="preserve"><value>The URL is in use by another agent session (another computer or program). Stop it and start again.</value></data>
+  <data name="ProblemDomain" xml:space="preserve"><value>The domain is not available on this account. Leave the domain empty or choose one from your dashboard.</value></data>
+  <data name="ProblemSignature" xml:space="preserve"><value>The agent&apos;s signature check failed, so it was not started.</value></data>
+  <data name="ProblemListener" xml:space="preserve"><value>The remote listener could not start, so the tunnel was not started.</value></data>
+  <data name="ProblemSetupOutdated" xml:space="preserve"><value>The Cloudflare tunnel points at another port. Create the tunnel again.</value></data>
+  <data name="ProblemAgent" xml:space="preserve"><value>The tunnel agent failed.</value></data>
+  <data name="AgentPathLabel" xml:space="preserve"><value>Or the full path of the program, if it is somewhere else (optional):</value></data>
+</root>

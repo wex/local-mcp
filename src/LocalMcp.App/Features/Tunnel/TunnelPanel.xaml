@@ -1,0 +1,202 @@
+<UserControl x:Class="LocalMcp.App.Features.Tunnel.TunnelPanel"
+             x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:LocalMcp.App.Localization"
+             xmlns:local="clr-namespace:LocalMcp.App.Features.Tunnel">
+    <!-- The tunnel panel (WP 6A). DataContext: TunnelViewModel. Placed on its own page now and
+         inside the remote access section of the Clients page by 6E. -->
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+        <Style x:Key="Hint" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{x:Static SystemColors.GrayTextBrush}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style x:Key="Step" TargetType="TextBlock">
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="0,12,0,3" />
+        </Style>
+        <Style x:Key="Card" TargetType="Border">
+            <Setter Property="BorderBrush" Value="#FFD0D0D0" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="3" />
+            <Setter Property="Padding" Value="12" />
+            <Setter Property="Margin" Value="0,10,0,0" />
+        </Style>
+        <Style x:Key="Link" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Foreground" Value="{x:Static SystemColors.HotTrackBrush}" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <TextBlock TextDecorations="Underline" TextWrapping="Wrap">
+                            <ContentPresenter />
+                        </TextBlock>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="StatusLine" TargetType="TextBlock">
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding StatusKind}" Value="{x:Static local:TunnelStatusKind.Good}">
+                    <Setter Property="Foreground" Value="ForestGreen" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding StatusKind}" Value="{x:Static local:TunnelStatusKind.Warning}">
+                    <Setter Property="Foreground" Value="DarkOrange" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding StatusKind}" Value="{x:Static local:TunnelStatusKind.Bad}">
+                    <Setter Property="Foreground" Value="Firebrick" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+
+    <StackPanel>
+        <TextBlock Text="{l:T Tunnel.Title}" FontSize="16" FontWeight="SemiBold" />
+        <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,0" Text="{l:T Tunnel.Intro}" />
+
+        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+            <TextBlock Text="{l:T Tunnel.ProviderLabel}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0" />
+            <ComboBox ItemsSource="{Binding Providers}" DisplayMemberPath="Name" SelectedValuePath="Value"
+                      SelectedValue="{Binding SelectedProvider}" MinWidth="240" />
+        </StackPanel>
+        <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0" Text="{Binding ProviderDescription}" />
+
+        <!-- Status, URL and start/stop: for the automated providers. -->
+        <Border>
+            <Border.Style>
+                <Style TargetType="Border" BasedOn="{StaticResource Card}">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsManual}" Value="True">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
+            <StackPanel>
+                <TextBlock Style="{StaticResource StatusLine}">
+                    <Run Text="{l:T Tunnel.StatusLabel}" FontWeight="SemiBold" /> <Run Text="{Binding StatusText, Mode=OneWay}" />
+                </TextBlock>
+                <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,0" Text="{Binding StatusDetail}"
+                           Visibility="{Binding HasStatusDetail, Converter={StaticResource BoolToVisibility}}" />
+
+                <StackPanel Margin="0,10,0,0" Visibility="{Binding HasPublicUrl, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Text="{l:T Tunnel.EndpointLabel}" FontWeight="SemiBold" Margin="0,0,0,3" />
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="{l:T Common.Copy}" Command="{Binding CopyEndpointCommand}" Padding="10,3" Margin="6,0,0,0" />
+                        <TextBox IsReadOnly="True" FontFamily="Consolas" Padding="4" Text="{Binding EndpointUrl, Mode=OneWay}" />
+                    </DockPanel>
+                </StackPanel>
+
+                <Border Margin="0,10,0,0" Padding="10" Background="#FFFFF4E5" BorderBrush="DarkOrange" BorderThickness="1" CornerRadius="3"
+                        Visibility="{Binding IsUrlChanged, Converter={StaticResource BoolToVisibility}}">
+                    <StackPanel>
+                        <TextBlock TextWrapping="Wrap" Text="{Binding UrlChangedText}" />
+                        <TextBlock TextWrapping="Wrap" Margin="0,6,0,0" Text="{l:T Tunnel.UrlChangedOAuth}" />
+                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                            <Button Content="{l:T Tunnel.UseNewUrl}" Command="{Binding AcceptNewUrlCommand}" Padding="10,3" />
+                            <Button Content="{l:T Tunnel.KeepUrl}" Command="{Binding KeepUrlCommand}" Padding="10,3" Margin="8,0,0,0" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                    <Button Content="{l:T Tunnel.Start}" Command="{Binding StartCommand}" IsEnabled="{Binding CanStart}" Padding="14,3" />
+                    <Button Content="{l:T Tunnel.Stop}" Command="{Binding StopCommand}" IsEnabled="{Binding CanStop}" Padding="14,3" Margin="8,0,0,0" />
+                </StackPanel>
+                <CheckBox Margin="0,10,0,0" IsChecked="{Binding StartWithRemoteAccess}">
+                    <TextBlock TextWrapping="Wrap" Text="{l:T Tunnel.StartWithRemoteAccess}" />
+                </CheckBox>
+            </StackPanel>
+        </Border>
+
+        <!-- ngrok -->
+        <Border Style="{StaticResource Card}" Visibility="{Binding IsNgrok, Converter={StaticResource BoolToVisibility}}">
+            <StackPanel>
+                <TextBlock Style="{StaticResource Step}" Margin="0,0,0,3" Text="{l:T Tunnel.NgrokStepInstall}" />
+                <TextBlock TextWrapping="Wrap" Text="{Binding AgentText}" />
+                <StackPanel Margin="0,6,0,0" Visibility="{Binding IsAgentMissing, Converter={StaticResource BoolToVisibility}}">
+                    <Button Content="{l:T Tunnel.InstallWithWinget}" Command="{Binding InstallNgrokCommand}" Padding="10,3" HorizontalAlignment="Left" />
+                    <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0" Text="{l:T Tunnel.InstallHint}" />
+                </StackPanel>
+
+                <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,3" Text="{l:T Tunnel.AgentPathLabel}" />
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="{l:T Common.Save}" Command="{Binding SaveAgentPathCommand}" Padding="10,3" Margin="6,0,0,0" />
+                    <TextBox Text="{Binding AgentPathText, UpdateSourceTrigger=PropertyChanged}" Padding="3,2" />
+                </DockPanel>
+                <TextBlock Style="{StaticResource Step}" Text="{l:T Tunnel.NgrokStepSignIn}" />
+                <StackPanel Visibility="{Binding IsSignedOut, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Style="{StaticResource Hint}" Text="{l:T Tunnel.NgrokTokenHint}" />
+                    <Button Style="{StaticResource Link}" Margin="0,4,0,0" Command="{Binding OpenTokenPageCommand}" Content="{l:T Tunnel.OpenNgrokTokenPage}" />
+                    <DockPanel Margin="0,6,0,0">
+                        <Button DockPanel.Dock="Right" Content="{l:T Tunnel.SignIn}" Command="{Binding SignInNgrokCommand}" Padding="10,3" Margin="6,0,0,0" />
+                        <PasswordBox x:Name="NgrokTokenBox" PasswordChanged="OnNgrokTokenChanged" Padding="3,2" />
+                    </DockPanel>
+                </StackPanel>
+                <DockPanel Visibility="{Binding IsSignedIn, Converter={StaticResource BoolToVisibility}}">
+                    <Button DockPanel.Dock="Right" Content="{l:T Tunnel.SignOut}" Command="{Binding SignOutCommand}" Padding="10,3" />
+                    <TextBlock TextWrapping="Wrap" VerticalAlignment="Center" Text="{l:T Tunnel.NgrokSignedIn}" />
+                </DockPanel>
+
+                <TextBlock Style="{StaticResource Step}" Text="{l:T Tunnel.NgrokStepDomain}" />
+                <TextBlock Style="{StaticResource Hint}" Text="{l:T Tunnel.NgrokDomainHint}" />
+                <DockPanel Margin="0,6,0,0">
+                    <Button DockPanel.Dock="Right" Content="{l:T Common.Save}" Command="{Binding SaveNgrokDomainCommand}" Padding="10,3" Margin="6,0,0,0" />
+                    <TextBox Text="{Binding NgrokDomainText, UpdateSourceTrigger=PropertyChanged}" Padding="3,2" />
+                </DockPanel>
+                <Button Style="{StaticResource Link}" Margin="0,4,0,0" Command="{Binding OpenNgrokDomainsCommand}" Content="{l:T Tunnel.OpenNgrokDomains}" />
+            </StackPanel>
+        </Border>
+
+        <!-- Cloudflare -->
+        <Border Style="{StaticResource Card}" Visibility="{Binding IsCloudflare, Converter={StaticResource BoolToVisibility}}">
+            <StackPanel>
+                <TextBlock Style="{StaticResource Step}" Margin="0,0,0,3" Text="{l:T Tunnel.CloudflareStepAgent}" />
+                <TextBlock TextWrapping="Wrap" Text="{Binding AgentText}" />
+                <StackPanel Margin="0,6,0,0" Visibility="{Binding IsAgentMissing, Converter={StaticResource BoolToVisibility}}">
+                    <Button Content="{l:T Tunnel.DownloadCloudflared}" Command="{Binding DownloadCloudflaredCommand}" Padding="10,3" HorizontalAlignment="Left" />
+                    <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0" Text="{l:T Tunnel.DownloadHint}" />
+                    <ProgressBar Height="6" Margin="0,6,0,0" Maximum="100" Value="{Binding DownloadPercent, Mode=OneWay}"
+                                 Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
+                </StackPanel>
+
+                <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,3" Text="{l:T Tunnel.AgentPathLabel}" />
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="{l:T Common.Save}" Command="{Binding SaveAgentPathCommand}" Padding="10,3" Margin="6,0,0,0" />
+                    <TextBox Text="{Binding AgentPathText, UpdateSourceTrigger=PropertyChanged}" Padding="3,2" />
+                </DockPanel>
+                <TextBlock Style="{StaticResource Step}" Text="{l:T Tunnel.CloudflareStepSetUp}" />
+                <TextBlock TextWrapping="Wrap" Foreground="ForestGreen" Text="{Binding CloudflareSetUpText}"
+                           Visibility="{Binding IsCloudflareSetUp, Converter={StaticResource BoolToVisibility}}" />
+                <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,0" Text="{l:T Tunnel.CloudflareTokenHint}" />
+                <Button Style="{StaticResource Link}" Margin="0,4,0,0" Command="{Binding OpenTokenPageCommand}" Content="{l:T Tunnel.OpenCloudflareTokenPage}" />
+                <TextBlock Text="{l:T Tunnel.HostnameLabel}" Margin="0,8,0,3" />
+                <TextBox Text="{Binding CloudflareHostname, UpdateSourceTrigger=PropertyChanged}" Padding="3,2" />
+                <TextBlock Text="{l:T Tunnel.ApiTokenLabel}" Margin="0,8,0,3" />
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="{l:T Tunnel.SetUp}" Command="{Binding SetUpCloudflareCommand}" Padding="10,3" Margin="6,0,0,0" />
+                    <PasswordBox x:Name="CloudflareTokenBox" PasswordChanged="OnCloudflareTokenChanged" Padding="3,2" />
+                </DockPanel>
+                <Button Content="{l:T Tunnel.ForgetCloudflare}" Command="{Binding SignOutCommand}" Padding="10,3" Margin="0,8,0,0" HorizontalAlignment="Left"
+                        Visibility="{Binding IsCloudflareSetUp, Converter={StaticResource BoolToVisibility}}" />
+            </StackPanel>
+        </Border>
+
+        <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" Text="{Binding Message}"
+                   Visibility="{Binding HasMessage, Converter={StaticResource BoolToVisibility}}">
+            <TextBlock.Style>
+                <Style TargetType="TextBlock">
+                    <Setter Property="Foreground" Value="ForestGreen" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding MessageIsError}" Value="True">
+                            <Setter Property="Foreground" Value="Firebrick" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </TextBlock.Style>
+        </TextBlock>
+    </StackPanel>
+</UserControl>
