@@ -16,14 +16,16 @@ internal sealed class ConsentService : IConsentService
     private readonly IConsentPresenter _presenter;
     private readonly TimeProvider _time;
     private readonly IProfileStore? _profiles;
+    private readonly IApiSourceStore? _apis;
     private readonly Lock _gate = new();
     private readonly List<ConsentPromptViewModel> _pending = [];
 
-    public ConsentService(IConsentPresenter presenter, TimeProvider time, IProfileStore? profiles = null)
+    public ConsentService(IConsentPresenter presenter, TimeProvider time, IProfileStore? profiles = null, IApiSourceStore? apis = null)
     {
         _presenter = presenter;
         _time = time;
         _profiles = profiles;
+        _apis = apis;
     }
 
     /// <summary>Dialogs waiting for an answer, oldest first.</summary>
@@ -56,7 +58,9 @@ internal sealed class ConsentService : IConsentService
             }
         }
 
-        var prompt = new ConsentPromptViewModel(request, names, _time.GetUtcNow());
+        // The API sources (PLAN 7g); a missing or unusable store gives none, with the reason.
+        var apis = await ClientPolicyApiNames.LoadAsync(_apis, cancellationToken).ConfigureAwait(false);
+        var prompt = new ConsentPromptViewModel(request, names, _time.GetUtcNow(), apis);
         lock (_gate)
         {
             _pending.Add(prompt);

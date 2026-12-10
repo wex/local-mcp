@@ -11,7 +11,7 @@
   <data name="OriginTip" xml:space="preserve"><value>How the client reached the app: the bridge (Pipe), local HTTP, or a cloud client through the tunnel (Remote)</value></data>
   <data name="Client" xml:space="preserve"><value>Client</value></data>
   <data name="Tool" xml:space="preserve"><value>Tool</value></data>
-  <data name="Profile" xml:space="preserve"><value>Profile</value></data>
+  <data name="Profile" xml:space="preserve"><value>Profile or API</value></data>
   <data name="Text" xml:space="preserve"><value>Text</value></data>
   <data name="TextTip" xml:space="preserve"><value>Matches the statement text and the arguments (table, path, script name), case-insensitive</value></data>
   <data name="FailuresOnly" xml:space="preserve"><value>Failures only</value></data>
@@ -23,7 +23,7 @@
   <data name="Arguments" xml:space="preserve"><value>Arguments</value></data>
   <data name="Parameters" xml:space="preserve"><value>Parameters</value></data>
   <data name="Session" xml:space="preserve"><value>session</value></data>
-  <data name="SelectEntry" xml:space="preserve"><value>Select an entry to see the full statement, its arguments and its parameters.</value></data>
+  <data name="SelectEntry" xml:space="preserve"><value>Select an entry to see the full statement or request, its arguments and its parameters or body.</value></data>
   <data name="SaveAsScript" xml:space="preserve"><value>Save as script...</value></data>
   <data name="SaveAsScriptTip" xml:space="preserve"><value>Open the Scripts page with a new script holding this source</value></data>
   <data name="LastHour" xml:space="preserve"><value>Last hour</value></data>
@@ -41,4 +41,10 @@
   <data name="ScriptsPageFailed" xml:space="preserve"><value>The Scripts page could not be opened.</value></data>
   <data name="StatusLimited" xml:space="preserve"><value>Showing the newest {0} entries ({1} failed). Narrow the filters to see older ones.</value></data>
   <data name="Status" xml:space="preserve"><value>{0} entries, {1} failed.</value></data>
+  <data name="HttpStatus" xml:space="preserve"><value>HTTP</value></data>
+  <data name="HttpStatusText" xml:space="preserve"><value>(HTTP {0})</value></data>
+  <data name="Request" xml:space="preserve"><value>Request</value></data>
+  <data name="Body" xml:space="preserve"><value>Body</value></data>
+  <data name="GraphQlDocument" xml:space="preserve"><value>GraphQL query or mutation</value></data>
+  <data name="Variables" xml:space="preserve"><value>Variables</value></data>
 </root>

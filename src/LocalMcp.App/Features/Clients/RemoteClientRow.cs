@@ -48,7 +48,7 @@ internal sealed class RemoteClientRow
 
     public string LastUsed { get; }
 
-    /// <summary>The policy in one line, or empty when there is no policy store.</summary>
+    /// <summary>The policy in one line (writes, profiles, APIs, shared folders), or empty when there is no policy store.</summary>
     public string PolicySummary { get; }
 
     internal static string Summarize(ClientPolicy? policy)
@@ -61,9 +61,12 @@ internal sealed class RemoteClientRow
         var profiles = policy.AllowedProfiles.Count == 0
             ? T.Get("Clients.PolicyNoProfiles")
             : T.Format("Clients.PolicyProfiles", string.Join(", ", policy.AllowedProfiles));
+        var apis = policy.AllowedApis.Count == 0
+            ? T.Get("Clients.PolicyNoApis")
+            : T.Format("Clients.PolicyApis", string.Join(", ", policy.AllowedApis));
         var folders = policy.ReadSharedFolders ? T.Get("Clients.PolicyReadsFolders") : T.Get("Clients.PolicyNoFolders");
         var writes = policy.AllowWrites ? T.Get("Clients.PolicyWritesAsk") : T.Get("Clients.PolicyReadOnly");
-        return T.Format("Clients.PolicySummary", writes, profiles, folders);
+        return T.Format("Clients.PolicySummary", writes, profiles, apis, folders);
     }
 
     private static string Format(DateTimeOffset time) => time.ToLocalTime().ToString("g", CultureInfo.CurrentCulture);

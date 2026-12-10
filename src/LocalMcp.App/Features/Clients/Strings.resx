@@ -158,7 +158,7 @@
   <data name="PolicyProfiles" xml:space="preserve"><value>profiles: {0}</value></data>
   <data name="PolicyReadsFolders" xml:space="preserve"><value>reads shared folders</value></data>
   <data name="PolicyNoFolders" xml:space="preserve"><value>no shared folders</value></data>
-  <data name="PolicySummary" xml:space="preserve"><value>{0}, {1}, {2}.</value></data>
+  <data name="PolicySummary" xml:space="preserve"><value>{0}, {1}, {2}, {3}.</value></data>
   <data name="PolicyReadOnly" xml:space="preserve"><value>Read-only</value></data>
   <data name="PolicyWritesAsk" xml:space="preserve"><value>Writes allowed (each one asks)</value></data>
   <data name="OAuthTitle" xml:space="preserve"><value>Connect a client with OAuth</value></data>
@@ -256,6 +256,14 @@ Click "Connect a client" here first: ChatGPT can register and sign in only while
   <data name="RedirectHostsTooMany" xml:space="preserve"><value>At most {0} extra hosts can be allowed.</value></data>
   <data name="RedirectHostsConsentNotice" xml:space="preserve"><value>{0} is not one of the hosts built into local-mcp: it was added on the Clients page. Approve only if you are connecting a client that signs in through {0}.</value></data>
   <data name="PolicyWritesAllow" xml:space="preserve"><value>Allow writes (each one asks)</value></data>
-  <data name="PolicyWritesOffHint" xml:space="preserve"><value>Off: db_exec and writing scripts are hidden from this client; it can only read.</value></data>
-  <data name="PolicyWritesOnWarning" xml:space="preserve"><value>Every write opens an approval prompt on this computer, so you must be at the desktop to approve it, and an approved change is made by an agent running in the vendor's cloud. db_exec waits for your answer for up to 10 minutes while the agent calls again; a write from a script waits only about 20 seconds and is then denied.</value></data>
+  <data name="PolicyWritesOffHint" xml:space="preserve"><value>Off: it can only read. db_exec, api_request and writing scripts are hidden from this client, and GraphQL mutations are refused.</value></data>
+  <data name="PolicyWritesOnWarning" xml:space="preserve"><value>Every write (a SQL statement, an API request or a GraphQL mutation) opens an approval prompt on this computer, so you must be at the desktop to approve it, and an approved change is made by an agent running in the vendor&apos;s cloud. db_exec and API writes wait for your answer for up to 10 minutes while the agent calls again; a write from a script waits only about 20 seconds and is then denied.</value></data>
+  <data name="PolicyNoApis" xml:space="preserve"><value>no APIs</value></data>
+  <data name="PolicyApis" xml:space="preserve"><value>APIs: {0}</value></data>
+  <data name="ApisItMayUse" xml:space="preserve"><value>APIs it may use</value></data>
+  <data name="OtherApisHidden" xml:space="preserve"><value>Other APIs are hidden from it, as if they did not exist.</value></data>
+  <data name="NoApisYet" xml:space="preserve"><value>There are no APIs yet. Add one on the APIs page.</value></data>
+  <data name="NoSuchApiNow" xml:space="preserve"><value>{0} (no such API now)</value></data>
+  <data name="ApisUnavailable" xml:space="preserve"><value>The APIs cannot be listed here, so this client&apos;s allowed APIs are kept as they are.</value></data>
+  <data name="ApisUnreadable" xml:space="preserve"><value>The APIs could not be read, so this client&apos;s allowed APIs are kept as they are: {0}</value></data>
 </root>

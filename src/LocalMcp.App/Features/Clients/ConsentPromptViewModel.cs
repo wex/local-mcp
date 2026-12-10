@@ -19,12 +19,12 @@ internal sealed partial class ConsentPromptViewModel : ObservableObject
 
     private readonly TaskCompletionSource<ConsentDecision> _decision = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-    public ConsentPromptViewModel(ConsentRequest request, IEnumerable<string> profileNames, DateTimeOffset requestedAt)
+    public ConsentPromptViewModel(ConsentRequest request, IEnumerable<string> profileNames, DateTimeOffset requestedAt, ClientPolicyApiNames? apis = null)
     {
         ArgumentNullException.ThrowIfNull(request);
         Request = request;
         RequestedAt = requestedAt.ToLocalTime().ToString("T", CultureInfo.CurrentCulture);
-        Policy = new ClientPolicyEditorViewModel(ClientPolicy.RemoteDefault, profileNames);
+        Policy = new ClientPolicyEditorViewModel(ClientPolicy.RemoteDefault, profileNames, apis);
         Label = SuggestLabel(request.ClientName);
     }
 

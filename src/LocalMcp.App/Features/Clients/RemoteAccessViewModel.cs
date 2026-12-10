@@ -49,7 +49,9 @@ internal sealed partial class RemoteAccessViewModel : ObservableObject, IDisposa
     private readonly LocalMcp.Server.Transport.Remote.RemoteAccessStatus? _status;
     private readonly ITunnelSettings? _tunnelSettings;
     private readonly ITunnelService? _tunnel;
+    private readonly IApiSourceStore? _apis;
     private IReadOnlyList<string> _profileNames = [];
+    private ClientPolicyApiNames _apiNames = ClientPolicyApiNames.Unavailable;
 
     /// <summary>The public URL last put in <see cref="PublicUrlText"/> from the stored settings.</summary>
     private string _filledUrl = string.Empty;
@@ -72,7 +74,8 @@ internal sealed partial class RemoteAccessViewModel : ObservableObject, IDisposa
         IHttpTransportSettings? http = null,
         LocalMcp.Server.Transport.Remote.RemoteAccessStatus? status = null,
         ITunnelSettings? tunnelSettings = null,
-        ITunnelService? tunnel = null)
+        ITunnelService? tunnel = null,
+        IApiSourceStore? apis = null)
     {
         _settings = settings;
         _tokens = tokens;
@@ -89,6 +92,7 @@ internal sealed partial class RemoteAccessViewModel : ObservableObject, IDisposa
         _status = status;
         _tunnelSettings = tunnelSettings;
         _tunnel = tunnel;
+        _apis = apis;
         _uiContext = SynchronizationContext.Current;
         Advanced = new RemoteAccessAdvancedViewModel(settings);
 
@@ -116,6 +120,11 @@ internal sealed partial class RemoteAccessViewModel : ObservableObject, IDisposa
         if (_profiles is not null)
         {
             _profiles.Changed += OnProfilesChanged;
+        }
+
+        if (_apis is not null)
+        {
+            _apis.Changed += OnApisChanged;
         }
 
         if (_tunnelSettings is not null)
@@ -251,6 +260,7 @@ internal sealed partial class RemoteAccessViewModel : ObservableObject, IDisposa
         ErrorMessage = CoreText.ForUser(_settings.Problem);
         InfoMessage = null;
         await ReloadProfileNamesAsync().ConfigureAwait(true);
+        await ReloadApiNamesAsync().ConfigureAwait(true);
         await ReloadClientsAsync().ConfigureAwait(true);
     }
 
@@ -283,6 +293,11 @@ internal sealed partial class RemoteAccessViewModel : ObservableObject, IDisposa
         if (_profiles is not null)
         {
             _profiles.Changed -= OnProfilesChanged;
+        }
+
+        if (_apis is not null)
+        {
+            _apis.Changed -= OnApisChanged;
         }
 
         if (_tunnelSettings is not null)
@@ -561,7 +576,7 @@ internal sealed partial class RemoteAccessViewModel : ObservableObject, IDisposa
         _editorFor = value?.Id;
         PolicyEditor = value is null || _policies is null
             ? null
-            : new ClientPolicyEditorViewModel(_policies.Get(value.Id), _profileNames);
+            : new ClientPolicyEditorViewModel(_policies.Get(value.Id), _profileNames, _apiNames);
     }
 
     private async Task TurnOffAsync()
@@ -749,6 +764,9 @@ internal sealed partial class RemoteAccessViewModel : ObservableObject, IDisposa
         }
     }
 
+    /// <summary>The API sources the policy editor offers (PLAN 7g); a missing or unusable store gives none, with the reason.</summary>
+    private async Task ReloadApiNamesAsync() => _apiNames = await ClientPolicyApiNames.LoadAsync(_apis).ConfigureAwait(true);
+
     private async Task ReloadClientsAsync()
     {
         var rows = new List<RemoteClientRow>();
@@ -855,6 +873,8 @@ internal sealed partial class RemoteAccessViewModel : ObservableObject, IDisposa
     });
 
     private void OnProfilesChanged(object? sender, EventArgs e) => OnUiThread(() => _ = ReloadProfileNamesAsync());
+
+    private void OnApisChanged(object? sender, EventArgs e) => OnUiThread(() => _ = ReloadApiNamesAsync());
 
     private void OnPairingChanged(object? sender, EventArgs e) => OnUiThread(UpdatePairing);
 
