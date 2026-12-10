@@ -120,8 +120,9 @@ public sealed class RemoteAccessTunnelTests : IDisposable
 
         Assert.Equal("Kytke etäyhteys päälle...", vm.ToggleText);
         Assert.StartsWith("Pois päältä.", vm.StatusText, StringComparison.Ordinal);
-        Assert.Equal("Microsoft Dev Tunnels (suositus)", vm.Tunnels[0].Name);
-        Assert.Contains("devtunnel port create local-mcp -p 47822", vm.Tunnels[0].Commands, StringComparison.Ordinal);
+        Assert.Equal(["ngrok", "Cloudflare Tunnel"], vm.Tunnels.Select(t => t.Name));
+        Assert.Contains("ngrok http 47822", vm.Tunnels[0].Commands, StringComparison.Ordinal);
+        Assert.EndsWith("lisää localhost:47822 Host-uudelleenkirjoituksiin Lisäasetukset-kohdassa.", vm.Tunnels[0].Notes, StringComparison.Ordinal);
         Assert.StartsWith("Lisää Claude.ai:ssa mukautettu liitin", vm.CloudClients[0].Steps, StringComparison.Ordinal);
 
         vm.PublicUrlText = "http://abc.example.com";

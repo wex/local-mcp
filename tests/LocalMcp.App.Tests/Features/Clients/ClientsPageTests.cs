@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using LocalMcp.App.Features.Clients;
 using LocalMcp.App.Features.Profiles;
 using LocalMcp.App.Features.Tunnel;
+using LocalMcp.App.Localization;
 using LocalMcp.App.Tests.Features.Tunnel;
 using LocalMcp.App.Tests.Shell;
 using LocalMcp.Core.Clients;
@@ -121,6 +122,40 @@ public sealed class ClientsPageTests : IDisposable
     });
 
     [Theory]
+    [InlineData("en-US", "Host rewrites", "Cloudflare Tunnel")]
+    [InlineData("fi-FI", "Host-uudelleenkirjoitukset", "Cloudflare Tunnel")]
+    public void Dev_tunnels_is_not_offered_and_the_host_rewrites_are_under_advanced(string culture, string hostRewrites, string lastGuide) => ShellTestSupport.RunOnSta(() =>
+    {
+        PageRendering.UseCulture(culture);
+        using var provider = Services(withTunnel: true);
+        var view = ClientsFeature.CreateClientsView(provider);
+        ((RemoteAccessViewModel)view.RemoteSection.DataContext).LoadAsync().GetAwaiter().GetResult();
+        var page = PageRendering.Layout(view);
+        Assert.True(view.ShowsManualTunnelGuides);
+        Assert.DoesNotContain(hostRewrites, PageRendering.Texts(page));
+
+        // Every expander open: the Advanced settings and each manual tunnel guide.
+        for (var pass = 0; pass < 3; pass++)
+        {
+            foreach (var expander in Descendants<Expander>(page).ToList())
+            {
+                expander.IsExpanded = true;
+            }
+
+            page.UpdateLayout();
+        }
+
+        var texts = PageRendering.Texts(page).ToList();
+        Assert.Contains(hostRewrites, texts);
+        Assert.Contains(lastGuide, texts);
+        Assert.DoesNotContain(texts, t => t.Contains("devtunnel", StringComparison.OrdinalIgnoreCase) || t.Contains("dev tunnel", StringComparison.OrdinalIgnoreCase));
+
+        var advanced = Assert.Single(Descendants<Expander>(page), e => e.Header is string header && header == T.Get("Clients.AdvancedTitle"));
+        Assert.Contains(hostRewrites, PageRendering.Texts(advanced));
+        Assert.Empty(PageRendering.Clipped(page));
+    });
+
+    [Theory]
     [InlineData("en-US", "Connect \"ChatGPT\" to local-mcp?", "Approve")]
     [InlineData("fi-FI", "Yhdistetäänkö ”ChatGPT” local-mcp:hen?", "Hyväksy")]
     public void The_consent_dialog_renders_in_the_ui_language(string culture, string title, string approve) => ShellTestSupport.RunOnSta(() =>
@@ -142,6 +177,24 @@ public sealed class ClientsPageTests : IDisposable
         PageRendering.Screenshot(page, $"clients-consent-{culture}");
         window.Close();
     });
+
+    private static IEnumerable<TElement> Descendants<TElement>(DependencyObject root)
+        where TElement : DependencyObject
+    {
+        for (var i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var child = System.Windows.Media.VisualTreeHelper.GetChild(root, i);
+            if (child is TElement match)
+            {
+                yield return match;
+            }
+
+            foreach (var below in Descendants<TElement>(child))
+            {
+                yield return below;
+            }
+        }
+    }
 
     private void SeedOnlineNgrokTunnel()
     {

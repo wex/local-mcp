@@ -15,9 +15,11 @@ internal sealed record TunnelGuide(string Name, string Summary, string Commands,
 internal sealed record CloudClientGuide(string Name, string Steps);
 
 /// <summary>
-/// The texts of the remote section (decision 0001, 4.1, 4.2): the tunnels a user runs by hand,
-/// in the recommended order, and the client setups. Shown in the UI language; the commands stay
-/// as they are.
+/// The texts of the remote section (decision 0001, 4.1, 4.2): the tunnels a user runs by hand
+/// (ngrok and Cloudflare Tunnel, the two local-mcp can also run itself) and the client setups.
+/// Shown in the UI language; the commands stay as they are. Microsoft Dev Tunnels is not offered
+/// while its licence question is open (decision 0002, item 3; PLAN 7f); a user who runs it by
+/// hand still can, with the Host rewrites under Advanced.
 /// </summary>
 internal static class RemoteSetupTexts
 {
@@ -25,17 +27,6 @@ internal static class RemoteSetupTexts
 
     public static IReadOnlyList<TunnelGuide> Tunnels(int port) =>
     [
-        new(
-            T.Get("Clients.DevTunnelsName"),
-            T.Get("Clients.DevTunnelsSummary"),
-            $"""
-            winget install Microsoft.devtunnel
-            devtunnel user login
-            devtunnel create local-mcp --allow-anonymous
-            devtunnel port create local-mcp -p {port}
-            devtunnel host local-mcp
-            """,
-            T.Format("Clients.DevTunnelsNotes", port)),
         new(
             T.Get("Clients.NgrokName"),
             T.Get("Clients.NgrokSummary"),

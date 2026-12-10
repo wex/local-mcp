@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using System.Text.RegularExpressions;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LocalMcp.App.Localization;
@@ -10,10 +11,12 @@ using LocalMcp.Core.Localization;
 namespace LocalMcp.App.Features.Clients;
 
 /// <summary>
-/// The less common remote access settings of the Clients page (PLAN 7e): the "Advanced"
-/// failed-sign-in lockout values and the OAuth redirect hosts (Microsoft's documented hosts as
-/// choices that are off by default, and the user's own exact hosts). Each part saves on its own
-/// and keeps every other stored setting as it is; neither restarts the remote listener.
+/// The less common remote access settings of the Clients page (PLAN 7e, 7f): the "Advanced"
+/// failed-sign-in lockout values and Host rewrites, and the OAuth redirect hosts (Microsoft's
+/// documented hosts as choices that are off by default, and the user's own exact hosts). Each
+/// part saves on its own and keeps every other stored setting as it is. The lockout and the
+/// redirect hosts apply without restarting the remote listener; changed Host rewrites restart it
+/// while remote access is on (the listener is built from them), which ends the remote sessions.
 /// </summary>
 internal sealed partial class RemoteAccessAdvancedViewModel : ObservableObject
 {
@@ -21,6 +24,9 @@ internal sealed partial class RemoteAccessAdvancedViewModel : ObservableObject
 
     /// <summary>The lockout texts as last filled from the stored settings, to tell whether the user edited them.</summary>
     private (string Max, string Window, string Lock) _filledLockout;
+
+    /// <summary>The Host rewrites text as last filled from the stored settings.</summary>
+    private string _filledRewrites = string.Empty;
 
     public RemoteAccessAdvancedViewModel(IRemoteAccessSettings settings)
     {
@@ -60,6 +66,21 @@ internal sealed partial class RemoteAccessAdvancedViewModel : ObservableObject
         (int)RemoteAccessOptions.DefaultFailedAuthWindow.TotalSeconds,
         (int)RemoteAccessOptions.DefaultLockDuration.TotalMinutes);
 
+    // ---- Host rewrites --------------------------------------------------------------------
+
+    /// <summary>
+    /// Extra <c>Host</c> values the remote listener accepts, for a tunnel that sends the app
+    /// another host name than its public one; separated by commas or white space.
+    /// </summary>
+    [ObservableProperty]
+    public partial string HostRewritesText { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string? HostRewritesMessage { get; private set; }
+
+    [ObservableProperty]
+    public partial bool HostRewritesMessageIsError { get; private set; }
+
     // ---- Redirect hosts -------------------------------------------------------------------
 
     /// <summary>The built-in hosts, always allowed, for the page to show.</summary>
@@ -86,11 +107,12 @@ internal sealed partial class RemoteAccessAdvancedViewModel : ObservableObject
     [ObservableProperty]
     public partial bool HostsMessageIsError { get; private set; }
 
-    /// <summary>Reads the stored settings into both parts, discarding edits.</summary>
+    /// <summary>Reads the stored settings into every part, discarding edits.</summary>
     public void Fill(RemoteAccessOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
         FillLockout(options);
+        FillHostRewrites(options);
         FillHosts(options);
     }
 
@@ -104,6 +126,11 @@ internal sealed partial class RemoteAccessAdvancedViewModel : ObservableObject
         if ((MaxFailedAuthText, FailedAuthWindowSecondsText, LockMinutesText) == _filledLockout)
         {
             FillLockout(options);
+        }
+
+        if (string.Equals(HostRewritesText, _filledRewrites, StringComparison.Ordinal))
+        {
+            FillHostRewrites(options);
         }
 
         if (!HasUnsavedHosts)
@@ -226,6 +253,58 @@ internal sealed partial class RemoteAccessAdvancedViewModel : ObservableObject
         LockoutMessage = null;
     }
 
+    /// <summary>
+    /// Saves the Host rewrites. While remote access is on, a change restarts the remote listener
+    /// with them, which ends the remote sessions; the message says so.
+    /// </summary>
+    [RelayCommand]
+    private async Task SaveHostRewritesAsync()
+    {
+        HostRewritesMessage = null;
+        if (!TryParseHostRewrites(HostRewritesText, out var rewrites, out var badHost))
+        {
+            HostRewritesMessageIsError = true;
+            HostRewritesMessage = T.Format("Clients.HostRewriteError", badHost);
+            return;
+        }
+
+        var current = _settings.Current;
+        var restarts = current.Enabled && !current.AllowedHostRewrites.SequenceEqual(rewrites, StringComparer.Ordinal);
+        if (await TrySaveAsync(current with { AllowedHostRewrites = rewrites }, message => (HostRewritesMessageIsError, HostRewritesMessage) = (true, message)).ConfigureAwait(true))
+        {
+            FillHostRewrites(_settings.Current);
+            HostRewritesMessageIsError = false;
+            HostRewritesMessage = restarts ? T.Get("Clients.HostRewritesSavedRestart") : T.Get("Clients.HostRewritesSaved");
+        }
+    }
+
+    /// <summary>
+    /// Splits <paramref name="text"/> at commas, semicolons and white space into host names with
+    /// an optional port, dropping repeats; false with the first value that is not one.
+    /// </summary>
+    internal static bool TryParseHostRewrites(string text, out IReadOnlyList<string> hosts, out string? bad)
+    {
+        var list = new List<string>();
+        bad = null;
+        foreach (var part in text.Split([',', ';', ' ', '\t', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (!HostWithPort().IsMatch(part))
+            {
+                bad = part;
+                hosts = [];
+                return false;
+            }
+
+            if (!list.Contains(part, StringComparer.OrdinalIgnoreCase))
+            {
+                list.Add(part);
+            }
+        }
+
+        hosts = list;
+        return true;
+    }
+
     [RelayCommand]
     private void AddHost()
     {
@@ -299,6 +378,11 @@ internal sealed partial class RemoteAccessAdvancedViewModel : ObservableObject
         _filledLockout = (MaxFailedAuthText, FailedAuthWindowSecondsText, LockMinutesText);
     }
 
+    private void FillHostRewrites(RemoteAccessOptions options)
+    {
+        HostRewritesText = _filledRewrites = string.Join(", ", options.AllowedHostRewrites);
+    }
+
     private void FillHosts(RemoteAccessOptions options)
     {
         var stored = options.ExtraRedirectHosts;
@@ -318,6 +402,9 @@ internal sealed partial class RemoteAccessAdvancedViewModel : ObservableObject
 
     private static bool TryParse(string text, out int value) =>
         int.TryParse(text.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out value);
+
+    [GeneratedRegex(@"^(\[[0-9A-Fa-f:.]+\]|[A-Za-z0-9]([A-Za-z0-9.-]{0,252}[A-Za-z0-9])?)(:[0-9]{1,5})?$", RegexOptions.CultureInvariant)]
+    private static partial Regex HostWithPort();
 
     /// <summary>The product of a Microsoft host in the UI language.</summary>
     private static string ProductText(string host) => host switch

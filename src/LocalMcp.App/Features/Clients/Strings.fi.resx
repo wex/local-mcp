@@ -85,11 +85,11 @@
   <data name="RemoteAccessLabel" xml:space="preserve"><value>Etäyhteys:</value></data>
   <data name="KillSwitchHint" xml:space="preserve"><value>Pois kytkeminen on hätäkatkaisin: etäkuuntelija pysähtyy ja jokainen etäistunto päättyy heti. Ilmoitusalueen valikossa on sama kytkin.</value></data>
   <data name="PublicUrlLabel" xml:space="preserve"><value>Tunnelin julkinen osoite</value></data>
-  <data name="PublicUrlHint" xml:space="preserve"><value>Tunnelin antama https://-osoite ilman polkua, esim. https://abc123-47822.euw.devtunnels.ms. Kun local-mcp ajaa tunnelia, se täyttää osoitteen itse.</value></data>
+  <data name="PublicUrlHint" xml:space="preserve"><value>Tunnelin antama https://-osoite ilman polkua, esim. https://my-tunnel.example.com. Kun local-mcp ajaa tunnelia, se täyttää osoitteen itse.</value></data>
   <data name="RemotePort" xml:space="preserve"><value>Etäportti</value></data>
   <data name="RemotePortHint" xml:space="preserve"><value>Tunneli osoittaa tähän. HTTP-portin tavoin se kuuntelee vain osoitteissa 127.0.0.1 ja [::1] ja hyväksyy vain etätunnukset ja OAuth-kirjautumiset.</value></data>
   <data name="HostRewrites" xml:space="preserve"><value>Host-uudelleenkirjoitukset</value></data>
-  <data name="HostRewritesHint" xml:space="preserve"><value>Muut hyväksyttävät Host-arvot tunneleille, jotka kirjoittavat otsakkeen uudelleen, esim. localhost:47822 Dev Tunnelsille. Erota arvot pilkuilla tai välilyönneillä.</value></data>
+  <data name="HostRewritesHint" xml:space="preserve"><value>Muut hyväksyttävät Host-arvot tunnelille, joka lähettää sovellukselle muun palvelimen nimen kuin julkisen, esim. localhost:47822. Useimmat tunnelit välittävät julkisen nimen sellaisenaan eivätkä tarvitse näitä. Erota arvot pilkuilla tai välilyönneillä.</value></data>
   <data name="CheckThroughTunnel" xml:space="preserve"><value>Tarkista tunnelin kautta</value></data>
   <data name="CheckThroughTunnelTip" xml:space="preserve"><value>Pyytää julkisen osoitteen /mcp-polkua ilman tunnusta ja kertoo, mikä vastasi</value></data>
   <data name="ToggleOff" xml:space="preserve"><value>Kytke etäyhteys pois</value></data>
@@ -124,15 +124,12 @@
   <data name="CopyCommands" xml:space="preserve"><value>Kopioi komennot</value></data>
   <data name="CommandsCopied" xml:space="preserve"><value>{0}: komennot kopioitu.</value></data>
   <data name="NotRecommended" xml:space="preserve"><value>Ei suositella: Tailscale Funnel (ilmaisversiossa vain ei-kaupalliseen käyttöön) ja Cloudflaren pikatunnelit (trycloudflare.com: uusi osoite joka käynnistyksellä eikä suoratoistoa).</value></data>
-  <data name="DevTunnelsName" xml:space="preserve"><value>Microsoft Dev Tunnels (suositus)</value></data>
-  <data name="DevTunnelsSummary" xml:space="preserve"><value>Ilmainen, omaa verkkotunnusta ei tarvita, ja osoite pysyy samana. Tunnelin ajaminen vaatii Microsoft-, Entra- tai GitHub-kirjautumisen.</value></data>
-  <data name="DevTunnelsNotes" xml:space="preserve"><value>Anna julkiseksi osoitteeksi https://-osoite, jonka &apos;devtunnel host&apos; tulostaa portille {0} (ilman polkua). Dev Tunnels lähettää sovellukselle palvelimen nimeksi &apos;localhost&apos;: lisää localhost:{0} ja localhost Host-uudelleenkirjoituksiin. Tunneli, jota ei ole käytetty 30 päivään, poistetaan.</value></data>
   <data name="NgrokName" xml:space="preserve"><value>ngrok</value></data>
   <data name="NgrokSummary" xml:space="preserve"><value>Yksi ilmainen pysyvä verkkotunnus tiliä kohden. Luo verkkotunnus ensin ngrokin hallintapaneelissa.</value></data>
-  <data name="NgrokNotes" xml:space="preserve"><value>Anna julkiseksi osoitteeksi https://&lt;your-static-domain&gt;. ngrok välittää julkisen palvelimen nimen sellaisenaan, joten Host-uudelleenkirjoitusta ei tarvita; jos kirjoitat sen uudelleen (--host-header=rewrite), lisää localhost:{0} Host-uudelleenkirjoituksiin.</value></data>
+  <data name="NgrokNotes" xml:space="preserve"><value>Anna julkiseksi osoitteeksi https://&lt;your-static-domain&gt;. ngrok välittää julkisen palvelimen nimen sellaisenaan, joten Host-uudelleenkirjoitusta ei tarvita; jos kirjoitat sen uudelleen (--host-header=rewrite), lisää localhost:{0} Host-uudelleenkirjoituksiin Lisäasetukset-kohdassa.</value></data>
   <data name="CloudflareName" xml:space="preserve"><value>Cloudflare Tunnel</value></data>
   <data name="CloudflareSummary" xml:space="preserve"><value>Verkkotunnukselle, joka sinulla jo on Cloudflaressa. Cloudflare luopuu pyynnöstä 125 sekunnin jälkeen.</value></data>
-  <data name="CloudflareNotes" xml:space="preserve"><value>Korvaa mcp.example.com nimellä omassa verkkotunnuksessasi ja anna julkiseksi osoitteeksi https://mcp.example.com. Julkinen palvelimen nimi tulee sovellukseen muuttumattomana; jos asetat httpHostHeader-arvon (tai --http-host-header), lisää se Host-uudelleenkirjoituksiin.</value></data>
+  <data name="CloudflareNotes" xml:space="preserve"><value>Korvaa mcp.example.com nimellä omassa verkkotunnuksessasi ja anna julkiseksi osoitteeksi https://mcp.example.com. Julkinen palvelimen nimi tulee sovellukseen muuttumattomana; jos asetat httpHostHeader-arvon (tai --http-host-header), lisää se Host-uudelleenkirjoituksiin Lisäasetukset-kohdassa.</value></data>
   <data name="RemoteClients" xml:space="preserve"><value>Etäasiakkaat</value></data>
   <data name="RemoteTokenHint" xml:space="preserve"><value>Etätunnus toimii vain etäportissa, eivätkä paikalliset tunnukset koskaan toimi siellä. Se näytetään kerran; vain sen tiiviste säilytetään. Palveluntarjoaja tallentaa sen: peru se täällä, kun lopetat asiakkaan käytön.</value></data>
   <data name="CreateRemoteToken" xml:space="preserve"><value>Luo etätunnus</value></data>
@@ -184,7 +181,7 @@ Valitse täällä ensin "Yhdistä asiakas": ChatGPT voi rekisteröityä ja kirja
   <data name="ProbeUnreachable" xml:space="preserve"><value>Palvelimeen {0} ei saatu yhteyttä ({1}). Tarkista osoite ja että tunneli on käynnissä.</value></data>
   <data name="ProbeReachedOAuth" xml:space="preserve"><value>local-mcp tavoitettiin tunnelin kautta. Se pyytää tunnusta ja tarjoaa OAuth-kirjautumista, kuten pitääkin.</value></data>
   <data name="ProbeReached" xml:space="preserve"><value>local-mcp tavoitettiin tunnelin kautta. Se pyytää tunnusta, kuten pitääkin.</value></data>
-  <data name="ProbeForbidden" xml:space="preserve"><value>Tunneli vastasi {0} (torjuttu). Jos vastaaja on local-mcp, tunneli muuttaa Host-otsaketta: lisää sen lähettämä nimi (Dev Tunnelsilla localhost:&lt;portti&gt;) Host-uudelleenkirjoituksiin.</value></data>
+  <data name="ProbeForbidden" xml:space="preserve"><value>Tunneli vastasi {0} (torjuttu). Jos vastaaja on local-mcp, tunneli muuttaa Host-otsaketta: lisää sen lähettämä nimi (usein localhost:&lt;portti&gt;) Host-uudelleenkirjoituksiin Lisäasetukset-kohdassa.</value></data>
   <data name="ProbeGateway" xml:space="preserve"><value>Tunneli vastasi {0}: se on käynnissä, mutta ei tavoittanut sovellusta. Onko etäyhteys päällä ja osoittaako tunneli etäporttiin?</value></data>
   <data name="ProbeRedirect" xml:space="preserve"><value>Jokin vastasi {0} ja ohjasi palvelimelle {1}, luultavasti tunnelin kirjautumissivulle. Salli tunnelissa anonyymi pääsy: local-mcp tarkistaa tunnukset itse.</value></data>
   <data name="ProbeRedirectElsewhere" xml:space="preserve"><value>Jokin vastasi {0} ja ohjasi toiselle sivulle, luultavasti tunnelin kirjautumissivulle. Salli tunnelissa anonyymi pääsy: local-mcp tarkistaa tunnukset itse.</value></data>
@@ -231,6 +228,9 @@ Valitse täällä ensin "Yhdistä asiakas": ChatGPT voi rekisteröityä ja kirja
   <data name="AdvancedWindowError" xml:space="preserve"><value>Laskentajakson on oltava kokonainen määrä sekunteja väliltä {0}–{1}.</value></data>
   <data name="AdvancedLockError" xml:space="preserve"><value>Lukituksen keston on oltava kokonainen määrä minuutteja väliltä {0}–{1}.</value></data>
   <data name="AdvancedSaved" xml:space="preserve"><value>Tallennettu. Uudet rajat ovat voimassa heti; etäistunnot jatkuvat.</value></data>
+  <!-- WP 8C: the Host rewrites moved under Advanced. -->
+  <data name="HostRewritesSaved" xml:space="preserve"><value>Tallennettu.</value></data>
+  <data name="HostRewritesSavedRestart" xml:space="preserve"><value>Tallennettu. Etäkuuntelija käynnistyy uudelleen niiden kanssa, joten avoimet etäistunnot päättyvät.</value></data>
   <data name="RedirectHostsTitle" xml:space="preserve"><value>OAuth-paluuosoitteiden palvelimet</value></data>
   <data name="RedirectHostsIntro" xml:space="preserve"><value>Kirjautumisen jälkeen local-mcp lähettää valtuutuskoodin vain näille palvelimille. Jokainen lisäämäsi palvelin antaa sinne palaavien asiakkaiden pyytää yhteyttä; hyväksyt silti jokaisen asiakkaan täällä paritusikkunan ollessa auki.</value></data>
   <data name="RedirectHostsBuiltIn" xml:space="preserve"><value>Sisäänrakennetut:</value></data>

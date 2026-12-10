@@ -8,7 +8,7 @@
   <data name="Intro" xml:space="preserve"><value>Cloud clients reach this app through a tunnel with a fixed public URL. local-mcp can run the tunnel for you: it starts the tunnel agent only while remote access is on, checks its signature before every start, and keeps your token encrypted for your Windows account.</value></data>
   <data name="ProviderLabel" xml:space="preserve"><value>Tunnel:</value></data>
   <data name="ProviderManual" xml:space="preserve"><value>Manual (I run the tunnel myself)</value></data>
-  <data name="ProviderManualHint" xml:space="preserve"><value>You run a tunnel yourself (for example Dev Tunnels) and enter its public URL under Remote access. local-mcp runs nothing.</value></data>
+  <data name="ProviderManualHint" xml:space="preserve"><value>You run a tunnel of your choice yourself and enter its public URL under Remote access. local-mcp runs nothing.</value></data>
   <data name="ProviderNgrok" xml:space="preserve"><value>ngrok (free fixed domain)</value></data>
   <data name="ProviderNgrokHint" xml:space="preserve"><value>Install the ngrok agent and paste your authtoken. A free ngrok account gets one fixed domain such as name.ngrok-free.app. The free plan has monthly limits, and browsers see an ngrok warning page once.</value></data>
   <data name="ProviderCloudflare" xml:space="preserve"><value>Cloudflare (your own domain)</value></data>
