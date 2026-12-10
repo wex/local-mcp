@@ -13,6 +13,7 @@
     <PackageReference Include="MySqlConnector" />
     <PackageReference Include="Microsoft.Data.Sqlite" />
     <PackageReference Include="DuckDB.NET.Data.Full" />
+    <PackageReference Include="DocumentFormat.OpenXml" />
     <PackageReference Include="System.Security.Cryptography.ProtectedData" />
   </ItemGroup>
   <ItemGroup>

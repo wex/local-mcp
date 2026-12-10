@@ -995,10 +995,17 @@ for anyone else; that needs a publicly trusted certificate through a cloud signi
 
 ### Work packages
 
-**Step 8-0 (coordinator).** Spike for the file formats (above), then contracts: the
-import formats (`Xlsx`, `Json`, `Ndjson`) and the export formats (`Json`, `Ndjson`) in
-`Contracts/Workspace.cs`, the `sheet` argument; the contributors file's shape and its
-checked-in copy; test fakes as needed.
+**Step 8-0 (done, coordinator).** Spike: `system.main.read_json` reads a JSON array, a
+single object and NDJSON (`format='newline_delimited'`) under the full lockdown with the
+file in `allowed_paths`, infers `STRUCT` and `LIST` columns, and other files stay refused;
+Open XML SDK 3.5.1 streams a 200,000-row sheet (600,000 cells) in 1.3 s with about 30 MiB
+of managed memory and reads formulas' cached values. Contracts: `FileFormat.Xlsx`,
+`Json`, `Ndjson`; `ImportOptions` (`Sheet`) and an `IWorkspace.ImportAsync` overload
+taking it (a default that refuses a sheet, which the workspace overrides);
+`DocumentFormat.OpenXml` in central package management and the Core project; the
+contributors file `App/Features/About/contributors.json` (`schemaVersion`, `repository`,
+`contributors`: `login`, `url`, `contributions`), which 8B embeds and the release
+workflow overwrites.
 
 Phase 1, in parallel:
 

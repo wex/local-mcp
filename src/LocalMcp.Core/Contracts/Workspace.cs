@@ -7,6 +7,24 @@ public enum FileFormat
 {
     Csv,
     Parquet,
+
+    /// <summary>Excel workbook (<c>.xlsx</c>), import only: one sheet, cached values, nothing evaluated (WP 8D).</summary>
+    Xlsx,
+
+    /// <summary>JSON: an array of objects or one object on import; an array of row objects on export.</summary>
+    Json,
+
+    /// <summary>Newline-delimited JSON: one object per line.</summary>
+    Ndjson,
+}
+
+/// <summary>Options of <see cref="IWorkspace.ImportAsync(string, ResolvedPath, FileFormat, bool, ImportOptions, CancellationToken)"/>.</summary>
+public sealed record ImportOptions
+{
+    public static readonly ImportOptions Default = new();
+
+    /// <summary>For <see cref="FileFormat.Xlsx"/>: the sheet to read by name (case-insensitive); null reads the first sheet. Other formats refuse it.</summary>
+    public string? Sheet { get; init; }
 }
 
 /// <summary>A table in the workspace. Column types are DuckDB type names, upper case.</summary>
@@ -372,8 +390,21 @@ public interface IWorkspace
     Task<IWorkspaceTableWriter> CreateTableAsync(string table, IReadOnlyList<WorkspaceColumn> columns, bool replace, SourceProfile source, CancellationToken cancellationToken) =>
         CreateTableAsync(table, columns, replace, cancellationToken);
 
-    /// <summary>Loads a CSV or Parquet file into a new table (same <paramref name="replace"/> rule).</summary>
+    /// <summary>Loads a file into a new table (same <paramref name="replace"/> rule). The file is untrusted.</summary>
     Task<WorkspaceTableInfo> ImportAsync(string table, ResolvedPath file, FileFormat format, bool replace, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// <see cref="ImportAsync(string, ResolvedPath, FileFormat, bool, CancellationToken)"/> with
+    /// <paramref name="options"/> (an Excel sheet). The default accepts only
+    /// <see cref="ImportOptions.Default"/>-equivalent options; the workspace overrides it.
+    /// </summary>
+    Task<WorkspaceTableInfo> ImportAsync(string table, ResolvedPath file, FileFormat format, bool replace, ImportOptions options, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        return options.Sheet is null
+            ? ImportAsync(table, file, format, replace, cancellationToken)
+            : throw new LocalMcpException(ErrorCode.Usage, "This workspace cannot read a sheet by name.");
+    }
 
     /// <summary>
     /// Writes the result of one DuckDB query to a file. The path was resolved for writing,
