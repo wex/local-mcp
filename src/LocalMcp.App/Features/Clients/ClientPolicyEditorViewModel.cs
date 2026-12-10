@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
+using LocalMcp.App.Localization;
 using LocalMcp.Core.Contracts;
 
 namespace LocalMcp.App.Features.Clients;
@@ -20,7 +21,7 @@ internal sealed partial class ProfileChoice : ObservableObject
     /// <summary>False for a name the policy lists but the profile store no longer has.</summary>
     public bool Exists { get; }
 
-    public string DisplayName => Exists ? Name : $"{Name} (no such profile now)";
+    public string DisplayName => Exists ? Name : T.Format("Clients.NoSuchProfileNow", Name);
 
     [ObservableProperty]
     public partial bool IsAllowed { get; set; }
@@ -34,13 +35,7 @@ internal sealed partial class ProfileChoice : ObservableObject
 internal sealed partial class ClientPolicyEditorViewModel : ObservableObject
 {
     /// <summary>Shown where a remote client is set up: what a cloud client means for the data.</summary>
-    public const string DataLeavesNotice =
-        "Query results go to the vendor's cloud (Anthropic, OpenAI or Microsoft) and leave this computer. "
-        + "Allow only the profiles this client needs; the cloud agent may also browse, send mail or use other connectors.";
-
-    public const string ReadOnlyText = "Read-only. Remote clients cannot write in this version: db_exec and writing scripts are hidden from them.";
-
-    public const string CapsHint = "Empty keeps the profile's own cap. The stricter value wins. Keep the time under 30 seconds: cloud clients and tunnels give up sooner than local ones.";
+    public static string DataLeavesNotice => T.Get("Clients.DataLeavesNotice");
 
     public ClientPolicyEditorViewModel(ClientPolicy policy, IEnumerable<string> profileNames)
     {
@@ -85,9 +80,9 @@ internal sealed partial class ClientPolicyEditorViewModel : ObservableObject
     public ClientPolicy? TryBuild(out string? error)
     {
         error = null;
-        if (!TryParse(MaxRowsText, int.MaxValue, "rows", out var rows, ref error)
-            || !TryParse(MaxBytesText, long.MaxValue, "bytes", out var bytes, ref error)
-            || !TryParse(TimeoutSecondsText, 3600, "seconds", out var seconds, ref error))
+        if (!TryParse(MaxRowsText, int.MaxValue, "Clients.CapRowsError", out var rows, ref error)
+            || !TryParse(MaxBytesText, long.MaxValue, "Clients.CapBytesError", out var bytes, ref error)
+            || !TryParse(TimeoutSecondsText, 3600, "Clients.CapSecondsError", out var seconds, ref error))
         {
             return null;
         }
@@ -103,7 +98,8 @@ internal sealed partial class ClientPolicyEditorViewModel : ObservableObject
         };
     }
 
-    private static bool TryParse(string text, long max, string what, out long? value, ref string? error)
+    // errorKey: the message for an invalid value, with the maximum as {0}.
+    private static bool TryParse(string text, long max, string errorKey, out long? value, ref string? error)
     {
         value = null;
         var trimmed = text.Trim();
@@ -114,7 +110,7 @@ internal sealed partial class ClientPolicyEditorViewModel : ObservableObject
 
         if (!long.TryParse(trimmed, NumberStyles.None, CultureInfo.CurrentCulture, out var parsed) || parsed < 1 || parsed > max)
         {
-            error = $"The cap on {what} must be a whole number from 1 to {max.ToString("N0", CultureInfo.CurrentCulture)}, or empty.";
+            error = T.Format(errorKey, max.ToString("N0", CultureInfo.CurrentCulture));
             return false;
         }
 

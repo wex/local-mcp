@@ -4,6 +4,7 @@ using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LocalMcp.App.Features.Profiles;
+using LocalMcp.App.Localization;
 using LocalMcp.Core.Contracts;
 using LocalMcp.Core.Workspace;
 
@@ -14,9 +15,9 @@ internal sealed record SavedWorkspaceItem(SavedWorkspaceInfo Info)
 {
     public string Name => Info.Name;
 
-    public string SizeText => WorkspaceSettingsRules.FormatBytes(Info.SizeBytes);
+    public string SizeText => ByteSize.Format(Info.SizeBytes);
 
-    public string ModifiedText => Info.Modified.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.CurrentCulture);
+    public string ModifiedText => Info.Modified.ToLocalTime().ToString("g", CultureInfo.CurrentCulture);
 
     /// <summary>"3 tables: a, b, c", the first few names only, or the problem with the file.</summary>
     public string TablesText
@@ -32,9 +33,9 @@ internal sealed record SavedWorkspaceItem(SavedWorkspaceInfo Info)
             var names = string.Join(", ", Info.Tables.Take(5)) + (count > 5 ? ", ..." : string.Empty);
             return count switch
             {
-                0 => "No tables",
-                1 => "1 table: " + names,
-                _ => $"{count.ToString(CultureInfo.CurrentCulture)} tables: {names}",
+                0 => T.Get("Workspace.NoTables"),
+                1 => T.Format("Workspace.OneTable", names),
+                _ => T.Format("Workspace.ManyTables", count, names),
             };
         }
     }
@@ -49,9 +50,6 @@ internal sealed record SavedWorkspaceItem(SavedWorkspaceInfo Info)
 /// </summary>
 internal sealed partial class SavedWorkspacesViewModel : ObservableObject
 {
-    public const string Explanation =
-        "Agents keep a session's tables with workspace_save and open them again in a later session with workspace_open. Saved workspaces stay until you delete them here; agents cannot delete or rename them.";
-
     private readonly ISavedWorkspaces _store;
     private readonly IConfirmationPrompt _confirm;
 
@@ -75,7 +73,7 @@ internal sealed partial class SavedWorkspacesViewModel : ObservableObject
 
     /// <summary>"1.2 GiB in 3 saved workspaces".</summary>
     [ObservableProperty]
-    public partial string Summary { get; private set; } = "Loading...";
+    public partial string Summary { get; private set; } = T.Get("Workspace.Loading");
 
     [ObservableProperty]
     public partial string? ErrorMessage { get; private set; }
@@ -95,8 +93,8 @@ internal sealed partial class SavedWorkspacesViewModel : ObservableObject
         }
         catch (Exception ex) when (ex is LocalMcpException or IOException or UnauthorizedAccessException)
         {
-            ErrorMessage = $"The saved workspaces could not be read: {ex.Message}";
-            Summary = "Unknown";
+            ErrorMessage = T.Format("Workspace.SavedUnreadable", ex.Message);
+            Summary = T.Get("Workspace.Unknown");
             return;
         }
 
@@ -111,9 +109,9 @@ internal sealed partial class SavedWorkspacesViewModel : ObservableObject
         var bytes = list.Sum(i => i.SizeBytes);
         Summary = list.Count switch
         {
-            0 => "No saved workspaces.",
-            1 => $"{WorkspaceSettingsRules.FormatBytes(bytes)} in 1 saved workspace.",
-            _ => $"{WorkspaceSettingsRules.FormatBytes(bytes)} in {list.Count.ToString(CultureInfo.CurrentCulture)} saved workspaces.",
+            0 => T.Get("Workspace.NoSaved"),
+            1 => T.Format("Workspace.OneSaved", ByteSize.Format(bytes)),
+            _ => T.Format("Workspace.ManySaved", ByteSize.Format(bytes), list.Count),
         };
     }
 
@@ -128,8 +126,8 @@ internal sealed partial class SavedWorkspacesViewModel : ObservableObject
         }
 
         if (!_confirm.Confirm(
-            "Delete saved workspace",
-            $"Delete the saved workspace '{item.Name}' ({item.SizeText})? Agents can no longer open it. This cannot be undone."))
+            T.Get("Workspace.DeleteTitle"),
+            T.Format("Workspace.DeleteQuestion", item.Name, item.SizeText)))
         {
             return;
         }
@@ -147,7 +145,7 @@ internal sealed partial class SavedWorkspacesViewModel : ObservableObject
         }
 
         Selected = null;
-        InfoMessage = $"Deleted '{item.Name}'.";
+        InfoMessage = T.Format("Workspace.Deleted", item.Name);
         await LoadAsync().ConfigureAwait(true);
     }
 
@@ -166,7 +164,7 @@ internal sealed partial class SavedWorkspacesViewModel : ObservableObject
         InfoMessage = null;
         if (!SavedWorkspaceNames.IsValid(newName))
         {
-            ErrorMessage = $"'{newName}' is not a valid name. {SavedWorkspaceNames.Rule}";
+            ErrorMessage = T.Format("Workspace.InvalidName", newName, SavedWorkspaceNames.MaxLength);
             return;
         }
 
@@ -180,7 +178,7 @@ internal sealed partial class SavedWorkspacesViewModel : ObservableObject
             return;
         }
 
-        InfoMessage = $"Renamed '{item.Name}' to '{newName}'.";
+        InfoMessage = T.Format("Workspace.Renamed", item.Name, newName);
         Selected = null;
         await LoadAsync().ConfigureAwait(true);
         Selected = Items.FirstOrDefault(i => string.Equals(i.Name, newName, StringComparison.OrdinalIgnoreCase));

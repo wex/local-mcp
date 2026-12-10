@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve"><value>Työtila</value></data>
+  <data name="Unavailable" xml:space="preserve"><value>Työtila-sivu ei ole käytettävissä: {0}</value></data>
+  <data name="Intro" xml:space="preserve"><value>Jokainen agentin istunto saa oman DuckDB-työtilan datalle, joka ladataan profiilista tai tuodaan jaetusta kansiosta. Työtila poistetaan, kun istunto päättyy.</value></data>
+  <data name="OpenSessionsNote" xml:space="preserve"><value>Muutokset koskevat työtiloja, jotka luodaan tallentamisen jälkeen. Istunnot, joilla on jo työtila, säilyttävät sen asetukset, kunnes ne päättyvät.</value></data>
+  <data name="ResourcesSection" xml:space="preserve"><value>Yhden työtilan resurssit</value></data>
+  <data name="MemoryLimit" xml:space="preserve"><value>Muistiraja</value></data>
+  <data name="Threads" xml:space="preserve"><value>Säikeet</value></data>
+  <data name="SizeCap" xml:space="preserve"><value>Kokoraja</value></data>
+  <data name="MiB" xml:space="preserve"><value>MiB</value></data>
+  <data name="KiB" xml:space="preserve"><value>KiB</value></data>
+  <data name="QuerySection" xml:space="preserve"><value>workspace_query-tulokset</value></data>
+  <data name="MaxRows" xml:space="preserve"><value>Rivejä enintään</value></data>
+  <data name="RowsUnit" xml:space="preserve"><value>riviä</value></data>
+  <data name="MaxResultSize" xml:space="preserve"><value>Tuloksen enimmäiskoko</value></data>
+  <data name="Timeout" xml:space="preserve"><value>Aikaraja</value></data>
+  <data name="SecondsUnit" xml:space="preserve"><value>sekuntia</value></data>
+  <data name="FilesSection" xml:space="preserve"><value>Tuonti ja vienti</value></data>
+  <data name="MinutesUnit" xml:space="preserve"><value>minuuttia</value></data>
+  <data name="SavedSection" xml:space="preserve"><value>Tallennetut työtilat</value></data>
+  <data name="SavedSizeCap" xml:space="preserve"><value>Kaikkien tallennettujen työtilojen kokoraja</value></data>
+  <data name="ResetToDefaults" xml:space="preserve"><value>Palauta oletukset</value></data>
+  <data name="DiskUse" xml:space="preserve"><value>Levytila nyt</value></data>
+  <data name="WorkspacesFolderTip" xml:space="preserve"><value>Työtilojen kansio</value></data>
+  <data name="SavedFolderTip" xml:space="preserve"><value>Tallennettujen työtilojen kansio</value></data>
+  <data name="ColumnName" xml:space="preserve"><value>Nimi</value></data>
+  <data name="ColumnSize" xml:space="preserve"><value>Koko</value></data>
+  <data name="ColumnSaved" xml:space="preserve"><value>Tallennettu</value></data>
+  <data name="ColumnTables" xml:space="preserve"><value>Taulut</value></data>
+  <data name="NewName" xml:space="preserve"><value>Uusi nimi</value></data>
+  <data name="MemoryLimitHint" xml:space="preserve"><value>Vähintään {0} ja enintään tämän tietokoneen muisti ({1}). Raja koskee yhtä työtilaa, joten useat istunnot voivat yhdessä käyttää sen moninkertaisesti. Rajan yli menevän osan DuckDB kirjoittaa levylle työtilojen kansioon.</value></data>
+  <data name="ThreadsHint" xml:space="preserve"><value>1–{0} (tämän tietokoneen loogiset suorittimet). Useampi säie nopeuttaa suuria kyselyitä mutta jättää vähemmän muille ohjelmille.</value></data>
+  <data name="MaxSizeHint" xml:space="preserve"><value>Vähintään {0}. Lataus, tuonti tai kysely, joka kasvattaisi yhden työtilan tiedoston tätä suuremmaksi, epäonnistuu virheellä LIMIT_EXCEEDED.</value></data>
+  <data name="QueryLimitsHint" xml:space="preserve"><value>workspace_query-tulokset menevät agentin kontekstiin kuten db_query-tulokset, joten ne pidetään pieninä. Agentit voivat pyytää vähemmän, eivät koskaan enempää. Suuret tulokset kuuluvat tauluun tai vientiin.</value></data>
+  <data name="FileTimeoutHint" xml:space="preserve"><value>Kuinka kauan yksi workspace_import, workspace_export, workspace_save tai workspace_open saa kestää.</value></data>
+  <data name="SavedMaxSizeHint" xml:space="preserve"><value>Vähintään {0} kaikille tallennetuille työtiloille yhteensä. workspace_save, joka ylittäisi rajan, epäonnistuu virheellä LIMIT_EXCEEDED, ja agenttia neuvotaan pyytämään sinua poistamaan joitakin.</value></data>
+  <data name="Calculating" xml:space="preserve"><value>Lasketaan...</value></data>
+  <data name="Saved" xml:space="preserve"><value>Tallennettu. Uudet työtilat käyttävät näitä asetuksia; avoimet istunnot säilyttävät omansa, kunnes ne päättyvät.</value></data>
+  <data name="DefaultsFilled" xml:space="preserve"><value>Oletukset on täytetty. Ota ne käyttöön valitsemalla Tallenna.</value></data>
+  <data name="Empty" xml:space="preserve"><value>Tyhjä (ei työtiloja).</value></data>
+  <data name="InOneWorkspace" xml:space="preserve"><value>{0}, 1 työtila.</value></data>
+  <data name="InWorkspaces" xml:space="preserve"><value>{0}, {1} työtilaa.</value></data>
+  <data name="UnknownWithReason" xml:space="preserve"><value>Tuntematon ({0})</value></data>
+  <data name="MemoryLimitField" xml:space="preserve"><value>Muistiraja (MiB)</value></data>
+  <data name="ThreadsField" xml:space="preserve"><value>Säikeet</value></data>
+  <data name="SizeCapField" xml:space="preserve"><value>Kokoraja (MiB)</value></data>
+  <data name="MaxRowsField" xml:space="preserve"><value>Rivejä enintään</value></data>
+  <data name="MaxResultSizeField" xml:space="preserve"><value>Tuloksen enimmäiskoko (KiB)</value></data>
+  <data name="QueryTimeoutField" xml:space="preserve"><value>Kyselyn aikaraja (sekuntia)</value></data>
+  <data name="FileTimeoutField" xml:space="preserve"><value>Tuonnin ja viennin aikaraja (minuuttia)</value></data>
+  <data name="SavedSizeCapField" xml:space="preserve"><value>Tallennettujen työtilojen kokoraja (MiB)</value></data>
+  <data name="NotPositive" xml:space="preserve"><value>{0}: arvon on oltava nollaa suurempi kokonaisluku.</value></data>
+  <data name="TooLarge" xml:space="preserve"><value>{0}: arvo voi olla enintään {1}.</value></data>
+  <data name="BytesValue" xml:space="preserve"><value>{0} tavua</value></data>
+  <data name="SavedExplanation" xml:space="preserve"><value>Agentit säilyttävät istunnon taulut työkalulla workspace_save ja avaavat ne myöhemmässä istunnossa työkalulla workspace_open. Tallennetut työtilat säilyvät, kunnes poistat ne täällä; agentit eivät voi poistaa niitä eivätkä nimetä niitä uudelleen.</value></data>
+  <data name="NoTables" xml:space="preserve"><value>Ei tauluja</value></data>
+  <data name="OneTable" xml:space="preserve"><value>1 taulu: {0}</value></data>
+  <data name="ManyTables" xml:space="preserve"><value>{0} taulua: {1}</value></data>
+  <data name="Loading" xml:space="preserve"><value>Ladataan...</value></data>
+  <data name="SavedUnreadable" xml:space="preserve"><value>Tallennettuja työtiloja ei voitu lukea: {0}</value></data>
+  <data name="Unknown" xml:space="preserve"><value>Tuntematon</value></data>
+  <data name="NoSaved" xml:space="preserve"><value>Ei tallennettuja työtiloja.</value></data>
+  <data name="OneSaved" xml:space="preserve"><value>{0}, 1 tallennettu työtila.</value></data>
+  <data name="ManySaved" xml:space="preserve"><value>{0}, {1} tallennettua työtilaa.</value></data>
+  <data name="DeleteTitle" xml:space="preserve"><value>Poista tallennettu työtila</value></data>
+  <data name="DeleteQuestion" xml:space="preserve"><value>Poistetaanko tallennettu työtila &apos;{0}&apos; ({1})? Agentit eivät voi enää avata sitä. Poistoa ei voi perua.</value></data>
+  <data name="Deleted" xml:space="preserve"><value>&apos;{0}&apos; poistettu.</value></data>
+  <data name="InvalidName" xml:space="preserve"><value>&apos;{0}&apos; ei ole kelvollinen nimi. Käytä 1–{1} kirjainta, numeroa, pistettä, alaviivaa tai yhdysmerkkiä; nimen on alettava kirjaimella tai numerolla eikä se saa päättyä pisteeseen (esimerkiksi &apos;myynti_2026&apos;).</value></data>
+  <data name="Renamed" xml:space="preserve"><value>&apos;{0}&apos; nimettiin uudelleen: &apos;{1}&apos;.</value></data>
+</root>

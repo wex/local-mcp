@@ -14,4 +14,5 @@
   <data name="IconFailed" xml:space="preserve"><value>Could not create the tray icon.</value></data>
   <data name="StillRunningTitle" xml:space="preserve"><value>local-mcp is still running</value></data>
   <data name="StillRunningText" xml:space="preserve"><value>Agents can keep using it. Open it or exit from the tray icon.</value></data>
+  <data name="TunnelLine" xml:space="preserve"><value>Tunnel: {0}</value></data>
 </root>

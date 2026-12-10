@@ -29,6 +29,27 @@ public sealed class ReachabilityProbeTests
         };
 
     [Fact]
+    public async Task The_probe_asks_ngrok_to_skip_its_browser_warning_page()
+    {
+        var (_, request) = await ProbeAsync(Answer(HttpStatusCode.Unauthorized, r => r.Headers.WwwAuthenticate.Add(new AuthenticationHeaderValue("Bearer"))));
+
+        Assert.NotNull(request);
+        Assert.True(request.Headers.TryGetValues("ngrok-skip-browser-warning", out var values));
+        Assert.Equal(["1"], values);
+    }
+
+    [Fact]
+    public async Task The_outcome_is_described_in_finnish_under_a_finnish_ui()
+    {
+        using var _ = LocalMcp.App.Tests.Shell.UiCulture.Use("fi-FI");
+        var (reached, _) = await ProbeAsync(Answer(HttpStatusCode.Unauthorized, r => r.Headers.WwwAuthenticate.Add(new AuthenticationHeaderValue("Bearer"))));
+        var (gateway, _) = await ProbeAsync(Answer(HttpStatusCode.BadGateway));
+
+        Assert.Equal("local-mcp tavoitettiin tunnelin kautta. Se pyytää tunnusta, kuten pitääkin.", reached.Message);
+        Assert.StartsWith("Tunneli vastasi HTTP 502", gateway.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task A_bearer_challenge_means_the_app_was_reached_and_no_token_is_sent()
     {
         var (result, request) = await ProbeAsync(Answer(HttpStatusCode.Unauthorized, r => r.Headers.WwwAuthenticate.Add(new AuthenticationHeaderValue("Bearer"))));

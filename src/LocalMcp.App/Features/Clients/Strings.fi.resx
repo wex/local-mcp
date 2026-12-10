@@ -1,0 +1,221 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve"><value>Asiakkaat</value></data>
+  <data name="CheckAgain" xml:space="preserve"><value>Tarkista uudelleen</value></data>
+  <data name="Heading" xml:space="preserve"><value>Yhdistä asiakas</value></data>
+  <data name="Intro" xml:space="preserve"><value>Asiakas käynnistää sillan, joka yhdistää sen tähän sovellukseen. Asiakkaan asetuksiin ei kirjoiteta mitään ennen kuin valitset sen Kirjoita määritys -painikkeen.</value></data>
+  <data name="BridgeLabel" xml:space="preserve"><value>Silta:</value></data>
+  <data name="BridgeMissing" xml:space="preserve"><value>Siltaohjelmaa ei löytynyt tästä polusta. Alla oleva määritys ei toimi ennen kuin silta on asennettu sinne.</value></data>
+  <data name="FileLabel" xml:space="preserve"><value>Tiedosto:</value></data>
+  <data name="Configuration" xml:space="preserve"><value>Määritys</value></data>
+  <data name="OrRunInTerminal" xml:space="preserve"><value>Tai suorita tämä päätteessä</value></data>
+  <data name="WriteConfiguration" xml:space="preserve"><value>Kirjoita määritys</value></data>
+  <data name="CopyConfiguration" xml:space="preserve"><value>Kopioi määritys</value></data>
+  <data name="CopyCommand" xml:space="preserve"><value>Kopioi komento</value></data>
+  <data name="CopyThisConfiguration" xml:space="preserve"><value>Kopioi tämä määritys</value></data>
+  <data name="ClaudeCodeNotes" xml:space="preserve"><value>Lisätään käyttäjätasolle, joten jokainen projekti näkee sen. Claude Code kirjoittaa tätä tiedostoa uudelleen ollessaan käynnissä: sulje kaikki Claude Code -istunnot ennen kirjoittamista tai suorita sen sijaan alla oleva komento (turvallisempi tapa).</value></data>
+  <data name="ClaudeDesktopNotes" xml:space="preserve"><value>Sulje Claude Desktop (myös ilmoitusalueelta) ennen kirjoittamista ja käynnistä se sitten uudelleen. Tiedoston muut palvelimet säilyvät.</value></data>
+  <data name="CopilotNotes" xml:space="preserve"><value>GitHub Copilotin käyttäjäkohtainen tiedosto, jota VS Coden Copilot-ympäristö ja Copilot CLI lukevat. Tiedoston muut palvelimet säilyvät. Aloita kirjoittamisen jälkeen VS Codessa uusi Copilot-istunto (tai käynnistä CLI uudelleen).</value></data>
+  <data name="VsCodeAlternateTitle" xml:space="preserve"><value>VS Coden oma mcp.json (Local-ympäristö)</value></data>
+  <data name="VsCodeAlternateNotes" xml:space="preserve"><value>VS Coden Local-ympäristölle, jonka VS Code on merkinnyt vanhentuneeksi (poisto suunniteltu helmikuulle 2027). Suorita VS Codessa "MCP: Open User Configuration" ({0}) ja yhdistä tämä siihen.</value></data>
+  <data name="StatusNoFile" xml:space="preserve"><value>Ei määritetty. Tiedostoa ei vielä ole; kirjoittaminen luo sen.</value></data>
+  <data name="StatusNotConfigured" xml:space="preserve"><value>Ei määritetty.</value></data>
+  <data name="StatusConfigured" xml:space="preserve"><value>Määritetty. Käynnistä asiakas uudelleen, jos se oli käynnissä, kun merkintä lisättiin.</value></data>
+  <data name="StatusDifferent" xml:space="preserve"><value>Merkintä nimeltä &apos;{0}&apos; on jo olemassa, mutta se käynnistää jotain muuta. Kirjoittaminen korvaa sen.</value></data>
+  <data name="StatusUnreadable" xml:space="preserve"><value>Tiedostoa ei voitu lukea: {0}</value></data>
+  <data name="AlreadyConfigured" xml:space="preserve"><value>Jo määritetty; tiedostoa ei muutettu.</value></data>
+  <data name="CreatedFile" xml:space="preserve"><value>Luotiin {0}. Käynnistä {1} uudelleen, niin se yhdistää.</value></data>
+  <data name="UpdatedFile" xml:space="preserve"><value>Päivitettiin {0}. Edellinen tiedosto tallennettiin nimellä {1}. Käynnistä {2} uudelleen, niin se yhdistää.</value></data>
+  <data name="NothingWritten" xml:space="preserve"><value>Mitään ei kirjoitettu: {0}</value></data>
+  <data name="ConfigurationCopied" xml:space="preserve"><value>Määritys kopioitu.</value></data>
+  <data name="CommandCopied" xml:space="preserve"><value>Komento kopioitu.</value></data>
+  <data name="ClipboardBusy" xml:space="preserve"><value>Leikepöytä on varattu: {0}</value></data>
+  <data name="ConfigServersNotObject" xml:space="preserve"><value>&apos;{0}&apos; tiedostossa {1} ei ole JSON-objekti, joten tiedostoa ei muutettu.</value></data>
+  <data name="ConfigChanged" xml:space="preserve"><value>{0} muuttui päivityksen aikana. Mitään ei kirjoitettu; yritä uudelleen.</value></data>
+  <data name="ConfigNotJson" xml:space="preserve"><value>Tiedosto ei ole kelvollista JSONia ({0}), joten sitä ei muutettu.</value></data>
+  <data name="ConfigNotObject" xml:space="preserve"><value>Tiedostossa ei ole JSON-objektia, joten sitä ei muutettu.</value></data>
+  <data name="HttpTitle" xml:space="preserve"><value>HTTP</value></data>
+  <data name="HttpIntro" xml:space="preserve"><value>Asiakkaille, jotka eivät voi käynnistää ohjelmaa. Oletuksena pois päältä. Kun se on päällä, sovellus kuuntelee vain tämän tietokoneen sisäisiä loopback-osoitteita, ja jokainen pyyntö tarvitsee asiakastunnuksen (token).</value></data>
+  <data name="ListenForHttp" xml:space="preserve"><value>Kuuntele HTTP-asiakkaita</value></data>
+  <data name="Port" xml:space="preserve"><value>Portti</value></data>
+  <data name="IdleMinutes" xml:space="preserve"><value>Päätä joutilaat istunnot (minuuttia)</value></data>
+  <data name="HttpPortHint" xml:space="preserve"><value>1024–65535. Kuuntelija käyttää vain osoitteita 127.0.0.1 ja [::1]: muut tietokoneet eivät tavoita sitä.</value></data>
+  <data name="StatusLabel" xml:space="preserve"><value>Tila:</value></data>
+  <data name="ClientTokens" xml:space="preserve"><value>Asiakastunnukset</value></data>
+  <data name="HttpTokenHint" xml:space="preserve"><value>Jokainen HTTP-asiakas tarvitsee oman tunnuksen. Sen nimi näkyy toimintalokissa ja hyväksyntäkyselyissä. Tunnus näytetään kerran; vain sen tiiviste säilytetään. Kuka tahansa, jolla tunnus on, voi käyttää tietokantojasi local-mcp:n kautta, joten käsittele sitä kuin salasanaa.</value></data>
+  <data name="CreateToken" xml:space="preserve"><value>Luo tunnus</value></data>
+  <data name="ClientName" xml:space="preserve"><value>Asiakkaan nimi</value></data>
+  <data name="NewTokenFor" xml:space="preserve"><value>Uusi tunnus asiakkaalle</value></data>
+  <data name="ShownOnlyNow" xml:space="preserve"><value>. Se näytetään vain nyt.</value></data>
+  <data name="CopyToken" xml:space="preserve"><value>Kopioi tunnus</value></data>
+  <data name="DoneHideIt" xml:space="preserve"><value>Valmis, piilota</value></data>
+  <data name="NoTokensYet" xml:space="preserve"><value>Ei vielä tunnuksia.</value></data>
+  <data name="Revoke" xml:space="preserve"><value>Peru</value></data>
+  <data name="Created" xml:space="preserve"><value>Luotu</value></data>
+  <data name="LastUsed" xml:space="preserve"><value>, viimeksi käytetty:</value></data>
+  <data name="Never" xml:space="preserve"><value>Ei koskaan</value></data>
+  <data name="HttpClient" xml:space="preserve"><value>HTTP-asiakas</value></data>
+  <data name="GenericHint" xml:space="preserve"><value>Asiakkaille, jotka eivät voi käynnistää ohjelmaa vaan yhdistävät HTTP:llä (Streamable HTTP). Lähetä tunnus Authorization-otsakkeessa jokaisen pyynnön mukana. Asiakkaille, jotka voivat käynnistää ohjelman, yllä oleva silta on parempi: ei tunnusta eikä avointa porttia.</value></data>
+  <data name="Url" xml:space="preserve"><value>Osoite</value></data>
+  <data name="Header" xml:space="preserve"><value>Otsake</value></data>
+  <data name="GenericConfiguration" xml:space="preserve"><value>Määritys asiakkaille, joille annetaan osoite ja otsakkeet</value></data>
+  <data name="CopyUrl" xml:space="preserve"><value>Kopioi osoite</value></data>
+  <data name="PortError" xml:space="preserve"><value>Portin on oltava kokonaisluku väliltä {0}–{1}.</value></data>
+  <data name="IdleError" xml:space="preserve"><value>Joutoajan on oltava kokonainen määrä minuutteja.</value></data>
+  <data name="HttpSavedOn" xml:space="preserve"><value>Tallennettu. Avoimet HTTP-istunnot päättyvät, jos portti muuttui.</value></data>
+  <data name="HttpSavedOff" xml:space="preserve"><value>Tallennettu. HTTP on pois päältä ja sen istunnot ovat päättyneet.</value></data>
+  <data name="TokenCreated" xml:space="preserve"><value>Tunnus asiakkaalle &apos;{0}&apos; luotu. Kopioi se nyt: sitä ei näytetä uudelleen.</value></data>
+  <data name="TokenCopied" xml:space="preserve"><value>Tunnus kopioitu. Liitä se asiakkaan asetuksiin.</value></data>
+  <data name="RevokeTokenTitle" xml:space="preserve"><value>Peru tunnus</value></data>
+  <data name="RevokeTokenQuestion" xml:space="preserve"><value>Perutaanko asiakkaan &apos;{0}&apos; tunnus? Asiakas ei voi enää yhdistää, ja sen avoimet istunnot päättyvät.</value></data>
+  <data name="TokenRevoked" xml:space="preserve"><value>Asiakkaan &apos;{0}&apos; tunnus peruttu.</value></data>
+  <data name="UrlCopied" xml:space="preserve"><value>Osoite kopioitu.</value></data>
+  <data name="GenericCopied" xml:space="preserve"><value>Määritys kopioitu. Korvaa &lt;token&gt; tunnuksella yllä olevasta luettelosta.</value></data>
+  <data name="HttpOff" xml:space="preserve"><value>HTTP on pois päältä. Se ei vaikuta asiakkaisiin, jotka käynnistävät ohjelman (sillan kautta).</value></data>
+  <data name="HttpListening" xml:space="preserve"><value>Kuuntelee osoitteessa {0} (vain tämä tietokone).</value></data>
+  <data name="HttpFailed" xml:space="preserve"><value>HTTP:tä ei voitu käynnistää porttiin {0}: portti voi olla toisen ohjelman käytössä. Valitse toinen portti.</value></data>
+  <data name="RemoteUnavailable" xml:space="preserve"><value>Etäyhteys (pilviasiakkaat) ei ole käytettävissä tässä versiossa.</value></data>
+  <data name="RemoteTitle" xml:space="preserve"><value>Etäyhteys (pilviasiakkaat)</value></data>
+  <data name="RemoteIntro" xml:space="preserve"><value>Claude.ai:lle, ChatGPT:lle ja muille asiakkaille, jotka toimivat palveluntarjoajan pilvessä. Ne tavoittavat tämän sovelluksen tunnelin kautta omassa portissaan. Oletuksena pois päältä.</value></data>
+  <data name="DataLeavesNotice" xml:space="preserve"><value>Kyselyjen tulokset menevät palveluntarjoajan pilveen (Anthropic, OpenAI tai Microsoft) ja poistuvat tältä tietokoneelta. Salli vain ne profiilit, joita tämä asiakas tarvitsee; pilviagentti voi myös selata verkkoa, lähettää sähköpostia tai käyttää muita liittimiä.</value></data>
+  <data name="RemoteAccessLabel" xml:space="preserve"><value>Etäyhteys:</value></data>
+  <data name="KillSwitchHint" xml:space="preserve"><value>Pois kytkeminen on hätäkatkaisin: etäkuuntelija pysähtyy ja jokainen etäistunto päättyy heti. Ilmoitusalueen valikossa on sama kytkin.</value></data>
+  <data name="PublicUrlLabel" xml:space="preserve"><value>Tunnelin julkinen osoite</value></data>
+  <data name="PublicUrlHint" xml:space="preserve"><value>Tunnelin antama https://-osoite ilman polkua, esim. https://abc123-47822.euw.devtunnels.ms. Kun local-mcp ajaa tunnelia, se täyttää osoitteen itse.</value></data>
+  <data name="RemotePort" xml:space="preserve"><value>Etäportti</value></data>
+  <data name="RemotePortHint" xml:space="preserve"><value>Tunneli osoittaa tähän. HTTP-portin tavoin se kuuntelee vain osoitteissa 127.0.0.1 ja [::1] ja hyväksyy vain etätunnukset ja OAuth-kirjautumiset.</value></data>
+  <data name="HostRewrites" xml:space="preserve"><value>Host-uudelleenkirjoitukset</value></data>
+  <data name="HostRewritesHint" xml:space="preserve"><value>Muut hyväksyttävät Host-arvot tunneleille, jotka kirjoittavat otsakkeen uudelleen, esim. localhost:47822 Dev Tunnelsille. Erota arvot pilkuilla tai välilyönneillä.</value></data>
+  <data name="CheckThroughTunnel" xml:space="preserve"><value>Tarkista tunnelin kautta</value></data>
+  <data name="CheckThroughTunnelTip" xml:space="preserve"><value>Pyytää julkisen osoitteen /mcp-polkua ilman tunnusta ja kertoo, mikä vastasi</value></data>
+  <data name="ToggleOff" xml:space="preserve"><value>Kytke etäyhteys pois</value></data>
+  <data name="ToggleOn" xml:space="preserve"><value>Kytke etäyhteys päälle...</value></data>
+  <data name="TurnOnTitle" xml:space="preserve"><value>Kytke etäyhteys päälle</value></data>
+  <data name="TurnOnQuestion" xml:space="preserve"><value>Pilviasiakkaat tavoittavat tämän sovelluksen tunnelisi kautta ja käyttävät profiileja, jotka sallit kullekin. Kytketäänkö etäyhteys päälle?</value></data>
+  <data name="StaysOff" xml:space="preserve"><value>Etäyhteys pysyy pois päältä.</value></data>
+  <data name="NowOn" xml:space="preserve"><value>Etäyhteys on päällä. Käynnistä tunneli, jos se ei ole käynnissä, ja tarkista se sitten.</value></data>
+  <data name="StartingTunnelForUrl" xml:space="preserve"><value>Tunneli käynnistyy, jotta sen julkinen osoite selviää. Kytke etäyhteys päälle uudelleen, kun osoite tulee näkyviin.</value></data>
+  <data name="RemoteSavedOn" xml:space="preserve"><value>Tallennettu. Etäistunnot päättyvät, jos portti muuttui.</value></data>
+  <data name="RemoteSavedOff" xml:space="preserve"><value>Tallennettu. Etäyhteys on edelleen pois päältä.</value></data>
+  <data name="EnterUrlFirst" xml:space="preserve"><value>Anna ensin tunnelin julkinen osoite.</value></data>
+  <data name="Checking" xml:space="preserve"><value>Tarkistetaan {0} ...</value></data>
+  <data name="RemoteOffSuffix" xml:space="preserve"><value>{0} Etäyhteys on pois päältä, joten tunneli ei vielä tavoita sovellusta.</value></data>
+  <data name="TurnedOff" xml:space="preserve"><value>Etäyhteys on pois päältä: kuuntelija pysähtyi ja etäistunnot päättyivät.</value></data>
+  <data name="HostRewriteError" xml:space="preserve"><value>&apos;{0}&apos; ei ole palvelimen nimi ja valinnainen portti, kuten localhost:47822.</value></data>
+  <data name="LocalPortClash" xml:space="preserve"><value>Portti {0} on paikallinen HTTP-portti. Käytä etäyhteydelle toista porttia, esim. {1}.</value></data>
+  <data name="PortRange" xml:space="preserve"><value>Portin on oltava väliltä {0}–{1}.</value></data>
+  <data name="IdleRange" xml:space="preserve"><value>Joutoajan on oltava 1 minuutin ja 24 tunnin väliltä.</value></data>
+  <data name="PublicUrlInvalid" xml:space="preserve"><value>Julkisen osoitteen on oltava https://-osoite ilman polkua, esimerkiksi https://my-tunnel.example.com.</value></data>
+  <data name="EnterUrlBeforeOn" xml:space="preserve"><value>Anna tunnelin julkinen osoite ennen kuin kytket etäyhteyden päälle.</value></data>
+  <data name="RemoteLocked" xml:space="preserve"><value>{0} Lukittu muutamaksi minuutiksi toistuvien epäonnistuneiden kirjautumisten jälkeen.</value></data>
+  <data name="StatusOn" xml:space="preserve"><value>Päällä. Etäkuuntelija osoitteissa 127.0.0.1:{0} ja [::1]:{0} ottaa vastaan pilviasiakkaat, jotka saapuvat osoitteeseen {1}.</value></data>
+  <data name="StatusOffNoUrl" xml:space="preserve"><value>Pois päältä. Ota ensin tunneli käyttöön ja anna sen julkinen osoite.</value></data>
+  <data name="StatusOff" xml:space="preserve"><value>Pois päältä. Pilviasiakkaat eivät voi yhdistää.</value></data>
+  <data name="ListenerOn" xml:space="preserve"><value>Etäyhteys on päällä osoitteessa {0}. Ohjaa tunneli osoitteeseen {1} (vain tämä tietokone).</value></data>
+  <data name="ListenerFailed" xml:space="preserve"><value>Etäyhteyttä ei voitu käynnistää porttiin {0}: portti voi olla toisen ohjelman käytössä. Valitse toinen portti.</value></data>
+  <data name="ListenerOff" xml:space="preserve"><value>Etäyhteys on pois päältä. Pilviasiakkaat eivät tavoita tätä tietokonetta; paikallisiin asiakkaisiin tämä ei vaikuta.</value></data>
+  <data name="ProfilesUnreadable" xml:space="preserve"><value>Profiileja ei voitu lukea: {0}</value></data>
+  <data name="RunATunnel" xml:space="preserve"><value>Käynnistä tunneli itse</value></data>
+  <data name="TunnelIntro" xml:space="preserve"><value>Kun tunneli on valittu käsin ajettavaksi, local-mcp ei aja tunnelia eikä koskaan kuuntele julkisessa osoitteessa. Käynnistät tunnelin itse, ohjaat sen tämän tietokoneen etäporttiin ja annat yllä sen antaman julkisen https://-osoitteen. Pidä tunnelin oma kirjautuminen pois päältä (anonyymi pääsy): local-mcp tarkistaa jokaisen pyynnön tunnuksen itse.</value></data>
+  <data name="CopyCommands" xml:space="preserve"><value>Kopioi komennot</value></data>
+  <data name="CommandsCopied" xml:space="preserve"><value>{0}: komennot kopioitu.</value></data>
+  <data name="NotRecommended" xml:space="preserve"><value>Ei suositella: Tailscale Funnel (ilmaisversiossa vain ei-kaupalliseen käyttöön) ja Cloudflaren pikatunnelit (trycloudflare.com: uusi osoite joka käynnistyksellä eikä suoratoistoa).</value></data>
+  <data name="DevTunnelsName" xml:space="preserve"><value>Microsoft Dev Tunnels (suositus)</value></data>
+  <data name="DevTunnelsSummary" xml:space="preserve"><value>Ilmainen, omaa verkkotunnusta ei tarvita, ja osoite pysyy samana. Tunnelin ajaminen vaatii Microsoft-, Entra- tai GitHub-kirjautumisen.</value></data>
+  <data name="DevTunnelsNotes" xml:space="preserve"><value>Anna julkiseksi osoitteeksi https://-osoite, jonka &apos;devtunnel host&apos; tulostaa portille {0} (ilman polkua). Dev Tunnels lähettää sovellukselle palvelimen nimeksi &apos;localhost&apos;: lisää localhost:{0} ja localhost Host-uudelleenkirjoituksiin. Tunneli, jota ei ole käytetty 30 päivään, poistetaan.</value></data>
+  <data name="NgrokName" xml:space="preserve"><value>ngrok</value></data>
+  <data name="NgrokSummary" xml:space="preserve"><value>Yksi ilmainen pysyvä verkkotunnus tiliä kohden. Luo verkkotunnus ensin ngrokin hallintapaneelissa.</value></data>
+  <data name="NgrokNotes" xml:space="preserve"><value>Anna julkiseksi osoitteeksi https://&lt;your-static-domain&gt;. ngrok välittää julkisen palvelimen nimen sellaisenaan, joten Host-uudelleenkirjoitusta ei tarvita; jos kirjoitat sen uudelleen (--host-header=rewrite), lisää localhost:{0} Host-uudelleenkirjoituksiin.</value></data>
+  <data name="CloudflareName" xml:space="preserve"><value>Cloudflare Tunnel</value></data>
+  <data name="CloudflareSummary" xml:space="preserve"><value>Verkkotunnukselle, joka sinulla jo on Cloudflaressa. Cloudflare luopuu pyynnöstä 125 sekunnin jälkeen.</value></data>
+  <data name="CloudflareNotes" xml:space="preserve"><value>Korvaa mcp.example.com nimellä omassa verkkotunnuksessasi ja anna julkiseksi osoitteeksi https://mcp.example.com. Julkinen palvelimen nimi tulee sovellukseen muuttumattomana; jos asetat httpHostHeader-arvon (tai --http-host-header), lisää se Host-uudelleenkirjoituksiin.</value></data>
+  <data name="RemoteClients" xml:space="preserve"><value>Etäasiakkaat</value></data>
+  <data name="RemoteTokenHint" xml:space="preserve"><value>Etätunnus toimii vain etäportissa, eivätkä paikalliset tunnukset koskaan toimi siellä. Se näytetään kerran; vain sen tiiviste säilytetään. Palveluntarjoaja tallentaa sen: peru se täällä, kun lopetat asiakkaan käytön.</value></data>
+  <data name="CreateRemoteToken" xml:space="preserve"><value>Luo etätunnus</value></data>
+  <data name="NewRemoteTokenFor" xml:space="preserve"><value>Uusi etätunnus asiakkaalle</value></data>
+  <data name="NoRemoteClients" xml:space="preserve"><value>Ei vielä etäasiakkaita.</value></data>
+  <data name="EditPolicy" xml:space="preserve"><value>Muokkaa käytäntöä</value></data>
+  <data name="NoPolicyStore" xml:space="preserve"><value>Asiakaskäytännöt eivät ole käytettävissä tässä versiossa: etäasiakkaat eivät saa profiileja.</value></data>
+  <data name="PolicyProblem" xml:space="preserve"><value>Asiakaskäytäntöjen tiedostoa ei voi käyttää, joten etäasiakkaat eivät saa profiileja: {0}</value></data>
+  <data name="WhatPrefix" xml:space="preserve"><value>Mitä</value></data>
+  <data name="MayUse" xml:space="preserve"><value>saa käyttää</value></data>
+  <data name="SavePolicy" xml:space="preserve"><value>Tallenna käytäntö</value></data>
+  <data name="RemoteTokenCreatedPolicy" xml:space="preserve"><value>Etätunnus asiakkaalle &apos;{0}&apos; luotu. Kopioi se nyt: sitä ei näytetä uudelleen. Valitse sitten alta, mitä se saa käyttää: sillä ei vielä ole profiileja.</value></data>
+  <data name="RemoteTokenCreated" xml:space="preserve"><value>Etätunnus asiakkaalle &apos;{0}&apos; luotu. Kopioi se nyt: sitä ei näytetä uudelleen.</value></data>
+  <data name="RemoteTokenCopied" xml:space="preserve"><value>Tunnus kopioitu. Liitä se asiakkaan liittimen asetuksiin.</value></data>
+  <data name="RevokeRemoteTitle" xml:space="preserve"><value>Peru etäasiakas</value></data>
+  <data name="RevokeRemoteQuestion" xml:space="preserve"><value>Perutaanko &apos;{0}&apos;? Se ei voi enää yhdistää, ja sen istunto päättyy heti.</value></data>
+  <data name="Revoked" xml:space="preserve"><value>&apos;{0}&apos; peruttu.</value></data>
+  <data name="TheClient" xml:space="preserve"><value>asiakas</value></data>
+  <data name="PolicySaved" xml:space="preserve"><value>Tallennettu. &apos;{0}&apos; saa nämä oikeudet seuraavasta kutsustaan alkaen.</value></data>
+  <data name="HeaderCopied" xml:space="preserve"><value>Otsake kopioitu. Korvaa &lt;remote token&gt; tunnuksella.</value></data>
+  <data name="RemoteTokenKind" xml:space="preserve"><value>Etätunnus</value></data>
+  <data name="RemoteTokenDetail" xml:space="preserve"><value>Lähettää tunnuksen Authorization- tai X-Api-Key-otsakkeessa.</value></data>
+  <data name="OAuthKind" xml:space="preserve"><value>OAuth</value></data>
+  <data name="OAuthDetail" xml:space="preserve"><value>Rekisteröitynyt nimellä ”{0}”, kirjautuu palvelun {1} kautta.</value></data>
+  <data name="PolicyNoProfiles" xml:space="preserve"><value>ei profiileja</value></data>
+  <data name="PolicyProfiles" xml:space="preserve"><value>profiilit: {0}</value></data>
+  <data name="PolicyReadsFolders" xml:space="preserve"><value>lukee jaettuja kansioita</value></data>
+  <data name="PolicyNoFolders" xml:space="preserve"><value>ei jaettuja kansioita</value></data>
+  <data name="PolicySummary" xml:space="preserve"><value>Vain luku, {0}, {1}.</value></data>
+  <data name="OAuthTitle" xml:space="preserve"><value>Yhdistä asiakas OAuthilla</value></data>
+  <data name="PairingHint" xml:space="preserve"><value>OAuth-asiakkaat (ChatGPT tai Claude.ai ilman tunnusta) voivat rekisteröityä ja kirjautua vain, kun tämä paritusikkuna on auki. Sen jälkeen local-mcp näyttää ikkunan, jossa hyväksyt asiakkaan ja valitset, mitä se saa käyttää.</value></data>
+  <data name="ConnectAClient" xml:space="preserve"><value>Yhdistä asiakas...</value></data>
+  <data name="WaitingForClient" xml:space="preserve"><value>Odotetaan asiakkaan yhdistämistä:</value></data>
+  <data name="PairingLeft" xml:space="preserve"><value>jäljellä. Lisää tai yhdistä liitin asiakkaassa nyt.</value></data>
+  <data name="SetUpTheClient" xml:space="preserve"><value>Asiakkaan määritys</value></data>
+  <data name="RemoteHeaderLabel" xml:space="preserve"><value>Otsake asiakkaille, jotka käyttävät etätunnusta</value></data>
+  <data name="CopyHeader" xml:space="preserve"><value>Kopioi otsake</value></data>
+  <data name="SharedSessionNote" xml:space="preserve"><value>Jokainen etäasiakas saa yhden istunnon ja yhden työtilan, joka säilyy, kunnes asiakas on ollut joutilaana joutoajan verran. Saman asiakkaan kaksi samanaikaista keskustelua jakavat tämän työtilan.</value></data>
+  <data name="ClaudeAiSteps" xml:space="preserve"><value>Lisää Claude.ai:ssa mukautettu liitin (Settings, Connectors) osoitteella {0}.
+Etätunnuksella: luo tunnus yllä kohdassa Etäasiakkaat ja anna se liittimelle valtuutusotsakkeena: Authorization: Bearer &lt;token&gt;.
+OAuthilla: jätä liittimen tunnistetiedot tyhjiksi, valitse täällä "Yhdistä asiakas", sitten Claude.ai:ssa Connect, ja hyväksy pyyntö local-mcp:n näyttämässä ikkunassa. Tarkista, että koodi on sama kuin selaimessa.</value></data>
+  <data name="ChatGptSteps" xml:space="preserve"><value>Ota ChatGPT:ssä kehittäjätila käyttöön ja luo liitin (Settings, Apps and connectors) MCP-palvelimen osoitteella {0} ja OAuth-todennuksella.
+Valitse täällä ensin "Yhdistä asiakas": ChatGPT voi rekisteröityä ja kirjautua vain, kun paritusikkuna on auki (10 minuuttia). Hyväksy pyyntö local-mcp:n näyttämässä ikkunassa, kun olet tarkistanut, että koodi on sama kuin selaimessa.</value></data>
+  <data name="CopilotStudioName" xml:space="preserve"><value>Microsoft Copilot Studio (testaamaton)</value></data>
+  <data name="CopilotStudioSteps" xml:space="preserve"><value>Ei vielä kokeiltu. Lisää MCP-palvelintyökalu osoitteella {0} ja API-avaintodennuksella otsakkeessa: otsakkeen nimi X-Api-Key (tai Authorization ja Bearer &lt;token&gt;) ja arvoksi etätunnus. Älä koskaan laita tunnusta osoitteen kyselymerkkijonoon.</value></data>
+  <data name="ProbeTimeout" xml:space="preserve"><value>{0} ei vastannut {1} sekunnissa. Onko tunneli käynnissä?</value></data>
+  <data name="ProbeUnreachable" xml:space="preserve"><value>Palvelimeen {0} ei saatu yhteyttä ({1}). Tarkista osoite ja että tunneli on käynnissä.</value></data>
+  <data name="ProbeReachedOAuth" xml:space="preserve"><value>local-mcp tavoitettiin tunnelin kautta. Se pyytää tunnusta ja tarjoaa OAuth-kirjautumista, kuten pitääkin.</value></data>
+  <data name="ProbeReached" xml:space="preserve"><value>local-mcp tavoitettiin tunnelin kautta. Se pyytää tunnusta, kuten pitääkin.</value></data>
+  <data name="ProbeForbidden" xml:space="preserve"><value>Tunneli vastasi {0} (torjuttu). Jos vastaaja on local-mcp, tunneli muuttaa Host-otsaketta: lisää sen lähettämä nimi (Dev Tunnelsilla localhost:&lt;portti&gt;) Host-uudelleenkirjoituksiin.</value></data>
+  <data name="ProbeGateway" xml:space="preserve"><value>Tunneli vastasi {0}: se on käynnissä, mutta ei tavoittanut sovellusta. Onko etäyhteys päällä ja osoittaako tunneli etäporttiin?</value></data>
+  <data name="ProbeRedirect" xml:space="preserve"><value>Jokin vastasi {0} ja ohjasi palvelimelle {1}, luultavasti tunnelin kirjautumissivulle. Salli tunnelissa anonyymi pääsy: local-mcp tarkistaa tunnukset itse.</value></data>
+  <data name="ProbeRedirectElsewhere" xml:space="preserve"><value>Jokin vastasi {0} ja ohjasi toiselle sivulle, luultavasti tunnelin kirjautumissivulle. Salli tunnelissa anonyymi pääsy: local-mcp tarkistaa tunnukset itse.</value></data>
+  <data name="ProbeOther" xml:space="preserve"><value>Jokin vastasi {0}, mutta se ei ollut local-mcp. Tarkista, että tunneli osoittaa etäporttiin eikä toiseen palvelimeen tai paikalliseen HTTP-porttiin.</value></data>
+  <data name="ProbeNameDoesNotResolve" xml:space="preserve"><value>nimeä ei löydy</value></data>
+  <data name="ProbeConnectionFailed" xml:space="preserve"><value>yhteys epäonnistui</value></data>
+  <data name="ProbeTlsFailed" xml:space="preserve"><value>TLS-kättely epäonnistui</value></data>
+  <data name="ProfilesItMayUse" xml:space="preserve"><value>Profiilit, joita se saa käyttää</value></data>
+  <data name="OtherProfilesHidden" xml:space="preserve"><value>Muut profiilit on piilotettu siltä, ikään kuin niitä ei olisi.</value></data>
+  <data name="NoProfilesYet" xml:space="preserve"><value>Profiileja ei vielä ole. Lisää profiili Profiilit-sivulla.</value></data>
+  <data name="MayReadSharedFolders" xml:space="preserve"><value>Saa lukea jaettuja kansioita (listata ne, tuoda tiedostoja, avata DuckDB-tiedostoja). Myös se, mitä se lukee, menee pilveen.</value></data>
+  <data name="WritesLabel" xml:space="preserve"><value>Kirjoitukset:</value></data>
+  <data name="ReadOnlyText" xml:space="preserve"><value>Vain luku. Etäasiakkaat eivät voi kirjoittaa tässä versiossa: db_exec ja kirjoittavat skriptit on piilotettu niiltä.</value></data>
+  <data name="Caps" xml:space="preserve"><value>Rajat</value></data>
+  <data name="Rows" xml:space="preserve"><value>Rivit</value></data>
+  <data name="Bytes" xml:space="preserve"><value>Tavut</value></data>
+  <data name="Seconds" xml:space="preserve"><value>Sekunnit</value></data>
+  <data name="CapsHint" xml:space="preserve"><value>Tyhjä käyttää profiilin omaa rajaa. Tiukempi arvo voittaa. Pidä aika alle 30 sekunnissa: pilviasiakkaat ja tunnelit luovuttavat aiemmin kuin paikalliset.</value></data>
+  <data name="NoSuchProfileNow" xml:space="preserve"><value>{0} (profiilia ei enää ole)</value></data>
+  <data name="CapRowsError" xml:space="preserve"><value>Rivien rajan on oltava kokonaisluku 1–{0} tai tyhjä.</value></data>
+  <data name="CapBytesError" xml:space="preserve"><value>Tavujen rajan on oltava kokonaisluku 1–{0} tai tyhjä.</value></data>
+  <data name="CapSecondsError" xml:space="preserve"><value>Sekuntien rajan on oltava kokonaisluku 1–{0} tai tyhjä.</value></data>
+  <data name="ConsentWindowTitle" xml:space="preserve"><value>local-mcp: yhdistä pilviasiakas</value></data>
+  <data name="ConsentTitle" xml:space="preserve"><value>Yhdistetäänkö ”{0}” local-mcp:hen?</value></data>
+  <data name="ConsentIntro" xml:space="preserve"><value>Pilviasiakas kirjautuu tunnelisi kautta. Hyväksy vain, jos aloitit tämän itse ja alla oleva koodi on sama kuin selaimessa.</value></data>
+  <data name="ConsentClosingDenies" xml:space="preserve"><value>Tämän ikkunan sulkeminen hylkää pyynnön. Voit muuttaa profiileja ja rajoja myöhemmin Asiakkaat-sivulla tai perua asiakkaan siellä.</value></data>
+  <data name="Deny" xml:space="preserve"><value>Hylkää</value></data>
+  <data name="Approve" xml:space="preserve"><value>Hyväksy</value></data>
+  <data name="Code" xml:space="preserve"><value>Koodi</value></data>
+  <data name="ClientNameTip" xml:space="preserve"><value>Asiakkaan itse ilmoittama nimi; ei varmistettu.</value></data>
+  <data name="SignInReturnsTo" xml:space="preserve"><value>Kirjautuminen palaa</value></data>
+  <data name="ClientId" xml:space="preserve"><value>Asiakastunniste</value></data>
+  <data name="RequestedAt" xml:space="preserve"><value>Pyydetty</value></data>
+  <data name="NameInLocalMcp" xml:space="preserve"><value>Nimi local-mcp:ssä</value></data>
+  <data name="NameHint" xml:space="preserve"><value>Näkyy toimintalokissa ja hyväksyntäkyselyissä. Kirjaimet A–Z, numerot, &apos;.&apos;, &apos;_&apos; ja &apos;-&apos;.</value></data>
+</root>

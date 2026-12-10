@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LocalMcp.App.Features.Profiles;
+using LocalMcp.App.Localization;
 using LocalMcp.Core.Contracts;
 
 namespace LocalMcp.App.Features.Clients;
@@ -12,7 +13,8 @@ namespace LocalMcp.App.Features.Clients;
 /// The "Remote access (cloud clients)" section of the Clients page (decision 0001, 4.2-4.6):
 /// the switch that is also the kill switch, the remote listener's settings, a reachability
 /// check through the tunnel, tunnel instructions, the remote clients with their policies,
-/// client setup texts and the OAuth pairing window.
+/// client setup texts and the OAuth pairing window. The tunnel panel (WP 6A) sits in the same
+/// section; the manual tunnel guides show only while the tunnel provider is manual.
 /// </summary>
 /// <remarks>
 /// Create it on the UI thread: it captures the current <see cref="SynchronizationContext"/>
@@ -28,20 +30,6 @@ internal sealed partial class RemoteAccessViewModel : ObservableObject, IDisposa
     public const string HeaderLine = "Authorization: Bearer <remote token>";
 
     public const string ApiKeyHeaderLine = "X-Api-Key: <remote token>";
-
-    public const string PortHint =
-        "The tunnel points here. Like the HTTP port, it listens on 127.0.0.1 and [::1] only, and accepts only remote tokens and OAuth sign-ins.";
-
-    public const string HostRewritesHint =
-        "Extra Host values to accept, for tunnels that rewrite the header, e.g. localhost:47822 for Dev Tunnels. Separate them with commas or spaces.";
-
-    public const string TokenHint =
-        "A remote token works only on the remote port, and local tokens never work there. It is shown once; only a hash is kept. "
-        + "The vendor stores it: revoke it here when you stop using the client.";
-
-    public const string PairingHint =
-        "OAuth clients (ChatGPT, or Claude.ai without a token) can register and sign in only while this window is open. "
-        + "local-mcp then shows a dialog to approve the client and choose what it may use.";
 
     private static readonly TimeSpan CountdownStep = TimeSpan.FromSeconds(1);
 
@@ -59,7 +47,12 @@ internal sealed partial class RemoteAccessViewModel : ObservableObject, IDisposa
     private readonly IHttpTransportSettings? _http;
     private readonly SynchronizationContext? _uiContext;
     private readonly LocalMcp.Server.Transport.Remote.RemoteAccessStatus? _status;
+    private readonly ITunnelSettings? _tunnelSettings;
+    private readonly ITunnelService? _tunnel;
     private IReadOnlyList<string> _profileNames = [];
+
+    /// <summary>The public URL last put in <see cref="PublicUrlText"/> from the stored settings.</summary>
+    private string _filledUrl = string.Empty;
     private ITimer? _countdown;
     private Guid? _editorFor;
     private bool _disposed;
@@ -77,7 +70,9 @@ internal sealed partial class RemoteAccessViewModel : ObservableObject, IDisposa
         IClientPolicyStore? policies = null,
         IOAuthClientStore? oauth = null,
         IHttpTransportSettings? http = null,
-        LocalMcp.Server.Transport.Remote.RemoteAccessStatus? status = null)
+        LocalMcp.Server.Transport.Remote.RemoteAccessStatus? status = null,
+        ITunnelSettings? tunnelSettings = null,
+        ITunnelService? tunnel = null)
     {
         _settings = settings;
         _tokens = tokens;
@@ -92,6 +87,8 @@ internal sealed partial class RemoteAccessViewModel : ObservableObject, IDisposa
         _oauth = oauth;
         _http = http;
         _status = status;
+        _tunnelSettings = tunnelSettings;
+        _tunnel = tunnel;
         _uiContext = SynchronizationContext.Current;
 
         Fill(settings.Current);
@@ -119,6 +116,11 @@ internal sealed partial class RemoteAccessViewModel : ObservableObject, IDisposa
         {
             _profiles.Changed += OnProfilesChanged;
         }
+
+        if (_tunnelSettings is not null)
+        {
+            _tunnelSettings.Changed += OnTunnelSettingsChanged;
+        }
     }
 
     // ---- The switch and the settings -------------------------------------------------
@@ -128,7 +130,7 @@ internal sealed partial class RemoteAccessViewModel : ObservableObject, IDisposa
     [NotifyPropertyChangedFor(nameof(ToggleText))]
     public partial bool IsEnabled { get; private set; }
 
-    public string ToggleText => IsEnabled ? "Turn remote access off" : "Turn remote access on...";
+    public string ToggleText => IsEnabled ? T.Get("Clients.ToggleOff") : T.Get("Clients.ToggleOn");
 
     [ObservableProperty]
     public partial string StatusText { get; private set; } = string.Empty;
@@ -167,6 +169,9 @@ internal sealed partial class RemoteAccessViewModel : ObservableObject, IDisposa
 
     public IReadOnlyList<CloudClientGuide> CloudClients => RemoteSetupTexts.Clients(EndpointUrl);
 
+    /// <summary>Whether the "Run a tunnel yourself" guides are shown: only while the tunnel provider is manual (or tunnels are not available).</summary>
+    public bool ShowManualTunnelGuides => _tunnelSettings is null || _tunnelSettings.Current.Provider == TunnelProvider.Manual;
+
     // ---- Reachability ------------------------------------------------------------------
 
     [ObservableProperty]
@@ -189,6 +194,9 @@ internal sealed partial class RemoteAccessViewModel : ObservableObject, IDisposa
     public string? PolicyProblem => _policies?.Problem;
 
     public bool HasPolicyProblem => PolicyProblem is not null;
+
+    /// <summary><see cref="PolicyProblem"/> in a sentence, or null.</summary>
+    public string? PolicyProblemText => PolicyProblem is { } problem ? T.Format("Clients.PolicyProblem", problem) : null;
 
     [ObservableProperty]
     public partial string NewTokenLabel { get; set; } = string.Empty;
@@ -275,6 +283,11 @@ internal sealed partial class RemoteAccessViewModel : ObservableObject, IDisposa
             _profiles.Changed -= OnProfilesChanged;
         }
 
+        if (_tunnelSettings is not null)
+        {
+            _tunnelSettings.Changed -= OnTunnelSettingsChanged;
+        }
+
         StopCountdown();
     }
 
@@ -293,6 +306,23 @@ internal sealed partial class RemoteAccessViewModel : ObservableObject, IDisposa
             return;
         }
 
+        // No URL yet, but local-mcp runs the tunnel: start it, so it learns (and stores) the URL.
+        if (NormalizeUrl(PublicUrlText) is null && _settings.Current.PublicBaseUrl is null
+            && _tunnel is not null && _tunnelSettings is { Current.Provider: not TunnelProvider.Manual })
+        {
+            try
+            {
+                await _tunnel.StartAsync().ConfigureAwait(true);
+                InfoMessage = T.Get("Clients.StartingTunnelForUrl");
+            }
+            catch (LocalMcpException ex)
+            {
+                ErrorMessage = ex.Message;
+            }
+
+            return;
+        }
+
         if (!TryBuildOptions(enabled: true, out var options))
         {
             return;
@@ -300,12 +330,10 @@ internal sealed partial class RemoteAccessViewModel : ObservableObject, IDisposa
 
         if (!_notice.IsAcknowledged)
         {
-            var message =
-                ClientPolicyEditorViewModel.DataLeavesNotice + "\n\n"
-                + "Cloud clients will reach this app through your tunnel, using the profiles you allow each of them. Turn remote access on?";
-            if (!_confirm.Confirm("Turn on remote access", message))
+            var message = ClientPolicyEditorViewModel.DataLeavesNotice + "\n\n" + T.Get("Clients.TurnOnQuestion");
+            if (!_confirm.Confirm(T.Get("Clients.TurnOnTitle"), message))
             {
-                InfoMessage = "Remote access stays off.";
+                InfoMessage = T.Get("Clients.StaysOff");
                 return;
             }
 
@@ -314,7 +342,7 @@ internal sealed partial class RemoteAccessViewModel : ObservableObject, IDisposa
 
         if (await SaveOptionsAsync(options).ConfigureAwait(true))
         {
-            InfoMessage = "Remote access is on. Start the tunnel if it is not running, then check it below.";
+            InfoMessage = T.Get("Clients.NowOn");
         }
     }
 
@@ -332,8 +360,8 @@ internal sealed partial class RemoteAccessViewModel : ObservableObject, IDisposa
         if (await SaveOptionsAsync(options).ConfigureAwait(true))
         {
             InfoMessage = options.Enabled
-                ? "Saved. Remote sessions end if the port changed."
-                : "Saved. Remote access is still off.";
+                ? T.Get("Clients.RemoteSavedOn")
+                : T.Get("Clients.RemoteSavedOff");
         }
     }
 
@@ -347,15 +375,15 @@ internal sealed partial class RemoteAccessViewModel : ObservableObject, IDisposa
             : _settings.Current.PublicBaseUrl;
         if (url is null)
         {
-            ReachabilityText = "Enter the tunnel's public URL first.";
+            ReachabilityText = T.Get("Clients.EnterUrlFirst");
             return;
         }
 
-        ReachabilityText = $"Checking {url} ...";
+        ReachabilityText = T.Format("Clients.Checking", url);
         var result = await _probe.CheckAsync(new Uri(url)).ConfigureAwait(true);
         Reachability = result.Outcome;
         ReachabilityText = result.Outcome != ReachabilityOutcome.ReachedApp && !IsEnabled
-            ? result.Message + " Remote access is off, so the tunnel cannot reach the app yet."
+            ? T.Format("Clients.RemoteOffSuffix", result.Message)
             : result.Message;
     }
 
@@ -385,8 +413,8 @@ internal sealed partial class RemoteAccessViewModel : ObservableObject, IDisposa
         NewTokenLabel = string.Empty;
         ClientMessageIsError = false;
         ClientMessage = HasPolicyStore
-            ? $"Remote token for '{created.Token.Label}' created. Copy it now: it is not shown again. Then choose below what it may use: it has no profiles yet."
-            : $"Remote token for '{created.Token.Label}' created. Copy it now: it is not shown again.";
+            ? T.Format("Clients.RemoteTokenCreatedPolicy", created.Token.Label)
+            : T.Format("Clients.RemoteTokenCreated", created.Token.Label);
         await ReloadClientsAsync().ConfigureAwait(true);
         SelectedClient = Clients.FirstOrDefault(c => c.Id == created.Token.Id);
     }
@@ -396,7 +424,7 @@ internal sealed partial class RemoteAccessViewModel : ObservableObject, IDisposa
     {
         if (NewTokenValue is not null)
         {
-            Copy(NewTokenValue, "Token copied. Paste it into the client's connector settings.");
+            Copy(NewTokenValue, T.Get("Clients.RemoteTokenCopied"));
         }
     }
 
@@ -412,7 +440,7 @@ internal sealed partial class RemoteAccessViewModel : ObservableObject, IDisposa
     private async Task RevokeAsync(RemoteClientRow? row)
     {
         if (row is null
-            || !_confirm.Confirm("Revoke remote client", $"Revoke '{row.Label}'? It can no longer connect, and its session ends at once."))
+            || !_confirm.Confirm(T.Get("Clients.RevokeRemoteTitle"), T.Format("Clients.RevokeRemoteQuestion", row.Label)))
         {
             return;
         }
@@ -439,7 +467,7 @@ internal sealed partial class RemoteAccessViewModel : ObservableObject, IDisposa
             }
 
             ClientMessageIsError = false;
-            ClientMessage = $"'{row.Label}' revoked.";
+            ClientMessage = T.Format("Clients.Revoked", row.Label);
         }
         catch (LocalMcpException ex)
         {
@@ -467,7 +495,7 @@ internal sealed partial class RemoteAccessViewModel : ObservableObject, IDisposa
             return;
         }
 
-        var label = SelectedClient?.Label ?? "the client";
+        var label = SelectedClient?.Label ?? T.Get("Clients.TheClient");
         try
         {
             await _policies.SaveAsync(id, policy).ConfigureAwait(true);
@@ -480,7 +508,7 @@ internal sealed partial class RemoteAccessViewModel : ObservableObject, IDisposa
         }
 
         PolicyMessageIsError = false;
-        PolicyMessage = $"Saved. '{label}' gets this from its next call.";
+        PolicyMessage = T.Format("Clients.PolicySaved", label);
         await ReloadClientsAsync().ConfigureAwait(true);
     }
 
@@ -499,24 +527,24 @@ internal sealed partial class RemoteAccessViewModel : ObservableObject, IDisposa
     // ---- Copying -----------------------------------------------------------------------
 
     [RelayCommand]
-    private void CopyEndpoint() => Copy(EndpointUrl, "URL copied.");
+    private void CopyEndpoint() => Copy(EndpointUrl, T.Get("Clients.UrlCopied"));
 
     [RelayCommand]
-    private void CopyHeader() => Copy(HeaderLine, "Header copied. Replace <remote token> with the token.");
+    private void CopyHeader() => Copy(HeaderLine, T.Get("Clients.HeaderCopied"));
 
     [RelayCommand]
     private void CopyTunnelCommands(TunnelGuide? guide)
     {
         if (guide is not null)
         {
-            Copy(guide.Commands, $"{guide.Name}: commands copied.");
+            Copy(guide.Commands, T.Format("Clients.CommandsCopied", guide.Name));
         }
     }
 
     partial void OnPublicUrlTextChanged(string value)
     {
         var url = NormalizeUrl(value);
-        PublicUrlProblem = url is null ? null : new RemoteAccessOptions { PublicBaseUrl = url }.Check().FirstOrDefault();
+        PublicUrlProblem = url is null || IsValidPublicUrl(url) ? null : T.Get("Clients.PublicUrlInvalid");
     }
 
     partial void OnSelectedClientChanged(RemoteClientRow? value)
@@ -539,7 +567,7 @@ internal sealed partial class RemoteAccessViewModel : ObservableObject, IDisposa
         _pairing.Close();
         if (await SaveOptionsAsync(_settings.Current with { Enabled = false }).ConfigureAwait(true))
         {
-            InfoMessage = "Remote access is off: the listener stopped and remote sessions ended.";
+            InfoMessage = T.Get("Clients.TurnedOff");
         }
     }
 
@@ -565,19 +593,19 @@ internal sealed partial class RemoteAccessViewModel : ObservableObject, IDisposa
         options = new RemoteAccessOptions();
         if (!int.TryParse(PortText.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var port))
         {
-            ErrorMessage = $"The port must be a whole number between {HttpTransportOptions.MinPort} and {HttpTransportOptions.MaxPort}.";
+            ErrorMessage = T.Format("Clients.PortError", HttpTransportOptions.MinPort, HttpTransportOptions.MaxPort);
             return false;
         }
 
         if (!int.TryParse(IdleMinutesText.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var minutes))
         {
-            ErrorMessage = "The idle timeout must be a whole number of minutes.";
+            ErrorMessage = T.Get("Clients.IdleError");
             return false;
         }
 
         if (!TryParseHostRewrites(HostRewritesText, out var rewrites, out var badHost))
         {
-            ErrorMessage = $"'{badHost}' is not a host name with an optional port, such as localhost:47822.";
+            ErrorMessage = T.Format("Clients.HostRewriteError", badHost);
             return false;
         }
 
@@ -590,7 +618,7 @@ internal sealed partial class RemoteAccessViewModel : ObservableObject, IDisposa
             IdleTimeout = TimeSpan.FromMinutes(minutes),
         };
 
-        var errors = options.Check();
+        var errors = Check(options);
         if (errors.Count > 0)
         {
             ErrorMessage = string.Join(" ", errors);
@@ -600,12 +628,51 @@ internal sealed partial class RemoteAccessViewModel : ObservableObject, IDisposa
         var localPort = _http?.Current.Port ?? HttpTransportOptions.DefaultPort;
         if (options.Port == localPort)
         {
-            ErrorMessage = $"Port {localPort} is the local HTTP port. Use another one for remote access, e.g. {RemoteAccessOptions.DefaultPort}.";
+            ErrorMessage = T.Format("Clients.LocalPortClash", localPort, RemoteAccessOptions.DefaultPort);
             return false;
         }
 
         return true;
     }
+
+    /// <summary>
+    /// The problems of <paramref name="options"/> in the UI language: the rules are
+    /// <see cref="RemoteAccessOptions.Check"/>'s, each checked on its own so its sentence is known.
+    /// </summary>
+    internal static List<string> Check(RemoteAccessOptions options)
+    {
+        var errors = new List<string>();
+        var defaults = new RemoteAccessOptions();
+        if ((defaults with { Port = options.Port }).Check().Count > 0)
+        {
+            errors.Add(T.Format("Clients.PortRange", HttpTransportOptions.MinPort, HttpTransportOptions.MaxPort));
+        }
+
+        if ((defaults with { IdleTimeout = options.IdleTimeout }).Check().Count > 0)
+        {
+            errors.Add(T.Get("Clients.IdleRange"));
+        }
+
+        if (options.PublicBaseUrl is { } url && !IsValidPublicUrl(url))
+        {
+            errors.Add(T.Get("Clients.PublicUrlInvalid"));
+        }
+
+        if (options.Enabled && options.PublicBaseUrl is null)
+        {
+            errors.Add(T.Get("Clients.EnterUrlBeforeOn"));
+        }
+
+        // Any rule added to the contract later still stops the save, in its own (English) words.
+        if (errors.Count == 0)
+        {
+            errors.AddRange(options.Check());
+        }
+
+        return errors;
+    }
+
+    private static bool IsValidPublicUrl(string url) => new RemoteAccessOptions { PublicBaseUrl = url }.Check().Count == 0;
 
     /// <summary>Trimmed, without a trailing slash; null when empty.</summary>
     internal static string? NormalizeUrl(string? text)
@@ -644,7 +711,7 @@ internal sealed partial class RemoteAccessViewModel : ObservableObject, IDisposa
     private void Fill(RemoteAccessOptions options)
     {
         PortText = options.Port.ToString(CultureInfo.InvariantCulture);
-        PublicUrlText = options.PublicBaseUrl ?? string.Empty;
+        PublicUrlText = _filledUrl = options.PublicBaseUrl ?? string.Empty;
         HostRewritesText = string.Join(", ", options.AllowedHostRewrites);
         IdleMinutesText = ((int)options.IdleTimeout.TotalMinutes).ToString(CultureInfo.InvariantCulture);
         ReadSaved(options);
@@ -658,13 +725,39 @@ internal sealed partial class RemoteAccessViewModel : ObservableObject, IDisposa
         Tunnels = RemoteSetupTexts.Tunnels(options.Port);
         // The listener's own status (port in use, lockout) when the server runs in this process.
         StatusText = _status is not null && options.Enabled
-            ? _status.Message + (_status.IsLocked(_time) ? " Locked for a few minutes after repeated failed sign-ins." : string.Empty)
+            ? (_status.IsLocked(_time) ? T.Format("Clients.RemoteLocked", ListenerText(_status, options)) : ListenerText(_status, options))
             : options switch
         {
-            { Enabled: true } => $"On. The remote listener on 127.0.0.1:{options.Port} and [::1]:{options.Port} accepts cloud clients arriving at {options.PublicBaseUrl}.",
-            { PublicBaseUrl: null } => "Off. Set up a tunnel and enter its public URL to start.",
-            _ => "Off. Cloud clients cannot connect.",
+            { Enabled: true } => T.Format("Clients.StatusOn", options.Port, options.PublicBaseUrl),
+            { PublicBaseUrl: null } => T.Get("Clients.StatusOffNoUrl"),
+            _ => T.Get("Clients.StatusOff"),
         };
+    }
+
+    /// <summary>The remote listener's state in the UI language (the server's own message is English).</summary>
+    private string ListenerText(LocalMcp.Server.Transport.Remote.RemoteAccessStatus status, RemoteAccessOptions options) => status.State switch
+    {
+        LocalMcp.Server.Transport.Remote.RemoteAccessState.Listening =>
+            T.Format("Clients.ListenerOn", status.PublicEndpointUrl ?? EndpointUrl, status.LocalUrl ?? $"http://127.0.0.1:{options.Port.ToString(CultureInfo.InvariantCulture)}"),
+        LocalMcp.Server.Transport.Remote.RemoteAccessState.Failed => T.Format("Clients.ListenerFailed", options.Port),
+        _ => _settings.Problem ?? T.Get("Clients.ListenerOff"),
+    };
+
+    /// <summary>
+    /// After the stored settings changed elsewhere (the tunnel stored the URL it learned, the
+    /// tray turned remote access off): the URL field follows the stored URL unless the user is
+    /// editing it.
+    /// </summary>
+    private void OnStoredSettingsChanged()
+    {
+        var current = _settings.Current;
+        ReadSaved(current);
+        var stored = current.PublicBaseUrl ?? string.Empty;
+        if (!string.Equals(stored, _filledUrl, StringComparison.Ordinal)
+            && string.Equals(NormalizeUrl(PublicUrlText), NormalizeUrl(_filledUrl), StringComparison.Ordinal))
+        {
+            PublicUrlText = _filledUrl = stored;
+        }
     }
 
     private async Task ReloadProfileNamesAsync()
@@ -681,7 +774,7 @@ internal sealed partial class RemoteAccessViewModel : ObservableObject, IDisposa
         catch (LocalMcpException ex)
         {
             PolicyMessageIsError = true;
-            PolicyMessage = $"The profiles could not be read: {ex.Message}";
+            PolicyMessage = T.Format("Clients.ProfilesUnreadable", ex.Message);
         }
     }
 
@@ -774,16 +867,19 @@ internal sealed partial class RemoteAccessViewModel : ObservableObject, IDisposa
         catch (System.Runtime.InteropServices.ExternalException ex)
         {
             ClientMessageIsError = true;
-            ClientMessage = $"The clipboard is busy: {ex.Message}";
+            ClientMessage = T.Format("Clients.ClipboardBusy", ex.Message);
         }
     }
 
-    private void OnSettingsChanged(object? sender, EventArgs e) => OnUiThread(() => ReadSaved(_settings.Current));
+    private void OnSettingsChanged(object? sender, EventArgs e) => OnUiThread(OnStoredSettingsChanged);
+
+    private void OnTunnelSettingsChanged(object? sender, EventArgs e) => OnUiThread(() => OnPropertyChanged(nameof(ShowManualTunnelGuides)));
 
     private void OnClientsChanged(object? sender, EventArgs e) => OnUiThread(() =>
     {
         OnPropertyChanged(nameof(PolicyProblem));
         OnPropertyChanged(nameof(HasPolicyProblem));
+        OnPropertyChanged(nameof(PolicyProblemText));
         _ = ReloadClientsAsync();
     });
 

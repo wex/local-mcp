@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve"><value>Workspace</value></data>
+  <data name="Unavailable" xml:space="preserve"><value>The Workspace page is not available: {0}</value></data>
+  <data name="Intro" xml:space="preserve"><value>Each agent session gets its own DuckDB workspace for data loaded from a profile or imported from a shared folder. The workspace is deleted when the session ends.</value></data>
+  <data name="OpenSessionsNote" xml:space="preserve"><value>Changes apply to workspaces created after you save. Sessions that already have a workspace keep its settings until they end.</value></data>
+  <data name="ResourcesSection" xml:space="preserve"><value>Resources of one workspace</value></data>
+  <data name="MemoryLimit" xml:space="preserve"><value>Memory limit</value></data>
+  <data name="Threads" xml:space="preserve"><value>Threads</value></data>
+  <data name="SizeCap" xml:space="preserve"><value>Size cap</value></data>
+  <data name="MiB" xml:space="preserve"><value>MiB</value></data>
+  <data name="KiB" xml:space="preserve"><value>KiB</value></data>
+  <data name="QuerySection" xml:space="preserve"><value>workspace_query results</value></data>
+  <data name="MaxRows" xml:space="preserve"><value>Max rows</value></data>
+  <data name="RowsUnit" xml:space="preserve"><value>rows</value></data>
+  <data name="MaxResultSize" xml:space="preserve"><value>Max result size</value></data>
+  <data name="Timeout" xml:space="preserve"><value>Timeout</value></data>
+  <data name="SecondsUnit" xml:space="preserve"><value>seconds</value></data>
+  <data name="FilesSection" xml:space="preserve"><value>Import and export</value></data>
+  <data name="MinutesUnit" xml:space="preserve"><value>minutes</value></data>
+  <data name="SavedSection" xml:space="preserve"><value>Saved workspaces</value></data>
+  <data name="SavedSizeCap" xml:space="preserve"><value>Size cap of all saved workspaces</value></data>
+  <data name="ResetToDefaults" xml:space="preserve"><value>Reset to defaults</value></data>
+  <data name="DiskUse" xml:space="preserve"><value>Disk use now</value></data>
+  <data name="WorkspacesFolderTip" xml:space="preserve"><value>The workspaces folder</value></data>
+  <data name="SavedFolderTip" xml:space="preserve"><value>The saved workspaces folder</value></data>
+  <data name="ColumnName" xml:space="preserve"><value>Name</value></data>
+  <data name="ColumnSize" xml:space="preserve"><value>Size</value></data>
+  <data name="ColumnSaved" xml:space="preserve"><value>Saved</value></data>
+  <data name="ColumnTables" xml:space="preserve"><value>Tables</value></data>
+  <data name="NewName" xml:space="preserve"><value>New name</value></data>
+  <data name="MemoryLimitHint" xml:space="preserve"><value>Between {0} and this computer&apos;s memory ({1}). The limit is per workspace, so several sessions together can use a multiple of it. Above it DuckDB spills to disk in the workspaces folder.</value></data>
+  <data name="ThreadsHint" xml:space="preserve"><value>1 to {0} (this computer&apos;s logical processors). More threads make large queries faster but leave less for other programs.</value></data>
+  <data name="MaxSizeHint" xml:space="preserve"><value>At least {0}. A load, import or query that would make one workspace file larger fails with LIMIT_EXCEEDED.</value></data>
+  <data name="QueryLimitsHint" xml:space="preserve"><value>workspace_query results go into the agent&apos;s context, like db_query results, so they are kept small. Agents can ask for less, never more. Large results belong in a table or an export.</value></data>
+  <data name="FileTimeoutHint" xml:space="preserve"><value>How long one workspace_import, workspace_export, workspace_save or workspace_open may take.</value></data>
+  <data name="SavedMaxSizeHint" xml:space="preserve"><value>At least {0}, for all saved workspaces together. A workspace_save that would go above it fails with LIMIT_EXCEEDED, and the agent is told to ask you to delete some.</value></data>
+  <data name="Calculating" xml:space="preserve"><value>Calculating...</value></data>
+  <data name="Saved" xml:space="preserve"><value>Saved. New workspaces use these settings; open sessions keep theirs until they end.</value></data>
+  <data name="DefaultsFilled" xml:space="preserve"><value>The defaults are filled in. Click Save to use them.</value></data>
+  <data name="Empty" xml:space="preserve"><value>Empty (no workspaces).</value></data>
+  <data name="InOneWorkspace" xml:space="preserve"><value>{0} in 1 workspace.</value></data>
+  <data name="InWorkspaces" xml:space="preserve"><value>{0} in {1} workspaces.</value></data>
+  <data name="UnknownWithReason" xml:space="preserve"><value>Unknown ({0})</value></data>
+  <data name="MemoryLimitField" xml:space="preserve"><value>Memory limit (MiB)</value></data>
+  <data name="ThreadsField" xml:space="preserve"><value>Threads</value></data>
+  <data name="SizeCapField" xml:space="preserve"><value>Size cap (MiB)</value></data>
+  <data name="MaxRowsField" xml:space="preserve"><value>Max rows</value></data>
+  <data name="MaxResultSizeField" xml:space="preserve"><value>Max result size (KiB)</value></data>
+  <data name="QueryTimeoutField" xml:space="preserve"><value>Query timeout (seconds)</value></data>
+  <data name="FileTimeoutField" xml:space="preserve"><value>Import and export timeout (minutes)</value></data>
+  <data name="SavedSizeCapField" xml:space="preserve"><value>Saved workspaces size cap (MiB)</value></data>
+  <data name="NotPositive" xml:space="preserve"><value>{0} must be a whole number greater than 0.</value></data>
+  <data name="TooLarge" xml:space="preserve"><value>{0} can be at most {1}.</value></data>
+  <data name="BytesValue" xml:space="preserve"><value>{0} bytes</value></data>
+  <data name="SavedExplanation" xml:space="preserve"><value>Agents keep a session&apos;s tables with workspace_save and open them again in a later session with workspace_open. Saved workspaces stay until you delete them here; agents cannot delete or rename them.</value></data>
+  <data name="NoTables" xml:space="preserve"><value>No tables</value></data>
+  <data name="OneTable" xml:space="preserve"><value>1 table: {0}</value></data>
+  <data name="ManyTables" xml:space="preserve"><value>{0} tables: {1}</value></data>
+  <data name="Loading" xml:space="preserve"><value>Loading...</value></data>
+  <data name="SavedUnreadable" xml:space="preserve"><value>The saved workspaces could not be read: {0}</value></data>
+  <data name="Unknown" xml:space="preserve"><value>Unknown</value></data>
+  <data name="NoSaved" xml:space="preserve"><value>No saved workspaces.</value></data>
+  <data name="OneSaved" xml:space="preserve"><value>{0} in 1 saved workspace.</value></data>
+  <data name="ManySaved" xml:space="preserve"><value>{0} in {1} saved workspaces.</value></data>
+  <data name="DeleteTitle" xml:space="preserve"><value>Delete saved workspace</value></data>
+  <data name="DeleteQuestion" xml:space="preserve"><value>Delete the saved workspace &apos;{0}&apos; ({1})? Agents can no longer open it. This cannot be undone.</value></data>
+  <data name="Deleted" xml:space="preserve"><value>Deleted &apos;{0}&apos;.</value></data>
+  <data name="InvalidName" xml:space="preserve"><value>&apos;{0}&apos; is not a valid name. Use 1-{1} letters, digits, dots, underscores or hyphens, starting with a letter or digit and not ending with a dot (for example &apos;sales_2026&apos;).</value></data>
+  <data name="Renamed" xml:space="preserve"><value>Renamed &apos;{0}&apos; to &apos;{1}&apos;.</value></data>
+</root>

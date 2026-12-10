@@ -2,6 +2,7 @@ using System.IO;
 using System.Text.Json.Nodes;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using LocalMcp.App.Localization;
 using LocalMcp.Core.Contracts;
 
 namespace LocalMcp.App.Features.Clients;
@@ -80,11 +81,11 @@ internal sealed partial class ClientSetupViewModel : ObservableObject
         State = state;
         StatusText = state switch
         {
-            ConfigState.NoFile => "Not configured. The file does not exist yet; writing creates it.",
-            ConfigState.NotConfigured => "Not configured.",
-            ConfigState.Configured => "Configured. Restart the client if it was running when the entry was added.",
-            ConfigState.Different => $"An entry named '{WellKnownNames.ServerName}' exists but launches something else. Writing replaces it.",
-            ConfigState.Unreadable => $"The file could not be read: {error}",
+            ConfigState.NoFile => T.Get("Clients.StatusNoFile"),
+            ConfigState.NotConfigured => T.Get("Clients.StatusNotConfigured"),
+            ConfigState.Configured => T.Get("Clients.StatusConfigured"),
+            ConfigState.Different => T.Format("Clients.StatusDifferent", WellKnownNames.ServerName),
+            ConfigState.Unreadable => T.Format("Clients.StatusUnreadable", error),
             _ => string.Empty,
         };
     }
@@ -98,29 +99,29 @@ internal sealed partial class ClientSetupViewModel : ObservableObject
             var result = McpConfigFile.Write(ConfigPath, WellKnownNames.ServerName, _client.Entry, _time.GetUtcNow());
             ResultIsError = false;
             ResultMessage = !result.Changed
-                ? "Already configured; the file was not changed."
+                ? T.Get("Clients.AlreadyConfigured")
                 : result.BackupPath is null
-                    ? $"Created {ConfigPath}. Restart {Name} to connect."
-                    : $"Updated {ConfigPath}. The previous file was saved as {Path.GetFileName(result.BackupPath)}. Restart {Name} to connect.";
+                    ? T.Format("Clients.CreatedFile", ConfigPath, Name)
+                    : T.Format("Clients.UpdatedFile", ConfigPath, Path.GetFileName(result.BackupPath), Name);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
         {
             ResultIsError = true;
-            ResultMessage = $"Nothing was written: {ex.Message}";
+            ResultMessage = T.Format("Clients.NothingWritten", ex.Message);
         }
 
         RefreshStatus();
     }
 
     [RelayCommand]
-    private void CopySnippet() => Copy(Snippet, "Configuration copied.");
+    private void CopySnippet() => Copy(Snippet, T.Get("Clients.ConfigurationCopied"));
 
     [RelayCommand]
     private void CopyAlternate()
     {
         if (Alternate is not null)
         {
-            Copy(Alternate.Snippet, "Configuration copied.");
+            Copy(Alternate.Snippet, T.Get("Clients.ConfigurationCopied"));
         }
     }
 
@@ -129,7 +130,7 @@ internal sealed partial class ClientSetupViewModel : ObservableObject
     {
         if (Command is not null)
         {
-            Copy(Command, "Command copied.");
+            Copy(Command, T.Get("Clients.CommandCopied"));
         }
     }
 
@@ -144,7 +145,7 @@ internal sealed partial class ClientSetupViewModel : ObservableObject
         catch (System.Runtime.InteropServices.ExternalException ex)
         {
             ResultIsError = true;
-            ResultMessage = $"The clipboard is busy: {ex.Message}";
+            ResultMessage = T.Format("Clients.ClipboardBusy", ex.Message);
         }
     }
 }

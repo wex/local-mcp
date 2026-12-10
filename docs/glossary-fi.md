@@ -87,3 +87,16 @@ messages, server instructions) stays English and is not translated.
 | Start with Windows | Käynnistä Windowsin mukana | |
 | Open local-mcp / Exit | Avaa local-mcp / Lopeta | tray menu |
 | administrator | järjestelmänvalvoja | |
+| connector (in a cloud client) | liitin | Claude.ai's and ChatGPT's "connector" |
+| client token / remote token | asiakastunnus / etätunnus | |
+| configuration (a client's MCP entry) | määritys | "Kirjoita määritys", "Kopioi määritys" |
+| header (HTTP) | otsake | header names such as `Authorization` stay as they are |
+| host rewrites | Host-uudelleenkirjoitukset | the remote listener's extra accepted Host values |
+| idle timeout | joutoaika | "Päätä joutilaat istunnot (minuuttia)" |
+| status | tila | "Tila:" |
+| vendor (cloud) | palveluntarjoaja | Anthropic, OpenAI, Microsoft |
+| harness (VS Code) | ympäristö | "Local-ympäristö", "Copilot-ympäristö" |
+| memory limit / size cap / threads | muistiraja / kokoraja / säikeet | Workspace page |
+| caps (of a remote client) | rajat | rows / bytes / seconds = rivit / tavut / sekunnit |
+| tunnel agent | tunneliohjelma | ngrok, cloudflared |
+| MiB, GiB, KiB | MiB, GiB, KiB | IEC units are not translated; the number follows the regional format |

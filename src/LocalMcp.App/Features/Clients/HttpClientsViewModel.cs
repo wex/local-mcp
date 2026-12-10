@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LocalMcp.App.Features.Profiles;
+using LocalMcp.App.Localization;
 using LocalMcp.Core.Contracts;
 using LocalMcp.Server.Transport.Http;
 
@@ -18,7 +19,7 @@ internal sealed class ClientTokenRow
         Id = token.Id;
         Label = token.Label;
         Created = token.CreatedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture);
-        LastUsed = token.LastUsedAt is { } used ? used.ToLocalTime().ToString("g", CultureInfo.CurrentCulture) : "Never";
+        LastUsed = token.LastUsedAt is { } used ? used.ToLocalTime().ToString("g", CultureInfo.CurrentCulture) : T.Get("Clients.Never");
     }
 
     public Guid Id { get; }
@@ -114,16 +115,6 @@ internal sealed partial class HttpClientsViewModel : ObservableObject, IDisposab
     [ObservableProperty]
     public partial bool TokenMessageIsError { get; private set; }
 
-    public const string PortHint = "1024 to 65535. The listener binds 127.0.0.1 and [::1] only: other computers cannot reach it.";
-
-    public const string TokenHint =
-        "Each HTTP client needs its own token. Its name appears in the activity log and in approval prompts. "
-        + "The token is shown once; only a hash is kept. Anyone who has it can use your databases through local-mcp, so treat it like a password.";
-
-    public const string GenericHint =
-        "For clients that cannot start a program and connect over HTTP instead (Streamable HTTP). Send the token in the Authorization header with every request. "
-        + "Clients that can start a program are better served by the bridge above: no token, no open port.";
-
     /// <summary>The header every request carries.</summary>
     public const string HeaderLine = "Authorization: Bearer <token>";
 
@@ -160,13 +151,13 @@ internal sealed partial class HttpClientsViewModel : ObservableObject, IDisposab
         InfoMessage = null;
         if (!int.TryParse(PortText.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var port))
         {
-            ErrorMessage = $"The port must be a whole number between {HttpTransportOptions.MinPort} and {HttpTransportOptions.MaxPort}.";
+            ErrorMessage = T.Format("Clients.PortError", HttpTransportOptions.MinPort, HttpTransportOptions.MaxPort);
             return;
         }
 
         if (!int.TryParse(IdleMinutesText.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var minutes))
         {
-            ErrorMessage = "The idle timeout must be a whole number of minutes.";
+            ErrorMessage = T.Get("Clients.IdleError");
             return;
         }
 
@@ -183,8 +174,8 @@ internal sealed partial class HttpClientsViewModel : ObservableObject, IDisposab
 
         Fill(_settings.Current);
         InfoMessage = options.Enabled
-            ? "Saved. Open HTTP sessions end if the port changed."
-            : "Saved. HTTP is off and its sessions have ended.";
+            ? T.Get("Clients.HttpSavedOn")
+            : T.Get("Clients.HttpSavedOff");
     }
 
     [RelayCommand]
@@ -201,7 +192,7 @@ internal sealed partial class HttpClientsViewModel : ObservableObject, IDisposab
             NewTokenValue = created.Value;
             NewTokenLabel = string.Empty;
             TokenMessageIsError = false;
-            TokenMessage = $"Token for '{created.Token.Label}' created. Copy it now: it is not shown again.";
+            TokenMessage = T.Format("Clients.TokenCreated", created.Token.Label);
         }
         catch (LocalMcpException ex)
         {
@@ -217,7 +208,7 @@ internal sealed partial class HttpClientsViewModel : ObservableObject, IDisposab
     {
         if (NewTokenValue is not null)
         {
-            Copy(NewTokenValue, "Token copied. Paste it into the client's settings.");
+            Copy(NewTokenValue, T.Get("Clients.TokenCopied"));
         }
     }
 
@@ -233,7 +224,7 @@ internal sealed partial class HttpClientsViewModel : ObservableObject, IDisposab
     private async Task RevokeAsync(ClientTokenRow? row)
     {
         if (row is null
-            || !_confirm.Confirm("Revoke token", $"Revoke the token of '{row.Label}'? That client can no longer connect, and its open sessions end."))
+            || !_confirm.Confirm(T.Get("Clients.RevokeTokenTitle"), T.Format("Clients.RevokeTokenQuestion", row.Label)))
         {
             return;
         }
@@ -247,7 +238,7 @@ internal sealed partial class HttpClientsViewModel : ObservableObject, IDisposab
             }
 
             TokenMessageIsError = false;
-            TokenMessage = $"Token of '{row.Label}' revoked.";
+            TokenMessage = T.Format("Clients.TokenRevoked", row.Label);
         }
         catch (LocalMcpException ex)
         {
@@ -259,10 +250,10 @@ internal sealed partial class HttpClientsViewModel : ObservableObject, IDisposab
     }
 
     [RelayCommand]
-    private void CopyUrl() => Copy(EndpointUrl, "URL copied.");
+    private void CopyUrl() => Copy(EndpointUrl, T.Get("Clients.UrlCopied"));
 
     [RelayCommand]
-    private void CopyGenericSnippet() => Copy(GenericSnippet, "Configuration copied. Replace <token> with a token from the list above.");
+    private void CopyGenericSnippet() => Copy(GenericSnippet, T.Get("Clients.GenericCopied"));
 
     private async Task ReloadTokensAsync()
     {
@@ -299,7 +290,7 @@ internal sealed partial class HttpClientsViewModel : ObservableObject, IDisposab
     private void ReadStatus()
     {
         State = _status.State;
-        StatusText = _status.Message;
+        StatusText = DescribeStatus(_status, _settings);
     }
 
     private void Copy(string text, string message)
@@ -313,9 +304,17 @@ internal sealed partial class HttpClientsViewModel : ObservableObject, IDisposab
         catch (System.Runtime.InteropServices.ExternalException ex)
         {
             TokenMessageIsError = true;
-            TokenMessage = $"The clipboard is busy: {ex.Message}";
+            TokenMessage = T.Format("Clients.ClipboardBusy", ex.Message);
         }
     }
+
+    /// <summary>The listener's state in the UI language (the server's own message is English).</summary>
+    internal static string DescribeStatus(HttpTransportStatus status, IHttpTransportSettings settings) => status.State switch
+    {
+        HttpTransportState.Listening => T.Format("Clients.HttpListening", status.EndpointUrl ?? settings.Current.EndpointUrl),
+        HttpTransportState.Failed => T.Format("Clients.HttpFailed", settings.Current.Port),
+        _ => settings.Problem ?? T.Get("Clients.HttpOff"),
+    };
 
     private void OnStatusChanged(object? sender, EventArgs e) => OnUiThread(ReadStatus);
 

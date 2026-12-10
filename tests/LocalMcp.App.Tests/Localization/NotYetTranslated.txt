@@ -1,4 +1,1 @@
-src/LocalMcp.App/Features/Clients/ClientPolicyEditorView.xaml
-src/LocalMcp.App/Features/Clients/ClientsView.xaml
-src/LocalMcp.App/Features/Clients/ConsentWindow.xaml
-src/LocalMcp.App/Features/Workspace/WorkspaceView.xaml
+# XAML files that still have literal text (PLAN 7d). Empty since WP 6E: every page is translated.

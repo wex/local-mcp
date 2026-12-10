@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.IO;
 using LocalMcp.App.Features.Workspace;
+using LocalMcp.App.Localization;
 using LocalMcp.App.Tests.Features.Scripts;
 using LocalMcp.Core.Contracts;
 using LocalMcp.Core.Runtime;
@@ -36,14 +37,14 @@ public sealed class SavedWorkspacesViewModelTests
         Assert.Equal(["junk", "monthly", "wide"], vm.Items.Select(i => i.Name));
         var monthly = vm.Items[1];
         Assert.Equal("3 MiB", monthly.SizeText);
-        Assert.Equal(When.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.CurrentCulture), monthly.ModifiedText);
+        Assert.Equal(When.ToLocalTime().ToString("g", CultureInfo.CurrentCulture), monthly.ModifiedText);
         Assert.Equal("2 tables: orders, stats.daily", monthly.TablesText);
         Assert.Equal("7 tables: a, b, c, d, e, ...", vm.Items[2].TablesText);
         Assert.True(vm.Items[0].HasProblem);
         Assert.Equal("Not a DuckDB database file.", vm.Items[0].TablesText);
         Assert.Equal("3 MiB in 3 saved workspaces.", vm.Summary);
         Assert.Equal(store.Directory, vm.Folder);
-        Assert.Contains("agents cannot delete or rename", SavedWorkspacesViewModel.Explanation, StringComparison.Ordinal);
+        Assert.Contains("agents cannot delete or rename", T.Get("Workspace.SavedExplanation"), StringComparison.Ordinal);
     }
 
     [Fact]

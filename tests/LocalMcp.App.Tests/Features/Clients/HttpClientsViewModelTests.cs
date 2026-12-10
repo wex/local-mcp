@@ -25,7 +25,7 @@ public sealed class HttpClientsViewModelTests
         Assert.Equal("47821", vm.PortText);
         Assert.Equal("30", vm.IdleMinutesText);
         Assert.Equal(HttpTransportState.Off, vm.State);
-        Assert.Equal("HTTP is off.", vm.StatusText);
+        Assert.StartsWith("HTTP is off.", vm.StatusText, StringComparison.Ordinal);
         Assert.Equal("http://127.0.0.1:47821/mcp", vm.EndpointUrl);
         Assert.False(vm.HasTokens);
         Assert.False(vm.HasNewToken);

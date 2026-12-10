@@ -1,6 +1,7 @@
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using LocalMcp.App.Localization;
 using LocalMcp.Core.Contracts;
 
 namespace LocalMcp.App.Features.Clients;
@@ -20,7 +21,7 @@ internal sealed partial class ConsentPromptViewModel : ObservableObject
     {
         ArgumentNullException.ThrowIfNull(request);
         Request = request;
-        RequestedAt = requestedAt.ToLocalTime().ToString("HH:mm:ss", CultureInfo.CurrentCulture);
+        RequestedAt = requestedAt.ToLocalTime().ToString("T", CultureInfo.CurrentCulture);
         Policy = new ClientPolicyEditorViewModel(ClientPolicy.RemoteDefault, profileNames);
         Label = SuggestLabel(request.ClientName);
     }
@@ -37,7 +38,7 @@ internal sealed partial class ConsentPromptViewModel : ObservableObject
 
     public string RequestedAt { get; }
 
-    public string Title => $"Connect \"{ClientName}\" to local-mcp?";
+    public string Title => T.Format("Clients.ConsentTitle", ClientName);
 
     public ClientPolicyEditorViewModel Policy { get; }
 

@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using LocalMcp.App.Composition;
 using LocalMcp.App.Features.Profiles;
+using LocalMcp.App.Localization;
 using LocalMcp.Core.Contracts;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -14,7 +15,7 @@ namespace LocalMcp.App.Features.Workspace;
 /// </summary>
 internal sealed class WorkspaceFeature : IFeatureModule
 {
-    public string Title => "Workspace";
+    public string Title => T.Get("Workspace.Title");
 
     public int Order => 260;
 
@@ -34,7 +35,7 @@ internal sealed class WorkspaceFeature : IFeatureModule
         }
         catch (InvalidOperationException ex)
         {
-            return new TextBlock { Text = $"The Workspace page is not available: {ex.Message}", TextWrapping = TextWrapping.Wrap };
+            return new TextBlock { Text = T.Format("Workspace.Unavailable", ex.Message), TextWrapping = TextWrapping.Wrap };
         }
 
         var view = new WorkspaceView(viewModel);

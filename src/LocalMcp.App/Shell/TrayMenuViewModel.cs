@@ -1,23 +1,31 @@
 using System.ComponentModel;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.Input;
+using LocalMcp.App.Features.Tunnel;
 using LocalMcp.App.Localization;
 using LocalMcp.App.Shell.Tray;
 using LocalMcp.Core.Contracts;
 
 namespace LocalMcp.App.Shell;
 
-/// <summary>One entry of the tray menu. A separator has no text and no command.</summary>
+/// <summary>
+/// One entry of the tray menu. A separator has no text and no command; a line with text and no
+/// command is information only (shown greyed out).
+/// </summary>
 public sealed record TrayMenuItem(string Text, ICommand? Command, bool IsDefault = false, bool IsChecked = false)
 {
+    /// <summary>A line that only informs, such as the tunnel status.</summary>
+    public bool IsInfo => Command is null && Text.Length > 0;
+
     public static TrayMenuItem Separator { get; } = new(string.Empty, null);
 
     public bool IsSeparator => Command is null && Text.Length == 0;
 }
 
 /// <summary>
-/// The tray icon's state and menu: Open, Pause/Resume, Remote access, Start with Windows,
-/// Exit. The menu is rebuilt each time it opens, so its labels always match the current state.
+/// The tray icon's state and menu: Open, Pause/Resume, Remote access with the tunnel's status
+/// (decision 0002, 4), Start with Windows, Exit. The menu is rebuilt each time it opens, so its
+/// labels always match the current state.
 /// </summary>
 public sealed class TrayMenuViewModel : IDisposable
 {
@@ -33,6 +41,7 @@ public sealed class TrayMenuViewModel : IDisposable
     private readonly IRemoteAccessSettings? _remote;
     private readonly IRemoteAccessPage? _remotePage;
     private readonly IPairingWindow? _pairing;
+    private readonly ITunnelService? _tunnel;
     private readonly SynchronizationContext? _context;
 
     /// <param name="shell">Shows the main window and exits.</param>
@@ -41,13 +50,15 @@ public sealed class TrayMenuViewModel : IDisposable
     /// <param name="remoteAccess">Remote access settings (WP 5A); without them the menu has no remote access item.</param>
     /// <param name="remotePage">Opens the page where remote access is turned on; without it the main window opens.</param>
     /// <param name="pairing">The OAuth pairing window, closed when remote access is turned off.</param>
+    /// <param name="tunnel">The tunnel local-mcp runs (WP 6A); its status is a line of the menu while a provider is set.</param>
     public TrayMenuViewModel(
         IShellCommands shell,
         PauseSwitchViewModel pause,
         StartWithWindowsViewModel startWithWindows,
         IRemoteAccessSettings? remoteAccess = null,
         IRemoteAccessPage? remotePage = null,
-        IPairingWindow? pairing = null)
+        IPairingWindow? pairing = null,
+        ITunnelService? tunnel = null)
     {
         ArgumentNullException.ThrowIfNull(shell);
         ArgumentNullException.ThrowIfNull(pause);
@@ -58,6 +69,7 @@ public sealed class TrayMenuViewModel : IDisposable
         _remote = remoteAccess;
         _remotePage = remotePage;
         _pairing = pairing;
+        _tunnel = tunnel;
 
         // Created on the UI thread in the app; settings changes from other threads are posted there.
         _context = SynchronizationContext.Current;
@@ -70,6 +82,11 @@ public sealed class TrayMenuViewModel : IDisposable
         if (_remote is not null)
         {
             _remote.Changed += OnRemoteChanged;
+        }
+
+        if (_tunnel is not null)
+        {
+            _tunnel.StatusChanged += OnRemoteChanged;
         }
     }
 
@@ -96,6 +113,11 @@ public sealed class TrayMenuViewModel : IDisposable
 
     public string ToolTip => T.Format(IsRemoteAccessOn ? "Tray.ToolTipRemoteOn" : "Tray.ToolTip", _pause.StatusText);
 
+    /// <summary>"Tunnel: Online at ..." while local-mcp runs a tunnel (a provider other than manual), otherwise null.</summary>
+    public string? TunnelText => _tunnel?.Status is { } status && status.Provider != TunnelProvider.Manual && status.State != TunnelState.Manual
+        ? T.Format("Tray.TunnelLine", TunnelViewModel.Describe(status, IsRemoteAccessOn).Text)
+        : null;
+
     /// <summary>The menu as it should look right now.</summary>
     public IReadOnlyList<TrayMenuItem> BuildMenu()
     {
@@ -114,6 +136,11 @@ public sealed class TrayMenuViewModel : IDisposable
                 : new TrayMenuItem(TurnOnRemoteAccessText, OpenRemoteAccessCommand));
         }
 
+        if (TunnelText is { } tunnel)
+        {
+            items.Add(new TrayMenuItem(tunnel, null));
+        }
+
         items.Add(new(T.Get("Tray.StartWithWindows"), _startWithWindows.ToggleCommand, IsChecked: _startWithWindows.IsEnabled));
         items.Add(TrayMenuItem.Separator);
         items.Add(new(T.Get("Tray.Exit"), ExitCommand));
@@ -126,6 +153,11 @@ public sealed class TrayMenuViewModel : IDisposable
         if (_remote is not null)
         {
             _remote.Changed -= OnRemoteChanged;
+        }
+
+        if (_tunnel is not null)
+        {
+            _tunnel.StatusChanged -= OnRemoteChanged;
         }
     }
 
