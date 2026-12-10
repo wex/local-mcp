@@ -210,66 +210,6 @@ internal sealed partial class DuckDbWorkspace : IWorkspace, IAsyncDisposable
         }
     }
 
-    public Task<WorkspaceTableInfo> ImportAsync(string table, ResolvedPath file, FileFormat format, bool replace, CancellationToken cancellationToken)
-    {
-        RequireTableName(table);
-        ArgumentNullException.ThrowIfNull(file);
-        var reader = format switch
-        {
-            FileFormat.Csv => "read_csv",
-            FileFormat.Parquet => "read_parquet",
-            _ => throw new LocalMcpException(ErrorCode.Usage, "The format must be csv or parquet."),
-        };
-
-        return RunAsync(
-            _options.FileTimeout,
-            "the import",
-            ctx =>
-            {
-                var agent = AgentConnection();
-                CheckReplace(agent, table, replace);
-                var staging = DuckDbSql.NewStagingName("import");
-                var guard = CreateSizeGuard(agent);
-                var connection = FileConnection([file.FullPath]);
-                try
-                {
-                    using var monitor = SizeMonitor.Start(this, guard, ctx.SizeExceeded);
-
-                    // App-built SQL; the path is the one ISharedFolders resolved for this call, and
-                    // the reader is named with its catalog so no agent macro can stand in for it.
-                    ExecuteCancellable(connection, ctx, $"CREATE TABLE {DuckDbSql.MainTable(staging)} AS SELECT * FROM {DuckDbSql.System}{reader}({DuckDbSql.Literal(file.FullPath)})");
-                }
-                catch
-                {
-                    DropQuietly(connection, staging);
-                    CloseConnection();
-                    throw;
-                }
-
-                // Back to agent mode before anything else touches the catalog.
-                CloseConnection();
-                agent = AgentConnection();
-                try
-                {
-                    if (guard.Exceeded(SizeBytes))
-                    {
-                        throw LimitExceeded();
-                    }
-
-                    Publish(agent, staging, table, replace);
-                    RecordOrigin("main", table, TableOrigin.Unknown);
-                    return DescribeTable(agent, "main", table, ctx.Token);
-                }
-                catch
-                {
-                    DropQuietly(agent, staging);
-                    throw;
-                }
-            },
-            cancellationToken,
-            Redactions(file.FullPath, AgentPath(file, Path.GetFullPath(file.FullPath)), file.Folder.Path, file.Folder.Name));
-    }
-
     public Task<ExportResult> ExportAsync(string sql, IReadOnlyList<object?> parameters, ResolvedPath file, FileFormat format, CancellationToken cancellationToken)
     {
         parameters ??= [];
@@ -278,7 +218,10 @@ internal sealed partial class DuckDbWorkspace : IWorkspace, IAsyncDisposable
         {
             FileFormat.Csv => "FORMAT csv, HEADER true",
             FileFormat.Parquet => "FORMAT parquet",
-            _ => throw new LocalMcpException(ErrorCode.Usage, "The format must be csv or parquet."),
+            FileFormat.Json => "FORMAT json, ARRAY true",
+            FileFormat.Ndjson => "FORMAT json",
+            FileFormat.Xlsx => throw new LocalMcpException(ErrorCode.Usage, "Export to Excel is not available yet. Export as csv, parquet, json or ndjson; Excel opens csv files."),
+            _ => throw new LocalMcpException(ErrorCode.Usage, "The format must be csv, parquet, json or ndjson."),
         };
 
         var prepared = Prepare(sql, parameters);

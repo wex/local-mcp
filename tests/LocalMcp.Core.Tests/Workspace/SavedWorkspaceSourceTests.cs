@@ -120,6 +120,25 @@ public sealed class SavedWorkspaceSourceTests
     }
 
     [Fact]
+    public async Task Excel_json_and_ndjson_imports_are_of_unknown_origin_also_over_a_loaded_table()
+    {
+        await using var fx = new WorkspaceFixture();
+        await File.WriteAllTextAsync(Path.Combine(fx.FolderPath, "in.json"), "[{\"a\":1}]", Ct);
+        await File.WriteAllTextAsync(Path.Combine(fx.FolderPath, "in.ndjson"), "{\"a\":1}\n", Ct);
+        new XlsxBuilder().Sheet("S", ["a"], [1]).Save(Path.Combine(fx.FolderPath, "in.xlsx"));
+        var ws = await fx.GetAsync();
+        await LoadAsync(ws, "orders", Sales);
+
+        await ws.ImportAsync("json", fx.Resolve("in.json"), FileFormat.Json, false, Ct);
+        await ws.ImportAsync("ndjson", fx.Resolve("in.ndjson"), FileFormat.Ndjson, false, Ct);
+        await ws.ImportAsync("orders", fx.Resolve("in.xlsx"), FileFormat.Xlsx, true, ImportOptions.Default, Ct);
+
+        var sources = await SourcesAsync(ws);
+        Assert.All(["json", "ndjson", "orders"], t => Assert.True(sources[t].UnknownOrigin, t));
+        Assert.All(["json", "ndjson", "orders"], t => Assert.Empty(sources[t].Profiles));
+    }
+
+    [Fact]
     public async Task Reads_change_nothing_and_a_table_created_with_sql_is_of_unknown_origin()
     {
         await using var fx = new WorkspaceFixture();

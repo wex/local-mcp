@@ -68,6 +68,11 @@ public sealed class WorkspaceExportToolTests : IDisposable
     [InlineData("out/x/../sales.pq", null, "out/sales.pq", FileFormat.Parquet)]
     [InlineData("out/sales.data", "csv", "out/sales.data", FileFormat.Csv)]
     [InlineData("out/sales.csv", "PARQUET", "out/sales.csv", FileFormat.Parquet)]
+    [InlineData("out/sales.json", null, "out/sales.json", FileFormat.Json)]
+    [InlineData("out/sales.ndjson", null, "out/sales.ndjson", FileFormat.Ndjson)]
+    [InlineData("out/sales.JSONL", null, "out/sales.JSONL", FileFormat.Ndjson)]
+    [InlineData("out/sales.txt", "Json", "out/sales.txt", FileFormat.Json)]
+    [InlineData("out/sales.txt", "ndjson", "out/sales.txt", FileFormat.Ndjson)]
     public async Task Path_is_normalised_and_format_comes_from_the_argument_or_the_extension(string path, string? format, string expectedPath, FileFormat expectedFormat)
     {
         var ct = TestContext.Current.CancellationToken;
@@ -85,7 +90,7 @@ public sealed class WorkspaceExportToolTests : IDisposable
 
         Assert.Equal(expectedPath, json.GetProperty("path").GetString());
         Assert.Equal(expectedFormat, Assert.Single(calls).Format);
-        Assert.Equal(expectedFormat == FileFormat.Csv ? "csv" : "parquet", json.GetProperty("format").GetString());
+        Assert.Equal(expectedFormat.ToString().ToLowerInvariant(), json.GetProperty("format").GetString());
     }
 
     [Fact]
@@ -111,7 +116,10 @@ public sealed class WorkspaceExportToolTests : IDisposable
     [InlineData("out/../escape.csv", null, "leaves the shared folder")]
     [InlineData(@"C:\temp\sales.csv", null, "no shared folder")]
     [InlineData("out/sales", null, "cannot be told from the file name")]
-    [InlineData("out/sales.csv", "json", "'csv' or 'parquet'")]
+    [InlineData("out/sales.csv", "xml", "'csv', 'parquet', 'json' or 'ndjson'")]
+    [InlineData("out/sales.xlsx", null, "Export to Excel is not available")]
+    [InlineData("out/sales.csv", "xlsx", "Export to Excel is not available")]
+    [InlineData("out/sales.xls", "csv", "Export to Excel is not available")]
     public async Task Bad_path_folder_or_format_is_USAGE_and_nothing_is_written(string path, string? format, string expected)
     {
         var ct = TestContext.Current.CancellationToken;

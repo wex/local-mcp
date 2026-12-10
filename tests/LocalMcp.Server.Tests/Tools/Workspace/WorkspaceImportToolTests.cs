@@ -58,6 +58,13 @@ public sealed class WorkspaceImportToolTests : IDisposable
     [InlineData("inbox/a.CSV", null, FileFormat.Csv)]
     [InlineData("inbox/a.txt", "csv", FileFormat.Csv)]
     [InlineData("inbox/a.csv", "Parquet", FileFormat.Parquet)]
+    [InlineData("inbox/a.xlsx", null, FileFormat.Xlsx)]
+    [InlineData("inbox/a.json", null, FileFormat.Json)]
+    [InlineData("inbox/a.ndjson", null, FileFormat.Ndjson)]
+    [InlineData("inbox/a.JSONL", null, FileFormat.Ndjson)]
+    [InlineData("inbox/a.txt", "XLSX", FileFormat.Xlsx)]
+    [InlineData("inbox/a.txt", "json", FileFormat.Json)]
+    [InlineData("inbox/a.txt", "ndjson", FileFormat.Ndjson)]
     public async Task Format_comes_from_the_argument_or_the_extension(string path, string? format, FileFormat expected)
     {
         var ct = TestContext.Current.CancellationToken;
@@ -81,7 +88,10 @@ public sealed class WorkspaceImportToolTests : IDisposable
 
     [Theory]
     [InlineData("inbox/a.txt", null, "cannot be told from the file name")]
-    [InlineData("inbox/a.csv", "xlsx", "'csv' or 'parquet'")]
+    [InlineData("inbox/a.csv", "xml", "'csv', 'parquet', 'xlsx', 'json' or 'ndjson'")]
+    [InlineData("inbox/a.xlsm", null, ".xlsm files cannot be imported")]
+    [InlineData("inbox/a.xls", "xlsx", ".xls files cannot be imported")]
+    [InlineData("inbox/a.xlsb", null, ".xlsb files cannot be imported")]
     [InlineData("nowhere/a.csv", null, "no shared folder named 'nowhere'")]
     [InlineData("inbox/missing.csv", null, "does not exist")]
     [InlineData("inbox/../outside.csv", null, "leaves the shared folder")]
@@ -185,5 +195,30 @@ public sealed class WorkspaceImportToolTests : IDisposable
         var entry = Assert.Single(server.Activity.Entries);
         Assert.Null(entry.Statement);
         Assert.Equal("""{"path":"inbox/a.txt","table":"orders","format":"csv","replace":true}""", entry.ArgumentsJson);
+    }
+
+    [Theory]
+    [InlineData("inbox/a.csv", null)]
+    [InlineData("inbox/a.txt", "json")]
+    public async Task Sheet_for_a_file_that_is_not_Excel_is_USAGE_and_no_workspace_is_touched(string path, string? format)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        _folder.File("a.csv");
+        _folder.File("a.txt");
+        var (server, calls) = await StartAsync();
+        await using var _ = server;
+        var client = await server.ConnectAsync("x", ct);
+
+        var args = Args(("path", path), ("table", "t"), ("sheet", "Sheet1"));
+        if (format is not null)
+        {
+            args["format"] = format;
+        }
+
+        var message = Error(await client.CallToolAsync("workspace_import", args, cancellationToken: ct), "USAGE");
+
+        Assert.Contains("'sheet' applies only to Excel", message, StringComparison.Ordinal);
+        Assert.Empty(calls);
+        Assert.Contains("\"sheet\":\"Sheet1\"", Assert.Single(server.Activity.Entries).ArgumentsJson, StringComparison.Ordinal);
     }
 }
