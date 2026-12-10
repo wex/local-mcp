@@ -11,12 +11,14 @@ namespace LocalMcp.Core.Workspace;
 /// randomly named directory under <see cref="AppPaths.WorkspacesDirectory"/>; closing the
 /// session closes the database and deletes the directory. Also the
 /// <see cref="ISessionObserver"/> that does so when the server reports a session's end.
+/// Each workspace is created with the workspace settings current at that moment
+/// (<see cref="IWorkspaceSettings"/>); changing them later does not affect open workspaces.
 /// </summary>
 internal sealed partial class WorkspaceManager : IWorkspaceManager, ISessionObserver, IAsyncDisposable, IDisposable
 {
     private readonly AppPaths _paths;
-    private readonly WorkspaceOptions _options;
-    private readonly WorkspaceEngineSettings _settings;
+    private readonly IWorkspaceSettings _settings;
+    private readonly WorkspaceEngineSettings? _engine;
     private readonly ISqlPreparer _preparer;
     private readonly IPauseState _pause;
     private readonly TimeProvider _time;
@@ -26,30 +28,37 @@ internal sealed partial class WorkspaceManager : IWorkspaceManager, ISessionObse
     /// <summary>Directory names in use or being created; the orphan clean-up leaves them alone.</summary>
     private readonly ConcurrentDictionary<string, byte> _owned = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <param name="settings">
+    /// Read when a workspace is created: a new workspace takes <see cref="IWorkspaceSettings.Current"/>,
+    /// open workspaces keep the settings they started with.
+    /// </param>
     public WorkspaceManager(
         AppPaths paths,
-        WorkspaceOptions options,
+        IWorkspaceSettings settings,
         ISqlPreparer preparer,
         IPauseState pause,
         TimeProvider time,
         ILogger<WorkspaceManager>? logger = null)
-        : this(paths, options, WorkspaceEngineSettings.FromOptions(options), preparer, pause, time, logger)
+        : this(paths, settings, null, preparer, pause, time, logger)
     {
     }
 
-    /// <summary>For tests: <paramref name="settings"/> sets engine knobs such as a low memory limit.</summary>
+    /// <summary>
+    /// For tests: <paramref name="engine"/>, when given, replaces the engine settings derived from
+    /// the options (memory, threads) with fixed test knobs such as a low memory limit.
+    /// </summary>
     internal WorkspaceManager(
         AppPaths paths,
-        WorkspaceOptions options,
-        WorkspaceEngineSettings settings,
+        IWorkspaceSettings settings,
+        WorkspaceEngineSettings? engine,
         ISqlPreparer preparer,
         IPauseState pause,
         TimeProvider time,
         ILogger<WorkspaceManager>? logger = null)
     {
         _paths = paths;
-        _options = options;
         _settings = settings;
+        _engine = engine;
         _preparer = preparer;
         _pause = pause;
         _time = time;
@@ -153,7 +162,9 @@ internal sealed partial class WorkspaceManager : IWorkspaceManager, ISessionObse
         try
         {
             var directory = Path.Combine(_paths.WorkspacesDirectory, name);
-            return await DuckDbWorkspace.CreateAsync(sessionId, directory, _options, _settings, _preparer, _pause, _time, CancellationToken.None).ConfigureAwait(false);
+            var options = _settings.Current;
+            var engine = _engine ?? WorkspaceEngineSettings.FromOptions(options);
+            return await DuckDbWorkspace.CreateAsync(sessionId, directory, options, engine, _preparer, _pause, _time, CancellationToken.None).ConfigureAwait(false);
         }
         catch
         {
