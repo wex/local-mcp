@@ -522,6 +522,10 @@
                                    Text="Client policies are not available in this build: remote clients get no profiles."
                                    Visibility="{Binding HasPolicyStore, Converter={StaticResource InverseBoolToVisibility}}" />
 
+                        <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" Foreground="#FFB00020"
+                                   Text="{Binding PolicyProblem, StringFormat='The client policies file cannot be used, so remote clients get no profiles: {0}'}"
+                                   Visibility="{Binding HasPolicyProblem, Converter={StaticResource BoolToVisibility}}" />
+
                         <Border BorderBrush="#FFB0C4DE" BorderThickness="1" CornerRadius="3" Padding="10" Margin="0,10,0,0"
                                 Visibility="{Binding HasPolicyEditor, Converter={StaticResource BoolToVisibility}}">
                             <StackPanel>

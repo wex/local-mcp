@@ -19,8 +19,8 @@ public sealed class RemoteToolListTests
 
     private static readonly string[] RemoteDefaultTools =
     [
-        "db_describe", "db_query", "db_schema", "db_tables", "list_profiles", "list_saved_scripts", "list_saved_workspaces",
-        "run_js", "run_saved_script", "workspace_load", "workspace_open", "workspace_query", "workspace_save", "workspace_tables",
+        "db_describe", "db_query", "db_schema", "db_tables", "list_profiles", "list_saved_scripts",
+        "run_js", "run_saved_script", "workspace_load", "workspace_query", "workspace_tables",
     ];
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -81,7 +81,8 @@ public sealed class RemoteToolListTests
 
         Assert.Contains("db_exec", names);
         Assert.DoesNotContain("workspace_export", names);
-        Assert.Equal(AllTools.Length - 1, names.Count);
+        // Everything but workspace_export and the three saved-workspace tools.
+        Assert.Equal(AllTools.Length - 4, names.Count);
     }
 
     [Fact]
@@ -147,6 +148,8 @@ public sealed class RemoteToolListTests
 
     private sealed class ThrowingStore : IClientPolicyStore
     {
+        public string? Problem => "The test store always throws.";
+
         public event EventHandler? Changed
         {
             add { }

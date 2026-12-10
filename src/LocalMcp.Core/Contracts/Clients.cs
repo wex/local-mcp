@@ -322,6 +322,12 @@ public interface IClientPolicyStore
     /// <summary>The policy of <paramref name="principalId"/>, or <see cref="ClientPolicy.RemoteDefault"/>.</summary>
     ClientPolicy Get(Guid principalId);
 
+    /// <summary>
+    /// Why the stored file is not in use, or null. Every remote client then gets
+    /// <see cref="ClientPolicy.RemoteDefault"/> and the file is left unchanged.
+    /// </summary>
+    string? Problem { get; }
+
     Task SaveAsync(Guid principalId, ClientPolicy policy, CancellationToken cancellationToken = default);
 
     /// <summary>Removes the policy (when its token or OAuth client is revoked). Unknown ids are ignored.</summary>

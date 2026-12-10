@@ -33,6 +33,8 @@ public sealed class InMemoryClientPolicyStore : IClientPolicyStore
 
     public event EventHandler? Changed;
 
+    public string? Problem { get; set; }
+
     public ClientPolicy Get(Guid principalId) =>
         _policies.TryGetValue(principalId, out var policy) ? policy : ClientPolicy.RemoteDefault;
 

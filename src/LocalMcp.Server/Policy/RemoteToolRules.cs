@@ -45,14 +45,19 @@ internal static class RemoteToolRules
         [ListSavedScriptsTool.Name] = RemoteToolRule.Always,
         [RunSavedScriptTool.Name] = RemoteToolRule.Always,
 
-        // The session's own workspace, and saved workspaces by name, stay on the machine.
-        // workspace_save and workspace_open refuse a shared-folder 'path' themselves.
+        // The session's own workspace stays on the machine.
         [WorkspaceLoadTool.Name] = RemoteToolRule.Always,
         [WorkspaceQueryTool.Name] = RemoteToolRule.Always,
         [WorkspaceTablesTool.Name] = RemoteToolRule.Always,
-        [ListSavedWorkspacesTool.Name] = RemoteToolRule.Always,
-        [WorkspaceSaveTool.Name] = RemoteToolRule.Always,
-        [WorkspaceOpenTool.Name] = RemoteToolRule.Always,
+
+        // Saved workspaces are not offered to remote clients: a saved workspace does not record
+        // which profiles its tables came from, so opening one a local agent saved could hand a
+        // cloud client data from a profile outside its allowlist. Saving alone would be
+        // useless without opening. (Integration 5; revisit when saved workspaces record their
+        // source profiles.)
+        [ListSavedWorkspacesTool.Name] = RemoteToolRule.Never,
+        [WorkspaceSaveTool.Name] = RemoteToolRule.Never,
+        [WorkspaceOpenTool.Name] = RemoteToolRule.Never,
 
         // A file sent to a cloud agent leaves the machine: reading is a per-client opt-in.
         [ListSharedFoldersTool.Name] = RemoteToolRule.ReadSharedFolders,

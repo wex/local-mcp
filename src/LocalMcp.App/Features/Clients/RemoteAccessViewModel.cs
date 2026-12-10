@@ -58,6 +58,7 @@ internal sealed partial class RemoteAccessViewModel : ObservableObject, IDisposa
     private readonly IOAuthClientStore? _oauth;
     private readonly IHttpTransportSettings? _http;
     private readonly SynchronizationContext? _uiContext;
+    private readonly LocalMcp.Server.Transport.Remote.RemoteAccessStatus? _status;
     private IReadOnlyList<string> _profileNames = [];
     private ITimer? _countdown;
     private Guid? _editorFor;
@@ -75,7 +76,8 @@ internal sealed partial class RemoteAccessViewModel : ObservableObject, IDisposa
         IProfileStore? profiles = null,
         IClientPolicyStore? policies = null,
         IOAuthClientStore? oauth = null,
-        IHttpTransportSettings? http = null)
+        IHttpTransportSettings? http = null,
+        LocalMcp.Server.Transport.Remote.RemoteAccessStatus? status = null)
     {
         _settings = settings;
         _tokens = tokens;
@@ -89,12 +91,18 @@ internal sealed partial class RemoteAccessViewModel : ObservableObject, IDisposa
         _policies = policies;
         _oauth = oauth;
         _http = http;
+        _status = status;
         _uiContext = SynchronizationContext.Current;
 
         Fill(settings.Current);
         UpdatePairing();
 
         _settings.Changed += OnSettingsChanged;
+        if (_status is not null)
+        {
+            _status.Changed += OnSettingsChanged;
+        }
+
         _tokens.Changed += OnClientsChanged;
         _pairing.Changed += OnPairingChanged;
         if (_oauth is not null)
@@ -177,6 +185,11 @@ internal sealed partial class RemoteAccessViewModel : ObservableObject, IDisposa
 
     public bool HasPolicyStore => _policies is not null;
 
+    /// <summary>Why the stored client policies are not in use (remote clients then get nothing), or null.</summary>
+    public string? PolicyProblem => _policies?.Problem;
+
+    public bool HasPolicyProblem => PolicyProblem is not null;
+
     [ObservableProperty]
     public partial string NewTokenLabel { get; set; } = string.Empty;
 
@@ -240,6 +253,11 @@ internal sealed partial class RemoteAccessViewModel : ObservableObject, IDisposa
 
         _disposed = true;
         _settings.Changed -= OnSettingsChanged;
+        if (_status is not null)
+        {
+            _status.Changed -= OnSettingsChanged;
+        }
+
         _tokens.Changed -= OnClientsChanged;
         _pairing.Changed -= OnPairingChanged;
         if (_oauth is not null)
@@ -638,7 +656,10 @@ internal sealed partial class RemoteAccessViewModel : ObservableObject, IDisposa
         IsEnabled = options.Enabled;
         EndpointUrl = options.PublicBaseUrl is { } url ? url.TrimEnd('/') + HttpTransportOptions.EndpointPath : PlaceholderEndpoint;
         Tunnels = RemoteSetupTexts.Tunnels(options.Port);
-        StatusText = options switch
+        // The listener's own status (port in use, lockout) when the server runs in this process.
+        StatusText = _status is not null && options.Enabled
+            ? _status.Message + (_status.IsLocked(_time) ? " Locked for a few minutes after repeated failed sign-ins." : string.Empty)
+            : options switch
         {
             { Enabled: true } => $"On. The remote listener on 127.0.0.1:{options.Port} and [::1]:{options.Port} accepts cloud clients arriving at {options.PublicBaseUrl}.",
             { PublicBaseUrl: null } => "Off. Set up a tunnel and enter its public URL to start.",
@@ -759,7 +780,12 @@ internal sealed partial class RemoteAccessViewModel : ObservableObject, IDisposa
 
     private void OnSettingsChanged(object? sender, EventArgs e) => OnUiThread(() => ReadSaved(_settings.Current));
 
-    private void OnClientsChanged(object? sender, EventArgs e) => OnUiThread(() => _ = ReloadClientsAsync());
+    private void OnClientsChanged(object? sender, EventArgs e) => OnUiThread(() =>
+    {
+        OnPropertyChanged(nameof(PolicyProblem));
+        OnPropertyChanged(nameof(HasPolicyProblem));
+        _ = ReloadClientsAsync();
+    });
 
     private void OnProfilesChanged(object? sender, EventArgs e) => OnUiThread(() => _ = ReloadProfileNamesAsync());
 

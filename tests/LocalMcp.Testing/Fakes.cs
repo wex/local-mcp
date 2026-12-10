@@ -27,6 +27,7 @@ public sealed class RecordingActivityLog : IActivityLog
         if (filter.To is { } to) q = q.Where(e => e.Timestamp <= to);
         if (filter.Client is { } c) q = q.Where(e => e.Client == c);
         if (filter.Tool is { } t) q = q.Where(e => e.Tool == t);
+        if (filter.Origin is { } origin) q = q.Where(e => e.Origin == origin);
         if (filter.Profile is { } p) q = q.Where(e => string.Equals(e.Profile, p, StringComparison.OrdinalIgnoreCase));
         if (filter.FailuresOnly) q = q.Where(e => e.Error is not null);
         if (!string.IsNullOrEmpty(filter.Text))

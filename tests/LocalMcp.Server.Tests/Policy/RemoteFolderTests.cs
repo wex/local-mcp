@@ -63,20 +63,27 @@ public sealed class RemoteFolderTests : IDisposable
         await using var harness = await StartAsync(new ClientPolicy { ReadSharedFolders = true, AllowWrites = true });
         var remote = await harness.RemoteAsync(Ct);
 
-        var message = Error(await remote.Client.CallToolAsync("workspace_save", Args(("path", path)), cancellationToken: Ct), "NOT_ALLOWED_FOR_CLIENT");
-
-        Assert.Equal(SessionPolicy.FolderWriteRefused, message);
+        // workspace_save is not offered to remote clients at all (saved workspaces), so the
+        // call is refused before the path is looked at.
+        await AssertRefusedAsync(() => remote.Client.CallToolAsync("workspace_save", Args(("path", path)), cancellationToken: Ct));
         Assert.False(File.Exists(Path.Combine(_folder.Path, "copy.duckdb")));
     }
 
     [Fact]
-    public async Task Saving_and_opening_by_name_stay_allowed()
+    public async Task Saved_workspaces_are_not_offered_to_remote_clients()
     {
-        await using var harness = await StartAsync(ClientPolicy.RemoteDefault);
+        // A saved workspace does not record its source profiles, so a remote client could
+        // otherwise open data from a profile outside its allowlist.
+        await using var harness = await StartAsync(new ClientPolicy { ReadSharedFolders = true, AllowWrites = true });
         var remote = await harness.RemoteAsync(Ct);
 
-        Success(await remote.Client.CallToolAsync("workspace_save", Args(("name", "sales_2026")), cancellationToken: Ct));
-        Success(await remote.Client.CallToolAsync("workspace_open", Args(("name", "sales_2026")), cancellationToken: Ct));
+        var names = await remote.ToolNamesAsync(Ct);
+        Assert.DoesNotContain("list_saved_workspaces", names);
+        Assert.DoesNotContain("workspace_save", names);
+        Assert.DoesNotContain("workspace_open", names);
+        await AssertRefusedAsync(() => remote.Client.CallToolAsync("list_saved_workspaces", cancellationToken: Ct));
+        await AssertRefusedAsync(() => remote.Client.CallToolAsync("workspace_save", Args(("name", "sales_2026")), cancellationToken: Ct));
+        await AssertRefusedAsync(() => remote.Client.CallToolAsync("workspace_open", Args(("name", "sales_2026")), cancellationToken: Ct));
     }
 
     [Fact]
@@ -92,8 +99,7 @@ public sealed class RemoteFolderTests : IDisposable
 
         foreach (var path in new[] { "reports/old.duckdb", "nosuch/old.duckdb" })
         {
-            var message = Error(await remote.Client.CallToolAsync("workspace_open", Args(("path", path)), cancellationToken: Ct), "NOT_ALLOWED_FOR_CLIENT");
-            Assert.Equal(SessionPolicy.FolderReadRefused, message);
+            await AssertRefusedAsync(() => remote.Client.CallToolAsync("workspace_open", Args(("path", path)), cancellationToken: Ct));
         }
     }
 
@@ -107,7 +113,6 @@ public sealed class RemoteFolderTests : IDisposable
         Assert.Equal("reports", Assert.Single(folders.GetProperty("folders").EnumerateArray()).GetProperty("name").GetString());
         Success(await remote.Client.CallToolAsync("list_shared_files", Args(("path", "reports")), cancellationToken: Ct));
         Success(await remote.Client.CallToolAsync("workspace_import", Args(("path", "reports/sales.csv"), ("table", "sales")), cancellationToken: Ct));
-        Success(await remote.Client.CallToolAsync("workspace_open", Args(("path", "reports/old.duckdb")), cancellationToken: Ct));
     }
 
     [Fact]
@@ -122,7 +127,21 @@ public sealed class RemoteFolderTests : IDisposable
         Assert.Equal(SessionPolicy.FolderReadRefused, Error(await remote.Client.CallToolAsync("list_shared_folders", cancellationToken: Ct), "NOT_ALLOWED_FOR_CLIENT"));
         Error(await remote.Client.CallToolAsync("list_shared_files", Args(("path", "reports")), cancellationToken: Ct), "NOT_ALLOWED_FOR_CLIENT");
         Error(await remote.Client.CallToolAsync("workspace_import", Args(("path", "reports/sales.csv"), ("table", "sales")), cancellationToken: Ct), "NOT_ALLOWED_FOR_CLIENT");
-        Error(await remote.Client.CallToolAsync("workspace_open", Args(("path", "reports/old.duckdb")), cancellationToken: Ct), "NOT_ALLOWED_FOR_CLIENT");
+        await AssertRefusedAsync(() => remote.Client.CallToolAsync("workspace_open", Args(("path", "reports/old.duckdb")), cancellationToken: Ct));
+    }
+
+    /// <summary>A hidden tool is unknown to the client's server, so the call fails as a protocol error or as NOT_ALLOWED_FOR_CLIENT.</summary>
+    private static async Task AssertRefusedAsync(Func<ValueTask<ModelContextProtocol.Protocol.CallToolResult>> call)
+    {
+        try
+        {
+            var result = await call();
+            Error(result, "NOT_ALLOWED_FOR_CLIENT");
+        }
+        catch (ModelContextProtocol.McpException)
+        {
+            // Unknown tool: refused before any tool code ran.
+        }
     }
 
     [Fact]

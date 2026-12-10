@@ -156,6 +156,10 @@ internal sealed class RemoteTestServer : IAsyncDisposable
             services.AddSingleton<IClientTokenStore>(tokens);
             services.AddSingleton<ISessionObserver>(observer);
             services.AddSingleton<IOAuthClientStore>(oauthClients);
+
+            // These tests are about the listener, not the client policy (WP 5B has its own):
+            // every remote client may use every profile.
+            services.AddSingleton<IClientPolicyStore>(new AllowEverythingPolicies((profiles ?? [TestProfiles.Sqlite("local")]).Select(p => p.Name).ToList()));
             if (extension is not null)
             {
                 services.AddSingleton<IRemoteAuthExtension>(extension);
@@ -261,4 +265,22 @@ internal sealed class RemoteTestServer : IAsyncDisposable
         await Host.StopAsync(CancellationToken.None);
         await Server.DisposeAsync();
     }
+}
+
+/// <summary>A policy store that lets every remote client use the given profiles and read shared folders.</summary>
+internal sealed class AllowEverythingPolicies(IReadOnlyList<string> profiles) : IClientPolicyStore
+{
+    public event EventHandler? Changed
+    {
+        add { }
+        remove { }
+    }
+
+    public string? Problem => null;
+
+    public ClientPolicy Get(Guid principalId) => new() { AllowedProfiles = profiles, ReadSharedFolders = true, Timeout = null };
+
+    public Task SaveAsync(Guid principalId, ClientPolicy policy, CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+    public Task RemoveAsync(Guid principalId, CancellationToken cancellationToken = default) => Task.CompletedTask;
 }
