@@ -11,6 +11,8 @@
          Core and the bridge (the app ships the bridge next to itself) see one copy. -->
     <DefineConstants>$(DefineConstants);LOCALMCP_BRIDGE</DefineConstants>
     <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- The app icon (build/make-icon.ps1); Native AOT keeps the Win32 resources, icon included. -->
+    <ApplicationIcon>..\..\assets\local-mcp.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="..\LocalMcp.Core\Contracts\WellKnownNames.cs" Link="Shared\WellKnownNames.cs" />

@@ -77,7 +77,25 @@ to `artifacts/` in the repository. The script:
 3. Checks the folder: `LocalMcp.exe`, the bundled runtime, a self-contained
    `LocalMcp.ScriptWorker.exe`, and a native (not managed) bridge.
 4. Runs `vpk pack` (pack id `local-mcp`, main exe `LocalMcp.exe`) into
-   `<OutputDir>\releases`, and checks that a `Setup.exe` came out.
+   `<OutputDir>\releases`, and checks that a `Setup.exe` came out. `--icon
+   assets/local-mcp.ico` gives `Setup.exe` and `Update.exe` the app icon.
+
+### The icon
+
+`assets/local-mcp.ico` (16, 20, 24, 32, 40, 48, 64, 128 and 256 px) is generated from the
+tray icon's drawing (`src/LocalMcp.App/Shell/Tray/AppIcon.cs`, running state) and checked
+in. `LocalMcp.exe` and `local-mcp-bridge.exe` embed it (`<ApplicationIcon>`, kept by the
+Native AOT publish), the Start menu and desktop shortcuts take it from `LocalMcp.exe`, and
+`vpk pack --icon` puts it on `Setup.exe`. After changing the drawing, regenerate and commit
+it:
+
+```
+./build/make-icon.ps1
+```
+
+The script runs `AppIconFileTests` with `LOCALMCP_WRITE_ICON=1`, which renders every size
+and writes the file (`tests/LocalMcp.App.Tests/Shell/IcoFile.cs`). Without the variable the
+same tests fail when the checked-in icon no longer matches the drawing.
 
 How the parts find each other in the installed folder:
 
