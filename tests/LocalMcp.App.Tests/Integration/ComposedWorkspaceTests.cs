@@ -32,7 +32,7 @@ public sealed class ComposedWorkspaceTests : IAsyncLifetime
     private static readonly HashSet<string> KnownArguments =
     [
         "profile", "sql", "params", "max_rows", "max_bytes", "timeout_seconds", "schema", "table",
-        "replace", "path", "format", "overwrite", "script", "args", "max_entries", "name",
+        "replace", "path", "format", "overwrite", "script", "args", "max_entries", "name", "sheet",
     ];
 
     private readonly AppPaths _paths = AppPaths.ForTemp();
