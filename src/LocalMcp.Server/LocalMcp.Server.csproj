@@ -14,6 +14,10 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
   <ItemGroup>
+    <!-- The localmcp Python package (WP 10B), written into each run_python run's folder. -->
+    <EmbeddedResource Include="Tools\Python\Bridge\localmcp\*.py" LogicalName="LocalMcp.Python/localmcp/%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
     <InternalsVisibleTo Include="LocalMcp.Server.Tests" />
     <InternalsVisibleTo Include="LocalMcp.E2E.Tests" />
   </ItemGroup>
