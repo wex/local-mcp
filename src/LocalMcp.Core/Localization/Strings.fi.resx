@@ -436,4 +436,8 @@
   <data name="Api.TokenFailed" xml:space="preserve"><value>Rajapinnan '{0}' tunnuspalvelu ei hyväksynyt asiakkaan tunnistetietoja (HTTP {1}: {2}).</value></data>
   <data name="Api.TokenInvalid" xml:space="preserve"><value>Rajapinnan '{0}' tunnuspalvelu ei palauttanut käyttötunnusta.</value></data>
   <data name="Api.TokenTypeUnsupported" xml:space="preserve"><value>Rajapinnan '{0}' tunnuspalvelu palautti tunnuksen, jonka tyyppi on '{1}'; vain bearer-tunnukset ovat tuettuja.</value></data>
+  <data name="Python.TimeoutRange" xml:space="preserve"><value>Aikarajan on oltava 1 sekunnin ja {0} minuutin väliltä.</value></data>
+  <data name="Python.MemoryRange" xml:space="preserve"><value>Muistirajan on oltava 64 MiB:n ja 64 GiB:n väliltä.</value></data>
+  <data name="Python.PackagesMissing" xml:space="preserve"><value>Pakettilista puuttuu.</value></data>
+  <data name="Python.PackagesTooMany" xml:space="preserve"><value>Paketteja voi luetella enintään {0}.</value></data>
 </root>

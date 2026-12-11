@@ -436,4 +436,8 @@
   <data name="Api.TokenFailed" xml:space="preserve"><value>The token endpoint of the API '{0}' refused the client credentials (HTTP {1}: {2}).</value></data>
   <data name="Api.TokenInvalid" xml:space="preserve"><value>The token endpoint of the API '{0}' did not return an access token.</value></data>
   <data name="Api.TokenTypeUnsupported" xml:space="preserve"><value>The token endpoint of the API '{0}' returned a token of type '{1}'; only bearer tokens are supported.</value></data>
+  <data name="Python.TimeoutRange" xml:space="preserve"><value>The time limit must be between 1 second and {0} minutes.</value></data>
+  <data name="Python.MemoryRange" xml:space="preserve"><value>The memory limit must be between 64 MiB and 64 GiB.</value></data>
+  <data name="Python.PackagesMissing" xml:space="preserve"><value>The package list is missing.</value></data>
+  <data name="Python.PackagesTooMany" xml:space="preserve"><value>At most {0} packages can be listed.</value></data>
 </root>

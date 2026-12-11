@@ -1,5 +1,12 @@
 namespace LocalMcp.Core.Contracts;
 
+/// <summary>The language of a saved script (PLAN 7h).</summary>
+public enum ScriptLanguage
+{
+    JavaScript,
+    Python,
+}
+
 /// <summary>A documented argument of a saved script; <c>args[i]</c> in the script is parameter i.</summary>
 /// <param name="Name">Short name, shown to agents ([A-Za-z0-9_], 1-64 characters).</param>
 /// <param name="Description">What to pass, shown to agents.</param>
@@ -20,7 +27,13 @@ public sealed record SavedScript
     /// <summary>What the script does and returns, written for an agent.</summary>
     public string Description { get; init; } = string.Empty;
 
-    /// <summary>JavaScript source, run exactly like <c>run_js</c> (SPEC 9.1).</summary>
+    /// <summary>The script's language (PLAN 7h). Files written before Wave 10 hold JavaScript.</summary>
+    public ScriptLanguage Language { get; init; } = ScriptLanguage.JavaScript;
+
+    /// <summary>
+    /// The source: JavaScript run exactly like <c>run_js</c> (SPEC 9.1), or Python run like
+    /// <c>run_python</c> (SPEC 9.3), with its PEP 723 block.
+    /// </summary>
     public required string Source { get; init; }
 
     /// <summary>The <c>args</c> the script expects, in order.</summary>
@@ -35,6 +48,14 @@ public sealed record SavedScript
 
     /// <summary>When false, the script is hidden from agents.</summary>
     public bool EnabledForAgents { get; init; } = true;
+
+    /// <summary>
+    /// Python only: the user reviewed this exact source (and its packages) and lets it run
+    /// without the per-run approval prompt (PLAN 7h). Changing the source clears it unless
+    /// the user confirms again; never set on import. Writes through <c>localmcp</c> still
+    /// follow write modes (and <see cref="AllowWritesWithoutAsking"/>).
+    /// </summary>
+    public bool RunWithoutAsking { get; init; }
 
     /// <summary>
     /// True for a script that arrived from elsewhere (a project package) and that the user has

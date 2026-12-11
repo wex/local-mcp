@@ -1337,28 +1337,44 @@ only.
 
 ### Work packages
 
-**Step 10-0 (coordinator).** Spike: download and verify uv, `uv python install` into an
-app folder, `uv run --script` with a PEP 723 block (cold and warm cache, offline after
-caching), uv and Python inside a job object at Medium integrity, a Python script talking
-to a named pipe, and the time to the first line of output. Then contracts:
-`ScriptLanguage` and `SavedScript.Language`/`RunWithoutAsking`; `ApprovalKind.Python`,
-`ApprovalDecision.AllowForSession` and `ApprovalRequest.OffersSessionApproval`;
-`PythonSettings` and `IPythonSettings`; `IPythonRuntime` (state, install, repair, clear
-cache, run with a host); fakes.
+**Step 10-0 (done, coordinator).** Spike (2026-12-11):
+- uv 0.13.14 `uv-x86_64-pc-windows-msvc.zip` (16 MB, SHA-256
+  `6590eab7ee7abf178b34ac8213e3b9ecff61c79c04a4f84cc381481cd0269113`); `uv.exe` is
+  Authenticode-signed by "OpenAI OpCo, LLC", so the app checks the signer as well as the
+  hash. `uv python install 3.14` put CPython 3.14.10 (60 MB) into `UV_PYTHON_INSTALL_DIR`
+  in about 1 s. Pin: CPython 3.14 (wheels for device libraries are most complete there).
+- `uv run --no-project --no-config --python 3.14 --script main.py` with a PEP 723 block
+  (`pyserial`): 0.5 s with the first install, 0.2-0.4 s warm, 0.18 s with `UV_OFFLINE`.
+  The file must be UTF-8 **without a BOM**, or uv ignores the block. `UV_NATIVE_TLS` is
+  deprecated: use `UV_SYSTEM_CERTS`. Set `UV_PYTHON_DOWNLOADS=never` when running.
+- Started suspended in a job object (kill on close, memory cap, active-process limit 16,
+  UI restrictions), a run used 4 processes (uv, its launcher, Python) in about 0.2 s;
+  terminating the job killed all of them. A Python script reached a named pipe (current
+  user only) with a per-run token, length-prefixed JSON both ways, non-ASCII intact; no
+  app environment variable leaked into the run.
+
+Contracts: `ScriptLanguage`, `SavedScript.Language` and `RunWithoutAsking`;
+`ApprovalKind.Python`, `ApprovalDecision.AllowForSession` and
+`ApprovalRequest.OffersSessionApproval`; `IScriptHost.ImportRunFileAsync` (a default that
+refuses); `Contracts/Python.cs`: `PythonSettings` (with `Check()` in English and Finnish)
+and `IPythonSettings`, `IPythonRuntime` (status, install, repair, clear cache, `Inspect`,
+`RunAsync` with an `IScriptHost`), `IPythonHostBridge` and `IPythonHostBridgeFactory`.
+Fakes in `tests/LocalMcp.Testing/Wave10Fakes.cs`: `InMemoryPythonSettings`,
+`FakePythonRuntime`.
 
 Phase 1, in parallel:
 
 | WP | Name | Owned paths |
 | --- | --- | --- |
 | 10A | Python runtime | `Core/Python/` (settings store, uv download and hash check, managed Python, run folders, PEP 723 parser, allow-list, process launch in a job object), tests under `Core.Tests/Python/` |
-| 10B | Host bridge | the `localmcp` module (embedded resource) and the per-run pipe server mapping to `IScriptHost` (`Server/Tools/Python/Bridge/`), tests under `Server.Tests/Tools/Python/` |
+| 10B | Host bridge | the `localmcp` module (embedded resource) and `IPythonHostBridgeFactory`, the per-run pipe server mapping to `IScriptHost` (`Server/Tools/Python/Bridge/`), tests under `Server.Tests/Tools/Python/` |
 | 10C | App | Scripts page Python section, language and "run without asking" in the editor and review, the Python approval prompt with "Allow for this session", activity display; tests under the matching `App.Tests` folders |
 
 Phase 2, after phase 1:
 
 | WP | Name | Owned paths |
 | --- | --- | --- |
-| 10D | Tools and library | `run_python`, `run_saved_script` for Python, `list_saved_scripts` language (`Server/Tools/Python/`, `Server/Tools/Library/`), the session approval cache (`Server/Approval/`), never for remote clients (`Server/Policy/`), server instructions, Python scripts in the library store and packages (`Core/Scripts/`, `Core/Packages/`), tests under these |
+| 10D | Tools and library | `run_python`, `run_saved_script` for Python, `list_saved_scripts` language (`Server/Tools/Python/` outside `Bridge/`, `Server/Tools/Library/`), `ImportRunFileAsync` in `Server/Tools/Scripting/SessionScriptHost`, the session approval cache (`Server/Approval/`), never for remote clients (`Server/Policy/`), server instructions, Python scripts in the library store and packages (`Core/Scripts/`, `Core/Packages/`), tests under these |
 
 Done when: 10A, install from a local test server with a good and a bad hash, settings,
 PEP 723 parsing and allow-list, a run's environment, limits and kill on pause (with a

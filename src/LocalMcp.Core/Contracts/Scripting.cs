@@ -93,6 +93,15 @@ public interface IScriptHost
     Task<ApiResponse> ApiGraphQlAsync(string api, GraphQlRequest request, CancellationToken cancellationToken) =>
         throw new LocalMcpException(ErrorCode.Usage, ApiCallsNotAvailable);
 
+    /// <summary>
+    /// <c>localmcp.workspace.import_file(table, name)</c> (PLAN 7h): imports a file a Python
+    /// script wrote in its own run folder into a workspace table, like <c>workspace_import</c>
+    /// (unknown origin). <paramref name="fullPath"/> was checked by the bridge to lie in that
+    /// folder.
+    /// </summary>
+    Task<WorkspaceTableInfo> ImportRunFileAsync(string table, string fullPath, FileFormat format, bool replace, ImportOptions options, CancellationToken cancellationToken) =>
+        throw new LocalMcpException(ErrorCode.Usage, "Importing a run's files is not available here.");
+
     /// <summary>What a host without API sources says to <c>api.*</c>.</summary>
     public const string ApiCallsNotAvailable = "API calls (api.get, api.request, api.graphql) are not available here.";
 }

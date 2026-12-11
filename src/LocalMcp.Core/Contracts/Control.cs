@@ -35,7 +35,8 @@ public sealed record ApprovalRequest(
     ClientOrigin Origin = ClientOrigin.Pipe,
     DateTimeOffset? Deadline = null,
     bool RunsOnRetry = false,
-    ApprovalKind Kind = ApprovalKind.Sql);
+    ApprovalKind Kind = ApprovalKind.Sql,
+    bool OffersSessionApproval = false);
 
 /// <summary>What an <see cref="ApprovalRequest"/> asks about.</summary>
 public enum ApprovalKind
@@ -48,12 +49,27 @@ public enum ApprovalKind
 
     /// <summary>A GraphQL mutation to an API source.</summary>
     GraphQl,
+
+    /// <summary>
+    /// A Python run (PLAN 7h): <see cref="ApprovalRequest.Statement"/> is the whole source and
+    /// <see cref="ApprovalRequest.ParametersJson"/> an object
+    /// <c>{"packages": [...], "python": "3.14", "args": [...]}</c>; <see cref="ApprovalRequest.Profile"/>
+    /// is empty. The prompt warns that the code runs without a sandbox as the user.
+    /// </summary>
+    Python,
 }
 
 public enum ApprovalDecision
 {
     Allow,
     Deny,
+
+    /// <summary>
+    /// Allow, and let the same request run again without asking until the MCP session ends
+    /// (PLAN 7h). Offered only when <see cref="ApprovalRequest.OffersSessionApproval"/>; for
+    /// any other request it counts as <see cref="Allow"/>.
+    /// </summary>
+    AllowForSession,
 }
 
 /// <summary>
