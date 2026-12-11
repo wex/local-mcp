@@ -197,7 +197,7 @@ public sealed class PackageSecurityTests
     {
         await using var fx = new PackageFixture();
         var path = fx.File("new.lmcp");
-        WriteRaw(path, ("manifest.json", Utf8(Manifest(version: 2))), ("scripts.json", ScriptsJson("hello")), ("future.bin", [1, 2, 3]));
+        WriteRaw(path, ("manifest.json", Utf8(Manifest(version: ProjectPackageFormat.Version + 1))), ("scripts.json", ScriptsJson("hello")), ("future.bin", [1, 2, 3]));
 
         Assert.Contains("newer version of local-mcp", await RefusedAsync(fx, path), StringComparison.Ordinal);
     }

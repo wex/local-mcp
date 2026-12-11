@@ -3,7 +3,7 @@
 This plan turns [SPEC.md](SPEC.md) into work packages that several agents can
 build at the same time. Section numbers such as "SPEC 7.2" refer to that file.
 
-Status: Waves 0-9 done; v0.7.0 released (signed with a self-signed certificate). Planned: Wave 10, Python scripts with access to the machine (section 7h). Wave 7
+Status: Waves 0-10 done; v0.7.0 released (signed with a self-signed certificate). Wave 10 (Python, section 7h) done, not released yet. Wave 7
 (section 7e): remote clients can write with a short approval window and an identical
 retry, OAuth lockout and redirect hosts are settings, imported scripts need review, and
 Core's user-facing text is in Finnish. Open hand checks: 5E (real Claude.ai and ChatGPT
@@ -1224,7 +1224,7 @@ result.
   recognises it; Core's Finnish texts use the APIs page's terms (todennus, tunnuksen
   osoite, käyttötunnus); the glossary has the API terms.
 
-## 7h. Wave 10: Python scripts with access to the machine (planned)
+## 7h. Wave 10: Python scripts with access to the machine (done)
 
 The user asked on 2026-12-11 for a second script language that can reach the operating
 system when needed, so that sensors and other devices (serial ports, USB/HID, Bluetooth
@@ -1387,6 +1387,35 @@ sessions never see the tools, a script reading a simulated device (a loopback TC
 or serial-over-TCP simulator) into the workspace. Integration 10: merge, SPEC 7.1, 7.2,
 7.3, 9.3 (rewritten), 9.5, 9.6 and 12, glossary, release. Then by hand: a real USB serial
 or BLE sensor.
+
+### Outcome
+
+All four packages were merged; SPEC 5, 7.1-7.4, 9.3 (rewritten), 9.5, 9.6 and 12 describe
+the result.
+
+- **10A**: settings and the PEP 723 parser in `Core/Python/`, the runtime in
+  `Scripting/Python/` (the suspended start and job code moved to a shared
+  `Worker/SuspendedProcess.cs`; the JS worker keeps its one-process job). The script is
+  `main-<id>.py` so uv's per-script environment can be removed after each run; uv is
+  installed with `--no-bin --no-registry`. Real runs (opt-in, `LOCALMCP_PYTHON_TESTS=1`):
+  install 3-4 s, a first run with a new package 0.33 s, warm 0.16 s.
+- **10B**: the `localmcp` package and the per-run pipe. The client's identity is checked
+  after its first message, because Python opens the pipe at impersonation level.
+- **10C**: the Python section, editor and review, the three-button prompt (Deny is the
+  default), a Trojan Source warning for direction and zero-width characters (beyond the
+  brief), and the Activity details.
+- **10D**: `run_python`, the session approval cache (SHA-256 over source, packages and
+  Python version; at most 256 per session), saved Python scripts, the store's schema
+  version 2 only when it holds Python, the run-file import. It fixed `WriteGate` and
+  `PendingWriteApprovals` treating `AllowForSession` as Deny. End-to-end (opt-in): a
+  script reading a simulated Modbus TCP device on loopback into the workspace in 0.93 s.
+- Integration: packages with a Python script are written as format version 2 (others
+  stay 1); `ScriptTemplate` carries the language for the preview; STA test threads shut
+  their dispatcher down in `RunOnSta`.
+- Known limits: the time cap counts time spent waiting for approvals inside the script;
+  an open session's tool list does not change when Python is turned on or off (it gets
+  `USAGE` instead); the spike's `uv python install` without `--no-bin --no-registry` left
+  a shim and a registry key on the development machine, removed by hand.
 
 ## 8. Risks that can change the plan
 

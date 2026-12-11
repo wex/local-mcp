@@ -373,7 +373,7 @@ internal static class PackageReader
             throw Refused(CoreText.Message("Package.ScriptInvalid", Shown(dto.Name), ex.Message), ex);
         }
 
-        return new PackageScript(script, language);
+        return new PackageScript(script with { Language = language }, language);
     }
 
     private static ProfileTemplate ToProfile(ProfileTemplateDto? dto)

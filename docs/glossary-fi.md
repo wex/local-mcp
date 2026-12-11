@@ -176,3 +176,23 @@ messages, server instructions) stays English and is not translated.
 | "Profile or API" | Profiili tai rajapinta | activity page |
 | proxy | välityspalvelin | |
 | URL fragment | ankkuri | `#...` |
+| Python script | Python-skripti | |
+| package (Python, PyPI) | paketti, Python-paketti | not the same as a project package (projektipaketti); context decides |
+| allowed packages / allow-list | sallitut paketit / sallittujen pakettien luettelo | |
+| runtime | ajoympäristö | Python's uv and CPython |
+| package cache | pakettien välimuisti | |
+| Install / Repair / Clear cache | Asenna / Korjaa / Tyhjennä välimuisti | |
+| Not installed / Installing / Ready / Failed | Ei asennettu / Asennetaan / Valmis / Epäonnistui | |
+| no sandbox / as you | ei hiekkalaatikkoa / sinun oikeuksillasi | Python warning |
+| device / serial port / sensor | laite / sarjaportti / anturi | |
+| standard library | standardikirjasto | |
+| language (of a script) | kieli | |
+| run without asking | aja kysymättä; "Ajetaan kysymättä" in lists | saved Python scripts |
+| Allow once / Allow for this session | Hyväksy kerran / Hyväksy tämän istunnon ajan | approval prompt |
+| allowed once / for the session | hyväksytty kerran / istunnon ajaksi | activity |
+| PEP 723 block | PEP 723 -lohko | |
+| declare (packages) | ilmoittaa | |
+| requires-python specifier | versiomääritys | |
+| requirement (PEP 508) | paketin vaatimus | |
+| pinned (version) | kiinnitetty | |
+| direction / zero-width characters | suunnanvaihtomerkit / nollalevyiset merkit | Trojan Source warning |

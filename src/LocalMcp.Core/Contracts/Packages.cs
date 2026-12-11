@@ -13,8 +13,15 @@ public static class ProjectPackageFormat
     /// <summary>The <c>format</c> value of every manifest.</summary>
     public const string FormatName = "local-mcp-package";
 
-    /// <summary>The format version this app writes and reads; a newer one is refused.</summary>
-    public const int Version = 1;
+    /// <summary>The newest format version this app reads; a newer one is refused.</summary>
+    public const int Version = 2;
+
+    /// <summary>
+    /// The version written for a package without Python scripts, so older apps still read
+    /// it. A package with a Python script is written as <see cref="Version"/> (2): an app from
+    /// before Wave 10 would otherwise import it as JavaScript.
+    /// </summary>
+    public const int VersionWithoutPython = 1;
 
     public const string ManifestEntry = "manifest.json";
 
@@ -109,7 +116,11 @@ public sealed record ProfileTemplate(
     IReadOnlyDictionary<string, string> Options);
 
 /// <summary>A saved script as it travels: no id, approval or enabled state.</summary>
-public sealed record ScriptTemplate(string Name, string Description, string Source, IReadOnlyList<ScriptParameter> Parameters);
+public sealed record ScriptTemplate(string Name, string Description, string Source, IReadOnlyList<ScriptParameter> Parameters)
+{
+    /// <summary>The script's language (PLAN 7h); packages written before Wave 10 hold JavaScript.</summary>
+    public ScriptLanguage Language { get; init; } = ScriptLanguage.JavaScript;
+}
 
 /// <summary>A table of a package, as the preview shows it.</summary>
 /// <param name="RowCount">Counted in the file itself.</param>

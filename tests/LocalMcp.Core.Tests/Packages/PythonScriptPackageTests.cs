@@ -40,10 +40,15 @@ public sealed class PythonScriptPackageTests
         Assert.False(scripts["js-report"].TryGetProperty("language", out _));
         Assert.Equal(["name", "description", "language", "source", "parameters"], scripts["read-sensor"].EnumerateObject().Select(p => p.Name));
 
+        // Version 2, so an app from before Wave 10 refuses it instead of importing JavaScript.
+        Assert.Equal(ProjectPackageFormat.Version, ReadEntry(path, "manifest.json").GetProperty("formatVersion").GetInt32());
+
         await using var recipient = new PackageFixture();
         var preview = await recipient.Service.OpenAsync(path, Ct);
         Assert.Equal(["js-report", "read-sensor"], preview.Scripts.Select(s => s.Script.Name).Order(StringComparer.Ordinal));
         Assert.Equal(Source, preview.Scripts.Single(s => s.Script.Name == "read-sensor").Script.Source);
+        Assert.Equal(ScriptLanguage.Python, preview.Scripts.Single(s => s.Script.Name == "read-sensor").Script.Language);
+        Assert.Equal(ScriptLanguage.JavaScript, preview.Scripts.Single(s => s.Script.Name == "js-report").Script.Language);
 
         await recipient.Service.ImportAsync(preview.Id, new PackageImportRequest { Scripts = new Dictionary<string, string> { ["read-sensor"] = "sensor", ["js-report"] = "report" } }, Ct);
 
@@ -55,6 +60,18 @@ public sealed class PythonScriptPackageTests
         Assert.False(imported.RunWithoutAsking);
         Assert.False(imported.AllowWritesWithoutAsking);
         Assert.Equal(ScriptLanguage.JavaScript, (await recipient.Scripts.FindAsync("report", Ct))!.Language);
+    }
+
+    [Fact]
+    public async Task A_package_without_Python_is_still_written_as_version_1()
+    {
+        await using var fx = new PackageFixture();
+        await fx.Scripts.SaveAsync(new SavedScript { Name = "js-report", Source = "output(1)" }, Ct);
+        var path = fx.File("js.lmcp");
+
+        await fx.Service.ExportAsync(new PackageExportRequest { Scripts = ["js-report"] }, path, Ct);
+
+        Assert.Equal(ProjectPackageFormat.VersionWithoutPython, ReadEntry(path, "manifest.json").GetProperty("formatVersion").GetInt32());
     }
 
     [Fact]

@@ -234,7 +234,8 @@ Tool names are stable; an agent sees nothing else.
 | `workspace_import` | Load a CSV, Parquet, Excel, JSON or NDJSON file from a shared folder into a workspace table | Yes (source) |
 | `workspace_export` | Write a workspace query result to a file in a shared folder | Writes a file |
 | `run_js` | Run a JavaScript script (section 9.1) | Depends |
-| `list_saved_scripts` | Scripts the user saved: name, description, parameters (section 9.5) | Yes |
+| `run_python` | Run a Python script on the user's machine, without a sandbox, after the user approves it (section 9.3); local clients only, while Python is on and ready | No |
+| `list_saved_scripts` | Scripts the user saved: name, language, description, parameters, whether it runs without asking (section 9.5) | Yes |
 | `run_saved_script` | Run a saved script by name with arguments (section 9.5) | Depends |
 | `workspace_save` | Write the session workspace's tables to a saved workspace or a `.duckdb` file in a shared folder | Writes (destructive with overwrite) |
 | `workspace_open` | Copy the tables of a saved workspace or `.duckdb` file into the session workspace | Yes (source) |
@@ -369,6 +370,10 @@ could not offer. Two limits remain and are accepted:
 - Data read from a database enters the model's context and may contain text written
   to steer the agent. Write tools and file export are what such text could abuse,
   which is why both are gated by the user (7.2, 8.3).
+- Python (9.3) runs without a sandbox, as the user. Data from a database or an API may
+  steer an agent into writing harmful code; what stops it is that Python is off until the
+  user turns it on, that every new piece of code is shown to the user in full before it
+  runs, and that cloud clients can never run it.
 
 ### 7.2 Read-only by default, writes by approval
 
@@ -400,6 +405,11 @@ Each profile has a write mode, set by the user:
   clients. Remote clients follow 7.4.
 - Approval is per call. "Allow for this session" is not part of the baseline.
 - Limits apply to writes as well.
+- A Python run (9.3) asks with the whole source, its packages, the Python version and
+  the arguments: Allow once, Allow for this session, or Deny (two minutes). "For this
+  session" covers the same source, packages and Python version until the MCP session
+  ends. A saved Python script the user marked "run without asking" does not ask; its
+  writes still follow write modes.
 - An API source (8.4) has a write mode like a profile's. Writes are HTTP requests other
   than GET, HEAD and POST on its read POST paths, and GraphQL mutations. The prompt
   shows the API, the method and full URL (secrets redacted), the agent's own headers and
@@ -417,7 +427,10 @@ path, script name) including the limit arguments a call asked for (`max_rows`,
 `max_bytes`, `timeout_seconds`), row count, duration and outcome. Result data is
 not stored. Each entry records how the session arrived (pipe, local HTTP or remote), and
 the Activity page filters by it. API calls record the API, the method and URL or the GraphQL
-document, the body or variables and the HTTP status, never the response.
+document, the body or variables and the HTTP status, never the response. Python runs
+record the source, the arguments, the packages, the Python version, the exit code and how
+the run was approved (once, for the session, saved script); their host calls are
+`run_python/query`, `run_python/import_file` and so on.
 `APPROVAL_PENDING` is recorded like any refused call,
 and a remote write the user approved is noted as approved by the user. Entries are kept for 30 days by default. The log is the
 user's view of what agents did; it is not exposed as an MCP tool.
@@ -468,6 +481,8 @@ tools a widened policy adds appear in the client's next MCP session.
 - **Saved scripts** that name a profile the client may not see are not listed and cannot
   be run.
 - **New tools** are not offered to remote clients until a rule says they may be.
+- **Python:** never. Remote clients get neither `run_python` nor saved Python scripts,
+  whatever their policy says.
 - **Policy file:** `client-policies.json`. If it cannot be used, remote clients get
   nothing and the file is left unchanged; the Clients page says so.
 - **Data leaves the machine:** the Clients page and the consent dialog say that results
@@ -750,6 +765,11 @@ arguments instead of sending new code each time.
 - Agents cannot create or change saved scripts.
 - An approval prompt for a saved script's write names the script
   (`run_saved_script: <name>`).
+- Saved scripts have a language, JavaScript or Python. Python scripts are listed and run
+  only where `run_python` could run (local clients, Python on and ready); their source
+  must have a valid PEP 723 block when saved. A reviewed Python script may be marked "run
+  without asking"; the mark is cleared when the source or its packages change unless the
+  user confirms again, and it is never set on import.
 - A script imported from a project package (9.6) needs review: agents never see it, and
   it can be enabled only from the review view on the Scripts page, which shows its
   source, the profiles it names (best-effort) and whether it writes. "Approve and enable"
@@ -770,16 +790,72 @@ export dialog says that the data inside leaves the computer with the file.
   duplicate names; the manifest and its version are checked; unknown entries are
   ignored; nothing is run. The DuckDB file is read like a shared-folder file.
 - The user sees a preview and imports only what they tick. Tables become a new saved
-  workspace (written by the app, of unknown origin). Scripts arrive disabled for agents,
+  workspace (written by the app, of unknown origin). Scripts (with their language) arrive disabled for agents,
   without pre-approval and marked for review (9.5). Profiles arrive disabled for agents, with write mode Never and no
   secret. Name conflicts need new names; nothing is replaced.
+- A package with a Python script is written as format version 2 and others as version 1,
+  so an app from before Python refuses the first kind instead of importing Python as
+  JavaScript.
 
-### 9.3 Python (later phase)
+### 9.3 Python
 
-Not in the baseline. If the workspace leaves a real gap, Python is added as an
-option the user turns on in the app: scripts run through `uv` as a subprocess, are
-**not sandboxed**, and reach the databases only by calling back into the app with a
-token that is valid for that run.
+Python is the second script language (PLAN 7h), for what SQL and the sandboxed
+JavaScript cannot do: devices and sensors (serial ports, USB/HID, Bluetooth LE, Modbus,
+OPC UA, MQTT), Windows APIs and Python's libraries. It runs **without a sandbox**, as the
+user, and can read and change the user's files and use the network and devices.
+
+- **Off by default.** The Scripts page's Python section turns it on after a warning,
+  shows the runtime's state and has the limits (time, default 60 s, up to 30 min;
+  memory, default 1 GiB) and an optional list of allowed packages. Turning it off hides
+  `run_python` from new sessions, fails it in open ones, and stops running scripts.
+- **Local clients only.** Remote clients never run Python (7.4).
+- **Runtime:** the app downloads a pinned uv release, checks its SHA-256 and its
+  Authenticode signer, and lets uv install a pinned, uv-managed CPython (3.14) into
+  app-owned folders (`python\` under the data folder), with no shims on the user's path
+  and no registry entries. Nothing for the user to install. Packages come from PyPI only,
+  through the system certificate store and proxy, and are cached by uv.
+- **Scripts** declare packages in a PEP 723 block (`dependencies`, `requires-python`).
+  The app parses it before asking and refuses anything else in it (such as `[tool.uv]`,
+  which could change the index) and direct references (URLs, paths); a non-empty allow-
+  list refuses other packages.
+- **Runs:** each run gets a fresh folder (`python\runs\<id>`, also its TEMP), deleted
+  afterwards. The script is written as `main-<id>.py` (UTF-8 without a BOM: uv ignores the
+  block after a BOM) and run with `uv run --no-project --no-config --no-sources
+  --managed-python --python 3.14 --script`, started suspended in a job object (memory
+  cap, time cap, at most 32 processes, no UI access; killed with the app, on pause or
+  when Python is turned off), at Medium integrity even when the app is elevated, with
+  stdin at end of file, stdout and stderr captured together as the console (start and end
+  kept within the cap), and an environment built from scratch (the Windows basics, uv's
+  app-owned folders, `UV_NO_CONFIG`, `UV_PYTHON_DOWNLOADS=never`, PyPI as the only index,
+  the system certificates and proxy, `PYTHONNOUSERSITE`, `PYTHONSAFEPATH`, `PYTHONUTF8`,
+  `PYTHONUNBUFFERED`, and the bridge's pipe, token and module path). uv's per-run
+  environment is removed from its cache afterwards. The time cap is wall-clock time from
+  the start, so waiting for a write approval inside the script counts too (unlike
+  `run_js`). A non-zero exit is `SCRIPT_ERROR` with the console in `details`.
+- **Host API:** the `localmcp` package (standard library only) talks to the app over a
+  named pipe made for the run: owned by and open to the user only, NETWORK denied, one
+  instance and one connection, a random name and a 32-byte token that must come first
+  (the client's identity is checked after its first message, because Python opens the
+  pipe at impersonation level). It closes for good when the run ends or a client is
+  refused, and subprocesses cannot connect. Calls go to the same host as `run_js`, so
+  profiles, write modes and approval, API sources, the workspace and the activity log
+  apply unchanged:
+
+| Name | Purpose |
+| --- | --- |
+| `localmcp.args`, `localmcp.output(value)` | The call's arguments; the result (JSON, last call wins, the `run_js` size cap) |
+| `localmcp.open(profile)` | `.query(sql, params)`, `.exec(sql, params)`, `.tables(schema)`, `.describe(table)` |
+| `localmcp.workspace.query(sql, params)` | Query the session's workspace |
+| `localmcp.workspace.import_file(table, name, replace=False, sheet=None)` | Import a CSV, Parquet, JSON, NDJSON or xlsx file the script wrote in its run folder (unknown origin); `..`, other folders, device paths and links are refused |
+| `localmcp.api.get / request / graphql` | API calls (8.4), returning `{status, headers, content_type, json, text, truncated}` |
+
+  Query results are lists of row dicts with `columns` and `truncated`. Parameters may be
+  None, bool, 64-bit int, finite float, str, Decimal (exact), datetime/date/time (ISO
+  8601), bytes (base64) or UUID. A failed call raises `localmcp.HostError` with `code`.
+  One message is at most 64 MiB; use `import_file` for bulk data. Calls are serialised,
+  so threads may share the connection.
+- **Tool list:** `run_python` appears in sessions that start while Python is on and
+  ready; an open session keeps its tool list and gets `USAGE` if Python was turned off.
 
 ### 9.4 Alternatives considered
 
@@ -857,7 +933,7 @@ token that is valid for that run.
 - Per-client permissions for local clients.
 - More databases (SQL Server, Oracle, ClickHouse). SQL Server has no read-only
   transaction, so its read-only story needs its own design.
-- Python (9.3).
+- Another package index or a private mirror for Python; Excel export.
 - OAuth sign-in to a user's own SaaS account (authorization code) for API sources; YAML
   OpenAPI documents; API source templates in project packages.
 - ARM64 builds.

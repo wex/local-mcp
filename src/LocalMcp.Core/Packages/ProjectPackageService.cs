@@ -140,7 +140,7 @@ internal sealed class ProjectPackageService : IProjectPackageService
                     var manifest = new ManifestDto
                     {
                         Format = ProjectPackageFormat.FormatName,
-                        FormatVersion = ProjectPackageFormat.Version,
+                        FormatVersion = scripts.Any(s => s.Language == ScriptLanguage.Python) ? ProjectPackageFormat.Version : ProjectPackageFormat.VersionWithoutPython,
                         AppVersion = AppVersion,
                         CreatedAt = _time.GetUtcNow(),
                         CreatedBy = request.CreatedBy,
