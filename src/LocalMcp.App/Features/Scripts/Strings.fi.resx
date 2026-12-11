@@ -13,7 +13,7 @@
   <data name="WritesWithoutAskingTip" xml:space="preserve"><value>Tämän skriptin conn.exec-kutsut ohittavat hyväksyntäkyselyn profiileissa, joiden kirjoitustila on Kysy.</value></data>
   <data name="DisabledForAgents" xml:space="preserve"><value>Ei agenttien käytössä</value></data>
   <data name="NoScripts" xml:space="preserve"><value>Skriptejä ei ole vielä tallennettu.</value></data>
-  <data name="SelectOrAdd" xml:space="preserve"><value>Valitse skripti tai napsauta 'Lisää skripti'. Voit myös tallentaa run_js-kutsun skriptiksi toimintalokista.</value></data>
+  <data name="SelectOrAdd" xml:space="preserve"><value>Valitse skripti tai napsauta 'Lisää skripti'. Voit myös tallentaa run_js- tai run_python-kutsun skriptiksi toimintalokista.</value></data>
   <data name="Updated" xml:space="preserve"><value>Muokattu {0:g}</value></data>
   <data name="HeadingNew" xml:space="preserve"><value>Uusi skripti</value></data>
   <data name="HeadingEdit" xml:space="preserve"><value>Muokkaa skriptiä</value></data>
@@ -66,4 +66,75 @@
   <data name="ReviewEdit" xml:space="preserve"><value>Muokkaa</value></data>
   <data name="ApprovedNotice" xml:space="preserve"><value>Hyväksytty ja otettu agenttien käyttöön. Sen kirjoitukset vaativat edelleen hyväksynnän.</value></data>
   <data name="EditUnreviewedNotice" xml:space="preserve"><value>Tämä skripti tuli projektipaketista eikä sitä ole tarkistettu. Tallentaminen lasketaan tarkistukseksi: lue lähdekoodi ensin.</value></data>
+  <data name="PythonHeading" xml:space="preserve"><value>Python</value></data>
+  <data name="PythonIntro" xml:space="preserve"><value>Python-skriptit pääsevät tarvittaessa käsiksi tähän tietokoneeseen: tiedostoihin, verkkoon ja laitteisiin, kuten sarjaportteihin ja antureihin. Sovellus asentaa oman uv:n ja Pythonin; sinun ei tarvitse asentaa mitään.</value></data>
+  <data name="PythonEntryTip" xml:space="preserve"><value>Ota Python-skriptit käyttöön tai pois käytöstä, asenna Python ja aseta sen rajat</value></data>
+  <data name="PythonUnavailable" xml:space="preserve"><value>Python ei ole käytettävissä: Python-ajoympäristö ei kuulu tähän versioon.</value></data>
+  <data name="PythonSummaryUnavailable" xml:space="preserve"><value>Ei käytettävissä</value></data>
+  <data name="PythonSummaryOn" xml:space="preserve"><value>Päällä · {0}</value></data>
+  <data name="PythonSummaryOff" xml:space="preserve"><value>Pois päältä</value></data>
+  <data name="PythonEnabled" xml:space="preserve"><value>Salli Python-skriptit</value></data>
+  <data name="PythonWarningHeading" xml:space="preserve"><value>Ei hiekkalaatikkoa</value></data>
+  <data name="PythonWarning" xml:space="preserve"><value>Python toimii ilman hiekkalaatikkoa sinun oikeuksillasi: skripti voi lukea ja muuttaa tiedostojasi sekä käyttää verkkoa ja kaikkia laitteita, joita sinäkin voit käyttää (sarjaportit, USB, Bluetooth). Jokaisesta agentin kirjoittamasta uudesta koodista kysytään ensin sinulta, ja vain tämän tietokoneen asiakkaat voivat ajaa Pythonia: pilviasiakkaat (etäasiakkaat) eivät koskaan.</value></data>
+  <data name="PythonConfirmTitle" xml:space="preserve"><value>Salli Python-skriptit</value></data>
+  <data name="PythonConfirmQuestion" xml:space="preserve"><value>Annetaanko agenttien ajaa Python-skriptejä tällä tietokoneella?</value></data>
+  <data name="PythonSaveFailed" xml:space="preserve"><value>Asetusta ei voitu tallentaa: {0}</value></data>
+  <data name="PythonTurnedOn" xml:space="preserve"><value>Python-skriptit on sallittu. Jokaisesta agentin kirjoittamasta uudesta skriptistä kysytään silti ensin sinulta.</value></data>
+  <data name="PythonTurnedOff" xml:space="preserve"><value>Python-skriptit on poistettu käytöstä. Agentit eivät voi enää ajaa niitä.</value></data>
+  <data name="PythonRuntime" xml:space="preserve"><value>Ajoympäristö</value></data>
+  <data name="PythonRuntimeHint" xml:space="preserve"><value>Sovellus lataa kiinnitetyn uv-version, tarkistaa sen ja antaa uv:n asentaa kiinnitetyn Python-version sovelluksen omiin kansioihin. Paketit tulevat PyPI:stä.</value></data>
+  <data name="PythonStatus" xml:space="preserve"><value>Tila</value></data>
+  <data name="PythonVersionsLabel" xml:space="preserve"><value>Versiot</value></data>
+  <data name="PythonCacheLabel" xml:space="preserve"><value>Pakettien välimuisti</value></data>
+  <data name="PythonStateNotInstalled" xml:space="preserve"><value>Ei asennettu</value></data>
+  <data name="PythonStateInstalling" xml:space="preserve"><value>Asennetaan...</value></data>
+  <data name="PythonStateReady" xml:space="preserve"><value>Valmis</value></data>
+  <data name="PythonStateFailed" xml:space="preserve"><value>Epäonnistui</value></data>
+  <data name="PythonStateUnknown" xml:space="preserve"><value>Tuntematon</value></data>
+  <data name="PythonVersions" xml:space="preserve"><value>uv {0} · Python {1}</value></data>
+  <data name="PythonCacheUnknown" xml:space="preserve"><value>Tuntematon</value></data>
+  <data name="PythonInstall" xml:space="preserve"><value>Asenna</value></data>
+  <data name="PythonRepair" xml:space="preserve"><value>Korjaa</value></data>
+  <data name="PythonClearCache" xml:space="preserve"><value>Tyhjennä välimuisti</value></data>
+  <data name="PythonInstalling" xml:space="preserve"><value>Ladataan ja asennetaan uv ja Python...</value></data>
+  <data name="PythonRepairing" xml:space="preserve"><value>Asennetaan uv ja Python uudelleen...</value></data>
+  <data name="PythonClearing" xml:space="preserve"><value>Tyhjennetään pakettien välimuistia...</value></data>
+  <data name="PythonInstalled" xml:space="preserve"><value>Python on asennettu ja valmis.</value></data>
+  <data name="PythonRepaired" xml:space="preserve"><value>uv ja Python asennettiin uudelleen.</value></data>
+  <data name="PythonCleared" xml:space="preserve"><value>Pakettien välimuisti tyhjennettiin.</value></data>
+  <data name="PythonLimits" xml:space="preserve"><value>Rajat</value></data>
+  <data name="PythonTimeoutField" xml:space="preserve"><value>Aikaraja (sekuntia)</value></data>
+  <data name="PythonTimeoutHint" xml:space="preserve"><value>1–{0} sekuntia ({1} minuuttia). Oletus on {2} sekuntia. Hyväksyntäsi odottamista ei lasketa mukaan, skriptin pakettien asentaminen lasketaan.</value></data>
+  <data name="PythonMemoryField" xml:space="preserve"><value>Muistiraja (MiB)</value></data>
+  <data name="PythonMemoryHint" xml:space="preserve"><value>{0}–{1}. Oletus on {2}. Raja koskee uv:tä, Pythonia ja kaikkea, mitä ne käynnistävät.</value></data>
+  <data name="PythonAllowedPackages" xml:space="preserve"><value>Sallitut paketit</value></data>
+  <data name="PythonAllowedPackagesHint" xml:space="preserve"><value>Yksi PyPI-paketin nimi riviä kohden. Tyhjä: skripti voi käyttää mitä tahansa pakettia (hyväksyntäkysely näyttää ne). Muuten skripti, joka käyttää muuta pakettia, torjutaan.</value></data>
+  <data name="PythonRestoreDefaults" xml:space="preserve"><value>Palauta oletukset</value></data>
+  <data name="PythonDefaultsFilled" xml:space="preserve"><value>Oletusrajat on täytetty. Ota ne käyttöön napsauttamalla Tallenna.</value></data>
+  <data name="PythonBadPackage" xml:space="preserve"><value>'{0}' ei ole paketin nimi.</value></data>
+  <data name="PythonNotPositive" xml:space="preserve"><value>{0}: anna nollaa suurempi kokonaisluku.</value></data>
+  <data name="Language" xml:space="preserve"><value>Kieli</value></data>
+  <data name="LanguageHint" xml:space="preserve"><value>Tallennetun skriptin kieltä ei voi vaihtaa.</value></data>
+  <data name="SourceHintPython" xml:space="preserve"><value>Ajetaan kuten run_python: sovelluksen Pythonilla, ilman hiekkalaatikkoa, sinun oikeuksillasi. Ilmoita paketit PEP 723 -lohkossa (# /// script, # dependencies = [...], # ///). localmcp-moduulissa ovat args, output, open(profiili), workspace ja api.</value></data>
+  <data name="Packages" xml:space="preserve"><value>Paketit</value></data>
+  <data name="PackagesHint" xml:space="preserve"><value>Skriptin PEP 723 -lohkosta: pakettien muuttaminen muuttaa lähdekoodia.</value></data>
+  <data name="PackagesUnavailable" xml:space="preserve"><value>Paketteja ei voi lukea: Python ei kuulu tähän versioon.</value></data>
+  <data name="NoPackages" xml:space="preserve"><value>Ei paketteja: vain standardikirjasto.</value></data>
+  <data name="RequiresPython" xml:space="preserve"><value>Vaatii Python-version {0}</value></data>
+  <data name="RunWithoutAsking" xml:space="preserve"><value>Aja kysymättä</value></data>
+  <data name="RunWithoutAskingWarning" xml:space="preserve"><value>Kun tämä on päällä, agentit voivat ajaa tämän Python-skriptin ilman hyväksyntäkyselyä: hyväksyt juuri tämän lähdekoodin ja sen paketit tallentamalla sen. Skripti toimii silti ilman hiekkalaatikkoa sinun oikeuksillasi ja pääsee tiedostoihisi, verkkoon ja laitteisiin; sen localmcp-kirjoitukset noudattavat edelleen profiilien kirjoitustiloja. Jos lähdekoodi muuttuu myöhemmin, sinulta kysytään tätä uudelleen.</value></data>
+  <data name="SourceChangedSinceRunApproval" xml:space="preserve"><value>Lähdekoodi on muuttunut sen jälkeen, kun 'Aja kysymättä' otettiin käyttöön. Tallennettaessa sinua pyydetään vahvistamaan asetus uudelle lähdekoodille; muuten se poistetaan käytöstä.</value></data>
+  <data name="ConfirmRunQuestion" xml:space="preserve"><value>Lähdekoodi muuttui sen jälkeen, kun 'Aja kysymättä' otettiin käyttöön. Saavatko agentit edelleen ajaa tämän Python-skriptin ilman hyväksyntäkyselyä myös uudella lähdekoodilla?</value></data>
+  <data name="ConfirmRunYes" xml:space="preserve"><value>Kyllä: asetus säilyy tallennettavalle lähdekoodille.</value></data>
+  <data name="ConfirmRunNo" xml:space="preserve"><value>Ei: skripti tallennetaan asetus pois päältä, joten jokaisesta ajosta kysytään ensin sinulta.</value></data>
+  <data name="RunTurnedOff" xml:space="preserve"><value>'Aja kysymättä' poistettiin käytöstä, koska lähdekoodi muuttui.</value></data>
+  <data name="SavedRunTurnedOff" xml:space="preserve"><value>Tallennettu. 'Aja kysymättä' poistettiin käytöstä, koska lähdekoodi muuttui: jokaisesta ajosta kysytään taas ensin sinulta.</value></data>
+  <data name="RunsWithoutAsking" xml:space="preserve"><value>Ajetaan kysymättä</value></data>
+  <data name="RunsWithoutAskingTip" xml:space="preserve"><value>Agentit voivat ajaa tämän Python-skriptin ilman hyväksyntäkyselyä.</value></data>
+  <data name="DraftNoticePython" xml:space="preserve"><value>Esitäytetty toimintalokin run_python-kutsusta. Tarkista lähdekoodi ja sen paketit, anna skriptille nimi ja kuvaa se ja sen parametrit agenteille.</value></data>
+  <data name="ReviewPythonWarning" xml:space="preserve"><value>Tämä on Python-skripti. Hyväksyminen antaa agenttien pyytää sen ajamista; jokaisesta ajosta kysytään silti ensin sinulta. Python toimii ilman hiekkalaatikkoa sinun oikeuksillasi: lue lähdekoodi ja sen paketit ennen hyväksymistä.</value></data>
+  <data name="ReviewPackagesHint" xml:space="preserve"><value>Paketit, jotka sen PEP 723 -lohko ilmoittaa. uv lataa ne PyPI:stä, kun skripti ajetaan ensimmäisen kerran.</value></data>
+  <data name="ReviewProfilesHintPython" xml:space="preserve"><value>Suuntaa antava luettelo nimistä, jotka on kirjoitettu tekstinä localmcp.open(...)-kutsuihin. Luettelo ei ole täydellinen: varmista lukemalla lähdekoodi.</value></data>
+  <data name="ReviewNoProfilesPython" xml:space="preserve"><value>Yhtään localmcp.open(...)-kutsua, jossa profiilin nimi on kirjoitettu, ei löytynyt.</value></data>
+  <data name="ReviewComputedProfilePython" xml:space="preserve"><value>Skripti kutsuu localmcp.open(...)-funktiota myös nimellä, joka muodostetaan ajon aikana. Tarkista lähdekoodista, mikä profiili se on.</value></data>
 </root>

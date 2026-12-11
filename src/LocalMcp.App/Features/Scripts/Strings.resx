@@ -13,7 +13,7 @@
   <data name="WritesWithoutAskingTip" xml:space="preserve"><value>conn.exec calls of this script skip the approval prompt on profiles in 'ask' mode.</value></data>
   <data name="DisabledForAgents" xml:space="preserve"><value>Disabled for agents</value></data>
   <data name="NoScripts" xml:space="preserve"><value>No scripts saved yet.</value></data>
-  <data name="SelectOrAdd" xml:space="preserve"><value>Select a script, or click 'Add script'. You can also save a run_js call from the Activity page with 'Save as script...'.</value></data>
+  <data name="SelectOrAdd" xml:space="preserve"><value>Select a script, or click 'Add script'. You can also save a run_js or run_python call from the Activity page with 'Save as script...'.</value></data>
   <data name="Updated" xml:space="preserve"><value>Updated {0:g}</value></data>
   <data name="HeadingNew" xml:space="preserve"><value>New script</value></data>
   <data name="HeadingEdit" xml:space="preserve"><value>Edit script</value></data>
@@ -66,4 +66,75 @@
   <data name="ReviewEdit" xml:space="preserve"><value>Edit</value></data>
   <data name="ApprovedNotice" xml:space="preserve"><value>Approved and enabled for agents. Its writes still ask for approval.</value></data>
   <data name="EditUnreviewedNotice" xml:space="preserve"><value>This script came from a project package and has not been reviewed. Saving it counts as review: read the source first.</value></data>
+  <data name="PythonHeading" xml:space="preserve"><value>Python</value></data>
+  <data name="PythonIntro" xml:space="preserve"><value>Python scripts can reach this computer when an agent needs it: files, the network and devices such as serial ports and sensors. The app installs its own uv and Python; you install nothing.</value></data>
+  <data name="PythonEntryTip" xml:space="preserve"><value>Turn Python scripts on or off, install Python and set its limits</value></data>
+  <data name="PythonUnavailable" xml:space="preserve"><value>Python is not available: the Python runtime is not part of this build.</value></data>
+  <data name="PythonSummaryUnavailable" xml:space="preserve"><value>Not available</value></data>
+  <data name="PythonSummaryOn" xml:space="preserve"><value>On · {0}</value></data>
+  <data name="PythonSummaryOff" xml:space="preserve"><value>Off</value></data>
+  <data name="PythonEnabled" xml:space="preserve"><value>Allow Python scripts</value></data>
+  <data name="PythonWarningHeading" xml:space="preserve"><value>No sandbox</value></data>
+  <data name="PythonWarning" xml:space="preserve"><value>Python runs without a sandbox, as you: a script can read and change your files, use the network and any device you can use (serial ports, USB, Bluetooth). Each new piece of code an agent writes asks you first, and only clients on this computer can run Python: cloud (remote) clients never can.</value></data>
+  <data name="PythonConfirmTitle" xml:space="preserve"><value>Allow Python scripts</value></data>
+  <data name="PythonConfirmQuestion" xml:space="preserve"><value>Let agents run Python scripts on this computer?</value></data>
+  <data name="PythonSaveFailed" xml:space="preserve"><value>The setting could not be saved: {0}</value></data>
+  <data name="PythonTurnedOn" xml:space="preserve"><value>Python scripts are allowed. Each new script an agent writes still asks you first.</value></data>
+  <data name="PythonTurnedOff" xml:space="preserve"><value>Python scripts are turned off. Agents can no longer run them.</value></data>
+  <data name="PythonRuntime" xml:space="preserve"><value>Runtime</value></data>
+  <data name="PythonRuntimeHint" xml:space="preserve"><value>The app downloads a pinned uv release, checks it, and lets uv install a pinned Python into the app's own folders. Packages come from PyPI.</value></data>
+  <data name="PythonStatus" xml:space="preserve"><value>Status</value></data>
+  <data name="PythonVersionsLabel" xml:space="preserve"><value>Versions</value></data>
+  <data name="PythonCacheLabel" xml:space="preserve"><value>Package cache</value></data>
+  <data name="PythonStateNotInstalled" xml:space="preserve"><value>Not installed</value></data>
+  <data name="PythonStateInstalling" xml:space="preserve"><value>Installing...</value></data>
+  <data name="PythonStateReady" xml:space="preserve"><value>Ready</value></data>
+  <data name="PythonStateFailed" xml:space="preserve"><value>Failed</value></data>
+  <data name="PythonStateUnknown" xml:space="preserve"><value>Unknown</value></data>
+  <data name="PythonVersions" xml:space="preserve"><value>uv {0} · Python {1}</value></data>
+  <data name="PythonCacheUnknown" xml:space="preserve"><value>Unknown</value></data>
+  <data name="PythonInstall" xml:space="preserve"><value>Install</value></data>
+  <data name="PythonRepair" xml:space="preserve"><value>Repair</value></data>
+  <data name="PythonClearCache" xml:space="preserve"><value>Clear cache</value></data>
+  <data name="PythonInstalling" xml:space="preserve"><value>Downloading and installing uv and Python...</value></data>
+  <data name="PythonRepairing" xml:space="preserve"><value>Installing uv and Python again...</value></data>
+  <data name="PythonClearing" xml:space="preserve"><value>Clearing the package cache...</value></data>
+  <data name="PythonInstalled" xml:space="preserve"><value>Python is installed and ready.</value></data>
+  <data name="PythonRepaired" xml:space="preserve"><value>uv and Python were installed again.</value></data>
+  <data name="PythonCleared" xml:space="preserve"><value>The package cache was cleared.</value></data>
+  <data name="PythonLimits" xml:space="preserve"><value>Limits</value></data>
+  <data name="PythonTimeoutField" xml:space="preserve"><value>Time limit (seconds)</value></data>
+  <data name="PythonTimeoutHint" xml:space="preserve"><value>1 to {0} seconds ({1} minutes). The default is {2} seconds. Waiting for your approval does not count; installing a script's packages does.</value></data>
+  <data name="PythonMemoryField" xml:space="preserve"><value>Memory limit (MiB)</value></data>
+  <data name="PythonMemoryHint" xml:space="preserve"><value>{0} to {1}. The default is {2}. It covers uv, Python and anything they start.</value></data>
+  <data name="PythonAllowedPackages" xml:space="preserve"><value>Allowed packages</value></data>
+  <data name="PythonAllowedPackagesHint" xml:space="preserve"><value>One PyPI package name per line. Empty: a script may use any package (the approval prompt shows them). Otherwise a script that uses another package is refused.</value></data>
+  <data name="PythonRestoreDefaults" xml:space="preserve"><value>Restore defaults</value></data>
+  <data name="PythonDefaultsFilled" xml:space="preserve"><value>The default limits are filled in. Click Save to use them.</value></data>
+  <data name="PythonBadPackage" xml:space="preserve"><value>'{0}' is not a package name.</value></data>
+  <data name="PythonNotPositive" xml:space="preserve"><value>{0}: enter a whole number greater than zero.</value></data>
+  <data name="Language" xml:space="preserve"><value>Language</value></data>
+  <data name="LanguageHint" xml:space="preserve"><value>A saved script keeps its language.</value></data>
+  <data name="SourceHintPython" xml:space="preserve"><value>Runs like run_python: with the app's Python, without a sandbox, as you. Declare packages in a PEP 723 block (# /// script, # dependencies = [...], # ///). The localmcp module has args, output, open(profile), workspace and api.</value></data>
+  <data name="Packages" xml:space="preserve"><value>Packages</value></data>
+  <data name="PackagesHint" xml:space="preserve"><value>From the script's PEP 723 block: changing the packages changes the source.</value></data>
+  <data name="PackagesUnavailable" xml:space="preserve"><value>The packages cannot be read: Python is not part of this build.</value></data>
+  <data name="NoPackages" xml:space="preserve"><value>None: the standard library only.</value></data>
+  <data name="RequiresPython" xml:space="preserve"><value>Requires Python {0}</value></data>
+  <data name="RunWithoutAsking" xml:space="preserve"><value>Run without asking</value></data>
+  <data name="RunWithoutAskingWarning" xml:space="preserve"><value>When this is on, agents can run this Python script without the approval prompt: you approve this exact source and its packages by saving it. It still runs without a sandbox, as you, with access to your files, the network and devices; its writes through localmcp still follow the profiles' write modes. If the source changes later, you are asked to confirm this again.</value></data>
+  <data name="SourceChangedSinceRunApproval" xml:space="preserve"><value>The source changed since 'Run without asking' was turned on. Saving asks you to confirm it for the new source; otherwise it is turned off.</value></data>
+  <data name="ConfirmRunQuestion" xml:space="preserve"><value>The source changed after 'Run without asking' was turned on. Keep letting agents run this Python script without the approval prompt for the new source?</value></data>
+  <data name="ConfirmRunYes" xml:space="preserve"><value>Yes: keep it for the source you are saving.</value></data>
+  <data name="ConfirmRunNo" xml:space="preserve"><value>No: save the script with the setting turned off, so each run asks you first.</value></data>
+  <data name="RunTurnedOff" xml:space="preserve"><value>'Run without asking' was turned off because the source changed.</value></data>
+  <data name="SavedRunTurnedOff" xml:space="preserve"><value>Saved. 'Run without asking' was turned off because the source changed: each run asks you first again.</value></data>
+  <data name="RunsWithoutAsking" xml:space="preserve"><value>Runs without asking</value></data>
+  <data name="RunsWithoutAskingTip" xml:space="preserve"><value>Agents can run this Python script without the approval prompt.</value></data>
+  <data name="DraftNoticePython" xml:space="preserve"><value>Pre-filled from a run_python call in the activity log. Review the source and its packages, give the script a name and describe it and its parameters for agents.</value></data>
+  <data name="ReviewPythonWarning" xml:space="preserve"><value>This is a Python script. Approving it lets agents ask to run it; each run still asks you first. Python runs without a sandbox, as you: read the source and its packages before approving.</value></data>
+  <data name="ReviewPackagesHint" xml:space="preserve"><value>The packages its PEP 723 block declares. uv downloads them from PyPI when the script first runs.</value></data>
+  <data name="ReviewProfilesHintPython" xml:space="preserve"><value>A best-effort list of the names written as text in localmcp.open(...) calls. It is not complete: read the source to be sure.</value></data>
+  <data name="ReviewNoProfilesPython" xml:space="preserve"><value>No localmcp.open(...) call with a written profile name was found.</value></data>
+  <data name="ReviewComputedProfilePython" xml:space="preserve"><value>The script also calls localmcp.open(...) with a name that is built while it runs. Check in the source which profile that is.</value></data>
 </root>
