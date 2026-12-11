@@ -37,16 +37,27 @@ internal sealed class ScriptsFeature : IFeatureModule
             return new TextBlock { Text = UnavailableMessage, TextWrapping = TextWrapping.Wrap };
         }
 
-        var viewModel = CreateViewModel(library, services.GetRequiredService<IConfirmationPrompt>(), drafts);
+        // The Python services (WP 10A) may be missing: the Python section then says so.
+        var viewModel = CreateViewModel(
+            library,
+            services.GetRequiredService<IConfirmationPrompt>(),
+            drafts,
+            services.GetService<IPythonSettings>(),
+            services.GetService<IPythonRuntime>());
         var view = new ScriptsView(viewModel);
         _ = viewModel.LoadAsync();
         return view;
     }
 
     /// <summary>Creates the page's view model and opens a draft handed over by another page.</summary>
-    internal static ScriptsViewModel CreateViewModel(IScriptLibrary library, IConfirmationPrompt confirm, IScriptDraftHandoff? drafts)
+    internal static ScriptsViewModel CreateViewModel(
+        IScriptLibrary library,
+        IConfirmationPrompt confirm,
+        IScriptDraftHandoff? drafts,
+        IPythonSettings? pythonSettings = null,
+        IPythonRuntime? pythonRuntime = null)
     {
-        var viewModel = new ScriptsViewModel(library, confirm);
+        var viewModel = new ScriptsViewModel(library, confirm, pythonSettings, pythonRuntime);
         if (drafts?.TakePending() is { } draft)
         {
             viewModel.StartDraft(draft);

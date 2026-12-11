@@ -3,6 +3,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:l="clr-namespace:LocalMcp.App.Localization"
+        xmlns:local="clr-namespace:LocalMcp.App.Features.Approval"
         Title="{Binding WindowTitle}"
         Width="640" Height="520" MinWidth="440" MinHeight="360"
         Topmost="True" ShowInTaskbar="True" ResizeMode="CanResizeWithGrip">
@@ -24,6 +25,15 @@
             <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
             <Setter Property="Background" Value="{x:Static SystemColors.ControlLightLightBrush}" />
             <Setter Property="Padding" Value="4" />
+        </Style>
+        <!-- A Python run's source and its line numbers: the same font and metrics, so the lines match. -->
+        <Style x:Key="Listing" TargetType="TextBox">
+            <Setter Property="IsReadOnly" Value="True" />
+            <Setter Property="FontFamily" Value="Consolas" />
+            <Setter Property="TextWrapping" Value="NoWrap" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Padding" Value="0" />
         </Style>
     </Window.Resources>
 
@@ -50,6 +60,17 @@
                                Visibility="{Binding RunsOnRetry, Converter={StaticResource BoolToVisibility}}" />
                 </StackPanel>
             </Border>
+            <!-- Python runs without a sandbox (PLAN 7h). -->
+            <Border Background="#FFFDECEA" BorderBrush="#FFE57373" BorderThickness="1" Padding="8" Margin="0,0,0,6"
+                    Visibility="{Binding IsPython, Converter={StaticResource BoolToVisibility}}">
+                <StackPanel>
+                    <TextBlock Text="{l:T Approval.PythonWarningHeading}" FontWeight="Bold" Foreground="Firebrick" />
+                    <TextBlock TextWrapping="Wrap" Text="{x:Static local:ApprovalPromptViewModel.PythonWarning}" />
+                    <TextBlock TextWrapping="Wrap" FontWeight="SemiBold" Foreground="Firebrick" Margin="0,4,0,0"
+                               Text="{l:T Approval.HiddenCharacters}"
+                               Visibility="{Binding HasHiddenCharacters, Converter={StaticResource BoolToVisibility}}" />
+                </StackPanel>
+            </Border>
             <TextBlock Text="{Binding TimeLeft}" FontWeight="SemiBold" Margin="0,0,0,6"
                        Visibility="{Binding HasDeadline, Converter={StaticResource BoolToVisibility}}" />
             <TextBlock TextWrapping="Wrap" Foreground="{x:Static SystemColors.GrayTextBrush}"
@@ -68,9 +89,13 @@
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
-            <TextBlock Grid.Row="0" Style="{StaticResource Key}" Text="{Binding ProfileLabel, Mode=OneTime}" />
-            <TextBlock Grid.Row="0" Grid.Column="1" Style="{StaticResource Value}" Text="{Binding Profile}" />
+            <TextBlock Grid.Row="0" Style="{StaticResource Key}" Text="{Binding ProfileLabel, Mode=OneTime}"
+                       Visibility="{Binding HasProfile, Converter={StaticResource BoolToVisibility}}" />
+            <TextBlock Grid.Row="0" Grid.Column="1" Style="{StaticResource Value}" Text="{Binding Profile}"
+                       Visibility="{Binding HasProfile, Converter={StaticResource BoolToVisibility}}" />
             <TextBlock Grid.Row="1" Style="{StaticResource Key}" Text="{l:T Approval.Client}" />
             <TextBlock Grid.Row="1" Grid.Column="1" Style="{StaticResource Value}" Text="{Binding Client}" />
             <TextBlock Grid.Row="2" Style="{StaticResource Key}" Text="{l:T Approval.Session}" />
@@ -81,13 +106,53 @@
             <TextBlock Grid.Row="4" Grid.Column="1" Style="{StaticResource Value}" Text="{Binding RequestedAt}" FontWeight="Normal" />
             <TextBlock Grid.Row="5" Style="{StaticResource Key}" Text="{l:T Approval.ConnectedThrough}" />
             <TextBlock Grid.Row="5" Grid.Column="1" Style="{StaticResource Value}" Text="{Binding OriginText}" />
+            <!-- A Python run's packages and Python version. -->
+            <TextBlock Grid.Row="6" Style="{StaticResource Key}" Text="{l:T Approval.Packages}"
+                       Visibility="{Binding IsPython, Converter={StaticResource BoolToVisibility}}" />
+            <TextBlock Grid.Row="6" Grid.Column="1" Style="{StaticResource Value}" Text="{Binding PackagesText, Mode=OneTime}"
+                       FontFamily="Consolas" TextWrapping="Wrap" TextTrimming="None"
+                       Visibility="{Binding IsPython, Converter={StaticResource BoolToVisibility}}" />
+            <TextBlock Grid.Row="7" Style="{StaticResource Key}" Text="{l:T Approval.PythonVersion}"
+                       Visibility="{Binding HasPythonVersion, Converter={StaticResource BoolToVisibility}}" />
+            <TextBlock Grid.Row="7" Grid.Column="1" Style="{StaticResource Value}" Text="{Binding PythonVersion, Mode=OneTime}"
+                       Visibility="{Binding HasPythonVersion, Converter={StaticResource BoolToVisibility}}" />
         </Grid>
 
-        <!-- An API request has a heading (request or mutation) above its text; a SQL statement has none. -->
+        <!-- An API request has a heading (request or mutation) above its text, a Python run its source with
+             line numbers; a SQL statement has no heading. -->
         <DockPanel Grid.Row="3">
             <TextBlock DockPanel.Dock="Top" Text="{Binding StatementLabel, Mode=OneTime}" FontWeight="SemiBold" Margin="0,0,0,3"
-                       Visibility="{Binding IsApi, Converter={StaticResource BoolToVisibility}}" />
-            <TextBox Style="{StaticResource Code}" Text="{Binding Statement, Mode=OneWay}" />
+                       Visibility="{Binding HasStatementLabel, Converter={StaticResource BoolToVisibility}}" />
+            <Grid>
+                <TextBox Text="{Binding Statement, Mode=OneWay}">
+                    <TextBox.Style>
+                        <Style TargetType="TextBox" BasedOn="{StaticResource Code}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsPython}" Value="True">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBox.Style>
+                </TextBox>
+                <Border BorderBrush="{x:Static SystemColors.ActiveBorderBrush}" BorderThickness="1"
+                        Background="{x:Static SystemColors.ControlLightLightBrush}"
+                        Visibility="{Binding IsPython, Converter={StaticResource BoolToVisibility}}">
+                    <ScrollViewer x:Name="SourceScroll" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Padding="4"
+                                  AutomationProperties.Name="{l:T Approval.Source}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox Grid.Column="0" Style="{StaticResource Listing}" Text="{Binding LineNumbers, Mode=OneTime}"
+                                     TextAlignment="Right" Foreground="{x:Static SystemColors.GrayTextBrush}" Margin="0,0,10,0"
+                                     Focusable="False" IsTabStop="False" IsHitTestVisible="False" />
+                            <TextBox Grid.Column="1" Style="{StaticResource Listing}" Text="{Binding Source, Mode=OneTime}" />
+                        </Grid>
+                    </ScrollViewer>
+                </Border>
+            </Grid>
         </DockPanel>
 
         <TextBlock Grid.Row="4" Text="{Binding ParametersLabel, Mode=OneTime}" FontWeight="SemiBold" Margin="0,10,0,3" />
@@ -104,12 +169,19 @@
             </TextBlock.Style>
         </TextBlock>
 
-        <TextBlock Grid.Row="6" TextWrapping="Wrap" Margin="0,10,0,0" Foreground="{x:Static SystemColors.GrayTextBrush}"
-                   Text="{Binding TimeoutNote, Mode=OneTime}" />
+        <StackPanel Grid.Row="6" Margin="0,10,0,0">
+            <TextBlock TextWrapping="Wrap" Foreground="{x:Static SystemColors.GrayTextBrush}" Text="{Binding TimeoutNote, Mode=OneTime}" />
+            <TextBlock TextWrapping="Wrap" Foreground="{x:Static SystemColors.GrayTextBrush}" Margin="0,4,0,0"
+                       Text="{Binding SessionApprovalNote, Mode=OneTime}"
+                       Visibility="{Binding OffersSessionApproval, Converter={StaticResource BoolToVisibility}}" />
+        </StackPanel>
 
+        <!-- No Allow button is the default: Enter never allows (for a Python run, Deny is the default). -->
         <StackPanel Grid.Row="7" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
-            <Button Content="{l:T Approval.Deny}" Command="{Binding DenyCommand}" IsCancel="True" MinWidth="90" Padding="12,4" />
-            <Button Content="{l:T Approval.Allow}" Command="{Binding AllowCommand}" MinWidth="90" Padding="12,4" Margin="10,0,0,0" />
+            <Button x:Name="DenyButton" Content="{l:T Approval.Deny}" Command="{Binding DenyCommand}" IsCancel="True" MinWidth="90" Padding="12,4" />
+            <Button Content="{Binding AllowLabel, Mode=OneTime}" Command="{Binding AllowCommand}" MinWidth="90" Padding="12,4" Margin="10,0,0,0" />
+            <Button Content="{l:T Approval.AllowForSession}" Command="{Binding AllowForSessionCommand}" MinWidth="90" Padding="12,4" Margin="10,0,0,0"
+                    Visibility="{Binding OffersSessionApproval, Converter={StaticResource BoolToVisibility}}" />
         </StackPanel>
     </Grid>
 </Window>

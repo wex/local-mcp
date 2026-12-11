@@ -46,4 +46,21 @@
   <data name="NoVariables" xml:space="preserve"><value>(ei muuttujia)</value></data>
   <data name="RunsOnRetryNoteApi" xml:space="preserve"><value>Agentille kerrotaan, että sen pitää lähettää täsmälleen sama pyyntö uudelleen, kun olet vastannut. Hyväksyminen ei lähetä pyyntöä heti (ellei agentti vielä odota), vaan sallii agentin seuraavan täsmälleen samanlaisen kutsun yhden kerran.</value></data>
   <data name="NotifyTextApi" xml:space="preserve"><value>{0} haluaa muuttaa tietoja rajapinnan ”{1}” kautta. Avaa hyväksyntäkysely ja hyväksy tai hylkää kirjoitus.</value></data>
+  <data name="TitlePython" xml:space="preserve"><value>Ajetaanko Python-skripti?</value></data>
+  <data name="WindowTitlePython" xml:space="preserve"><value>local-mcp: hyväksy Python-skripti</value></data>
+  <data name="IntroPython" xml:space="preserve"><value>Agentti haluaa ajaa Python-koodia tällä tietokoneella. Koodi ajetaan vain, jos hyväksyt sen.</value></data>
+  <data name="PythonWarningHeading" xml:space="preserve"><value>Ei hiekkalaatikkoa</value></data>
+  <data name="PythonWarning" xml:space="preserve"><value>Tämä koodi toimii ilman hiekkalaatikkoa sinun oikeuksillasi: se voi lukea ja muuttaa tiedostojasi sekä käyttää verkkoa ja kaikkia laitteita, joita sinäkin voit käyttää. Lue koko koodi ennen kuin hyväksyt sen, ja hylkää se, jos jokin on epäselvää: tietokannasta tai rajapinnasta tuleva data voi johdattaa agentin kirjoittamaan haitallista koodia.</value></data>
+  <data name="Source" xml:space="preserve"><value>Lähdekoodi</value></data>
+  <data name="Args" xml:space="preserve"><value>Argumentit (args)</value></data>
+  <data name="NoArgs" xml:space="preserve"><value>(ei argumentteja)</value></data>
+  <data name="Packages" xml:space="preserve"><value>Paketit</value></data>
+  <data name="NoPackages" xml:space="preserve"><value>Ei paketteja (vain standardikirjasto)</value></data>
+  <data name="PythonVersion" xml:space="preserve"><value>Python</value></data>
+  <data name="AllowOnce" xml:space="preserve"><value>Hyväksy kerran</value></data>
+  <data name="AllowForSession" xml:space="preserve"><value>Hyväksy tämän istunnon ajan</value></data>
+  <data name="SessionNotePython" xml:space="preserve"><value>”Hyväksy tämän istunnon ajan” sallii saman koodin ajamisen samoilla paketeilla ja samalla Python-versiolla uudelleen kysymättä, kunnes tämän asiakkaan istunto päättyy. Muuttuneesta koodista kysytään uudelleen.</value></data>
+  <data name="SessionNote" xml:space="preserve"><value>”Hyväksy tämän istunnon ajan” sallii saman pyynnön uudelleen kysymättä, kunnes tämän asiakkaan istunto päättyy.</value></data>
+  <data name="NotifyTextPython" xml:space="preserve"><value>{0} haluaa ajaa Python-skriptin. Avaa hyväksyntäkysely ja hyväksy tai hylkää se.</value></data>
+  <data name="HiddenCharacters" xml:space="preserve"><value>Lähdekoodissa on näkymättömiä merkkejä, jotka muuttavat tekstin näkymistä (suunnanvaihtomerkkejä tai nollalevyisiä merkkejä): se, mitä näet tässä, ei välttämättä ole sitä, mitä ajetaan. Hylkää se, ellet tiedä, miksi ne ovat siellä.</value></data>
 </root>

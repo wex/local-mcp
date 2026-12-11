@@ -108,7 +108,7 @@ internal sealed partial class ActivityViewModel : ObservableObject, IDisposable
     [NotifyCanExecuteChangedFor(nameof(SaveAsScriptCommand))]
     public partial ActivityRow? SelectedEntry { get; set; }
 
-    /// <summary>The selected entry is a <c>run_js</c> call that "Save as script" can open in the Scripts page.</summary>
+    /// <summary>The selected entry is a <c>run_js</c> or <c>run_python</c> call that "Save as script" can open in the Scripts page.</summary>
     public bool CanSaveSelectedAsScript => _scriptDrafts is not null && SelectedEntry is { CanSaveAsScript: true };
 
     [ObservableProperty]
@@ -184,7 +184,7 @@ internal sealed partial class ActivityViewModel : ObservableObject, IDisposable
         await RefreshAsync().ConfigureAwait(true);
     }
 
-    /// <summary>Opens the Scripts page with a new script holding the selected run_js source (SPEC 9.5).</summary>
+    /// <summary>Opens the Scripts page with a new script holding the selected run_js or run_python source (SPEC 9.5).</summary>
     [RelayCommand(CanExecute = nameof(CanSaveSelectedAsScript))]
     private void SaveAsScript()
     {
@@ -193,7 +193,7 @@ internal sealed partial class ActivityViewModel : ObservableObject, IDisposable
             return;
         }
 
-        if (!_scriptDrafts.Open(new ScriptDraft(row.Statement)))
+        if (!_scriptDrafts.Open(new ScriptDraft(row.Statement, row.ScriptLanguage)))
         {
             ErrorMessage = T.Get("Activity.ScriptsPageFailed");
         }

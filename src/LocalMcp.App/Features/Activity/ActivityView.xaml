@@ -151,10 +151,11 @@
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
                     <DockPanel Grid.Row="0" Grid.ColumnSpan="3">
-                        <!-- Only for run_js calls: opens the Scripts page with the source (SPEC 9.5). -->
+                        <!-- Only for run_js and run_python calls: opens the Scripts page with the source (SPEC 9.5). -->
                         <Button DockPanel.Dock="Right" Content="{l:T Activity.SaveAsScript}" Padding="10,2" Margin="12,0,0,0" VerticalAlignment="Top"
                                 ToolTip="{l:T Activity.SaveAsScriptTip}"
                                 Command="{Binding DataContext.SaveAsScriptCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
@@ -169,10 +170,13 @@
                             <Run Text="{Binding Message, Mode=OneWay}" />
                         </TextBlock>
                     </DockPanel>
-                    <TextBlock Grid.Row="1" Grid.Column="0" Style="{StaticResource DetailLabel}" Text="{Binding StatementLabel, Mode=OneWay}" />
-                    <TextBox Grid.Row="2" Grid.Column="0" Style="{StaticResource Code}" Text="{Binding Statement, Mode=OneWay}" />
+                    <!-- A Python run (PLAN 7h): packages, Python version, exit code and how it was approved. -->
+                    <TextBlock Grid.Row="1" Grid.ColumnSpan="3" Text="{Binding PythonSummary, Mode=OneWay}" TextWrapping="Wrap" Margin="0,4,0,0"
+                               Visibility="{Binding HasPythonSummary, Converter={StaticResource BoolToVisibility}}" />
+                    <TextBlock Grid.Row="2" Grid.Column="0" Style="{StaticResource DetailLabel}" Text="{Binding StatementLabel, Mode=OneWay}" />
+                    <TextBox Grid.Row="3" Grid.Column="0" Style="{StaticResource Code}" Text="{Binding Statement, Mode=OneWay}" />
                     <!-- Arguments (table, schema, path, script name) above the parameters, when the call has any. -->
-                    <Grid Grid.Row="1" Grid.RowSpan="2" Grid.Column="2">
+                    <Grid Grid.Row="2" Grid.RowSpan="2" Grid.Column="2">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />

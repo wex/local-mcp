@@ -1,10 +1,11 @@
 using LocalMcp.App.Shell;
+using LocalMcp.Core.Contracts;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace LocalMcp.App.Features.Scripts;
 
-/// <summary>A new script to open in the Scripts page editor, e.g. the source of a <c>run_js</c> call.</summary>
-internal sealed record ScriptDraft(string Source);
+/// <summary>A new script to open in the Scripts page editor, e.g. the source of a <c>run_js</c> or <c>run_python</c> call.</summary>
+internal sealed record ScriptDraft(string Source, ScriptLanguage Language = ScriptLanguage.JavaScript);
 
 /// <summary>
 /// Hands a draft from another page to the Scripts page and switches to it ("Save as script"

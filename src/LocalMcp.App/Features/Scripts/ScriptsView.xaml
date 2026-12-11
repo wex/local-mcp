@@ -52,6 +52,15 @@
                     <CheckBox Content="{l:T Scripts.ShowOnlyNeedsReview}" IsChecked="{Binding ShowOnlyNeedsReview}" Margin="0,4,0,0" />
                 </StackPanel>
             </Border>
+            <!-- The Python section (PLAN 7h) opens on the right. -->
+            <Button DockPanel.Dock="Top" Command="{Binding ShowPythonCommand}" HorizontalContentAlignment="Stretch" Padding="8,4" Margin="0,0,0,8"
+                    AutomationProperties.Name="{l:T Scripts.PythonHeading}" ToolTip="{l:T Scripts.PythonEntryTip}">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Left" Text="{l:T Scripts.PythonHeading}" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding Python.SummaryText}" Margin="8,0,0,0" HorizontalAlignment="Right"
+                               Foreground="{x:Static SystemColors.GrayTextBrush}" TextTrimming="CharacterEllipsis" />
+                </DockPanel>
+            </Button>
             <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,8,0,0">
                 <Button Content="{l:T Scripts.AddScript}" Command="{Binding AddCommand}" Padding="10,3" />
                 <Button Content="{l:T Scripts.Remove}" Command="{Binding RemoveCommand}" Padding="10,3" Margin="8,0,0,0" />
@@ -66,13 +75,22 @@
                     <ListBox.ItemTemplate>
                         <DataTemplate DataType="{x:Type local:ScriptListItem}">
                             <StackPanel Margin="2,3">
-                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                <DockPanel>
+                                    <Border DockPanel.Dock="Right" BorderBrush="#FFB0B0B0" BorderThickness="1" CornerRadius="2" Padding="3,0" Margin="6,0,0,0"
+                                            VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding LanguageText}" FontSize="10" Foreground="{x:Static SystemColors.GrayTextBrush}" />
+                                    </Border>
+                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                </DockPanel>
                                 <TextBlock Text="{Binding DescriptionPreview}" Foreground="{x:Static SystemColors.GrayTextBrush}"
                                            TextTrimming="CharacterEllipsis" ToolTip="{Binding Script.Description}" />
                                 <TextBlock Text="{Binding UpdatedText}" Foreground="{x:Static SystemColors.GrayTextBrush}" FontSize="11" />
                                 <TextBlock Text="{l:T Scripts.WritesWithoutAsking}" Foreground="Firebrick"
                                            ToolTip="{l:T Scripts.WritesWithoutAskingTip}"
                                            Visibility="{Binding AllowWritesWithoutAsking, Converter={StaticResource BoolToVisibility}}" />
+                                <TextBlock Text="{l:T Scripts.RunsWithoutAsking}" Foreground="Firebrick"
+                                           ToolTip="{l:T Scripts.RunsWithoutAskingTip}"
+                                           Visibility="{Binding RunWithoutAsking, Converter={StaticResource BoolToVisibility}}" />
                                 <TextBlock Text="{l:T Scripts.DisabledForAgents}" Foreground="DarkOrange"
                                            Visibility="{Binding ShowDisabled, Converter={StaticResource BoolToVisibility}}" />
                                 <Border Background="#FFFFF6E8" BorderBrush="DarkOrange" BorderThickness="1" CornerRadius="2"
@@ -124,6 +142,12 @@
                         Tag="{Binding Notice}" Style="{StaticResource ShownWhenSet}">
                     <TextBlock Text="{Binding Notice}" TextWrapping="Wrap" />
                 </Border>
+
+                <TextBlock Style="{StaticResource Label}" Text="{l:T Scripts.Language}" />
+                <ComboBox ItemsSource="{Binding LanguageOptions}" SelectedValuePath="Value" SelectedValue="{Binding Language}"
+                          IsEnabled="{Binding CanChooseLanguage}" Width="160" HorizontalAlignment="Left"
+                          AutomationProperties.Name="{l:T Scripts.Language}" />
+                <TextBlock Style="{StaticResource Hint}" Text="{l:T Scripts.LanguageHint}" />
 
                 <TextBlock Style="{StaticResource Label}" Text="{l:T Scripts.Name}" />
                 <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" Width="300" HorizontalAlignment="Left" />
@@ -201,8 +225,19 @@
                 <TextBox Text="{Binding Source, UpdateSourceTrigger=PropertyChanged}" FontFamily="Consolas"
                          AcceptsReturn="True" AcceptsTab="True" TextWrapping="NoWrap" Margin="0,6,0,0"
                          MinHeight="160" MaxHeight="460" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" />
-                <TextBlock Style="{StaticResource Hint}"
-                           Text="{l:T Scripts.SourceHint}" />
+                <TextBlock Style="{StaticResource Hint}" Text="{Binding SourceHint}" />
+
+                <!-- A Python script's packages, as its PEP 723 block declares them. -->
+                <StackPanel Visibility="{Binding IsPython, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Style="{StaticResource Label}" Text="{l:T Scripts.Packages}" />
+                    <TextBlock Text="{Binding Packages.Text}" TextWrapping="Wrap" FontFamily="Consolas"
+                               Tag="{Binding Packages.Text}" Style="{StaticResource ShownWhenSet}" />
+                    <TextBlock Text="{Binding Packages.RequiresPythonText}" TextWrapping="Wrap" Margin="0,2,0,0"
+                               Tag="{Binding Packages.RequiresPythonText}" Style="{StaticResource ShownWhenSet}" />
+                    <TextBlock Text="{Binding Packages.Error}" TextWrapping="Wrap" Foreground="Firebrick"
+                               Tag="{Binding Packages.Error}" Style="{StaticResource ShownWhenSet}" />
+                    <TextBlock Style="{StaticResource Hint}" Text="{l:T Scripts.PackagesHint}" />
+                </StackPanel>
 
                 <TextBlock Style="{StaticResource Section}" Text="{l:T Scripts.Availability}" />
                 <CheckBox Content="{l:T Scripts.EnabledForAgents}" IsChecked="{Binding EnabledForAgents}" Margin="0,6,0,0" />
@@ -218,6 +253,19 @@
                     </StackPanel>
                 </Border>
 
+                <!-- Python only (PLAN 7h): runs skip the approval prompt. -->
+                <StackPanel Visibility="{Binding IsPython, Converter={StaticResource BoolToVisibility}}">
+                    <CheckBox Content="{l:T Scripts.RunWithoutAsking}" IsChecked="{Binding RunWithoutAsking}" Margin="0,10,0,0" />
+                    <Border BorderBrush="Firebrick" BorderThickness="1" Background="#FFFDF0F0" Padding="8" Margin="0,4,0,0">
+                        <StackPanel>
+                            <TextBlock Text="{l:T Scripts.RunWithoutAskingWarning}" TextWrapping="Wrap" />
+                            <TextBlock Text="{l:T Scripts.SourceChangedSinceRunApproval}"
+                                       TextWrapping="Wrap" FontWeight="SemiBold" Foreground="Firebrick" Margin="0,6,0,0"
+                                       Visibility="{Binding SourceChangedSinceRunApproval, Converter={StaticResource BoolToVisibility}}" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
                 <Border BorderBrush="Firebrick" BorderThickness="1" Background="#FFFDF0F0" Padding="8" Margin="0,16,0,0"
                         Tag="{Binding ErrorMessage}" Style="{StaticResource ShownWhenSet}">
                     <TextBlock Text="{Binding ErrorMessage}" Foreground="Firebrick" TextWrapping="Wrap" />
@@ -231,6 +279,12 @@
             </StackPanel>
         </ScrollViewer>
 
+        <!-- The Python section (PLAN 7h) -->
+        <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto"
+                      Visibility="{Binding IsPythonOpen, Converter={StaticResource BoolToVisibility}}">
+            <local:PythonSectionView DataContext="{Binding Python}" Margin="0,0,12,12" MaxWidth="760" HorizontalAlignment="Stretch" />
+        </ScrollViewer>
+
         <!-- Review of a script that needs it (PLAN 7e) -->
         <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto" Tag="{Binding Review}" Style="{StaticResource ShownWhenSet}">
             <StackPanel DataContext="{Binding Review}" Margin="0,0,12,12" MaxWidth="760" HorizontalAlignment="Stretch">
@@ -239,6 +293,13 @@
                 <Border BorderBrush="DarkOrange" BorderThickness="1" Background="#FFFFF6E8" Padding="8" Margin="0,8,0,0">
                     <TextBlock Text="{l:T Scripts.ReviewIntro}" TextWrapping="Wrap" />
                 </Border>
+                <Border BorderBrush="Firebrick" BorderThickness="1" Background="#FFFDF0F0" Padding="8" Margin="0,8,0,0"
+                        Visibility="{Binding IsPython, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Text="{x:Static local:ScriptReviewViewModel.PythonWarning}" TextWrapping="Wrap" />
+                </Border>
+
+                <TextBlock Style="{StaticResource Label}" Text="{l:T Scripts.Language}" />
+                <TextBlock Text="{Binding LanguageText}" />
 
                 <TextBlock Style="{StaticResource Label}" Text="{l:T Scripts.Description}" />
                 <TextBlock Text="{Binding Description}" TextWrapping="Wrap" />
@@ -277,9 +338,9 @@
 
                 <TextBlock Style="{StaticResource Section}" Text="{l:T Scripts.ReviewProfiles}" />
                 <TextBlock Text="{Binding OpenedProfilesText}" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,6,0,0" />
-                <TextBlock Text="{l:T Scripts.ReviewComputedProfile}" TextWrapping="Wrap" Foreground="Firebrick" Margin="0,4,0,0"
+                <TextBlock Text="{Binding ComputedProfileText}" TextWrapping="Wrap" Foreground="Firebrick" Margin="0,4,0,0"
                            Visibility="{Binding OpensComputedName, Converter={StaticResource BoolToVisibility}}" />
-                <TextBlock Style="{StaticResource Hint}" Text="{l:T Scripts.ReviewProfilesHint}" />
+                <TextBlock Style="{StaticResource Hint}" Text="{Binding ProfilesHint}" />
 
                 <TextBlock Style="{StaticResource Section}" Text="{l:T Scripts.ReviewWrites}" />
                 <TextBlock Text="{Binding WritesText}" TextWrapping="Wrap" Margin="0,6,0,0">
@@ -294,6 +355,17 @@
                         </Style>
                     </TextBlock.Style>
                 </TextBlock>
+
+                <StackPanel Visibility="{Binding IsPython, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Style="{StaticResource Section}" Text="{l:T Scripts.Packages}" />
+                    <TextBlock Text="{Binding Packages.Text}" TextWrapping="Wrap" FontFamily="Consolas" FontWeight="SemiBold" Margin="0,6,0,0"
+                               Tag="{Binding Packages.Text}" Style="{StaticResource ShownWhenSet}" />
+                    <TextBlock Text="{Binding Packages.RequiresPythonText}" TextWrapping="Wrap" Margin="0,2,0,0"
+                               Tag="{Binding Packages.RequiresPythonText}" Style="{StaticResource ShownWhenSet}" />
+                    <TextBlock Text="{Binding Packages.Error}" TextWrapping="Wrap" Foreground="Firebrick" Margin="0,6,0,0"
+                               Tag="{Binding Packages.Error}" Style="{StaticResource ShownWhenSet}" />
+                    <TextBlock Style="{StaticResource Hint}" Text="{l:T Scripts.ReviewPackagesHint}" />
+                </StackPanel>
 
                 <TextBlock Style="{StaticResource Section}" Text="{l:T Scripts.Source}" />
                 <TextBox Text="{Binding Source, Mode=OneWay}" IsReadOnly="True" FontFamily="Consolas"

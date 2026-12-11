@@ -31,6 +31,14 @@ internal sealed record ScriptListItem(SavedScript Script)
 
     public bool AllowWritesWithoutAsking => Script.AllowWritesWithoutAsking;
 
+    /// <summary>"JavaScript" or "Python".</summary>
+    public string LanguageText => Script.Language.ToString();
+
+    public bool IsPython => Script.Language == ScriptLanguage.Python;
+
+    /// <summary>A Python script the user marked to run without the approval prompt.</summary>
+    public bool RunWithoutAsking => Script.Language == ScriptLanguage.Python && Script.RunWithoutAsking;
+
     public bool NeedsReview => Script.NeedsReview;
 
     /// <summary>"Disabled for agents" is shown only for a reviewed script: "Needs review" says more.</summary>
@@ -45,21 +53,39 @@ internal sealed record ScriptListItem(SavedScript Script)
 /// The Scripts page (SPEC 9.5): saved scripts on the left, an editor on the right. Agents can
 /// list and run these scripts but never change them; this page is the only place that does.
 /// A script that needs review (PLAN 7e) opens in a read-only review instead of the editor.
+/// The Python settings (PLAN 7h) open on the right as well, from their entry above the list.
 /// </summary>
 internal sealed partial class ScriptsViewModel : ObservableObject
 {
     internal static string DraftNotice => T.Get("Scripts.DraftNotice");
 
+    internal static string PythonDraftNotice => T.Get("Scripts.DraftNoticePython");
+
     private readonly IScriptLibrary _library;
     private readonly IConfirmationPrompt _confirm;
+    private readonly IPythonRuntime? _python;
     private IReadOnlyList<SavedScript> _all = [];
     private bool _suppressOpen;
 
-    public ScriptsViewModel(IScriptLibrary library, IConfirmationPrompt confirm)
+    /// <param name="library">The saved scripts.</param>
+    /// <param name="confirm">Yes/no questions.</param>
+    /// <param name="pythonSettings">The Python settings; null in a build without WP 10A.</param>
+    /// <param name="pythonRuntime">The app-managed Python; null in a build without WP 10A.</param>
+    public ScriptsViewModel(IScriptLibrary library, IConfirmationPrompt confirm, IPythonSettings? pythonSettings = null, IPythonRuntime? pythonRuntime = null)
     {
         _library = library;
         _confirm = confirm;
+        _python = pythonRuntime;
+        Python = new PythonSectionViewModel(pythonSettings, pythonRuntime, confirm);
     }
+
+    /// <summary>The Python section: the switch, the runtime and the limits.</summary>
+    public PythonSectionViewModel Python { get; }
+
+    /// <summary>The right-hand side shows the Python section.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasDetail))]
+    public partial bool IsPythonOpen { get; private set; }
 
     /// <summary>The scripts the list shows: all of them, or only those that need review.</summary>
     public ObservableCollection<ScriptListItem> Scripts { get; } = [];
@@ -78,8 +104,8 @@ internal sealed partial class ScriptsViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(HasDetail))]
     public partial ScriptReviewViewModel? Review { get; private set; }
 
-    /// <summary>The right-hand side shows an editor or a review.</summary>
-    public bool HasDetail => Editor is not null || Review is not null;
+    /// <summary>The right-hand side shows an editor, a review or the Python section.</summary>
+    public bool HasDetail => Editor is not null || Review is not null || IsPythonOpen;
 
     /// <summary>How many saved scripts need review, whatever the filter shows.</summary>
     [ObservableProperty]
@@ -155,16 +181,35 @@ internal sealed partial class ScriptsViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void Add() => OpenNew(new ScriptEditorViewModel(null, _library, _confirm));
+    private void Add() => OpenNew(new ScriptEditorViewModel(null, _library, _confirm, python: _python));
 
-    /// <summary>Opens a new script pre-filled from a draft (name empty, writes ask).</summary>
+    /// <summary>Opens a new script pre-filled from a draft (name empty, writes ask, Python runs ask).</summary>
     public void StartDraft(ScriptDraft draft)
     {
         ArgumentNullException.ThrowIfNull(draft);
-        OpenNew(new ScriptEditorViewModel(null, _library, _confirm, draft.Source)
+        OpenNew(new ScriptEditorViewModel(null, _library, _confirm, draft.Source, _python, draft.Language)
         {
-            Notice = DraftNotice,
+            Notice = draft.Language == ScriptLanguage.Python ? PythonDraftNotice : DraftNotice,
         });
+    }
+
+    /// <summary>Shows the Python section on the right (no script selected).</summary>
+    [RelayCommand]
+    private void ShowPython()
+    {
+        ErrorMessage = null;
+        _suppressOpen = true;
+        try
+        {
+            SelectedScript = null;
+        }
+        finally
+        {
+            _suppressOpen = false;
+        }
+
+        SetDetail(null, null);
+        IsPythonOpen = true;
     }
 
     [RelayCommand(CanExecute = nameof(CanRemove))]
@@ -223,11 +268,11 @@ internal sealed partial class ScriptsViewModel : ObservableObject
         }
         else if (value.Script.NeedsReview)
         {
-            SetDetail(null, new ScriptReviewViewModel(value.Script, _library));
+            SetDetail(null, new ScriptReviewViewModel(value.Script, _library, _python));
         }
         else
         {
-            SetDetail(new ScriptEditorViewModel(value.Script, _library, _confirm), null);
+            SetDetail(new ScriptEditorViewModel(value.Script, _library, _confirm, python: _python), null);
         }
     }
 
@@ -250,6 +295,7 @@ internal sealed partial class ScriptsViewModel : ObservableObject
     /// <summary>Shows an editor, a review or nothing on the right (at most one of the two is set).</summary>
     private void SetDetail(ScriptEditorViewModel? editor, ScriptReviewViewModel? review)
     {
+        IsPythonOpen = false;
         if (Editor is { } oldEditor)
         {
             oldEditor.Saved -= OnEditorSaved;
@@ -293,7 +339,7 @@ internal sealed partial class ScriptsViewModel : ObservableObject
     /// <summary>The approved script opens in the editor, which says that it is now enabled.</summary>
     private async void OnReviewApproved(object? sender, SavedScript approved)
     {
-        SetDetail(new ScriptEditorViewModel(approved, _library, _confirm) { Notice = T.Get("Scripts.ApprovedNotice") }, null);
+        SetDetail(new ScriptEditorViewModel(approved, _library, _confirm, python: _python) { Notice = T.Get("Scripts.ApprovedNotice") }, null);
         await LoadAsync().ConfigureAwait(true);
     }
 
@@ -302,7 +348,7 @@ internal sealed partial class ScriptsViewModel : ObservableObject
     {
         if (sender is ScriptReviewViewModel review)
         {
-            SetDetail(new ScriptEditorViewModel(review.Script, _library, _confirm), null);
+            SetDetail(new ScriptEditorViewModel(review.Script, _library, _confirm, python: _python), null);
         }
     }
 

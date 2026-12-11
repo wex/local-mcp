@@ -275,8 +275,14 @@ public sealed class ApprovalApiPromptTests
         return (page, PageRendering.Texts(page).ToList(), TextBoxes(page).Select(b => b.Text).ToList());
     }
 
-    private static IEnumerable<TextBox> TextBoxes(DependencyObject root)
+    /// <summary>The visible text boxes (the Python prompt's source listing is collapsed in the others).</summary>
+    internal static IEnumerable<TextBox> TextBoxes(DependencyObject root)
     {
+        if (root is UIElement element && element.Visibility != Visibility.Visible)
+        {
+            yield break;
+        }
+
         if (root is TextBox box)
         {
             yield return box;

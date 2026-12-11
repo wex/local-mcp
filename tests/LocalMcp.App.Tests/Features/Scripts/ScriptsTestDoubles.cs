@@ -1,6 +1,7 @@
 using LocalMcp.App.Features.Profiles;
 using LocalMcp.App.Features.Scripts;
 using LocalMcp.Core.Contracts;
+using LocalMcp.Testing;
 
 namespace LocalMcp.App.Tests.Features.Scripts;
 
@@ -63,4 +64,62 @@ internal sealed class FailingScriptLibrary(LocalMcpException error) : IScriptLib
     public Task SaveAsync(SavedScript script, CancellationToken cancellationToken = default) => throw Error;
 
     public Task RemoveAsync(Guid id, CancellationToken cancellationToken = default) => throw Error;
+}
+
+/// <summary>
+/// A <see cref="FakePythonRuntime"/> whose install, repair, cache clearing and <c>Inspect</c> can
+/// fail or wait (PLAN 7h, WP 10C): <see cref="Failure"/> is thrown (after the state turns to
+/// Failed with its message), and <see cref="Gate"/>, when set, holds each action until completed.
+/// </summary>
+internal sealed class ScriptablePythonRuntime : IPythonRuntime
+{
+    public FakePythonRuntime Inner { get; } = new();
+
+    public LocalMcpException? Failure { get; set; }
+
+    public LocalMcpException? InspectFailure { get; set; }
+
+    public TaskCompletionSource? Gate { get; set; }
+
+    public List<string> Calls { get; } = [];
+
+    public PythonRuntimeStatus Status
+    {
+        get => Inner.Status;
+        set => Inner.Status = value;
+    }
+
+    public event EventHandler? StatusChanged
+    {
+        add => Inner.StatusChanged += value;
+        remove => Inner.StatusChanged -= value;
+    }
+
+    public Task InstallAsync(CancellationToken cancellationToken) => ActAsync("install", () => Inner.InstallAsync(cancellationToken));
+
+    public Task RepairAsync(CancellationToken cancellationToken) => ActAsync("repair", () => Inner.RepairAsync(cancellationToken));
+
+    public Task ClearCacheAsync(CancellationToken cancellationToken) => ActAsync("clear", () => Inner.ClearCacheAsync(cancellationToken));
+
+    public PythonScriptInfo Inspect(string source) => InspectFailure is { } failure ? throw failure : Inner.Inspect(source);
+
+    public Task<PythonRunResult> RunAsync(PythonRunRequest request, IScriptHost host, CancellationToken cancellationToken) =>
+        Inner.RunAsync(request, host, cancellationToken);
+
+    private async Task ActAsync(string name, Func<Task> action)
+    {
+        Calls.Add(name);
+        if (Gate is { } gate)
+        {
+            await gate.Task.ConfigureAwait(false);
+        }
+
+        if (Failure is { } failure)
+        {
+            Inner.Status = Inner.Status with { State = PythonRuntimeState.Failed, Problem = failure.Message };
+            throw failure;
+        }
+
+        await action().ConfigureAwait(false);
+    }
 }

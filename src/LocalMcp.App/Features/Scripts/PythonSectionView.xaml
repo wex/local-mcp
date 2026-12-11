@@ -1,0 +1,152 @@
+<UserControl x:Class="LocalMcp.App.Features.Scripts.PythonSectionView"
+             x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:LocalMcp.App.Features.Scripts"
+             xmlns:l="clr-namespace:LocalMcp.App.Localization">
+    <!-- The Python section of the Scripts page (PLAN 7h). DataContext: PythonSectionViewModel. -->
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+        <Style x:Key="Label" TargetType="TextBlock">
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="0,10,0,3" />
+        </Style>
+        <Style x:Key="Hint" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{x:Static SystemColors.GrayTextBrush}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Margin" Value="0,2,0,0" />
+        </Style>
+        <Style x:Key="Section" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="0,18,0,0" />
+        </Style>
+        <Style x:Key="Key" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{x:Static SystemColors.GrayTextBrush}" />
+            <Setter Property="Margin" Value="0,2,12,2" />
+        </Style>
+        <!-- Collapsed while the bound text is null. -->
+        <Style x:Key="ShownWhenSet" TargetType="FrameworkElement">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="{x:Null}">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style TargetType="TextBox">
+            <Setter Property="Padding" Value="3,2" />
+        </Style>
+    </UserControl.Resources>
+
+    <StackPanel>
+        <TextBlock Text="{l:T Scripts.PythonHeading}" FontSize="20" FontWeight="SemiBold" />
+        <TextBlock Style="{StaticResource Hint}" Text="{l:T Scripts.PythonIntro}" />
+
+        <!-- Without the Python services (a build without WP 10A). -->
+        <TextBlock Text="{x:Static local:PythonSectionViewModel.UnavailableMessage}" TextWrapping="Wrap" Margin="0,12,0,0">
+            <TextBlock.Style>
+                <Style TargetType="TextBlock">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsAvailable}" Value="True">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </TextBlock.Style>
+        </TextBlock>
+
+        <StackPanel Visibility="{Binding IsAvailable, Converter={StaticResource BoolToVisibility}}">
+            <!-- The switch: the command asks before turning it on and stores the answer; the box shows what is stored. -->
+            <CheckBox Content="{l:T Scripts.PythonEnabled}" IsChecked="{Binding Enabled, Mode=OneWay}"
+                      Command="{Binding ToggleEnabledCommand}" Margin="0,12,0,0" FontWeight="SemiBold" />
+            <Border BorderBrush="Firebrick" BorderThickness="1" Background="#FFFDF0F0" Padding="8" Margin="0,6,0,0">
+                <StackPanel>
+                    <TextBlock Text="{l:T Scripts.PythonWarningHeading}" FontWeight="Bold" Foreground="Firebrick" />
+                    <TextBlock Text="{x:Static local:PythonSectionViewModel.Warning}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                </StackPanel>
+            </Border>
+
+            <TextBlock Style="{StaticResource Section}" Text="{l:T Scripts.PythonRuntime}" />
+            <TextBlock Style="{StaticResource Hint}" Text="{l:T Scripts.PythonRuntimeHint}" />
+            <Grid Margin="0,6,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <TextBlock Grid.Row="0" Style="{StaticResource Key}" Text="{l:T Scripts.PythonStatus}" />
+                <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding StateText}" FontWeight="SemiBold" Margin="0,2" TextWrapping="Wrap">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsFailed}" Value="True">
+                                    <Setter Property="Foreground" Value="Firebrick" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding IsReady}" Value="True">
+                                    <Setter Property="Foreground" Value="ForestGreen" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+                <TextBlock Grid.Row="1" Style="{StaticResource Key}" Text="{l:T Scripts.PythonVersionsLabel}" />
+                <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding VersionsText}" Margin="0,2" TextWrapping="Wrap" />
+                <TextBlock Grid.Row="2" Style="{StaticResource Key}" Text="{l:T Scripts.PythonCacheLabel}" />
+                <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding CacheText}" Margin="0,2" TextWrapping="Wrap" />
+            </Grid>
+            <Border BorderBrush="Firebrick" BorderThickness="1" Background="#FFFDF0F0" Padding="8" Margin="0,6,0,0"
+                    Tag="{Binding Problem}" Style="{StaticResource ShownWhenSet}">
+                <TextBlock Text="{Binding Problem}" Foreground="Firebrick" TextWrapping="Wrap" />
+            </Border>
+            <StackPanel Orientation="Horizontal" Margin="0,8,0,0" Visibility="{Binding IsWorking, Converter={StaticResource BoolToVisibility}}">
+                <ProgressBar IsIndeterminate="True" Width="120" Height="12" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding BusyText}" Margin="8,0,0,0" VerticalAlignment="Center" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                <Button Content="{l:T Scripts.PythonInstall}" Command="{Binding InstallCommand}" Padding="12,3" Margin="0,0,8,0" />
+                <Button Content="{l:T Scripts.PythonRepair}" Command="{Binding RepairCommand}" Padding="12,3" Margin="0,0,8,0" />
+                <Button Content="{l:T Scripts.PythonClearCache}" Command="{Binding ClearCacheCommand}" Padding="12,3" />
+            </StackPanel>
+
+            <Border BorderBrush="Firebrick" BorderThickness="1" Background="#FFFDF0F0" Padding="8" Margin="0,10,0,0"
+                    Tag="{Binding ErrorMessage}" Style="{StaticResource ShownWhenSet}">
+                <TextBlock Text="{Binding ErrorMessage}" Foreground="Firebrick" TextWrapping="Wrap" />
+            </Border>
+            <TextBlock Text="{Binding InfoMessage}" Foreground="ForestGreen" TextWrapping="Wrap" Margin="0,10,0,0"
+                       Tag="{Binding InfoMessage}" Style="{StaticResource ShownWhenSet}" />
+
+            <TextBlock Style="{StaticResource Section}" Text="{l:T Scripts.PythonLimits}" />
+            <TextBlock Style="{StaticResource Label}" Text="{l:T Scripts.PythonTimeoutField}" />
+            <TextBox Text="{Binding TimeoutSecondsText, UpdateSourceTrigger=PropertyChanged}" Width="120" HorizontalAlignment="Left" />
+            <TextBlock Style="{StaticResource Hint}" Text="{x:Static local:PythonSectionViewModel.TimeoutHint}" />
+
+            <TextBlock Style="{StaticResource Label}" Text="{l:T Scripts.PythonMemoryField}" />
+            <StackPanel Orientation="Horizontal">
+                <TextBox Text="{Binding MemoryLimitMiBText, UpdateSourceTrigger=PropertyChanged}" Width="120" />
+                <TextBlock Text="{Binding MemoryLimitDisplay}" Margin="8,0,0,0" VerticalAlignment="Center" Foreground="{x:Static SystemColors.GrayTextBrush}" />
+            </StackPanel>
+            <TextBlock Style="{StaticResource Hint}" Text="{x:Static local:PythonSectionViewModel.MemoryLimitHint}" />
+
+            <TextBlock Style="{StaticResource Label}" Text="{l:T Scripts.PythonAllowedPackages}" />
+            <TextBox Text="{Binding AllowedPackagesText, UpdateSourceTrigger=PropertyChanged}" FontFamily="Consolas"
+                     AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="72" MaxHeight="200" Width="320" HorizontalAlignment="Left"
+                     VerticalScrollBarVisibility="Auto" AutomationProperties.Name="{l:T Scripts.PythonAllowedPackages}" />
+            <TextBlock Style="{StaticResource Hint}" Text="{l:T Scripts.PythonAllowedPackagesHint}" />
+
+            <Border BorderBrush="Firebrick" BorderThickness="1" Background="#FFFDF0F0" Padding="8" Margin="0,12,0,0"
+                    Tag="{Binding LimitsErrorMessage}" Style="{StaticResource ShownWhenSet}">
+                <TextBlock Text="{Binding LimitsErrorMessage}" Foreground="Firebrick" TextWrapping="Wrap" />
+            </Border>
+            <TextBlock Text="{Binding LimitsInfoMessage}" Foreground="ForestGreen" TextWrapping="Wrap" Margin="0,12,0,0"
+                       Tag="{Binding LimitsInfoMessage}" Style="{StaticResource ShownWhenSet}" />
+            <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                <Button Content="{l:T Common.Save}" Command="{Binding SaveLimitsCommand}" Padding="18,4" />
+                <Button Content="{l:T Scripts.PythonRestoreDefaults}" Command="{Binding ResetLimitsCommand}" Padding="12,4" Margin="8,0,0,0" />
+            </StackPanel>
+        </StackPanel>
+    </StackPanel>
+</UserControl>

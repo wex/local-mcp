@@ -46,4 +46,21 @@
   <data name="NoVariables" xml:space="preserve"><value>(no variables)</value></data>
   <data name="RunsOnRetryNoteApi" xml:space="preserve"><value>The agent is told to send exactly the same request again once you have answered. Allowing does not send it at once (unless the agent is still waiting): it lets the agent's next identical call go through, once.</value></data>
   <data name="NotifyTextApi" xml:space="preserve"><value>{0} wants to change data through the API '{1}'. Open the approval prompt to allow or deny it.</value></data>
+  <data name="TitlePython" xml:space="preserve"><value>Run a Python script?</value></data>
+  <data name="WindowTitlePython" xml:space="preserve"><value>local-mcp: approve a Python script</value></data>
+  <data name="IntroPython" xml:space="preserve"><value>An agent wants to run Python code on this computer. It runs only if you allow it.</value></data>
+  <data name="PythonWarningHeading" xml:space="preserve"><value>No sandbox</value></data>
+  <data name="PythonWarning" xml:space="preserve"><value>This code runs without a sandbox, as you: it can read and change your files, use the network and any device you can use. Read all of it before you allow it, and deny it if anything is unclear: data from a database or an API can steer an agent into writing harmful code.</value></data>
+  <data name="Source" xml:space="preserve"><value>Source</value></data>
+  <data name="Args" xml:space="preserve"><value>Arguments (args)</value></data>
+  <data name="NoArgs" xml:space="preserve"><value>(no arguments)</value></data>
+  <data name="Packages" xml:space="preserve"><value>Packages</value></data>
+  <data name="NoPackages" xml:space="preserve"><value>None (the standard library only)</value></data>
+  <data name="PythonVersion" xml:space="preserve"><value>Python</value></data>
+  <data name="AllowOnce" xml:space="preserve"><value>Allow once</value></data>
+  <data name="AllowForSession" xml:space="preserve"><value>Allow for this session</value></data>
+  <data name="SessionNotePython" xml:space="preserve"><value>'Allow for this session' lets the same code, with the same packages and Python version, run again without asking until this client's session ends. Changed code asks again.</value></data>
+  <data name="SessionNote" xml:space="preserve"><value>'Allow for this session' lets the same request run again without asking until this client's session ends.</value></data>
+  <data name="NotifyTextPython" xml:space="preserve"><value>{0} wants to run a Python script. Open the approval prompt to allow or deny it.</value></data>
+  <data name="HiddenCharacters" xml:space="preserve"><value>The source contains invisible characters that change how text is shown (direction controls or zero-width characters): what you see here may not be what runs. Deny it unless you know why they are there.</value></data>
 </root>
