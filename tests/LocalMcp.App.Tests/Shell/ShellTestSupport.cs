@@ -81,6 +81,12 @@ internal static class ShellTestSupport
             {
                 failure = ex;
             }
+            finally
+            {
+                // A dispatcher left running on each finished STA thread made the whole run end
+                // with "Foreground threads were left running" (WP 10C); shut it down if one exists.
+                System.Windows.Threading.Dispatcher.FromThread(Thread.CurrentThread)?.InvokeShutdown();
+            }
         });
         thread.SetApartmentState(ApartmentState.STA);
         thread.Start();
