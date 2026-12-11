@@ -25,24 +25,35 @@ namespace LocalMcp.Scripting.Python;
 /// repair and cache clean are refused while a run is active, and runs are refused while they
 /// work. The cache size is computed in the background the first time the status is read after it
 /// may have changed; <see cref="StatusChanged"/> reports it.</para>
-/// <para><b>Runs.</b> Each run gets a fresh folder under <c>runs\</c> holding <c>main.py</c>
+/// <para><b>Runs.</b> Each run gets a fresh folder under <c>runs\</c> holding the script as
+/// <c>main-&lt;run id&gt;.py</c> (<see cref="ScriptName"/>)
 /// (UTF-8 without a byte-order mark, line ends <c>\n</c>: the text <see cref="Pep723"/> read, so
 /// uv sees the same block) and serving as TEMP; it is deleted afterwards, and leftovers of an
 /// earlier app are deleted when the runtime starts. The time cap is wall-clock time from the
 /// start of uv, so the first run of a new package set spends some of it installing; host calls
 /// (and any approval they wait for) count too.</para>
-/// <para><b>Packages installed.</b> uv reports installing a script's packages with a line
-/// "Installed N package(s) in ..." on standard error before Python starts; the run's result says
-/// so when the console has that line. A warm run (environment cached) prints nothing.</para>
+/// <para><b>Packages installed.</b> uv makes each run's environment afresh and prints
+/// "Installed N packages" even when it only links cached packages, so that line says nothing
+/// about downloads. The result's flag compares uv's unpacked-package cache before and after the
+/// run instead (<see cref="CountArchives"/>). The run's environment is deleted afterwards
+/// (<see cref="DeleteScriptEnvironments"/>).</para>
 /// <para><b>Turning Python off</b> stops every active run at once
 /// (<see cref="ErrorCode.Usage"/>); disposing the runtime (app exit) does too, and the job
 /// objects kill their processes when closed in any case.</para>
 /// </remarks>
 internal sealed partial class PythonRuntime : IPythonRuntime, IDisposable
 {
-    /// <summary>uv's arguments for a run; <c>main.py</c> is in the working directory.</summary>
-    public static readonly IReadOnlyList<string> RunArguments =
-        ["run", "--no-project", "--no-config", "--no-sources", "--managed-python", "--python", PythonPins.PythonVersion, "--script", "main.py"];
+    /// <summary>uv's arguments for a run of <paramref name="script"/>, a file in the working directory.</summary>
+    public static IReadOnlyList<string> RunArguments(string script) =>
+        ["run", "--no-project", "--no-config", "--no-sources", "--managed-python", "--python", PythonPins.PythonVersion, "--script", script];
+
+    /// <summary>
+    /// The script's file name in its run folder. uv keeps a script's environment in its cache
+    /// under <c>environments-v2\&lt;file stem&gt;-&lt;hash of its path&gt;</c>; a name of its own
+    /// per run lets the runtime delete that environment afterwards, so the cache does not grow
+    /// with every run (the packages themselves stay cached).
+    /// </summary>
+    public static string ScriptName(string runId) => $"main-{runId}.py";
 
     /// <summary>uv's arguments for installing CPython: nothing into <c>~\.local\bin</c> or the registry.</summary>
     public static readonly IReadOnlyList<string> InstallArguments =
@@ -271,12 +282,15 @@ internal sealed partial class PythonRuntime : IPythonRuntime, IDisposable
         }
 
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, stopped);
-        var runFolder = Path.Combine(Folders.Runs, Guid.NewGuid().ToString("N"));
+        var runId = Guid.NewGuid().ToString("N");
+        var runFolder = Path.Combine(Folders.Runs, runId);
+        var script = ScriptName(runId);
         var packagesInstalled = false;
         try
         {
             Directory.CreateDirectory(runFolder);
-            await File.WriteAllTextAsync(Path.Combine(runFolder, "main.py"), source, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false), linked.Token).ConfigureAwait(false);
+            var archivesBefore = CountArchives();
+            await File.WriteAllTextAsync(Path.Combine(runFolder, script), source, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false), linked.Token).ConfigureAwait(false);
 
             var bridge = await _bridges().StartAsync(host, runFolder, request.Args, linked.Token).ConfigureAwait(false);
             JobProcessOutcome outcome;
@@ -285,7 +299,7 @@ internal sealed partial class PythonRuntime : IPythonRuntime, IDisposable
             {
                 var spec = new JobProcessSpec(
                     Folders.UvExe,
-                    RunArguments,
+                    RunArguments(script),
                     runFolder,
                     PythonEnvironment.Build(Folders, runFolder, _proxy(), allowPythonDownloads: false, bridge),
                     (ulong)settings.MemoryLimitBytes,
@@ -296,7 +310,7 @@ internal sealed partial class PythonRuntime : IPythonRuntime, IDisposable
                 output = outcome.ExitCode == 0 && !outcome.TimedOut && !outcome.MemoryLimitHit ? bridge.Output : null;
             }
 
-            packagesInstalled = InstalledPackages().IsMatch(outcome.Console);
+            packagesInstalled = CountArchives() > archivesBefore;
             return Result(outcome, output, settings, timeout, limits, packagesInstalled);
         }
         catch (OperationCanceledException) when (stopped.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
@@ -316,6 +330,7 @@ internal sealed partial class PythonRuntime : IPythonRuntime, IDisposable
             }
 
             TryDeleteDirectory(runFolder);
+            DeleteScriptEnvironments(Path.GetFileNameWithoutExtension(script));
             if (packagesInstalled)
             {
                 InvalidateCacheSize();
@@ -514,6 +529,10 @@ internal sealed partial class PythonRuntime : IPythonRuntime, IDisposable
         lock (_lock)
         {
             _cacheKnown = false;
+            if (!_cacheComputing)
+            {
+                _cacheBytes = null;
+            }
         }
 
         StatusChanged?.Invoke(this, EventArgs.Empty);
@@ -575,16 +594,58 @@ internal sealed partial class PythonRuntime : IPythonRuntime, IDisposable
         previous.Cancel();
     }
 
+    /// <summary>Run folders and run environments an earlier app left behind (no run is active yet).</summary>
     private void DeleteLeftoverRuns()
     {
-        if (!Directory.Exists(Folders.Runs))
+        if (Directory.Exists(Folders.Runs))
         {
-            return;
+            foreach (var directory in Directory.EnumerateDirectories(Folders.Runs))
+            {
+                TryDeleteDirectory(directory);
+            }
         }
 
-        foreach (var directory in Directory.EnumerateDirectories(Folders.Runs))
+        DeleteScriptEnvironments("main");
+    }
+
+    /// <summary>
+    /// Unpacked packages in uv's cache (<c>archive-v0</c>, one folder per downloaded wheel or
+    /// built sdist). More after a run than before means the run downloaded packages; a run that
+    /// only links cached ones into its environment adds none. Another run downloading at the same
+    /// time can make this say yes when this run did not.
+    /// </summary>
+    private int CountArchives()
+    {
+        try
         {
-            TryDeleteDirectory(directory);
+            var archives = Path.Combine(Folders.Cache, "archive-v0");
+            return Directory.Exists(archives) ? Directory.EnumerateFileSystemEntries(archives).Count() : 0;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return 0;
+        }
+    }
+
+    /// <summary>Deletes the environments uv made in its cache for the script whose file stem is <paramref name="stem"/>.</summary>
+    private void DeleteScriptEnvironments(string stem)
+    {
+        var environments = Path.Combine(Folders.Cache, "environments-v2");
+        try
+        {
+            if (!Directory.Exists(environments))
+            {
+                return;
+            }
+
+            foreach (var directory in Directory.EnumerateDirectories(environments, stem + "-*"))
+            {
+                TryDeleteDirectory(directory);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            LogNotDeleted(ex, environments);
         }
     }
 
@@ -627,10 +688,6 @@ internal sealed partial class PythonRuntime : IPythonRuntime, IDisposable
             LogNotDeleted(ex, path);
         }
     }
-
-    /// <summary>uv's line when it installed a script's packages before running it.</summary>
-    [GeneratedRegex(@"^\s*Installed \d+ packages? in ", RegexOptions.Multiline | RegexOptions.CultureInvariant)]
-    private static partial Regex InstalledPackages();
 
     [LoggerMessage(Level = LogLevel.Error, Message = "uv {Command} failed with exit code {ExitCode}: {Output}")]
     private partial void LogUvFailed(string command, int exitCode, string output);

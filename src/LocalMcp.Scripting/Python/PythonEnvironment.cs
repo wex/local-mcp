@@ -17,8 +17,8 @@ namespace LocalMcp.Scripting.Python;
 /// (<c>platform.machine()</c>), <c>NUMBER_OF_PROCESSORS</c> and <c>USERNAME</c>
 /// (<c>getpass.getuser()</c>).</para>
 /// <para>uv: its folders in the app's data (<see cref="PythonFolders"/>), <c>UV_NO_CONFIG</c> (no
-/// user or system <c>uv.toml</c>), <c>UV_PYTHON_PREFERENCE=only-managed</c> (never a Python found
-/// on the machine), <c>UV_PYTHON_DOWNLOADS=never</c> except while installing, PyPI as the only
+/// user or system <c>uv.toml</c>; runs also pass <c>--managed-python</c>, so uv never takes a
+/// Python found on the machine), <c>UV_PYTHON_DOWNLOADS=never</c> except while installing, PyPI as the only
 /// index, the system certificate store, no progress bars or colours, and the system proxy for
 /// pypi.org as <c>HTTPS_PROXY</c>/<c>HTTP_PROXY</c> when there is one.</para>
 /// <para>Python: no user site-packages, no script folder on <c>sys.path</c>, UTF-8 everywhere,
@@ -55,7 +55,6 @@ internal static class PythonEnvironment
             ["UV_PYTHON_BIN_DIR"] = folders.Bin,
             ["UV_TOOL_BIN_DIR"] = folders.Bin,
             ["UV_NO_CONFIG"] = "1",
-            ["UV_PYTHON_PREFERENCE"] = "only-managed",
             ["UV_PYTHON_DOWNLOADS"] = allowPythonDownloads ? "manual" : "never",
             ["UV_SYSTEM_CERTS"] = "1",
             ["UV_DEFAULT_INDEX"] = DefaultIndex,
