@@ -37,9 +37,10 @@ internal sealed class ToolCall
 
     /// <summary>
     /// The call's other arguments (table, schema, path, script name, ...) as a compact JSON
-    /// object, built with <c>ToolArguments.ArgumentsJson</c>. Null when there are none.
+    /// object, built with <c>ToolArguments.ArgumentsJson</c>. Null when there are none. The body
+    /// may add what it learns (a Python run's packages, exit code and approval, PLAN 7h).
     /// </summary>
-    public string? ArgumentsJson { get; init; }
+    public string? ArgumentsJson { get; set; }
 
     /// <summary>Rows returned or affected, when the tool has such a count.</summary>
     public long? RowCount { get; set; }

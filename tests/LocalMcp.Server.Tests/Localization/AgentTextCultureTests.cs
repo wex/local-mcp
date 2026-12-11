@@ -126,6 +126,76 @@ public sealed class AgentTextCultureTests
     }
 
     [Fact]
+    public async Task Run_python_errors_stay_English_under_a_Finnish_ui()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        using var finnish = FinnishCulture.Use();
+        var (server, runtime, settings) = await Tools.Python.PythonToolServer.StartAsync(allowedPackages: ["pyserial"]);
+        await using var _ = server;
+        await server.Library.SaveAsync(new SavedScript { Name = "py", Language = ScriptLanguage.Python, Source = "print(1)", Parameters = [new ScriptParameter("port", "Port.")] }, ct);
+        var client = await server.ConnectAsync(ct: ct);
+        var messages = new List<(string Call, string Text)>();
+
+        async Task Fail(string tool, params (string Name, object? Value)[] args)
+        {
+            var result = await client.CallToolAsync(tool, Args(args), cancellationToken: ct);
+            Assert.True(result.IsError, $"{tool} was expected to fail.");
+            var error = Structured(result).GetProperty("error");
+            messages.Add(($"{tool} ({error.GetProperty("code").GetString()})", error.GetProperty("message").GetString()!));
+        }
+
+        // The PEP 723 reader and the allow-list (Core's texts), then the prompt's answers.
+        await Fail("run_python", ("source", "# /// script\n# dependencies = [\"a\"]\n"));
+        await Fail("run_python", ("source", "# /// script\n# dependencies = [\"a\"]\n# ///\n# /// script\n# ///\n"));
+        await Fail("run_python", ("source", "# /// script\n# [tool.uv]\n# ///\n"));
+        await Fail("run_python", ("source", "# /// script\n# name = \"x\"\n# ///\n"));
+        await Fail("run_python", ("source", "# /// script\n# dependencies = [\"pkg @ https://example.com/p.whl\"]\n# ///\n"));
+        await Fail("run_python", ("source", "# /// script\n# dependencies = [\"not a package!\"]\n# ///\n"));
+        await Fail("run_python", ("source", "# /// script\n# requires-python = 3\n# ///\n"));
+        await Fail("run_python", ("source", "# /// script\n# dependencies = [\"six\"]\n# ///\n"));
+        await Fail("run_python", ("source", "print(1)"), ("timeout_seconds", 0));
+        await Fail("run_saved_script", ("name", "py"));
+
+        server.Approvals.Decision = ApprovalDecision.Deny;
+        await Fail("run_python", ("source", "print(1)"));
+        await Fail("run_saved_script", ("name", "py"), ("args", JsonDocument.Parse("[\"COM3\"]").RootElement));
+
+        server.Approvals.Decision = ApprovalDecision.Allow;
+        server.Approvals.Hang = true;
+        var waiting = client.CallToolAsync("run_python", Args(("source", "print(2)")), cancellationToken: ct).AsTask();
+        await WaitUntilAsync(() => server.Approvals.Requests.Count == 3, ct);
+        server.Time.Advance(Server.Approval.WriteGate.ApprovalTimeout);
+        var timedOut = Structured(await waiting).GetProperty("error");
+        messages.Add(("run_python (timeout)", timedOut.GetProperty("message").GetString()!));
+        server.Approvals.Hang = false;
+
+        // Off, then not ready.
+        await settings.SaveAsync(settings.Current with { Enabled = false }, ct);
+        await Fail("run_python", ("source", "print(1)"));
+        await Fail("run_saved_script", ("name", "py"), ("args", JsonDocument.Parse("[\"COM3\"]").RootElement));
+        await settings.SaveAsync(settings.Current with { Enabled = true }, ct);
+        foreach (var state in new[] { PythonRuntimeState.NotInstalled, PythonRuntimeState.Installing, PythonRuntimeState.Failed })
+        {
+            runtime.Status = runtime.Status with { State = state };
+            await Fail("run_python", ("source", "print(1)"));
+        }
+
+        // Paused.
+        server.Pause.Pause();
+        await Fail("run_python", ("source", "print(1)"));
+        server.Pause.Resume();
+
+        foreach (var (call, text) in messages)
+        {
+            TestContext.Current.TestOutputHelper?.WriteLine($"{call}: {text}");
+        }
+
+        Assert.Equal(19, messages.Count);
+        Assert.Contains(messages, m => m.Text.Contains("PEP 723", StringComparison.Ordinal));
+        AgentText.AssertEnglish(messages);
+    }
+
+    [Fact]
     public async Task Unusable_settings_files_are_reported_to_agents_in_English()
     {
         var ct = TestContext.Current.CancellationToken;

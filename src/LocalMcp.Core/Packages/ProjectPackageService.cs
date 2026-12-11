@@ -228,7 +228,7 @@ internal sealed class ProjectPackageService : IProjectPackageService
                 WorkspaceName = contents.WorkspaceName,
                 WorkspaceNameTaken = contents.WorkspaceName is { } name && saved.Any(s => string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase)),
                 Tables = tables,
-                Scripts = contents.Scripts.Select(s => new PackageScriptPreview(s, scripts.Any(x => string.Equals(x.Name, s.Name, StringComparison.OrdinalIgnoreCase)))).ToList(),
+                Scripts = contents.Scripts.Select(s => new PackageScriptPreview(s.Template, scripts.Any(x => string.Equals(x.Name, s.Name, StringComparison.OrdinalIgnoreCase)))).ToList(),
                 Profiles = contents.Profiles.Select(p => new PackageProfilePreview(p, profiles.Any(x => string.Equals(x.Name, p.Name, StringComparison.OrdinalIgnoreCase)))).ToList(),
             };
             _opened[id] = new OpenedPackage(folder, contents);
@@ -316,18 +316,22 @@ internal sealed class ProjectPackageService : IProjectPackageService
         }
 
         var createdScripts = new List<string>();
-        foreach (var (template, newName) in scripts)
+        foreach (var (script, newName) in scripts)
         {
             // Unreviewed: hidden from agents and without any pre-approval until the user reviews
-            // it on the Scripts page, which is the only way to enable it (PLAN 7e).
+            // it on the Scripts page, which is the only way to enable it (PLAN 7e). A Python
+            // script keeps its language and is never marked to run without asking (PLAN 7h).
+            var template = script.Template;
             await _scripts.SaveAsync(
                 new SavedScript
                 {
                     Name = newName,
                     Description = template.Description,
+                    Language = script.Language,
                     Source = template.Source,
                     Parameters = template.Parameters,
                     AllowWritesWithoutAsking = false,
+                    RunWithoutAsking = false,
                     EnabledForAgents = false,
                     NeedsReview = true,
                 },
@@ -389,6 +393,7 @@ internal sealed class ProjectPackageService : IProjectPackageService
     {
         Name = script.Name,
         Description = script.Description,
+        Language = script.Language == ScriptLanguage.JavaScript ? null : script.Language.ToString(),
         Source = script.Source,
         Parameters = script.Parameters.Select(p => (ParameterDto?)new ParameterDto { Name = p.Name, Description = p.Description, Required = p.Required }).ToList(),
     };

@@ -55,7 +55,7 @@ public sealed class ListSavedScriptsToolTests
 
         Assert.Equal(
             """
-            {"scripts":[{"name":"Archive","description":"","parameters":[],"allow_writes_without_asking":false,"source":"output(2)"},{"name":"monthly-sales","description":"Sales per month. Returns [{month, total}].","parameters":[{"name":"from","description":"First day.","required":true},{"name":"limit","description":"Most rows.","required":false}],"allow_writes_without_asking":true,"source":"output(db.query(args[0]))"}]}
+            {"scripts":[{"name":"Archive","language":"javascript","description":"","parameters":[],"allow_writes_without_asking":false,"run_without_asking":false,"source":"output(2)"},{"name":"monthly-sales","language":"javascript","description":"Sales per month. Returns [{month, total}].","parameters":[{"name":"from","description":"First day.","required":true},{"name":"limit","description":"Most rows.","required":false}],"allow_writes_without_asking":true,"run_without_asking":false,"source":"output(db.query(args[0]))"}]}
             """,
             json.GetRawText());
         var entry = server.Activity.Entries.Single();

@@ -16,8 +16,17 @@ internal sealed record PackageContents(
     string? WorkspaceName,
     IReadOnlyList<TableItemDto> Tables,
     string? WorkspaceFile,
-    IReadOnlyList<ScriptTemplate> Scripts,
+    IReadOnlyList<PackageScript> Scripts,
     IReadOnlyList<ProfileTemplate> Profiles);
+
+/// <summary>
+/// A script of a package with its language (PLAN 7h). <see cref="ScriptTemplate"/>, the
+/// contract's shape for the preview, has no language, so it rides along here.
+/// </summary>
+internal sealed record PackageScript(ScriptTemplate Template, ScriptLanguage Language)
+{
+    public string Name => Template.Name;
+}
 
 /// <summary>
 /// Reads a project package as untrusted input (WP 6B). Every rule failure is a
@@ -327,11 +336,16 @@ internal static class PackageReader
         return result;
     }
 
-    private static ScriptTemplate ToScript(ScriptDto? dto)
+    private static PackageScript ToScript(ScriptDto? dto)
     {
         if (dto?.Name is null || dto.Source is null)
         {
             throw Refused(CoreText.Message("Package.ScriptIncomplete"));
+        }
+
+        if (!SavedScriptDto.TryParseLanguage(dto.Language, out var language))
+        {
+            throw Refused(CoreText.Message("Package.ScriptInvalid", Shown(dto.Name), CoreText.Message("Script.UnknownLanguage", Shown(dto.Language!))));
         }
 
         var parameters = new List<ScriptParameter>();
@@ -348,15 +362,18 @@ internal static class PackageReader
         var script = new ScriptTemplate(dto.Name, dto.Description ?? string.Empty, dto.Source, parameters);
         try
         {
-            // The library's own rules (names, lengths, parameters), checked before anything is shown.
-            ScriptValidator.Validate(new SavedScript { Name = script.Name, Description = script.Description, Source = script.Source, Parameters = script.Parameters });
+            // The library's own rules (names, lengths, parameters, a Python script's PEP 723
+            // block), checked before anything is shown.
+            var saved = new SavedScript { Name = script.Name, Description = script.Description, Language = language, Source = script.Source, Parameters = script.Parameters };
+            ScriptValidator.Validate(saved);
+            ScriptValidator.ValidatePython(saved);
         }
         catch (LocalMcpException ex)
         {
             throw Refused(CoreText.Message("Package.ScriptInvalid", Shown(dto.Name), ex.Message), ex);
         }
 
-        return script;
+        return new PackageScript(script, language);
     }
 
     private static ProfileTemplate ToProfile(ProfileTemplateDto? dto)

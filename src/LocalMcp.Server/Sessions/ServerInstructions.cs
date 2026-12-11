@@ -40,6 +40,11 @@ internal static class ServerInstructions
             sb.AppendLine("- run_js runs a short JavaScript script for reshaping or combining small results; prefer SQL, and the workspace for large data.");
         }
 
+        if (toolNames.Contains("run_python"))
+        {
+            sb.AppendLine("- run_python runs Python on the user's own computer, without a sandbox, and asks the user before each new script runs. Use it for devices and for what SQL and run_js cannot do. Declare packages in a PEP 723 block at the top of the script, and put bulk data into the workspace with localmcp.workspace.import_file instead of returning it.");
+        }
+
         if (toolNames.Contains("list_saved_scripts"))
         {
             sb.AppendLine("- The user may have saved reviewed scripts: list_saved_scripts shows them, and run_saved_script runs one with args. Prefer a saved script that fits over writing new run_js code.");

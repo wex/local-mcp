@@ -13,6 +13,7 @@ namespace LocalMcp.Server.Tools.Scripting;
 /// Runs a <c>run_js</c> or <c>run_saved_script</c> call: checks the arguments, applies
 /// <see cref="ScriptLimits"/> (a call may only lower the timeout), and hands the script to
 /// <see cref="IScriptRunner"/> with a <see cref="SessionScriptHost"/> bound to the calling session.
+/// Python runs (PLAN 7h) get their host here too (<see cref="CreatePythonHost"/>).
 /// </summary>
 internal sealed class ScriptRunService
 {
@@ -82,6 +83,22 @@ internal sealed class ScriptRunService
         var preApproval = session.Origin == ClientOrigin.Remote ? null : WritePreApproval.For(script);
         var host = CreateHost(session, Library.RunSavedScriptTool.Name, script.Name, preApproval);
         return RunCoreAsync(session, script.Source, args, timeoutSeconds, host, cancellationToken);
+    }
+
+    /// <summary>
+    /// The host of a Python run (PLAN 7h): host calls recorded as <c>run_python/...</c>, or for a
+    /// saved Python script as <c>run_saved_script/...</c> with the script's write pre-approval
+    /// when the user marked it "allow writes without asking", exactly as for a saved JavaScript
+    /// script. Python never runs for a remote session, which would get no pre-approval anyway.
+    /// </summary>
+    /// <param name="session">The calling session.</param>
+    /// <param name="tool">The tool the host calls are recorded under.</param>
+    /// <param name="script">The saved script as the library returned it, or null for agent code.</param>
+    public SessionScriptHost CreatePythonHost(ClientSession session, string tool, SavedScript? script)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        var preApproval = script is null || session.Origin == ClientOrigin.Remote ? null : WritePreApproval.For(script);
+        return CreateHost(session, tool, script?.Name, preApproval);
     }
 
     /// <summary>

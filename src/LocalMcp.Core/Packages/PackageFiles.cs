@@ -57,6 +57,12 @@ internal sealed class ScriptDto
 
     public string? Description { get; set; }
 
+    /// <summary>
+    /// <c>Python</c> for a Python script (Wave 10); absent for JavaScript, so a package without
+    /// Python scripts is written exactly as before.
+    /// </summary>
+    public string? Language { get; set; }
+
     public string? Source { get; set; }
 
     public List<ParameterDto?>? Parameters { get; set; }

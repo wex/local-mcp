@@ -1,5 +1,6 @@
 using LocalMcp.Core.Contracts;
 using LocalMcp.Core.Localization;
+using LocalMcp.Core.Python;
 
 namespace LocalMcp.Core.Scripts;
 
@@ -86,6 +87,11 @@ internal static class ScriptValidator
             throw Usage(CoreText.Message("Script.DescriptionTooLong", script.Name, MaxDescriptionLength));
         }
 
+        if (!Enum.IsDefined(script.Language))
+        {
+            throw Usage(CoreText.Message("Script.BadLanguage", script.Name));
+        }
+
         if (string.IsNullOrWhiteSpace(script.Source))
         {
             throw Usage(CoreText.Message("Script.NoSource", script.Name));
@@ -126,8 +132,11 @@ internal static class ScriptValidator
     /// <summary>
     /// What <see cref="IScriptLibrary.SaveAsync"/> adds to <see cref="Validate"/>: a script that
     /// needs review cannot be stored enabled for agents, so enabling goes through the review
-    /// (PLAN 7e). Not checked when the file is read: a hand-edited file with both flags still
-    /// loads, and agents never see such a script anyway.
+    /// (PLAN 7e); only a reviewed Python script may run without asking (PLAN 7h); and a Python
+    /// script's PEP 723 block must be one the runtime accepts (<see cref="ValidatePython"/>).
+    /// Not checked when the file is read: a hand-edited file still loads, agents never see a
+    /// script that needs review, the server honours "run without asking" for Python scripts
+    /// only, and the runtime checks the block again before every run.
     /// </summary>
     public static void ValidateForSave(SavedScript script)
     {
@@ -135,6 +144,42 @@ internal static class ScriptValidator
         if (script.NeedsReview && script.EnabledForAgents)
         {
             throw Usage(CoreText.Message("Script.NeedsReview", script.Name));
+        }
+
+        if (script.RunWithoutAsking && script.Language != ScriptLanguage.Python)
+        {
+            throw Usage(CoreText.Message("Script.RunWithoutAskingPythonOnly", script.Name));
+        }
+
+        if (script.RunWithoutAsking && script.NeedsReview)
+        {
+            throw Usage(CoreText.Message("Script.RunWithoutAskingNeedsReview", script.Name));
+        }
+
+        ValidatePython(script);
+    }
+
+    /// <summary>
+    /// A Python script's PEP 723 block, read as the runtime reads it (<see cref="Pep723.Parse"/>):
+    /// one well-formed block with only <c>requires-python</c> and <c>dependencies</c>, packages
+    /// from PyPI by name. The settings' package allow-list is not checked here: it can change
+    /// after the script is saved, and the runtime applies it at every run. Nothing for JavaScript.
+    /// </summary>
+    public static void ValidatePython(SavedScript script)
+    {
+        ArgumentNullException.ThrowIfNull(script);
+        if (script.Language != ScriptLanguage.Python)
+        {
+            return;
+        }
+
+        try
+        {
+            Pep723.Parse(script.Source);
+        }
+        catch (LocalMcpException ex) when (ex.Code == ErrorCode.Usage)
+        {
+            throw new LocalMcpException(ErrorCode.Usage, CoreText.Message("Script.PythonBlock", script.Name, ex.Message), ex);
         }
     }
 
