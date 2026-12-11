@@ -247,6 +247,11 @@
   <data name="Script.EntryInvalid" xml:space="preserve"><value>skripti {0} on virheellinen: {1}</value></data>
   <data name="Script.EntrySameId" xml:space="preserve"><value>skriptillä {0} on sama tunniste kuin aiemmalla skriptillä</value></data>
   <data name="Script.EntrySameName" xml:space="preserve"><value>skriptillä {0} on sama nimi kuin aiemmalla skriptillä ('{1}')</value></data>
+  <data name="Script.UnknownLanguage" xml:space="preserve"><value>kieli '{0}' on tuntematon; käytä JavaScriptiä tai Pythonia</value></data>
+  <data name="Script.BadLanguage" xml:space="preserve"><value>Skriptin '{0}' kieli on tuntematon.</value></data>
+  <data name="Script.RunWithoutAskingPythonOnly" xml:space="preserve"><value>Skriptiä '{0}' ei voi merkitä ajettavaksi kysymättä: vain Python-skriptit kysyvät ennen ajoa.</value></data>
+  <data name="Script.RunWithoutAskingNeedsReview" xml:space="preserve"><value>Skripti '{0}' on tarkistettava, ennen kuin sen voi ajaa kysymättä. Tarkista se Skriptit-sivulla.</value></data>
+  <data name="Script.PythonBlock" xml:space="preserve"><value>Skripti '{0}': {1}</value></data>
   <data name="Folder.NameRule" xml:space="preserve"><value>Käytä 1–{0} merkkiä: kirjaimia A–Z, numeroita sekä merkkejä '.', '_' ja '-'; mukana on oltava ainakin yksi kirjain tai numero.</value></data>
   <data name="Folder.NoId" xml:space="preserve"><value>Jaetulla kansiolla ei ole tunnistetta.</value></data>
   <data name="Folder.BadName" xml:space="preserve"><value>'{0}' ei kelpaa nimeksi. {1}</value></data>

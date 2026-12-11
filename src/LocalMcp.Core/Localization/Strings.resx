@@ -247,6 +247,11 @@
   <data name="Script.EntryInvalid" xml:space="preserve"><value>script {0} is invalid: {1}</value></data>
   <data name="Script.EntrySameId" xml:space="preserve"><value>script {0} has the same id as an earlier one</value></data>
   <data name="Script.EntrySameName" xml:space="preserve"><value>script {0} has the same name as an earlier one ('{1}')</value></data>
+  <data name="Script.UnknownLanguage" xml:space="preserve"><value>the language '{0}' is not known; use JavaScript or Python</value></data>
+  <data name="Script.BadLanguage" xml:space="preserve"><value>Script '{0}' has an unknown language.</value></data>
+  <data name="Script.RunWithoutAskingPythonOnly" xml:space="preserve"><value>Script '{0}' cannot be marked to run without asking: only Python scripts ask before they run.</value></data>
+  <data name="Script.RunWithoutAskingNeedsReview" xml:space="preserve"><value>Script '{0}' needs review before it can run without asking. Review it on the Scripts page.</value></data>
+  <data name="Script.PythonBlock" xml:space="preserve"><value>Script '{0}': {1}</value></data>
   <data name="Folder.NameRule" xml:space="preserve"><value>Use 1-{0} characters: letters A-Z, digits, '.', '_' and '-', with at least one letter or digit.</value></data>
   <data name="Folder.NoId" xml:space="preserve"><value>The shared folder has no id.</value></data>
   <data name="Folder.BadName" xml:space="preserve"><value>'{0}' is not a valid name. {1}</value></data>

@@ -270,7 +270,8 @@ internal sealed class WriteGate
             throw new LocalMcpException(ErrorCode.ApprovalTimeout, timeoutMessage);
         }
 
-        if (decision != ApprovalDecision.Allow)
+        // A write never offers "for this session"; an answer that says so still allows only this one.
+        if (decision is not (ApprovalDecision.Allow or ApprovalDecision.AllowForSession))
         {
             throw new LocalMcpException(ErrorCode.ApprovalDenied, ApprovalTexts.Denied(request.Kind));
         }

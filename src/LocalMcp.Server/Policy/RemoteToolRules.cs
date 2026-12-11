@@ -1,6 +1,7 @@
 using LocalMcp.Server.Tools;
 using LocalMcp.Server.Tools.Apis;
 using LocalMcp.Server.Tools.Library;
+using LocalMcp.Server.Tools.Python;
 using LocalMcp.Server.Tools.Scripting;
 using LocalMcp.Server.Tools.Workspace;
 
@@ -82,11 +83,22 @@ internal static class RemoteToolRules
 
         // Remote clients never write to the user's folders.
         [WorkspaceExportTool.Name] = RemoteToolRule.Never,
+
+        // Python runs on the user's machine without a sandbox (PLAN 7h): local clients only,
+        // whatever a remote client's policy says. Its saved Python scripts are hidden too
+        // (list_saved_scripts, run_saved_script). Do not give this tool any other rule.
+        [RunPythonTool.Name] = RemoteToolRule.Never,
     };
 
     /// <summary>The tools that have a rule.</summary>
     public static IReadOnlyCollection<string> KnownTools => Rules.Keys;
 
+    /// <summary>
+    /// Tools no remote client ever gets, whatever the table above says: <see cref="For"/>
+    /// answers <see cref="RemoteToolRule.Never"/> for them before it looks at the table.
+    /// </summary>
+    public static IReadOnlySet<string> LocalOnlyTools { get; } = new HashSet<string>(StringComparer.Ordinal) { RunPythonTool.Name };
+
     public static RemoteToolRule For(string tool) =>
-        Rules.TryGetValue(tool, out var rule) ? rule : RemoteToolRule.Never;
+        !LocalOnlyTools.Contains(tool) && Rules.TryGetValue(tool, out var rule) ? rule : RemoteToolRule.Never;
 }

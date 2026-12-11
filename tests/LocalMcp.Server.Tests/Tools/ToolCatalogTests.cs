@@ -16,7 +16,7 @@ public sealed class ToolCatalogTests
 
         Assert.Equal(
             ["api_describe", "api_get", "api_request", "db_describe", "db_exec", "db_query", "db_schema", "db_tables", "graphql", "list_apis", "list_profiles", "list_saved_scripts",
-             "list_saved_workspaces", "list_shared_files", "list_shared_folders", "run_js", "run_saved_script", "workspace_export", "workspace_import", "workspace_load", "workspace_open", "workspace_query", "workspace_save", "workspace_tables"],
+             "list_saved_workspaces", "list_shared_files", "list_shared_folders", "run_js", "run_python", "run_saved_script", "workspace_export", "workspace_import", "workspace_load", "workspace_open", "workspace_query", "workspace_save", "workspace_tables"],
             catalog.Names);
         Assert.All(catalog.Tools, t => Assert.IsType<ToolErrorGuard>(t));
     }

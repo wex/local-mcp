@@ -194,6 +194,11 @@ internal sealed class JsonScriptLibrary : IScriptLibrary, IDisposable
                 throw Unreadable(CoreText.Message("Script.EntryNull", index), null);
             }
 
+            if (!SavedScriptDto.TryParseLanguage(dto.Language, out _))
+            {
+                throw Unreadable(CoreText.Message("Script.EntryInvalid", index, CoreText.Message("Script.UnknownLanguage", dto.Language)), null);
+            }
+
             var script = dto.ToScript(out var missing)
                 ?? throw Unreadable(CoreText.Message("Script.EntryMissing", index, missing), null);
 
@@ -227,7 +232,7 @@ internal sealed class JsonScriptLibrary : IScriptLibrary, IDisposable
     {
         var file = new ScriptsFileDto
         {
-            SchemaVersion = ScriptsFileDto.CurrentSchemaVersion,
+            SchemaVersion = ScriptsFileDto.VersionFor(scripts),
             Scripts = scripts.Select(s => (SavedScriptDto?)SavedScriptDto.From(s)).ToList(),
         };
         var bytes = JsonSerializer.SerializeToUtf8Bytes(file, ScriptsJsonContext.Default.ScriptsFileDto);

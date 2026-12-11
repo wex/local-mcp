@@ -16,6 +16,7 @@ internal static class ApprovalTexts
     {
         ApprovalKind.Http => "request",
         ApprovalKind.GraphQl => "mutation",
+        ApprovalKind.Python => "Python script",
         _ => "statement",
     };
 
@@ -63,7 +64,7 @@ internal static class ApprovalTexts
         CultureInfo.InvariantCulture,
         $"This write needs the user's approval in the local-mcp app on their computer, and they have not answered yet; {(kind == ApprovalKind.Sql ? "it has not run" : "it has not been sent")}. Ask the user to approve it there, then call {RetryTool(kind)} again with exactly the same {SameArguments(kind)} within {minutes} minute{(minutes == 1 ? string.Empty : "s")}. Only that identical call runs, once; any other call asks the user again.");
 
-    private static string NotDone(ApprovalKind kind) => kind == ApprovalKind.Sql ? "was not run" : "was not sent";
+    private static string NotDone(ApprovalKind kind) => kind is ApprovalKind.Sql or ApprovalKind.Python ? "was not run" : "was not sent";
 
     private static string ScriptCannotWait(ApprovalKind kind) => kind switch
     {

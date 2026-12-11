@@ -17,9 +17,10 @@ namespace LocalMcp.Server.Tools.Scripting;
 /// <see cref="IQueryRunner"/> with the profile's limits, writes through the
 /// <see cref="WriteGate"/> (the approval prompt names the tool and shows the statement) and
 /// then <see cref="IQueryRunner.ExecAsync"/>, workspace queries in the session's own
-/// workspace, and API calls (PLAN 7g) through <see cref="ApiAccess"/> like the API tools. Each call
-/// is also an activity entry (<c>run_js/query</c>, <c>run_saved_script/exec</c>,
-/// <c>run_js/api_get</c>, ...), so the user sees every statement and request a script made.
+/// workspace, API calls (PLAN 7g) through <see cref="ApiAccess"/> like the API tools, and for
+/// Python runs (PLAN 7h) the import of a file from the run folder. Each call is also an activity
+/// entry (<c>run_js/query</c>, <c>run_saved_script/exec</c>, <c>run_js/api_get</c>,
+/// <c>run_python/import_file</c>, ...), so the user sees every statement and request a script made.
 /// </summary>
 /// <remarks>
 /// A host created for a saved script the user marked "allow writes without asking" carries
@@ -40,6 +41,10 @@ internal sealed partial class SessionScriptHost : IScriptHost
     public const string ApiGetMethod = "api_get";
     public const string ApiRequestMethod = "api_request";
     public const string GraphQlMethod = "graphql";
+    public const string ImportFileMethod = "import_file";
+
+    /// <summary>The name a run folder's file is shown under in messages: <c>run/&lt;file name&gt;</c>.</summary>
+    public const string RunFolderName = "run";
 
     private static readonly JsonSerializerOptions ParameterJson = new()
     {
@@ -218,6 +223,56 @@ internal sealed partial class SessionScriptHost : IScriptHost
             },
             r => r.RowCount,
             cancellationToken).ConfigureAwait(false));
+
+    /// <summary>
+    /// <c>localmcp.workspace.import_file</c> (PLAN 7h): imports a file a Python script wrote in
+    /// its run folder into the session's workspace exactly as <c>workspace_import</c> imports a
+    /// shared file (same formats, options and limits; the table is of unknown origin). The bridge
+    /// has already checked that <paramref name="fullPath"/> is a plain file inside the run folder;
+    /// the workspace gets it as a <see cref="ResolvedPath"/> in a read-only folder made for the
+    /// call, so its messages name the file as <c>run/&lt;file name&gt;</c>. Recorded as
+    /// <c>&lt;tool&gt;/import_file</c> with the table, file name, format and row count.
+    /// </summary>
+    public Task<WorkspaceTableInfo> ImportRunFileAsync(string table, string fullPath, FileFormat format, bool replace, ImportOptions options, CancellationToken cancellationToken) =>
+        RecordAsync(
+            ImportFileMethod,
+            null,
+            null,
+            null,
+            async ct =>
+            {
+                ArgumentNullException.ThrowIfNull(options);
+                Required(table, "table");
+                Required(fullPath, "file");
+
+                // Python never runs for a remote client; a host of one never imports a file.
+                var policy = _policies.For(_session);
+                if (policy.IsRemote)
+                {
+                    throw new LocalMcpException(ErrorCode.NotAllowedForClient, SessionPolicy.ToolRefused);
+                }
+
+                var manager = _services.GetService<IWorkspaceManager>()
+                    ?? throw new LocalMcpException(ErrorCode.Internal, "The workspace is not available in this version of local-mcp.");
+                var full = Path.GetFullPath(fullPath);
+                var folder = new SharedFolder
+                {
+                    Id = Guid.Empty,
+                    Name = RunFolderName,
+                    Path = Path.GetDirectoryName(full) ?? full,
+                    Access = FolderAccess.ReadOnly,
+                };
+                var workspace = await manager.GetAsync(_session.SessionId, ct).ConfigureAwait(false);
+                return await workspace.ImportAsync(table, new ResolvedPath(full, folder), format, replace, options, ct).ConfigureAwait(false);
+            },
+            r => r.RowCount,
+            cancellationToken,
+            argumentsJson: ToolArguments.ArgumentsJson(
+                ("table", table),
+                ("file", fullPath is null ? null : Path.GetFileName(fullPath)),
+                ("format", format.ToString().ToLowerInvariant()),
+                ("sheet", options?.Sheet),
+                ("replace", replace)));
 
     public Task<ApiResponse> ApiGetAsync(string api, ApiRequest request, CancellationToken cancellationToken)
     {

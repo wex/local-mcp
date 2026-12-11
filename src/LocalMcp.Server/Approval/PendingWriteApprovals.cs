@@ -425,7 +425,8 @@ internal sealed partial class PendingWriteApprovals : IDisposable
         try
         {
             var decision = await _approvals.RequestAsync(entry.Request, entry.Prompt.Token).ConfigureAwait(false);
-            outcome = decision == ApprovalDecision.Allow ? Outcome.Allowed : Outcome.Denied;
+            // A write never offers "for this session"; an answer that says so still allows this one (Control.cs).
+            outcome = decision is ApprovalDecision.Allow or ApprovalDecision.AllowForSession ? Outcome.Allowed : Outcome.Denied;
         }
         catch (OperationCanceledException)
         {
