@@ -440,4 +440,34 @@
   <data name="Python.MemoryRange" xml:space="preserve"><value>Muistirajan on oltava 64 MiB:n ja 64 GiB:n väliltä.</value></data>
   <data name="Python.PackagesMissing" xml:space="preserve"><value>Pakettilista puuttuu.</value></data>
   <data name="Python.PackagesTooMany" xml:space="preserve"><value>Paketteja voi luetella enintään {0}.</value></data>
+  <data name="Python.FileProblem" xml:space="preserve"><value>Python-asetustiedostoa '{0}' ei voi käyttää, joten Python pysyy pois päältä: {1}. Tiedostoa ei ole muutettu; korjaa tai siirrä se ja tallenna sitten uudelleen.</value></data>
+  <data name="Python.FileUnusable" xml:space="preserve"><value>Python-asetustiedostoa '{0}' ei voi käyttää: {1}. Tiedostoa ei ole muutettu; korjaa tai siirrä se ja tallenna sitten uudelleen.</value></data>
+  <data name="Python.FileNotSaved" xml:space="preserve"><value>Python-asetustiedostoa '{0}' ei voitu tallentaa: {1}</value></data>
+  <data name="Python.BadPackageName" xml:space="preserve"><value>Nämä eivät ole kelvollisia pakettien nimiä: {0}. Käytä nimiä kuten PyPI:ssä, ilman versioita.</value></data>
+  <data name="Python.Pep723.TwoBlocks" xml:space="preserve"><value>Skriptissä on useampi kuin yksi '# /// script' -lohko (PEP 723). Jätä yksi.</value></data>
+  <data name="Python.Pep723.Malformed" xml:space="preserve"><value>Rivi {0} aloittaa '# /// script' -lohkon (PEP 723), mutta lohko on virheellinen: sen on alettava rivin alusta, sen jokaisen rivin on alettava merkillä '#', ja sen on päätyttävä riviin '# ///'.</value></data>
+  <data name="Python.Pep723.ToolTable" xml:space="preserve"><value>Skriptin PEP 723 -lohkossa on taulukko [{0}]. Työkalujen asetukset, kuten [tool.uv], voisivat muuttaa sitä, mistä paketit haetaan, joten vain requires-python ja dependencies ovat sallittuja.</value></data>
+  <data name="Python.Pep723.Table" xml:space="preserve"><value>Skriptin PEP 723 -lohkossa on taulukko [{0}]. Vain requires-python ja dependencies ovat sallittuja.</value></data>
+  <data name="Python.Pep723.UnknownKey" xml:space="preserve"><value>Skriptin PEP 723 -lohko asettaa avaimen '{0}'. Vain requires-python ja dependencies ovat sallittuja.</value></data>
+  <data name="Python.Pep723.DuplicateKey" xml:space="preserve"><value>Skriptin PEP 723 -lohko asettaa avaimen '{0}' kahdesti.</value></data>
+  <data name="Python.Pep723.BadRequiresPython" xml:space="preserve"><value>Skriptin PEP 723 -lohkon requires-python ei ole versiomääritys: '{0}'.</value></data>
+  <data name="Python.Pep723.Invalid" xml:space="preserve"><value>Skriptin PEP 723 -lohkoa ei voitu lukea rivillä {0}. Kirjoita requires-python merkkijonona ja dependencies merkkijonojen taulukkona, esimerkiksi dependencies = ["pyserial&gt;=3.5"].</value></data>
+  <data name="Python.Pep723.MultilineString" xml:space="preserve"><value>Skriptin PEP 723 -lohkossa on monirivinen merkkijono rivillä {0}; käytä yhtä merkkijonoa pakettia kohden.</value></data>
+  <data name="Python.Pep723.TooManyPackages" xml:space="preserve"><value>Skriptin PEP 723 -lohkossa on enemmän kuin {0} pakettia.</value></data>
+  <data name="Python.Pep723.BadRequirement" xml:space="preserve"><value>dependencies-kohdan '{0}' ei ole paketin vaatimus: anna PyPI-paketin nimi, halutessasi lisäosien, versioiden ja ehdon kanssa (esimerkiksi pyserial&gt;=3.5).</value></data>
+  <data name="Python.Pep723.DirectReference" xml:space="preserve"><value>dependencies-kohdan '{0}' osoittaa URL-osoitteeseen, tiedostoon tai repositorioon. Paketit haetaan vain PyPI:stä: anna paketin nimi ja versiot.</value></data>
+  <data name="Python.PackageNotAllowed" xml:space="preserve"><value>Skripti tarvitsee paketteja, jotka eivät ole sovelluksen Python-asetusten sallittujen pakettien luettelossa: {0}.</value></data>
+  <data name="Python.Download.HashMismatch" xml:space="preserve"><value>Ladattu uv ei vastaa local-mcp:hen rakennettua SHA-256-tarkistussummaa. Se poistettiin.</value></data>
+  <data name="Python.Download.SignatureFailed" xml:space="preserve"><value>Ladattu uv ei läpäissyt allekirjoituksen tarkistusta, ja se poistettiin: {0}</value></data>
+  <data name="Python.Download.NotSaved" xml:space="preserve"><value>uv:ta ei voitu tallentaa kansioon {0}: {1}</value></data>
+  <data name="Python.Download.Failed" xml:space="preserve"><value>uv:ta ei voitu ladata GitHubista: {0}</value></data>
+  <data name="Python.Download.Status" xml:space="preserve"><value>GitHub vastasi koodilla {0} uv:ta ladattaessa.</value></data>
+  <data name="Python.Download.TooLarge" xml:space="preserve"><value>uv:n lataus on odotettua suurempi, ja se keskeytettiin.</value></data>
+  <data name="Python.Download.NoUv" xml:space="preserve"><value>uv:n latauksessa ei ole odotettua tiedostoa uv.exe.</value></data>
+  <data name="Python.Install.NotRemoved" xml:space="preserve"><value>Vanhaa uv:ta ja Pythonia ei voitu poistaa: {0}</value></data>
+  <data name="Python.Install.PythonFailed" xml:space="preserve"><value>uv ei voinut asentaa Pythonia {0}: {1}</value></data>
+  <data name="Python.Install.PythonMissing" xml:space="preserve"><value>uv ilmoitti onnistuneensa, mutta Python {0} ei ole kansiossa {1}.</value></data>
+  <data name="Python.Install.Failed" xml:space="preserve"><value>Pythonia ei voitu asentaa: {0}</value></data>
+  <data name="Python.Cache.NotCleared" xml:space="preserve"><value>Pakettivälimuistia ei voitu tyhjentää: {0}</value></data>
+  <data name="Python.Busy" xml:space="preserve"><value>Python-skripti on käynnissä. Yritä uudelleen, kun se on päättynyt.</value></data>
 </root>

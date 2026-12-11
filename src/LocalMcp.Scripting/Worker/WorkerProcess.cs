@@ -143,9 +143,14 @@ internal sealed class WorkerProcess : IAsyncDisposable
         _process.Dispose();
     }
 
-    private static async Task<(NamedPipeServerStream Server, NamedPipeClientStream Client)> CreatePipeAsync(PipeDirection serverDirection, CancellationToken cancellationToken)
+    /// <summary>
+    /// A connected pair: the app's server end and an inheritable, synchronous client end for a
+    /// child process. The name is random, the pipe the first and only instance and for the
+    /// current user only, and the app connects the client itself, so no other process can.
+    /// </summary>
+    internal static async Task<(NamedPipeServerStream Server, NamedPipeClientStream Client)> CreatePipeAsync(PipeDirection serverDirection, CancellationToken cancellationToken, string prefix = "local-mcp-worker")
     {
-        var name = $"local-mcp-worker-{RandomNumberGenerator.GetHexString(32, lowercase: true)}";
+        var name = $"{prefix}-{RandomNumberGenerator.GetHexString(32, lowercase: true)}";
         var server = new NamedPipeServerStream(
             name,
             serverDirection,
@@ -180,46 +185,8 @@ internal sealed class WorkerProcess : IAsyncDisposable
         }
     }
 
-    /// <summary>
-    /// A token derived from this (elevated) process's token at the Safer "normal user" level
-    /// (Administrators and other powerful groups for deny only, privileges removed) with the
-    /// Medium integrity level, as a non-elevated process of the same user would have.
-    /// </summary>
-    internal static SafeAccessTokenHandle NormalUserToken()
-    {
-        Check(NativeMethods.SaferCreateLevel(NativeMethods.SaferScopeIdUser, NativeMethods.SaferLevelIdNormalUser, NativeMethods.SaferLevelOpen, out var level, IntPtr.Zero), "SaferCreateLevel");
-        try
-        {
-            Check(NativeMethods.SaferComputeTokenFromLevel(level, IntPtr.Zero, out var token, 0, IntPtr.Zero), "SaferComputeTokenFromLevel");
-            var medium = new System.Security.Principal.SecurityIdentifier("S-1-16-8192");
-            var sid = new byte[medium.BinaryLength];
-            medium.GetBinaryForm(sid, 0);
-            var sidMemory = Marshal.AllocHGlobal(sid.Length);
-            try
-            {
-                Marshal.Copy(sid, 0, sidMemory, sid.Length);
-                var label = new NativeMethods.TokenMandatoryLabel { Sid = sidMemory, Attributes = NativeMethods.SeGroupIntegrity };
-                Check(
-                    NativeMethods.SetTokenInformation(token, NativeMethods.TokenIntegrityLevel, ref label, Marshal.SizeOf<NativeMethods.TokenMandatoryLabel>() + sid.Length),
-                    "SetTokenInformation");
-            }
-            catch
-            {
-                token.Dispose();
-                throw;
-            }
-            finally
-            {
-                Marshal.FreeHGlobal(sidMemory);
-            }
-
-            return token;
-        }
-        finally
-        {
-            NativeMethods.SaferCloseLevel(level);
-        }
-    }
+    /// <summary>The Safer normal-user token at Medium integrity (<see cref="SuspendedProcess.NormalUserToken"/>).</summary>
+    internal static SafeAccessTokenHandle NormalUserToken() => SuspendedProcess.NormalUserToken();
 
     private static (SafeWaitHandle Process, int ProcessId) CreateSuspended(
         string executable,
@@ -228,149 +195,19 @@ internal sealed class WorkerProcess : IAsyncDisposable
         SafePipeHandle standardError,
         JobObject job)
     {
-        var inOutAdded = false;
-        var errorAdded = false;
-        var attributeList = IntPtr.Zero;
-        var handles = IntPtr.Zero;
-        try
-        {
-            standardInOut.DangerousAddRef(ref inOutAdded);
-            standardError.DangerousAddRef(ref errorAdded);
-            var inOut = standardInOut.DangerousGetHandle();
-            var error = standardError.DangerousGetHandle();
-
-            // The only handles the worker inherits.
-            handles = Marshal.AllocHGlobal(2 * IntPtr.Size);
-            Marshal.WriteIntPtr(handles, 0, inOut);
-            Marshal.WriteIntPtr(handles, IntPtr.Size, error);
-
-            var size = IntPtr.Zero;
-            NativeMethods.InitializeProcThreadAttributeList(IntPtr.Zero, 1, 0, ref size);
-            attributeList = Marshal.AllocHGlobal(size);
-            Check(NativeMethods.InitializeProcThreadAttributeList(attributeList, 1, 0, ref size), "InitializeProcThreadAttributeList");
-            try
-            {
-                Check(
-                    NativeMethods.UpdateProcThreadAttribute(attributeList, 0, (IntPtr)NativeMethods.ProcThreadAttributeHandleList, handles, (IntPtr)(2 * IntPtr.Size), IntPtr.Zero, IntPtr.Zero),
-                    "UpdateProcThreadAttribute");
-
-                var startup = new NativeMethods.StartupInfoEx
-                {
-                    StartupInfo = new NativeMethods.StartupInfo
-                    {
-                        Cb = Marshal.SizeOf<NativeMethods.StartupInfoEx>(),
-                        Flags = NativeMethods.StartfUseStdHandles,
-                        StdInput = inOut,
-                        StdOutput = inOut,
-                        StdError = error,
-                    },
-                    AttributeList = attributeList,
-                };
-
-                var commandLine = $"\"{executable}\"\0".ToCharArray();
-                const uint flags = NativeMethods.CreateSuspended | NativeMethods.CreateNoWindow | NativeMethods.CreateUnicodeEnvironment
-                    | NativeMethods.ExtendedStartupInfoPresent | NativeMethods.BelowNormalPriorityClass;
-                NativeMethods.ProcessInformation info;
-                if (Core.Runtime.ProcessElevation.IsElevated)
-                {
-                    // An elevated app must not hand administrator rights to agent-written code.
-                    using var token = NormalUserToken();
-                    Check(
-                        NativeMethods.CreateProcessAsUser(
-                            token,
-                            executable,
-                            commandLine,
-                            IntPtr.Zero,
-                            IntPtr.Zero,
-                            inheritHandles: true,
-                            flags,
-                            EnvironmentBlock(environment),
-                            Path.GetDirectoryName(executable)!,
-                            ref startup,
-                            out info),
-                        "CreateProcessAsUser");
-                }
-                else
-                {
-                    Check(
-                        NativeMethods.CreateProcess(
-                            executable,
-                            commandLine,
-                            IntPtr.Zero,
-                            IntPtr.Zero,
-                            inheritHandles: true,
-                            flags,
-                            EnvironmentBlock(environment),
-                            Path.GetDirectoryName(executable)!,
-                            ref startup,
-                            out info),
-                        "CreateProcess");
-                }
-
-                var process = new SafeWaitHandle(info.Process, ownsHandle: true);
-                using var thread = new SafeWaitHandle(info.Thread, ownsHandle: true);
-                try
-                {
-                    job.Assign(process);
-                    if (NativeMethods.ResumeThread(thread) == uint.MaxValue)
-                    {
-                        throw new Win32Exception(Marshal.GetLastPInvokeError(), "ResumeThread failed.");
-                    }
-                }
-                catch
-                {
-                    NativeMethods.TerminateProcess(process, JobObject.KilledExitCode);
-                    process.Dispose();
-                    throw;
-                }
-
-                return (process, info.ProcessId);
-            }
-            finally
-            {
-                NativeMethods.DeleteProcThreadAttributeList(attributeList);
-            }
-        }
-        finally
-        {
-            if (attributeList != IntPtr.Zero)
-            {
-                Marshal.FreeHGlobal(attributeList);
-            }
-
-            if (handles != IntPtr.Zero)
-            {
-                Marshal.FreeHGlobal(handles);
-            }
-
-            if (inOutAdded)
-            {
-                standardInOut.DangerousRelease();
-            }
-
-            if (errorAdded)
-            {
-                standardError.DangerousRelease();
-            }
-        }
-    }
-
-    /// <summary>A Unicode environment block: sorted <c>NAME=value</c> strings, each ending in a NUL, then a final NUL.</summary>
-    private static char[] EnvironmentBlock(IReadOnlyDictionary<string, string> environment)
-    {
-        var sb = new StringBuilder();
-        foreach (var (name, value) in environment.OrderBy(e => e.Key, StringComparer.OrdinalIgnoreCase))
-        {
-            sb.Append(name).Append('=').Append(value).Append('\0');
-        }
-
-        if (sb.Length == 0)
-        {
-            sb.Append('\0');
-        }
-
-        sb.Append('\0');
-        return sb.ToString().ToCharArray();
+        var inOut = standardInOut.DangerousGetHandle();
+        var error = standardError.DangerousGetHandle();
+        return SuspendedProcess.Start(
+            executable,
+            $"\"{executable}\"",
+            Path.GetDirectoryName(executable)!,
+            environment,
+            inOut,
+            inOut,
+            error,
+            [standardInOut, standardError],
+            job,
+            NativeMethods.BelowNormalPriorityClass);
     }
 
     private static async Task<string> ReadStandardErrorAsync(NamedPipeServerStream pipe)
@@ -395,13 +232,5 @@ internal sealed class WorkerProcess : IAsyncDisposable
         }
 
         return Encoding.UTF8.GetString(kept.GetBuffer(), 0, (int)kept.Length);
-    }
-
-    private static void Check(bool ok, string what)
-    {
-        if (!ok)
-        {
-            throw new Win32Exception(Marshal.GetLastPInvokeError(), $"{what} failed.");
-        }
     }
 }

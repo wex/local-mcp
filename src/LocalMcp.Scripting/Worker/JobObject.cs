@@ -8,7 +8,8 @@ namespace LocalMcp.Scripting.Worker;
 
 /// <summary>
 /// A Windows job object holding one worker process: a hard cap on committed memory, at most one
-/// process (the worker cannot start others), no UI access (desktop, clipboard, global atoms,
+/// process by default (the worker cannot start others; a Python run allows more, since uv starts
+/// Python and packages may start helpers), no UI access (desktop, clipboard, global atoms,
 /// other processes' windows), no error dialog on a crash, and every process killed when the job
 /// is closed, so a worker never outlives the app. When the worker reaches the memory cap the
 /// job is killed at once and <see cref="MemoryLimitHit"/> is set.
@@ -37,8 +38,12 @@ internal sealed class JobObject : IDisposable
     /// <summary>Completes when the job's memory cap was reached (the job is already killed then).</summary>
     public Task MemoryLimitReached => _memoryLimit.Task;
 
-    public static JobObject Create(ulong memoryLimitBytes)
+    /// <param name="memoryLimitBytes">Hard cap on the committed memory of all processes in the job.</param>
+    /// <param name="activeProcessLimit">How many processes may run in the job at once.</param>
+    public static JobObject Create(ulong memoryLimitBytes, uint activeProcessLimit = 1)
     {
+        ArgumentOutOfRangeException.ThrowIfZero(activeProcessLimit);
+
         var handle = NativeMethods.CreateJobObject(IntPtr.Zero, null);
         if (handle.IsInvalid)
         {
@@ -58,7 +63,7 @@ internal sealed class JobObject : IDisposable
                         | NativeMethods.JobObjectLimitDieOnUnhandledException
                         | NativeMethods.JobObjectLimitActiveProcess
                         | NativeMethods.JobObjectLimitJobMemory,
-                    ActiveProcessLimit = 1,
+                    ActiveProcessLimit = activeProcessLimit,
                 },
                 JobMemoryLimit = checked((UIntPtr)memoryLimitBytes),
             };

@@ -440,4 +440,34 @@
   <data name="Python.MemoryRange" xml:space="preserve"><value>The memory limit must be between 64 MiB and 64 GiB.</value></data>
   <data name="Python.PackagesMissing" xml:space="preserve"><value>The package list is missing.</value></data>
   <data name="Python.PackagesTooMany" xml:space="preserve"><value>At most {0} packages can be listed.</value></data>
+  <data name="Python.FileProblem" xml:space="preserve"><value>The Python settings file '{0}' {1}, so Python stays off. The file is left unchanged; fix or move it, then save again.</value></data>
+  <data name="Python.FileUnusable" xml:space="preserve"><value>The Python settings file '{0}' {1}. It has been left unchanged; fix or move it, then save again.</value></data>
+  <data name="Python.FileNotSaved" xml:space="preserve"><value>The Python settings file '{0}' could not be saved: {1}</value></data>
+  <data name="Python.BadPackageName" xml:space="preserve"><value>These are not valid package names: {0}. Use names as on PyPI, without versions.</value></data>
+  <data name="Python.Pep723.TwoBlocks" xml:space="preserve"><value>The script has more than one '# /// script' block (PEP 723). Keep one.</value></data>
+  <data name="Python.Pep723.Malformed" xml:space="preserve"><value>Line {0} opens a '# /// script' block (PEP 723), but the block is not well-formed: it must start at the beginning of a line, every line in it must start with '#', and it must end with a line '# ///'.</value></data>
+  <data name="Python.Pep723.ToolTable" xml:space="preserve"><value>The script's PEP 723 block has a [{0}] table. Tool settings such as [tool.uv] could change where packages come from, so only requires-python and dependencies are allowed.</value></data>
+  <data name="Python.Pep723.Table" xml:space="preserve"><value>The script's PEP 723 block has a [{0}] table. Only requires-python and dependencies are allowed.</value></data>
+  <data name="Python.Pep723.UnknownKey" xml:space="preserve"><value>The script's PEP 723 block sets '{0}'. Only requires-python and dependencies are allowed.</value></data>
+  <data name="Python.Pep723.DuplicateKey" xml:space="preserve"><value>The script's PEP 723 block sets '{0}' twice.</value></data>
+  <data name="Python.Pep723.BadRequiresPython" xml:space="preserve"><value>requires-python in the script's PEP 723 block is not a version specifier: '{0}'.</value></data>
+  <data name="Python.Pep723.Invalid" xml:space="preserve"><value>The script's PEP 723 block could not be read at line {0}. Write requires-python as a string and dependencies as an array of strings, for example dependencies = ["pyserial&gt;=3.5"].</value></data>
+  <data name="Python.Pep723.MultilineString" xml:space="preserve"><value>The script's PEP 723 block has a multi-line string at line {0}; use one string per package.</value></data>
+  <data name="Python.Pep723.TooManyPackages" xml:space="preserve"><value>The script's PEP 723 block lists more than {0} packages.</value></data>
+  <data name="Python.Pep723.BadRequirement" xml:space="preserve"><value>'{0}' in dependencies is not a package requirement: give a PyPI package name, optionally with extras, versions and a marker (for example pyserial&gt;=3.5).</value></data>
+  <data name="Python.Pep723.DirectReference" xml:space="preserve"><value>'{0}' in dependencies points to a URL, a file or a repository. Packages come from PyPI only: give the package name and versions.</value></data>
+  <data name="Python.PackageNotAllowed" xml:space="preserve"><value>The script needs packages that are not on the allowed list in the app's Python settings: {0}.</value></data>
+  <data name="Python.Download.HashMismatch" xml:space="preserve"><value>The downloaded uv does not match the SHA-256 built into local-mcp. It was deleted.</value></data>
+  <data name="Python.Download.SignatureFailed" xml:space="preserve"><value>The downloaded uv failed the signature check and was deleted: {0}</value></data>
+  <data name="Python.Download.NotSaved" xml:space="preserve"><value>uv could not be saved to {0}: {1}</value></data>
+  <data name="Python.Download.Failed" xml:space="preserve"><value>uv could not be downloaded from GitHub: {0}</value></data>
+  <data name="Python.Download.Status" xml:space="preserve"><value>GitHub answered {0} when downloading uv.</value></data>
+  <data name="Python.Download.TooLarge" xml:space="preserve"><value>The uv download is larger than expected, so it was stopped.</value></data>
+  <data name="Python.Download.NoUv" xml:space="preserve"><value>The uv download does not hold the expected uv.exe.</value></data>
+  <data name="Python.Install.NotRemoved" xml:space="preserve"><value>The old uv and Python could not be removed: {0}</value></data>
+  <data name="Python.Install.PythonFailed" xml:space="preserve"><value>uv could not install Python {0}: {1}</value></data>
+  <data name="Python.Install.PythonMissing" xml:space="preserve"><value>uv reported success, but Python {0} is not in {1}.</value></data>
+  <data name="Python.Install.Failed" xml:space="preserve"><value>Python could not be installed: {0}</value></data>
+  <data name="Python.Cache.NotCleared" xml:space="preserve"><value>The package cache could not be cleared: {0}</value></data>
+  <data name="Python.Busy" xml:space="preserve"><value>A Python script is running. Try again when it has finished.</value></data>
 </root>
