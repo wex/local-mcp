@@ -3,7 +3,7 @@
 This plan turns [SPEC.md](SPEC.md) into work packages that several agents can
 build at the same time. Section numbers such as "SPEC 7.2" refer to that file.
 
-Status: Waves 0-10 done; v0.7.0 released (signed with a self-signed certificate). Wave 10 (Python, section 7h) done, not released yet. Wave 7
+Status: Waves 0-10 done; v0.8.0 released (signed with a self-signed certificate). Wave 10 (Python, section 7h) is in v0.8.0. Wave 7
 (section 7e): remote clients can write with a short approval window and an identical
 retry, OAuth lockout and redirect hosts are settings, imported scripts need review, and
 Core's user-facing text is in Finnish. Open hand checks: 5E (real Claude.ai and ChatGPT
