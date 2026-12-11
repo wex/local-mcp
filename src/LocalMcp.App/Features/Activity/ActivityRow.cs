@@ -14,6 +14,10 @@ internal sealed class ActivityRow
     private static readonly JsonSerializerOptions Indented = new() { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     private static readonly JsonSerializerOptions Compact = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
+    // The arguments parsed once, for the Python run's details.
+    private JsonObject? _arguments;
+    private bool _argumentsRead;
+
     public ActivityRow(ActivityEntry entry)
     {
         ArgumentNullException.ThrowIfNull(entry);
@@ -69,11 +73,90 @@ internal sealed class ActivityRow
     /// <summary>A GraphQL call: its statement is a document and its parameters the variables.</summary>
     public bool IsGraphQl => Method(Entry.Tool).Contains("graphql", StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>The heading of <see cref="Statement"/> in the details: statement, request or GraphQL document.</summary>
-    public string StatementLabel => IsGraphQl ? T.Get("Activity.GraphQlDocument") : IsApi ? T.Get("Activity.Request") : T.Get("Activity.Statement");
+    /// <summary>The heading of <see cref="Statement"/> in the details: statement, request, GraphQL document or Python source.</summary>
+    public string StatementLabel =>
+        IsPythonRun ? T.Get("Activity.PythonSource")
+        : IsGraphQl ? T.Get("Activity.GraphQlDocument")
+        : IsApi ? T.Get("Activity.Request")
+        : T.Get("Activity.Statement");
 
-    /// <summary>The heading of <see cref="Parameters"/> in the details: parameters, body or variables.</summary>
-    public string ParametersLabel => IsGraphQl ? T.Get("Activity.Variables") : IsApi ? T.Get("Activity.Body") : T.Get("Activity.Parameters");
+    /// <summary>The heading of <see cref="Parameters"/> in the details: parameters, body, variables or a Python run's arguments.</summary>
+    public string ParametersLabel =>
+        IsPythonRun ? T.Get("Activity.ScriptArgs")
+        : IsGraphQl ? T.Get("Activity.Variables")
+        : IsApi ? T.Get("Activity.Body")
+        : T.Get("Activity.Parameters");
+
+    /// <summary>
+    /// A Python run (PLAN 7h): a <c>run_python</c> call, or a <c>run_saved_script</c> call of a
+    /// Python script (its arguments carry the Python version, the packages or the exit code).
+    /// Its host calls (<c>run_python/query</c>, ...) are SQL or API entries, not runs.
+    /// </summary>
+    public bool IsPythonRun =>
+        string.Equals(Entry.Tool, RunPythonTool, StringComparison.Ordinal)
+        || (string.Equals(Entry.Tool, RunSavedScriptTool, StringComparison.Ordinal)
+            && ArgumentsObject is { } arguments
+            && (arguments.ContainsKey("python") || arguments.ContainsKey("packages") || arguments.ContainsKey("exit_code")));
+
+    /// <summary>The packages a Python run declared; null when the entry does not say.</summary>
+    public IReadOnlyList<string>? PythonPackages => ArgumentsObject?["packages"] is JsonArray packages
+        ? packages.Select(ValueText).ToList()
+        : null;
+
+    /// <summary>The Python version of a run; null when the entry does not say.</summary>
+    public string? PythonVersion => ArgumentsObject?["python"] is JsonValue version ? ValueText(version) : null;
+
+    /// <summary>The Python process's exit code; null when the entry does not say (e.g. it never started).</summary>
+    public int? ExitCode => ArgumentsObject?["exit_code"] is JsonValue code && code.TryGetValue<int>(out var exit) ? exit : null;
+
+    /// <summary>How the run was approved: <c>once</c>, <c>session</c> or <c>saved</c>; null when the entry does not say.</summary>
+    public string? Approval => ArgumentsObject?["approval"] is JsonValue approval ? ValueText(approval) : null;
+
+    /// <summary>
+    /// A Python run on one line for the details: packages, Python version, exit code and how it
+    /// was approved, each only when the entry records it; empty for other entries.
+    /// </summary>
+    public string PythonSummary
+    {
+        get
+        {
+            if (!IsPythonRun)
+            {
+                return string.Empty;
+            }
+
+            var parts = new List<string>();
+            if (PythonPackages is { } packages)
+            {
+                parts.Add(T.Format("Activity.PythonPackages", packages.Count > 0 ? string.Join(", ", packages) : T.Get("Activity.PythonNoPackages")));
+            }
+
+            if (PythonVersion is { } version)
+            {
+                parts.Add(T.Format("Activity.PythonVersion", version));
+            }
+
+            if (ExitCode is { } exit)
+            {
+                parts.Add(T.Format("Activity.ExitCode", exit.ToString(CultureInfo.CurrentCulture)));
+            }
+
+            if (Approval is { } approval)
+            {
+                parts.Add(approval switch
+                {
+                    "once" => T.Get("Activity.ApprovedOnce"),
+                    "session" => T.Get("Activity.ApprovedForSession"),
+                    "saved" => T.Get("Activity.ApprovedSaved"),
+                    _ => T.Format("Activity.ApprovedOther", approval),
+                });
+            }
+
+            return string.Join("  ·  ", parts);
+        }
+    }
+
+    public bool HasPythonSummary => PythonSummary.Length > 0;
 
     public bool IsFailure => Entry.Error is not null;
 
@@ -131,14 +214,26 @@ internal sealed class ActivityRow
     public string Message => Entry.Message ?? string.Empty;
 
     /// <summary>
-    /// A <c>run_js</c> call with its source, which can be saved as a script (SPEC 9.5). Host
-    /// calls made by a script (<c>run_js/query</c>, ...) hold SQL, not the script, and do not count.
+    /// A <c>run_js</c> or <c>run_python</c> call with its source, which can be saved as a script
+    /// (SPEC 9.5, PLAN 7h). Host calls made by a script (<c>run_js/query</c>, ...) hold SQL, not
+    /// the script, and do not count.
     /// </summary>
     public bool CanSaveAsScript =>
-        string.Equals(Entry.Tool, RunJsTool, StringComparison.Ordinal) && !string.IsNullOrWhiteSpace(Entry.Statement);
+        (string.Equals(Entry.Tool, RunJsTool, StringComparison.Ordinal) || string.Equals(Entry.Tool, RunPythonTool, StringComparison.Ordinal))
+        && !string.IsNullOrWhiteSpace(Entry.Statement);
+
+    /// <summary>The language of the source "Save as script" hands over.</summary>
+    public ScriptLanguage ScriptLanguage =>
+        string.Equals(Entry.Tool, RunPythonTool, StringComparison.Ordinal) ? ScriptLanguage.Python : ScriptLanguage.JavaScript;
 
     /// <summary>The MCP tool name of <c>run_js</c> (the tool class is internal to the server).</summary>
     internal const string RunJsTool = "run_js";
+
+    /// <summary>The MCP tool name of <c>run_python</c> (PLAN 7h).</summary>
+    internal const string RunPythonTool = "run_python";
+
+    /// <summary>The MCP tool name of <c>run_saved_script</c>.</summary>
+    internal const string RunSavedScriptTool = "run_saved_script";
 
     private const int MaxPreviewChars = 160;
 
@@ -158,6 +253,33 @@ internal sealed class ActivityRow
         return ApiTools.Contains(method)
             || (method.Length < tool.Length
                 && (method.StartsWith("api", StringComparison.OrdinalIgnoreCase) || method.Contains("graphql", StringComparison.OrdinalIgnoreCase)));
+    }
+
+    /// <summary>The arguments as a JSON object, or null when there are none or they are not one.</summary>
+    private JsonObject? ArgumentsObject
+    {
+        get
+        {
+            if (_argumentsRead)
+            {
+                return _arguments;
+            }
+
+            _argumentsRead = true;
+            if (!string.IsNullOrWhiteSpace(Entry.ArgumentsJson))
+            {
+                try
+                {
+                    _arguments = JsonNode.Parse(Entry.ArgumentsJson) as JsonObject;
+                }
+                catch (JsonException)
+                {
+                    _arguments = null;
+                }
+            }
+
+            return _arguments;
+        }
     }
 
     /// <summary>A <c>workspace_load</c> whose arguments name an API source (<c>api</c>) rather than a profile.</summary>

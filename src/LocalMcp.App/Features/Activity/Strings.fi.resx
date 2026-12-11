@@ -47,4 +47,14 @@
   <data name="Body" xml:space="preserve"><value>Sisältö</value></data>
   <data name="GraphQlDocument" xml:space="preserve"><value>GraphQL-kysely tai -mutaatio</value></data>
   <data name="Variables" xml:space="preserve"><value>Muuttujat</value></data>
+  <data name="PythonSource" xml:space="preserve"><value>Python-lähdekoodi</value></data>
+  <data name="ScriptArgs" xml:space="preserve"><value>Argumentit (args)</value></data>
+  <data name="PythonPackages" xml:space="preserve"><value>Paketit: {0}</value></data>
+  <data name="PythonNoPackages" xml:space="preserve"><value>ei paketteja</value></data>
+  <data name="PythonVersion" xml:space="preserve"><value>Python {0}</value></data>
+  <data name="ExitCode" xml:space="preserve"><value>Paluukoodi {0}</value></data>
+  <data name="ApprovedOnce" xml:space="preserve"><value>Hyväksytty kerran</value></data>
+  <data name="ApprovedForSession" xml:space="preserve"><value>Hyväksytty istunnon ajaksi</value></data>
+  <data name="ApprovedSaved" xml:space="preserve"><value>Tallennettu skripti, ajetaan kysymättä</value></data>
+  <data name="ApprovedOther" xml:space="preserve"><value>Hyväksyntä: {0}</value></data>
 </root>
