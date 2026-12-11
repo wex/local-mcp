@@ -17,7 +17,10 @@ namespace LocalMcp.App.Features.Approval;
 /// (<see cref="ApprovalRequest.RunsOnRetry"/>) that allowing lets the agent's next identical call run.
 /// Besides SQL statements, it asks about writes to API sources (PLAN 7g): an HTTP request
 /// (method and full URL, the body as indented JSON) or a GraphQL mutation (the document and its
-/// variables).
+/// variables). A Python run (PLAN 7h) shows the whole source with line numbers, the packages,
+/// the Python version and the arguments under a warning that the code runs without a sandbox;
+/// when the server offers it (<see cref="ApprovalRequest.OffersSessionApproval"/>) the user can
+/// also allow the same code for the rest of the MCP session.
 /// </summary>
 internal sealed partial class ApprovalPromptViewModel : ObservableObject, IDisposable
 {
@@ -40,7 +43,21 @@ internal sealed partial class ApprovalPromptViewModel : ObservableObject, IDispo
         Request = request;
         _time = time ?? TimeProvider.System;
         RequestedAt = requestedAt.ToLocalTime().ToString("T", CultureInfo.CurrentCulture);
-        Parameters = FormatParameters(request.ParametersJson, request.Kind);
+        if (request.Kind == ApprovalKind.Python)
+        {
+            (Packages, PythonVersion, Parameters) = ReadPythonRun(request.ParametersJson);
+            Source = request.Statement.ReplaceLineEndings();
+            LineNumbers = string.Join(Environment.NewLine, Enumerable.Range(1, Source.Split(Environment.NewLine).Length).Select(i => i.ToString(CultureInfo.CurrentCulture)));
+            HasHiddenCharacters = request.Statement.Any(IsHidden);
+        }
+        else
+        {
+            Packages = [];
+            Parameters = FormatParameters(request.ParametersJson, request.Kind);
+            Source = request.Statement;
+            LineNumbers = string.Empty;
+        }
+
         TimeLeft = FormatTimeLeft();
         if (HasDeadline)
         {
@@ -70,7 +87,16 @@ internal sealed partial class ApprovalPromptViewModel : ObservableObject, IDispo
     public ApprovalKind Kind => Request.Kind;
 
     /// <summary>A write to an API source (HTTP or GraphQL) rather than a SQL statement.</summary>
-    public bool IsApi => Kind != ApprovalKind.Sql;
+    public bool IsApi => Kind is ApprovalKind.Http or ApprovalKind.GraphQl;
+
+    /// <summary>A Python run (PLAN 7h): no profile, the source with line numbers, packages and arguments.</summary>
+    public bool IsPython => Kind == ApprovalKind.Python;
+
+    /// <summary>A profile or API row in the details; a Python run has neither.</summary>
+    public bool HasProfile => !IsPython;
+
+    /// <summary>A heading above the statement: an API request's, or a Python run's source.</summary>
+    public bool HasStatementLabel => IsApi || IsPython;
 
     /// <summary>"Profile", or "API" for a request to an API source.</summary>
     public string ProfileLabel => IsApi ? T.Get("Approval.Api") : T.Get("Approval.Profile");
@@ -80,22 +106,25 @@ internal sealed partial class ApprovalPromptViewModel : ObservableObject, IDispo
     {
         ApprovalKind.Http => T.Get("Approval.IntroHttp"),
         ApprovalKind.GraphQl => T.Get("Approval.IntroGraphQl"),
+        ApprovalKind.Python => T.Get("Approval.IntroPython"),
         _ => T.Get("Approval.Intro"),
     };
 
-    /// <summary>The heading above <see cref="Statement"/> for an API request (empty for SQL, which has none).</summary>
+    /// <summary>The heading above <see cref="Statement"/> for an API request or a Python run (empty for SQL, which has none).</summary>
     public string StatementLabel => Kind switch
     {
         ApprovalKind.Http => T.Get("Approval.Request"),
         ApprovalKind.GraphQl => T.Get("Approval.Mutation"),
+        ApprovalKind.Python => T.Get("Approval.Source"),
         _ => string.Empty,
     };
 
-    /// <summary>The heading above <see cref="Parameters"/>: parameters, body or variables.</summary>
+    /// <summary>The heading above <see cref="Parameters"/>: parameters, body, variables or a Python run's arguments.</summary>
     public string ParametersLabel => Kind switch
     {
         ApprovalKind.Http => T.Get("Approval.Body"),
         ApprovalKind.GraphQl => T.Get("Approval.Variables"),
+        ApprovalKind.Python => T.Get("Approval.Args"),
         _ => T.Get("Approval.Parameters"),
     };
 
@@ -104,8 +133,45 @@ internal sealed partial class ApprovalPromptViewModel : ObservableObject, IDispo
     {
         ApprovalKind.Http => T.Get("Approval.NoBody"),
         ApprovalKind.GraphQl => T.Get("Approval.NoVariables"),
+        ApprovalKind.Python => T.Get("Approval.NoArgs"),
         _ => T.Get("Approval.NoParameters"),
     };
+
+    /// <summary>A Python run's source as shown, line by line next to <see cref="LineNumbers"/>; otherwise the statement.</summary>
+    public string Source { get; }
+
+    /// <summary>"1", "2", ... one per line of <see cref="Source"/> (Python only).</summary>
+    public string LineNumbers { get; }
+
+    /// <summary>The packages a Python run declares (PEP 508 requirements), as the server parsed them.</summary>
+    public IReadOnlyList<string> Packages { get; }
+
+    /// <summary>"pyserial, requests>=2", or a sentence saying the script uses only the standard library.</summary>
+    public string PackagesText => Packages.Count > 0 ? string.Join(", ", Packages) : T.Get("Approval.NoPackages");
+
+    /// <summary>The Python version the run uses, or null when the request does not say.</summary>
+    public string? PythonVersion { get; }
+
+    public bool HasPythonVersion => PythonVersion is not null;
+
+    /// <summary>
+    /// The source holds characters that change how it looks without showing themselves: text
+    /// direction controls (as in "Trojan Source") or zero-width characters. What the prompt shows
+    /// may then not be what runs, so it says so.
+    /// </summary>
+    public bool HasHiddenCharacters { get; }
+
+    /// <summary>The warning above a Python run: no sandbox, runs as the user.</summary>
+    public static string PythonWarning => T.Get("Approval.PythonWarning");
+
+    /// <summary>The server lets the user allow this request for the rest of the MCP session (PLAN 7h).</summary>
+    public bool OffersSessionApproval => Request.OffersSessionApproval;
+
+    /// <summary>"Allow", or "Allow once" next to "Allow for this session".</summary>
+    public string AllowLabel => T.Get(OffersSessionApproval ? "Approval.AllowOnce" : "Approval.Allow");
+
+    /// <summary>What "Allow for this session" covers.</summary>
+    public string SessionApprovalNote => T.Get(IsPython ? "Approval.SessionNotePython" : "Approval.SessionNote");
 
     public string RequestedAt { get; }
 
@@ -122,6 +188,7 @@ internal sealed partial class ApprovalPromptViewModel : ObservableObject, IDispo
 
     public string Title => (Kind, IsRemote) switch
     {
+        (ApprovalKind.Python, _) => T.Get("Approval.TitlePython"),
         (ApprovalKind.Http, false) => T.Format("Approval.TitleHttp", Profile),
         (ApprovalKind.Http, true) => T.Format("Approval.TitleHttpRemote", Profile),
         (ApprovalKind.GraphQl, false) => T.Format("Approval.TitleGraphQl", Profile),
@@ -130,7 +197,7 @@ internal sealed partial class ApprovalPromptViewModel : ObservableObject, IDispo
         (_, true) => T.Format("Approval.TitleRemote", Profile),
     };
 
-    public string WindowTitle => T.Get(IsRemote ? "Approval.WindowTitleRemote" : "Approval.WindowTitle");
+    public string WindowTitle => T.Get(IsPython ? "Approval.WindowTitlePython" : IsRemote ? "Approval.WindowTitleRemote" : "Approval.WindowTitle");
 
     /// <summary>The warning shown above a remote client's request.</summary>
     public static string RemoteNotice => T.Get("Approval.RemoteNotice");
@@ -163,20 +230,34 @@ internal sealed partial class ApprovalPromptViewModel : ObservableObject, IDispo
     public static string NotificationTitle => T.Get("Approval.NotifyTitle");
 
     /// <summary>The Windows notification's text for a remote prompt.</summary>
-    public string NotificationText => IsApi
-        ? T.Format("Approval.NotifyTextApi", Client, Profile)
-        : T.Format("Approval.NotifyText", Client, Profile);
+    public string NotificationText => Kind switch
+    {
+        ApprovalKind.Http or ApprovalKind.GraphQl => T.Format("Approval.NotifyTextApi", Client, Profile),
+        ApprovalKind.Python => T.Format("Approval.NotifyTextPython", Client),
+        _ => T.Format("Approval.NotifyText", Client, Profile),
+    };
 
     /// <summary>Completes with the user's answer. Never faults.</summary>
     public Task<ApprovalDecision> Decision => _decision.Task;
 
     /// <summary>True once answered or expired; the buttons are disabled then.</summary>
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(AllowCommand), nameof(DenyCommand))]
+    [NotifyCanExecuteChangedFor(nameof(AllowCommand), nameof(DenyCommand), nameof(AllowForSessionCommand))]
     public partial bool IsClosed { get; private set; }
 
+    /// <summary>Allow, once ("Allow once" when the session is also offered).</summary>
     [RelayCommand(CanExecute = nameof(CanAnswer))]
     public void Allow() => Answer(ApprovalDecision.Allow);
+
+    /// <summary>Allow, and the same request again without asking until the MCP session ends. Only when offered.</summary>
+    [RelayCommand(CanExecute = nameof(CanAllowForSession))]
+    public void AllowForSession()
+    {
+        if (OffersSessionApproval)
+        {
+            Answer(ApprovalDecision.AllowForSession);
+        }
+    }
 
     [RelayCommand(CanExecute = nameof(CanAnswer))]
     public void Deny() => Answer(ApprovalDecision.Deny);
@@ -221,6 +302,8 @@ internal sealed partial class ApprovalPromptViewModel : ObservableObject, IDispo
 
     private bool CanAnswer() => !IsClosed;
 
+    private bool CanAllowForSession() => !IsClosed && OffersSessionApproval;
+
     private void Answer(ApprovalDecision decision)
     {
         if (IsClosed)
@@ -231,6 +314,51 @@ internal sealed partial class ApprovalPromptViewModel : ObservableObject, IDispo
         IsClosed = true;
         _decision.TrySetResult(decision);
     }
+
+    /// <summary>
+    /// A Python run's <c>{"packages": [...], "python": "3.14", "args": [...]}</c>: the packages,
+    /// the version and the arguments as indented JSON (empty without any). Missing or malformed
+    /// parts are left out; text that is not JSON at all is shown as the arguments.
+    /// </summary>
+    private static (IReadOnlyList<string> Packages, string? Python, string Args) ReadPythonRun(string json)
+    {
+        if (string.IsNullOrWhiteSpace(json))
+        {
+            return ([], null, string.Empty);
+        }
+
+        try
+        {
+            if (JsonNode.Parse(json) is not JsonObject run)
+            {
+                return ([], null, json);
+            }
+
+            var packages = run["packages"] is JsonArray list
+                ? list.Select(p => p is JsonValue v && v.GetValueKind() == JsonValueKind.String ? v.GetValue<string>() : p?.ToJsonString() ?? "null").ToList()
+                : [];
+            var python = run["python"] is JsonValue version
+                ? (version.GetValueKind() == JsonValueKind.String ? version.GetValue<string>() : version.ToJsonString())
+                : null;
+            var args = run["args"] switch
+            {
+                null => string.Empty,
+                JsonArray { Count: 0 } => string.Empty,
+                var node => node.ToJsonString(IndentedReadable),
+            };
+            return (packages, python, args);
+        }
+        catch (JsonException)
+        {
+            return ([], null, json);
+        }
+    }
+
+    /// <summary>Bidirectional controls and zero-width characters (Python only).</summary>
+    private static bool IsHidden(char c) => c is
+        '\u061C' or '\u200B' or '\u200C' or '\u200D' or '\u200E' or '\u200F' or '\u2060' or '\uFEFF'
+        or (>= '\u202A' and <= '\u202E')
+        or (>= '\u2066' and <= '\u2069');
 
     // SQL: the parameters array. HTTP: the body (JSON null: no body). GraphQL: the variables
     // (JSON null or an empty object: none).
