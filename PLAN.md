@@ -3,7 +3,7 @@
 This plan turns [SPEC.md](SPEC.md) into work packages that several agents can
 build at the same time. Section numbers such as "SPEC 7.2" refer to that file.
 
-Status: Waves 0-9 done; v0.6.0 released (signed with a self-signed certificate); Wave 9 (APIs) not released yet. Wave 7
+Status: Waves 0-9 done; v0.7.0 released (signed with a self-signed certificate). Planned: Wave 10, Python scripts with access to the machine (section 7h). Wave 7
 (section 7e): remote clients can write with a short approval window and an identical
 retry, OAuth lockout and redirect hosts are settings, imported scripts need review, and
 Core's user-facing text is in Finnish. Open hand checks: 5E (real Claude.ai and ChatGPT
@@ -1223,6 +1223,154 @@ result.
   (both part of the retry key); an API load logs its `api` argument so the Activity page
   recognises it; Core's Finnish texts use the APIs page's terms (todennus, tunnuksen
   osoite, käyttötunnus); the glossary has the API terms.
+
+## 7h. Wave 10: Python scripts with access to the machine (planned)
+
+The user asked on 2026-12-11 for a second script language that can reach the operating
+system when needed, so that sensors and other devices (serial ports, USB/HID, Bluetooth
+LE, Modbus, OPC UA, MQTT) can serve as data sources. Python with uv was chosen over
+PowerShell, C# and Node.js for its device libraries and because the user installs
+nothing (SPEC 9.3 already sketched it). Decisions (2026-12-11):
+
+- **Local clients only.** Remote (cloud) clients never run Python: the tools are not
+  offered to them, whatever their policy says.
+- **Approval:** agent-written code asks the user; the user can allow it once or **for the
+  session** (the same code, packages and Python version may then run again in that MCP
+  session without asking). Saved scripts the user reviewed can be marked to run without
+  asking.
+- **Packages:** any PyPI package a script declares, shown in the approval prompt; an
+  optional allow-list in the settings refuses others.
+- **Runtime:** the app downloads a pinned uv release and checks its SHA-256; uv installs a
+  pinned, uv-managed CPython. Nothing for the user to install.
+
+### What it is not
+
+Python runs **without a sandbox**, as the Windows user, at Medium integrity: it can read
+and write the user's files, use the network and any device the user can. Nothing in the
+app can narrow that without also hiding the devices. The guardrails are therefore the
+switch that turns it on, the approval of every new piece of code, local clients only,
+process limits, and the activity log. SPEC 7.1's threat model gains this: data from a
+database or an API may steer an agent into writing harmful code, and the approval
+prompt (showing all of it) is what stops it.
+
+### Runtime (SPEC 9.3)
+
+- **Off by default.** A "Python" section (on the Scripts page) turns it on, after a
+  warning that says the above in plain words. Turning it off hides the tools at once and
+  kills running Python processes.
+- **Install:** on first use the app downloads uv for `x86_64-pc-windows-msvc` from the
+  pinned GitHub release, checks the SHA-256 built into the app, unpacks it under
+  `AppPaths` (an app-owned tools folder), then runs `uv python install <pinned version>`
+  with `UV_PYTHON_INSTALL_DIR`, `UV_CACHE_DIR` and `UV_TOOL_DIR` in app-owned folders and
+  `UV_NO_CONFIG` set, so no user or system uv configuration applies. The section shows
+  the state (not installed, installing, ready, failed with the reason), the versions, the
+  cache size, and buttons to install, repair and clear the cache. Updating the pins is a
+  code change, like cloudflared's.
+- **Network:** uv uses the system certificate store (`UV_NATIVE_TLS`) and the user's
+  proxy settings passed as `HTTPS_PROXY`/`HTTP_PROXY` when the system has one, so
+  corporate networks work. Packages come from PyPI only (another index is later).
+- **Runs:** each run gets a fresh folder under the app's temp folder, deleted afterwards.
+  The script is written there as `main.py` with its PEP 723 block; the app runs
+  `uv run --no-project --no-config --python <managed> --script main.py` in a job object
+  (memory cap, time cap, killed with the app or on pause; child processes allowed, since
+  uv starts Python and packages may start helpers), at Medium integrity even when the app
+  is elevated (the script worker's launcher), with a minimal environment (no app secrets;
+  `PYTHONNOUSERSITE`, `PYTHONSAFEPATH`, `PYTHONUTF8`), stdin closed, and stdout/stderr
+  captured as the console with the existing caps.
+- **Limits:** time 60 s by default (up to 30 min, settings), memory 1 GiB by default
+  (settings), console and result sizes as for `run_js`. Waiting for approval does not
+  count. The first run of a new package set also downloads it; that time counts, and the
+  result says when packages were installed.
+
+### Host API (`localmcp` module)
+
+A small pure-Python module, shipped in the app and put on the run's path, talks to the
+app over a named pipe created for that run (current user only, random name, a per-run
+token as the first message, closed when the run ends). On the app side the calls go to the
+same `IScriptHost` as `run_js`, so every guardrail applies unchanged: profiles, write
+modes and approval, APIs (8.4), the workspace, the activity log (`run_python/query`, ...).
+
+| Name | Purpose |
+| --- | --- |
+| `localmcp.args` | The call's `args` |
+| `localmcp.output(value)` | Sets the result (JSON-serialisable); the last call wins |
+| `localmcp.open(profile)` | A connection: `.query(sql, params)`, `.exec(sql, params)`, `.tables()`, `.describe(t)` |
+| `localmcp.workspace.query(sql, params)` | Query the session's workspace |
+| `localmcp.workspace.import_file(table, name, replace=False)` | Import a CSV, Parquet, JSON, NDJSON or Excel file the script wrote in its run folder into a workspace table (unknown origin), so device data never passes through the model |
+| `localmcp.api.get/request/graphql(...)` | API calls, as in `run_js` |
+
+Query results are lists of dicts with `columns` and `truncated` attributes. A failing host
+call raises `localmcp.HostError` with `code`. The module works with the standard library
+only.
+
+### Tools and the script library
+
+- `run_python` (`source`, `args`, `timeout_seconds`): offered only to local sessions and
+  only while Python is on and ready. Before asking, the app parses the PEP 723 block
+  (packages, `requires-python`), checks the allow-list, and refuses a malformed block with
+  `USAGE`. The prompt (new `ApprovalKind.Python`) shows the whole source, the packages,
+  the arguments and the warning, with Allow once, Allow for this session, and Deny.
+  "For this session" covers the same source, packages and Python version (a SHA-256 over
+  them) until the MCP session ends. Denied: `APPROVAL_DENIED`; unanswered after 2 minutes:
+  `APPROVAL_TIMEOUT`. A failed script returns `SCRIPT_ERROR` with the traceback and the
+  console in `details`.
+- **Saved scripts** gain a language (`JavaScript`, `Python`). `list_saved_scripts`
+  shows it; `run_saved_script` runs Python scripts the same way. A saved Python script
+  may be marked "run without asking" by the user; editing its source or packages clears
+  the mark unless the user confirms again (the rule writes' pre-approval already follows).
+  Its writes through `localmcp` still follow write modes and approval, and its own
+  "allow writes without asking" works as for JavaScript.
+- **Project packages:** Python scripts travel like JavaScript ones: they arrive disabled,
+  needing review (Wave 7), never marked to run without asking.
+- **Activity log:** `run_python` entries record the source, packages, Python version,
+  arguments, exit code, duration, how it was approved (once, for the session, saved
+  script) and the outcome; host calls get their own entries.
+
+### App
+
+- Scripts page: a "Python" section (switch with warning, runtime state and buttons,
+  limits, package allow-list); a language choice in the script editor; "run without
+  asking" for Python scripts; the review view shows the packages.
+- Approval prompt: the Python kind (source with line numbers, packages, arguments,
+  the warning, the three buttons).
+- Activity page: `run_python` entries with packages and exit code.
+
+### Work packages
+
+**Step 10-0 (coordinator).** Spike: download and verify uv, `uv python install` into an
+app folder, `uv run --script` with a PEP 723 block (cold and warm cache, offline after
+caching), uv and Python inside a job object at Medium integrity, a Python script talking
+to a named pipe, and the time to the first line of output. Then contracts:
+`ScriptLanguage` and `SavedScript.Language`/`RunWithoutAsking`; `ApprovalKind.Python`,
+`ApprovalDecision.AllowForSession` and `ApprovalRequest.OffersSessionApproval`;
+`PythonSettings` and `IPythonSettings`; `IPythonRuntime` (state, install, repair, clear
+cache, run with a host); fakes.
+
+Phase 1, in parallel:
+
+| WP | Name | Owned paths |
+| --- | --- | --- |
+| 10A | Python runtime | `Core/Python/` (settings store, uv download and hash check, managed Python, run folders, PEP 723 parser, allow-list, process launch in a job object), tests under `Core.Tests/Python/` |
+| 10B | Host bridge | the `localmcp` module (embedded resource) and the per-run pipe server mapping to `IScriptHost` (`Server/Tools/Python/Bridge/`), tests under `Server.Tests/Tools/Python/` |
+| 10C | App | Scripts page Python section, language and "run without asking" in the editor and review, the Python approval prompt with "Allow for this session", activity display; tests under the matching `App.Tests` folders |
+
+Phase 2, after phase 1:
+
+| WP | Name | Owned paths |
+| --- | --- | --- |
+| 10D | Tools and library | `run_python`, `run_saved_script` for Python, `list_saved_scripts` language (`Server/Tools/Python/`, `Server/Tools/Library/`), the session approval cache (`Server/Approval/`), never for remote clients (`Server/Policy/`), server instructions, Python scripts in the library store and packages (`Core/Scripts/`, `Core/Packages/`), tests under these |
+
+Done when: 10A, install from a local test server with a good and a bad hash, settings,
+PEP 723 parsing and allow-list, a run's environment, limits and kill on pause (with a
+real uv and Python where the machine has network; skipped otherwise); 10B, every host
+call from a real Python process through the pipe, the token check, no other process can
+connect; 10C, the section, the prompt's three answers, the editor; 10D, `run_python`
+through the real server: asks, allow once, allow for the session (same code runs without
+asking, changed code asks), deny, timeout, a saved script run without asking, remote
+sessions never see the tools, a script reading a simulated device (a loopback TCP Modbus
+or serial-over-TCP simulator) into the workspace. Integration 10: merge, SPEC 7.1, 7.2,
+7.3, 9.3 (rewritten), 9.5, 9.6 and 12, glossary, release. Then by hand: a real USB serial
+or BLE sensor.
 
 ## 8. Risks that can change the plan
 
