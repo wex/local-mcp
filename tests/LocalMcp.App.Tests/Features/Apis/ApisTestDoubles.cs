@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using LocalMcp.App.Features.Apis;
 using LocalMcp.App.Features.Profiles;
 using LocalMcp.Core.Contracts;
@@ -32,9 +33,14 @@ internal sealed class ApisPage
 
     public FakeApiClient Client { get; } = new();
 
+    /// <summary>The client the page gets: <see cref="Client"/>, with the options of every call recorded.</summary>
+    public OptionsRecordingApiClient Recorder => _recorder ??= new OptionsRecordingApiClient(Client);
+
     public ScriptedConfirmation Confirm { get; } = new();
 
-    public ApisViewModel Create(IApiSourceStore? store = null) => new(store ?? Store, Secrets, Client, Confirm);
+    private OptionsRecordingApiClient? _recorder;
+
+    public ApisViewModel Create(IApiSourceStore? store = null) => new(store ?? Store, Secrets, Recorder, Confirm);
 
     /// <summary>A page with <paramref name="source"/> selected and its editor open.</summary>
     public async Task<(ApisViewModel Page, ApiSourceEditorViewModel Editor)> OpenAsync(ApiSource source)
@@ -84,4 +90,41 @@ internal sealed class FailingApiSourceStore : IApiSourceStore
 
     public Task RemoveAsync(Guid id, CancellationToken cancellationToken = default) =>
         ListError is { } error ? throw error() : _inner.RemoveAsync(id, cancellationToken);
+}
+
+/// <summary>
+/// Passes every call to a <see cref="FakeApiClient"/> and records the <see cref="ApiCallOptions"/>
+/// each one carried (the shared fake records requests only), for the secret override (PLAN 7i).
+/// </summary>
+internal sealed class OptionsRecordingApiClient(FakeApiClient inner) : IApiClient
+{
+    private readonly List<ApiCallOptions> _options = [];
+
+    public IReadOnlyList<ApiCallOptions> Options => _options;
+
+    public ApiOperation Classify(ApiSource source, ApiRequest request) => inner.Classify(source, request);
+
+    public GraphQlOperationType ParseOperation(GraphQlRequest request) => inner.ParseOperation(request);
+
+    public string DisplayUrl(ApiSource source, ApiRequest request) => inner.DisplayUrl(source, request);
+
+    public void Check(ApiSource source, ApiRequest request) => inner.Check(source, request);
+
+    public Task<ApiResponse> SendAsync(ApiSource source, ApiRequest request, ApiCallOptions options, CancellationToken cancellationToken)
+    {
+        _options.Add(options);
+        return inner.SendAsync(source, request, options, cancellationToken);
+    }
+
+    public Task<ApiResponse> GraphQlAsync(ApiSource source, GraphQlRequest request, ApiCallOptions options, CancellationToken cancellationToken)
+    {
+        _options.Add(options);
+        return inner.GraphQlAsync(source, request, options, cancellationToken);
+    }
+
+    public Task<JsonNode> DescribeAsync(ApiSource source, string? detail, ApiCallOptions options, CancellationToken cancellationToken)
+    {
+        _options.Add(options);
+        return inner.DescribeAsync(source, detail, options, cancellationToken);
+    }
 }

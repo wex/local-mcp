@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using LocalMcp.App.Features.Apis;
 using LocalMcp.App.Localization;
 using LocalMcp.Core.Contracts;
 using LocalMcp.Core.Localization;
@@ -12,8 +13,8 @@ using LocalMcp.Core.Workspace;
 namespace LocalMcp.App.Features.Sharing;
 
 /// <summary>
-/// Export on the Sharing page (WP 6B): pick a saved workspace, saved scripts and profiles, read
-/// what leaves the computer, and save a package where the user chooses.
+/// Export on the Sharing page (WP 6B): pick a saved workspace, saved scripts, profiles and API
+/// sources (PLAN 7i), read what leaves the computer, and save a package where the user chooses.
 /// </summary>
 internal sealed partial class ExportPackageViewModel : ObservableObject
 {
@@ -22,15 +23,18 @@ internal sealed partial class ExportPackageViewModel : ObservableObject
     private readonly IScriptLibrary _scripts;
     private readonly IProfileStore _profiles;
     private readonly ISharingDialogs _dialogs;
+    private readonly IApiSourceStore? _apis;
     private readonly WorkspaceChoice _none = new(null, T.Get("Sharing.NoWorkspace"));
 
-    public ExportPackageViewModel(IProjectPackageService packages, ISavedWorkspaces saved, IScriptLibrary scripts, IProfileStore profiles, ISharingDialogs dialogs)
+    /// <param name="apis">The API sources; without them the page offers no APIs.</param>
+    public ExportPackageViewModel(IProjectPackageService packages, ISavedWorkspaces saved, IScriptLibrary scripts, IProfileStore profiles, ISharingDialogs dialogs, IApiSourceStore? apis = null)
     {
         _packages = packages;
         _saved = saved;
         _scripts = scripts;
         _profiles = profiles;
         _dialogs = dialogs;
+        _apis = apis;
         Workspaces.Add(_none);
         SelectedWorkspace = _none;
     }
@@ -41,6 +45,11 @@ internal sealed partial class ExportPackageViewModel : ObservableObject
 
     public ObservableCollection<PackageItem> Profiles { get; } = [];
 
+    public ObservableCollection<PackageItem> Apis { get; } = [];
+
+    /// <summary>API sources can be exported (the app has an API source store).</summary>
+    public bool ShowsApis => _apis is not null;
+
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ExportCommand))]
     [NotifyPropertyChangedFor(nameof(WorkspaceNotice))]
@@ -48,6 +57,10 @@ internal sealed partial class ExportPackageViewModel : ObservableObject
 
     [ObservableProperty]
     public partial bool IncludeUsernames { get; set; }
+
+    /// <summary>Whether the API templates carry the default headers; on by default (PLAN 7i).</summary>
+    [ObservableProperty]
+    public partial bool IncludeApiHeaders { get; set; } = true;
 
     [ObservableProperty]
     public partial string CreatedBy { get; set; } = string.Empty;
@@ -77,6 +90,7 @@ internal sealed partial class ExportPackageViewModel : ObservableObject
             var saved = await _saved.ListAsync().ConfigureAwait(true);
             var scripts = await _scripts.ListAsync().ConfigureAwait(true);
             var profiles = await _profiles.ListAsync().ConfigureAwait(true);
+            var apis = _apis is null ? [] : await _apis.ListAsync().ConfigureAwait(true);
 
             var keep = SelectedWorkspace?.Name;
             Workspaces.Clear();
@@ -89,6 +103,7 @@ internal sealed partial class ExportPackageViewModel : ObservableObject
             SelectedWorkspace = Workspaces.FirstOrDefault(w => w.Name is not null && string.Equals(w.Name, keep, StringComparison.OrdinalIgnoreCase)) ?? _none;
             Fill(Scripts, scripts.Select(s => new PackageItem(s.Name, s.Description)));
             Fill(Profiles, profiles.Select(p => new PackageItem(p.Name, SharingTexts.Kind(p.Kind) + (p.Description.Length > 0 ? " - " + p.Description : string.Empty))));
+            Fill(Apis, apis.Select(a => new PackageItem(a.Name, SharingTexts.ApiSummary(a.Kind, a.BaseUrl) + (a.Description.Length > 0 ? " - " + SharingTexts.FirstLine(a.Description) : string.Empty))));
         }
         catch (Exception ex) when (ex is LocalMcpException or IOException or UnauthorizedAccessException)
         {
@@ -99,7 +114,7 @@ internal sealed partial class ExportPackageViewModel : ObservableObject
     }
 
     private bool CanExport() =>
-        !IsBusy && (SelectedWorkspace?.Name is not null || Scripts.Any(s => s.IsSelected) || Profiles.Any(p => p.IsSelected));
+        !IsBusy && (SelectedWorkspace?.Name is not null || Scripts.Any(s => s.IsSelected) || Profiles.Any(p => p.IsSelected) || Apis.Any(a => a.IsSelected));
 
     [RelayCommand(CanExecute = nameof(CanExport))]
     private async Task ExportAsync()
@@ -116,6 +131,7 @@ internal sealed partial class ExportPackageViewModel : ObservableObject
         IsBusy = true;
         try
         {
+            var apis = Apis.Where(a => a.IsSelected).Select(a => a.Name).ToList();
             var result = await _packages.ExportAsync(
                 new PackageExportRequest
                 {
@@ -123,6 +139,8 @@ internal sealed partial class ExportPackageViewModel : ObservableObject
                     Scripts = Scripts.Where(s => s.IsSelected).Select(s => s.Name).ToList(),
                     Profiles = Profiles.Where(p => p.IsSelected).Select(p => p.Name).ToList(),
                     IncludeUsernames = IncludeUsernames,
+                    Apis = apis,
+                    IncludeApiHeaders = IncludeApiHeaders,
                     CreatedBy = CreatedBy.Trim(),
                     Note = Note.Trim(),
                 },
@@ -133,7 +151,10 @@ internal sealed partial class ExportPackageViewModel : ObservableObject
                 LocalMcp.App.Features.Workspace.ByteSize.Format(result.Bytes),
                 result.Tables.ToString(CultureInfo.CurrentCulture),
                 result.Scripts.ToString(CultureInfo.CurrentCulture),
-                result.Profiles.ToString(CultureInfo.CurrentCulture));
+                result.Profiles.ToString(CultureInfo.CurrentCulture),
+
+                // The export result has no API count; every ticked API goes in or the export fails.
+                apis.Count.ToString(CultureInfo.CurrentCulture));
         }
         catch (LocalMcpException ex)
         {

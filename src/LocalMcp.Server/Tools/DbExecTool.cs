@@ -4,6 +4,7 @@ using LocalMcp.Core.Contracts;
 using LocalMcp.Server.Approval;
 using LocalMcp.Server.Policy;
 using LocalMcp.Server.Sessions;
+using LocalMcp.Server.Tools.Apis;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 
@@ -33,6 +34,7 @@ internal static class DbExecTool
         ClientSession session,
         IQueryRunner runner,
         ClientPolicies policies,
+        ApiAccess apis,
         TimeProvider time,
         McpServer server,
         [Description("Profile name from list_profiles.")] string profile,
@@ -53,7 +55,7 @@ internal static class DbExecTool
         return executor.RunAsync(
             call,
             server,
-            async ct =>
+            ct => apis.HintApiAsync(policies.For(session), profile, async () =>
             {
                 // The executor's time cap started just before this body.
                 var startedAt = time.GetUtcNow();
@@ -88,7 +90,7 @@ internal static class DbExecTool
                 var result = await policies.Queries(session, runner).ExecAsync(request, ct).ConfigureAwait(false);
                 call.RowCount = result.RowsAffected;
                 return new ExecOutput(result.RowsAffected, result.ElapsedMs);
-            },
+            }, ct),
             cancellationToken);
     }
 

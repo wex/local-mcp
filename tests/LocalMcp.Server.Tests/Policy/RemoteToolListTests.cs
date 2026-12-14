@@ -75,6 +75,7 @@ public sealed class RemoteToolListTests
     {
         await using var harness = await PolicyHarness.StartAsync();
         await harness.SetPolicyAsync(new ClientPolicy { AllowWrites = true, ReadSharedFolders = true, AllowedApis = ["shop"] });
+        await harness.Server.Apis.SaveAsync(new ApiSource { Name = "shop", Kind = ApiKind.Rest, BaseUrl = "https://shop.example.com/api" }, Ct);
         var remote = await harness.RemoteAsync(Ct);
 
         var names = await remote.ToolNamesAsync(Ct);

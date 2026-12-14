@@ -207,10 +207,10 @@ public sealed class ApiDescribeTests
             Assert.Contains("HTTP 404", e.Message, StringComparison.Ordinal);
         }
 
-        using (var yaml = OpenApiKit("openapi: 3.0.0\npaths: {}\n", "application/yaml"))
+        using (var html = OpenApiKit("<html>openapi: 3.0.0</html>", "text/html"))
         {
-            var e = await Expect.FailsAsync(() => yaml.Client.DescribeAsync(RestWithDocs(), null, ApiKit.Options(), Ct), ErrorCode.ApiError);
-            Assert.Contains("is YAML; local-mcp reads OpenAPI documents in JSON only", e.Message, StringComparison.Ordinal);
+            var e = await Expect.FailsAsync(() => html.Client.DescribeAsync(RestWithDocs(), null, ApiKit.Options(), Ct), ErrorCode.ApiError);
+            Assert.Contains("is not JSON or YAML (text/html)", e.Message, StringComparison.Ordinal);
         }
 
         using (var other = OpenApiKit("{\"hello\":\"world\"}"))

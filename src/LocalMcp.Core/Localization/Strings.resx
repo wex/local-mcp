@@ -349,6 +349,15 @@
   <data name="Package.FileNoTables" xml:space="preserve"><value>'{0}' has no tables.</value></data>
   <data name="Package.GeneratedColumn" xml:space="preserve"><value>Table '{0}' in '{1}' has a generated column. Files with generated columns are not imported, because the column's expression would run.</value></data>
   <data name="Package.NotDuckDb" xml:space="preserve"><value>'{0}' could not be read as a DuckDB database: {1}</value></data>
+  <data name="Package.NoApi" xml:space="preserve"><value>There is no API named '{0}'.</value></data>
+  <data name="Package.ApiNotExported" xml:space="preserve"><value>The API '{0}' cannot go in a package: {1}</value></data>
+  <data name="Package.ApiNoName" xml:space="preserve"><value>An API in the package has no valid name.</value></data>
+  <data name="Package.ApiInvalid" xml:space="preserve"><value>The API '{0}' in the package is not valid: {1}</value></data>
+  <data name="Package.ApiDescriptionInvalid" xml:space="preserve"><value>The description is longer than {0} characters or has control characters.</value></data>
+  <data name="Package.ApiTextTooLong" xml:space="preserve"><value>An authentication field or the OpenAPI URL is longer than {0} characters.</value></data>
+  <data name="Package.NoApiInPackage" xml:space="preserve"><value>The package has no API named '{0}'.</value></data>
+  <data name="Package.BadApiName" xml:space="preserve"><value>'{0}' is not a valid API name. {1}</value></data>
+  <data name="Package.ApiNameTaken" xml:space="preserve"><value>An API or profile named '{0}' already exists. Choose another name.</value></data>
   <data name="Activity.NotWritten" xml:space="preserve"><value>The activity log could not be written: {0}.</value></data>
   <data name="Activity.NotRead" xml:space="preserve"><value>The activity log could not be read: {0}.</value></data>
   <data name="Activity.NotPruned" xml:space="preserve"><value>The activity log could not be pruned: {0}.</value></data>

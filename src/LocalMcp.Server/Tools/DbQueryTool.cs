@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 using LocalMcp.Core.Contracts;
 using LocalMcp.Server.Policy;
 using LocalMcp.Server.Sessions;
+using LocalMcp.Server.Tools.Apis;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 
@@ -30,6 +31,7 @@ internal static class DbQueryTool
         ClientSession session,
         IQueryRunner runner,
         ClientPolicies policies,
+        ApiAccess apis,
         McpServer server,
         [Description("Profile name from list_profiles.")] string profile,
         [Description("One SQL statement in the profile's dialect, with ? placeholders for values.")] string sql,
@@ -50,7 +52,7 @@ internal static class DbQueryTool
         return executor.RunAsync(
             call,
             server,
-            async ct =>
+            ct => apis.HintApiAsync(policies.For(session), profile, async () =>
             {
                 var request = new StatementRequest(
                     ToolArguments.Required(profile, nameof(profile)),
@@ -61,7 +63,7 @@ internal static class DbQueryTool
                 var result = await policies.Queries(session, runner).QueryAsync(request, ct).ConfigureAwait(false);
                 call.RowCount = result.RowCount;
                 return QueryOutput.From(result, TruncationNote(result, server));
-            },
+            }, ct),
             cancellationToken);
     }
 

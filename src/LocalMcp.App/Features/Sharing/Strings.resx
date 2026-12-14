@@ -5,10 +5,10 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="Title" xml:space="preserve"><value>Sharing</value></data>
-  <data name="Intro" xml:space="preserve"><value>Share a project with someone who also uses local-mcp: a saved workspace, saved scripts and profile templates in one package file (.lmcp). Agents cannot export or import packages; only you can, on this page.</value></data>
+  <data name="Intro" xml:space="preserve"><value>Share a project with someone who also uses local-mcp: a saved workspace, saved scripts, profile templates and API templates in one package file (.lmcp). Agents cannot export or import packages; only you can, on this page.</value></data>
   <data name="ExportHeading" xml:space="preserve"><value>Export a package</value></data>
   <data name="LeavesComputerTitle" xml:space="preserve"><value>The data in the package leaves this computer with the file.</value></data>
-  <data name="LeavesComputer" xml:space="preserve"><value>Anyone who gets the file can read every row of the tables in the saved workspace you choose, and the scripts and connection details (server, port, database) you tick. Passwords, key passwords and other secrets never go in a package, and neither do script approvals.</value></data>
+  <data name="LeavesComputer" xml:space="preserve"><value>Anyone who gets the file can read every row of the tables in the saved workspace you choose, the scripts and connection details (server, port, database) you tick, and the addresses, paths and default headers of the APIs you tick. Passwords, API keys, tokens and other secrets never go in a package, and neither do script approvals.</value></data>
   <data name="SavedWorkspaceLabel" xml:space="preserve"><value>Saved workspace</value></data>
   <data name="NoWorkspace" xml:space="preserve"><value>(No tables)</value></data>
   <data name="WorkspaceNotice" xml:space="preserve"><value>Every row of every table in '{0}' goes in the package.</value></data>
@@ -25,8 +25,8 @@
   <data name="OpenDialogTitle" xml:space="preserve"><value>Open a package</value></data>
   <data name="FileFilter" xml:space="preserve"><value>local-mcp packages ({0})|{0}</value></data>
   <data name="DefaultFileName" xml:space="preserve"><value>project</value></data>
-  <data name="Exported" xml:space="preserve"><value>Saved {0} ({1}): {2} tables, {3} scripts, {4} profiles.</value></data>
-  <data name="LoadFailed" xml:space="preserve"><value>The saved workspaces, scripts or profiles could not be read: {0}</value></data>
+  <data name="Exported" xml:space="preserve"><value>Saved {0} ({1}): {2} tables, {3} scripts, {4} profiles, {5} APIs.</value></data>
+  <data name="LoadFailed" xml:space="preserve"><value>The saved workspaces, scripts, profiles or APIs could not be read: {0}</value></data>
   <data name="ImportHeading" xml:space="preserve"><value>Import a package</value></data>
   <data name="ImportIntro" xml:space="preserve"><value>Open a package someone sent you to see what is in it. Nothing is imported until you choose what to import. Only open packages from people you trust.</value></data>
   <data name="OpenButton" xml:space="preserve"><value>Open a package...</value></data>
@@ -52,9 +52,18 @@
   <data name="DatabaseDetail" xml:space="preserve"><value>database {0}</value></data>
   <data name="UserDetail" xml:space="preserve"><value>user {0}</value></data>
   <data name="ImportButton" xml:space="preserve"><value>Import</value></data>
-  <data name="Imported" xml:space="preserve"><value>Imported. Saved workspace: {0}; {1} scripts; {2} profiles.</value></data>
+  <data name="Imported" xml:space="preserve"><value>Imported. Saved workspace: {0}; {1} scripts; {2} profiles; {3} APIs.</value></data>
   <data name="ImportedScriptNeedsReview" xml:space="preserve"><value>1 imported script waits for review on the Scripts page.</value></data>
   <data name="ImportedScriptsNeedReview" xml:space="preserve"><value>{0} imported scripts wait for review on the Scripts page.</value></data>
   <data name="NoWorkspaceImported" xml:space="preserve"><value>none</value></data>
+  <data name="ApisLabel" xml:space="preserve"><value>APIs</value></data>
+  <data name="ApisHint" xml:space="preserve"><value>As templates: kind, base URL, authentication kind with its non-secret fields (header or parameter name, user name or client id, token URL, scope), paths, header names agents may set, limits and rate. The key, token or password never goes in, and neither do the write mode or whether agents may use the API.</value></data>
+  <data name="IncludeApiHeaders" xml:space="preserve"><value>Include default headers</value></data>
+  <data name="IncludeApiHeadersHint" xml:space="preserve"><value>Default headers are sent with every request and may hold a tenant id, an account number or similar. Untick to leave them out of the package.</value></data>
+  <data name="ImportApisHint" xml:space="preserve"><value>Imported APIs are turned off for agents, with write mode Never and no secret. Set the key, token or password on the APIs page and turn them on there.</value></data>
+  <data name="ApiAuthDetail" xml:space="preserve"><value>authentication: {0}</value></data>
+  <data name="ApiHeadersDetail" xml:space="preserve"><value>Default headers: {0}</value></data>
+  <data name="ApiNoHeaders" xml:space="preserve"><value>No default headers</value></data>
+  <data name="ImportedApisNeedSecret" xml:space="preserve"><value>Imported APIs are turned off for agents, with write mode Never: set their secret on the APIs page and turn them on there.</value></data>
   <data name="PageUnavailable" xml:space="preserve"><value>The Sharing page is not available: {0}</value></data>
 </root>

@@ -422,6 +422,19 @@ public interface IWorkspace
     /// and moves it into place.
     /// </summary>
     Task<ExportResult> ExportAsync(string sql, IReadOnlyList<object?> parameters, ResolvedPath file, FileFormat format, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// <see cref="ExportAsync(string, IReadOnlyList{object?}, ResolvedPath, FileFormat, CancellationToken)"/>
+    /// with <paramref name="options"/> (an Excel sheet name, PLAN 7i). The default accepts only
+    /// options without a sheet; the workspace overrides it.
+    /// </summary>
+    Task<ExportResult> ExportAsync(string sql, IReadOnlyList<object?> parameters, ResolvedPath file, FileFormat format, ExportOptions options, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        return options.Sheet is null
+            ? ExportAsync(sql, parameters, file, format, cancellationToken)
+            : throw new LocalMcpException(ErrorCode.Usage, "This workspace cannot name a sheet.");
+    }
 }
 
 /// <summary>
@@ -471,7 +484,26 @@ public sealed record LoadResult(WorkspaceTableInfo Table, bool Truncated, long E
 
 /// <summary>Result of an export.</summary>
 /// <param name="Path">The agent-facing path, <c>&lt;folder name&gt;/&lt;relative path&gt;</c>; never an absolute path.</param>
-public sealed record ExportResult(string Path, FileFormat Format, long RowCount, long Bytes, long ElapsedMs);
+public sealed record ExportResult(string Path, FileFormat Format, long RowCount, long Bytes, long ElapsedMs)
+{
+    /// <summary>For <see cref="FileFormat.Xlsx"/>: the sheet written (PLAN 7i); null for other formats.</summary>
+    public string? Sheet { get; init; }
+
+    /// <summary>For <see cref="FileFormat.Xlsx"/>: cells cut at Excel's 32,767 characters.</summary>
+    public long? CellsCut { get; init; }
+
+    /// <summary>For <see cref="FileFormat.Xlsx"/>: cells that had characters XML does not allow removed.</summary>
+    public long? CellsCleaned { get; init; }
+}
+
+/// <summary>Options of an export (PLAN 7i).</summary>
+public sealed record ExportOptions
+{
+    public static readonly ExportOptions Default = new();
+
+    /// <summary>For <see cref="FileFormat.Xlsx"/>: the sheet's name (Excel's rules); null writes <c>Sheet1</c>. Other formats refuse it.</summary>
+    public string? Sheet { get; init; }
+}
 
 /// <summary>
 /// Streams a read-only query from a profile into a workspace table (WP 2C), mapping source

@@ -184,6 +184,15 @@ public sealed class FakeWorkspace : IWorkspace
     public Task<ExportResult> ExportAsync(string sql, IReadOnlyList<object?> parameters, ResolvedPath file, FileFormat format, CancellationToken cancellationToken) =>
         Require(OnExport)(sql, parameters, file, format, cancellationToken);
 
+    /// <summary>The options of the last export that passed any (PLAN 7i).</summary>
+    public ExportOptions? LastExportOptions { get; private set; }
+
+    public Task<ExportResult> ExportAsync(string sql, IReadOnlyList<object?> parameters, ResolvedPath file, FileFormat format, ExportOptions options, CancellationToken cancellationToken)
+    {
+        LastExportOptions = options;
+        return Require(OnExport)(sql, parameters, file, format, cancellationToken);
+    }
+
     private static T Require<T>(T? handler)
         where T : class =>
         handler ?? throw new NotImplementedException("Set the matching On... handler on FakeWorkspace in this test.");

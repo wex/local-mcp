@@ -1,11 +1,12 @@
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
+using LocalMcp.App.Features.Apis;
 using LocalMcp.App.Localization;
 using LocalMcp.Core.Contracts;
 
 namespace LocalMcp.App.Features.Sharing;
 
-/// <summary>A script or profile the user can tick for export.</summary>
+/// <summary>A script, profile or API source the user can tick for export.</summary>
 internal sealed partial class PackageItem(string name, string detail) : ObservableObject
 {
     public string Name { get; } = name;
@@ -28,6 +29,9 @@ internal enum ImportKind
     Workspace,
     Script,
     Profile,
+
+    /// <summary>An API source (PLAN 7i); shares its names with profiles.</summary>
+    Api,
 }
 
 /// <summary>Something in an opened package the user can tick for import, with the name it gets here.</summary>
@@ -70,6 +74,9 @@ internal sealed partial class ImportRow : ObservableObject
 /// <summary>Display texts of the Sharing page.</summary>
 internal static class SharingTexts
 {
+    /// <summary>The longest header value the preview shows in full.</summary>
+    internal const int MaxShownHeaderValue = 200;
+
     public static string Rows(long rows) =>
         rows == 1 ? T.Get("Sharing.OneRow") : T.Format("Sharing.Rows", rows.ToString("N0", CultureInfo.CurrentCulture));
 
@@ -102,4 +109,30 @@ internal static class SharingTexts
 
         return string.Join(", ", parts);
     }
+
+    /// <summary>"REST, https://api.example.com/v1".</summary>
+    public static string ApiSummary(ApiKind kind, string baseUrl) => ApiSourceEditorViewModel.KindLabel(kind) + ", " + baseUrl;
+
+    /// <summary>The first line of a description that may have several.</summary>
+    public static string FirstLine(string text)
+    {
+        var end = text.IndexOfAny(['\r', '\n']);
+        return end < 0 ? text : text[..end] + " ...";
+    }
+
+    /// <summary>
+    /// What the preview shows of an API template: kind, base URL and authentication kind, then
+    /// the default headers with their values (they may hold a tenant id or similar).
+    /// </summary>
+    public static string ApiDetail(ApiTemplate template)
+    {
+        var first = ApiSummary(template.Kind, template.BaseUrl) + ", " + T.Format("Sharing.ApiAuthDetail", ApiSourceEditorViewModel.AuthKindLabel(template.Auth.Kind));
+        var headers = template.DefaultHeaders.Count == 0
+            ? T.Get("Sharing.ApiNoHeaders")
+            : T.Format("Sharing.ApiHeadersDetail", string.Join("; ", template.DefaultHeaders.Select(h => h.Key + ": " + Shorten(h.Value))));
+        return first + Environment.NewLine + headers;
+    }
+
+    private static string Shorten(string value) =>
+        value.Length <= MaxShownHeaderValue ? value : value[..MaxShownHeaderValue] + "...";
 }

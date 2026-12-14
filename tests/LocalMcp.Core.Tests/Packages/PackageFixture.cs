@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using System.Text;
 using System.Text.Json.Nodes;
+using LocalMcp.Core.Apis;
 using LocalMcp.Core.Contracts;
 using LocalMcp.Core.Packages;
 using LocalMcp.Core.Tests.Workspace;
@@ -8,13 +9,17 @@ using LocalMcp.Testing;
 
 namespace LocalMcp.Core.Tests.Packages;
 
-/// <summary>One user's app for package tests: a real workspace manager and package service, in-memory profiles and scripts.</summary>
+/// <summary>
+/// One user's app for package tests: a real workspace manager, package service and API source
+/// store (so imported APIs meet the store's own rules), in-memory profiles and scripts.
+/// </summary>
 internal sealed class PackageFixture : IAsyncDisposable
 {
     public PackageFixture(ProjectPackageLimits? limits = null)
     {
         Workspace = new WorkspaceFixture();
-        Service = new ProjectPackageService(Workspace.Manager, Profiles, Scripts, Workspace.Paths, TimeProvider.System, limits ?? new ProjectPackageLimits());
+        Apis = new JsonApiSourceStore(Workspace.Paths, Profiles);
+        Service = new ProjectPackageService(Workspace.Manager, Profiles, Scripts, Apis, Workspace.Paths, TimeProvider.System, limits ?? new ProjectPackageLimits());
         Directory.CreateDirectory(Files);
     }
 
@@ -27,6 +32,8 @@ internal sealed class PackageFixture : IAsyncDisposable
     public InMemoryScriptLibrary Scripts { get; } = new();
 
     public InMemorySecretStore Secrets { get; } = new();
+
+    public JsonApiSourceStore Apis { get; }
 
     public ProjectPackageService Service { get; }
 
@@ -58,6 +65,7 @@ internal sealed class PackageFixture : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
+        Apis.Dispose();
         await Workspace.DisposeAsync();
     }
 }

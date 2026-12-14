@@ -2,6 +2,7 @@ using System.ComponentModel;
 using LocalMcp.Core.Contracts;
 using LocalMcp.Server.Policy;
 using LocalMcp.Server.Sessions;
+using LocalMcp.Server.Tools.Apis;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 
@@ -23,6 +24,7 @@ internal static class DbDescribeTool
         ClientSession session,
         IQueryRunner runner,
         ClientPolicies policies,
+        ApiAccess apis,
         McpServer server,
         [Description("Profile name from list_profiles.")] string profile,
         [Description("Table or view name, optionally schema-qualified as schema.name; quote parts the way the dialect does when needed.")] string table,
@@ -32,10 +34,10 @@ internal static class DbDescribeTool
         return executor.RunAsync(
             call,
             server,
-            ct => policies.Queries(session, runner).DescribeAsync(
+            ct => apis.HintApiAsync(policies.For(session), profile, () => policies.Queries(session, runner).DescribeAsync(
                 ToolArguments.Required(profile, nameof(profile)),
                 ToolArguments.Required(table, nameof(table)),
-                ct),
+                ct), ct),
             cancellationToken);
     }
 }
