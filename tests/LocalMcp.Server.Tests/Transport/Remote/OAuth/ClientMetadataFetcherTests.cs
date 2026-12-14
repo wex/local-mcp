@@ -198,6 +198,25 @@ public sealed class ClientMetadataFetcherTests
     }
 
     [Fact]
+    public async Task A_connection_that_does_not_complete_in_time_is_refused_like_a_slow_document()
+    {
+        // The handler's connect timeout (which covers the TLS handshake) and the fetch's own
+        // timer have the same length; under load either can fire first (seen in WP 11F stress
+        // runs). Here the fetch's timer never fires, so the connect timeout always wins.
+        using var silent = new System.Net.Sockets.TcpListener(IPAddress.Loopback, 0);
+        silent.Start(); // accepts the TCP connection (backlog) but never answers the TLS hello
+        var port = ((IPEndPoint)silent.LocalEndpoint).Port;
+        using var fetcher = new ClientMetadataFetcher(
+            new Microsoft.Extensions.Time.Testing.FakeTimeProvider(),
+            new ClientMetadataFetcherOptions { IsAllowedAddress = IPAddress.IsLoopback, Port = port, Timeout = TimeSpan.FromMilliseconds(300) });
+
+        var result = await fetcher.GetAsync($"https://127.0.0.1:{port}/client.json", Ct);
+
+        Assert.Null(result.Metadata);
+        Assert.Contains("in time", result.Problem, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Redirects_are_not_followed()
     {
         await using var server = await DocumentServer.StartAsync();

@@ -317,8 +317,10 @@ internal sealed class ClientMetadataFetcher : IClientMetadataSource, IDisposable
                 return Parse(clientId, buffer.AsSpan(0, total));
             }
         }
-        catch (OperationCanceledException) when (timeout.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
+            // Our timer, or the handler's connect timeout (same length, covers the TLS handshake),
+            // whichever fired first.
             return ClientMetadataResult.Fail("The client metadata document did not arrive in time.");
         }
         catch (HttpRequestException ex) when (ex.InnerException is RefusedAddressException refused)
