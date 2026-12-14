@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Net;
 using LocalMcp.Server.Tests.Transport.Http;
 
 namespace LocalMcp.Server.Tests.Transport;
@@ -46,5 +47,29 @@ internal static class LoopbackPorts
         throw new InvalidOperationException(string.Create(
             CultureInfo.InvariantCulture,
             $"The listener could not bind any of the free ports {string.Join(", ", tried)}: {describeFailure()}"));
+    }
+
+    /// <summary>
+    /// Asserts that nothing accepts <paramref name="request"/> (which carries a token only this
+    /// test's listener knows) after that listener was stopped: the connection is refused, or
+    /// someone else answers and refuses the token. Once the port is released, another test's
+    /// listener may bind it at once, so "connection refused" alone is not a safe check.
+    /// </summary>
+    public static async Task AssertNotAcceptedAsync(HttpClient client, HttpRequestMessage request, CancellationToken ct)
+    {
+        HttpResponseMessage response;
+        try
+        {
+            response = await client.SendAsync(request, ct);
+        }
+        catch (HttpRequestException)
+        {
+            return;
+        }
+
+        using (response)
+        {
+            Assert.NotEqual(HttpStatusCode.OK, response.StatusCode);
+        }
     }
 }

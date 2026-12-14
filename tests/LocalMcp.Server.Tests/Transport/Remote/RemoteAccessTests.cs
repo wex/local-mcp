@@ -236,7 +236,7 @@ public sealed class RemoteAccessTests
         Assert.Equal("claude-code", Assert.Single(remote.Registry.Current).ClientLabel);
         Assert.Equal(remoteIds, remote.Observer.Ended.Order(StringComparer.Ordinal));
         using var raw = RemoteTestServer.RawClient();
-        await Assert.ThrowsAsync<HttpRequestException>(() => raw.SendAsync(remote.InitializeRequest(token.Value), Ct));
+        await LoopbackPorts.AssertNotAcceptedAsync(raw, remote.InitializeRequest(token.Value), Ct);
 
         // On again: a new listener and a new app session.
         await remote.EnableAsync(Ct);
