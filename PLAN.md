@@ -3,7 +3,7 @@
 This plan turns [SPEC.md](SPEC.md) into work packages that several agents can
 build at the same time. Section numbers such as "SPEC 7.2" refer to that file.
 
-Status: Waves 0-10 done; v0.8.0 released (signed with a self-signed certificate). Wave 10 (Python, section 7h) is in v0.8.0. Planned: Wave 11, gaps from Waves 9-10 and three SPEC 12 items (section 7i). Wave 7
+Status: Waves 0-11 done; v0.8.0 released (signed with a self-signed certificate). Wave 10 (Python, section 7h) is in v0.8.0. Wave 11 (section 7i) done, not released yet. Wave 7
 (section 7e): remote clients can write with a short approval window and an identical
 retry, OAuth lockout and redirect hosts are settings, imported scripts need review, and
 Core's user-facing text is in Finnish. Open hand checks: 5E (real Claude.ai and ChatGPT
@@ -1417,7 +1417,7 @@ the result.
   `USAGE` instead); the spike's `uv python install` without `--no-bin --no-registry` left
   a shim and a registry key on the development machine, removed by hand.
 
-## 7i. Wave 11: gaps from Waves 9-10, YAML OpenAPI, API templates, Excel export (planned)
+## 7i. Wave 11: gaps from Waves 9-10, YAML OpenAPI, API templates, Excel export (done)
 
 Asked by the user on 2026-12-14: close the gaps left by Waves 9 and 10, and add three
 items from SPEC 12. Decisions (2026-12-14):
@@ -1540,6 +1540,38 @@ run once for real; 11D, export with and without headers, import refusals, the Te
 with a typed secret; 11E, types, caps, formula-looking text, a large export streamed;
 11F, the cause shown and the fix holding over many runs. Integration 11: merge, SPEC 4.1,
 5, 8.4, 9.2, 9.3, 9.6 and 12, glossary, release.
+
+### Outcome
+
+All six packages were merged; SPEC 5, 7.4, 8.4, 9.2, 9.3, 9.6 and 12 describe the result.
+
+- **11A**: `Check` and sending share `PrepareRest`/`PrepareGraphQl`, so they cannot
+  drift; a JSON body nested more than 64 levels is now `USAGE` (it was `INTERNAL`). The
+  secret override never reads the store and caches no token or description. YAML through
+  YamlDotNet's parser events; the 100,000-node cap applies to nodes added by aliases (a
+  5 MiB document may legitimately have more of its own), plus a 5 MiB cap on text added
+  by aliases; a fuzz test found an `InvalidOperationException` in YamlDotNet, now
+  reported as invalid YAML.
+- **11B**: SDK 2.4.1 sends `tools/list_changed` when a session's `ToolCollection` changes
+  in place; `SessionToolLists` recomputes every open session after a 250 ms debounce.
+  Remote sessions get the API tools only when an allowed API exists and is enabled. The
+  `workspace_load` hint for API names is now `UNKNOWN_PROFILE` (was `USAGE`).
+- **11C**: the time cap re-checks the approval wait; the pins include the full CPython
+  version (3.14.10) and the zip size; updates install beside the old version first.
+  `build/update-uv-pin.ps1` showed uv 0.13.15 with CPython 3.14.11 as the newest; the
+  pins were not moved.
+- **11D**: API templates in `apis.json`; import also checks profile names against API
+  sources (a Wave 9 gap: a package could create a profile with an API's name).
+- **11E**: the Open XML SDK's package classes buffered 177 MB for 200,000 rows, so the
+  zip is written with `ZipArchive` and the sheet with `OpenXmlWriter`. The import now
+  decodes Excel's `_xHHHH_` escapes so exported text comes back unchanged. The contract
+  lacked export options; a step 11-0 addendum added `ExportOptions` and the result fields.
+- **11F**: the cause was the free-port race (5 of 180 stress runs failed before, 0 of 480
+  after): listeners now retry another port when theirs was taken. The stress runs also
+  found a product bug: a client metadata fetch whose TLS connect timed out threw instead of
+  reporting a timeout; fixed.
+- Integration: the Scripts page and `run_python` handle "update needed"; the Cookie
+  header check before the prompt restored; `FakeApiClient` gained the GraphQL check.
 
 ## 8. Risks that can change the plan
 

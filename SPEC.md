@@ -277,6 +277,13 @@ Rules for the database tools:
   instructions say so.
 - `db_schema` leaves out whole tables when it reaches the size limit, sets
   `truncated` and lists the omitted table names so the agent can use `db_describe`.
+- An open session's tool list follows changes to what it may use: Python turned on or
+  off or its runtime state, API sources added, changed or removed, and a remote client's
+  policy. The server updates the list and sends `notifications/tools/list_changed`
+  (clients on the 2026-07-28 revision get it on a `subscriptions/listen` stream;
+  sessionless requests always see the current list). Changes within 250 ms are sent as
+  one. A call already running is not stopped when its tool leaves the list. The server
+  instructions are sent once, at `initialize`, and do not change.
 - Every tool carries MCP annotations (`readOnlyHint`, `destructiveHint`) and
   honours MCP cancellation: cancelling a call cancels the query.
 - `list_profiles` never returns a URL, host name, user name or secret.
@@ -439,8 +446,8 @@ user's view of what agents did; it is not exposed as an MCP tool.
 
 A session that arrives through the remote listener (4.1) is restricted by its client's
 policy, set on the Clients page or in the consent dialog. Local sessions (pipe, local
-HTTP) are not. The policy is read at every call, so a change applies at the next one;
-tools a widened policy adds appear in the client's next MCP session.
+HTTP) are not. The policy is read at every call, so a change applies at the next one,
+and the client's open sessions get the new tool list at once (`tools/list_changed`, 5).
 
 - **Profiles:** only allowed profiles are listed (none by default); any other is refused
   with `UNKNOWN_PROFILE`, exactly as a missing profile.
@@ -464,7 +471,8 @@ tools a widened policy adds appear in the client's next MCP session.
   (`list_shared_folders`, `list_shared_files`, `workspace_import`) is a per-client opt-in,
   because what a cloud agent reads leaves the machine.
 - **APIs:** only allowed API sources are listed (none by default) and others fail as
-  `UNKNOWN_API`. The API tools are offered once the policy allows an API, `api_request`
+  `UNKNOWN_API`. The API tools are offered once the policy allows an API that exists and
+  is enabled for agents, `api_request`
   only with writes allowed. `api_request` and GraphQL mutations wait and retry like
   `db_exec` (identical means the same client, API, method, URL with query, headers and
   body, or GraphQL document, operation and variables); scripts' API writes get the short
@@ -586,8 +594,24 @@ secret is in the secret store (8.2) under the source's id.
 - **Network:** the user names the host, so private and loopback addresses are allowed.
   The system proxy and certificate store apply; TLS errors fail with
   `CONNECTION_FAILED`.
-- **Descriptions:** OpenAPI documents (JSON only, at most 5 MiB) and GraphQL
-  introspection results are cached for 10 minutes and summarised to fit the response cap.
+- **Descriptions:** OpenAPI documents in JSON or YAML (by content type, the URL's
+  `.yaml`/`.yml` extension, or sniffing; at most 5 MiB) and GraphQL introspection results
+  are cached for 10 minutes and summarised to fit the response cap. YAML is read with
+  YamlDotNet under the YAML 1.2 core schema (`yes`/`no`/`on` stay strings), without
+  custom tags, as one document with scalar, unique keys, nested at most 64 levels, with at
+  most 100 aliases that may add at most 100,000 nodes and 5 MiB of text; a document over a
+  cap fails with `API_ERROR` naming it.
+- **Checks first:** `IApiClient.Check` makes every refusal the client would make before
+  sending, from the same code. Before any read, and before asking the user about a write
+  (`api_request`, a GraphQL mutation, a script's `api.request` or `api.graphql`), the app
+  runs it; a request it would refuse fails with `USAGE` and no prompt opens.
+- **Test:** the APIs page's Test uses a secret typed in the editor without saving it (the
+  client treats it as the stored secret, redaction included, and caches no token or
+  description obtained with it); otherwise the stored one.
+- **A hint in database tools:** a `db_*` tool, `workspace_load`'s database form, or a
+  script's `open()` and database calls, given the name of an API the session may see,
+  fail with `UNKNOWN_PROFILE` whose message says it is an API and names `list_apis`,
+  `api_get` and `graphql`. A hidden or disabled API's name gets the usual message.
 - **Loads:** `workspace_load`'s API form reads pages (at most 16 MiB each; `Link`
   header, cursor, page or offset) until an empty page, the page cap or the load limits.
   Top-level fields of the first page's records become columns (BIGINT, DOUBLE, BOOLEAN or
@@ -675,10 +699,23 @@ model's context. It takes over the role `db export` and most of Python had.
   Results are subject to the `db_query` limits.
 - `workspace_import` reads CSV, Parquet, Excel (`.xlsx`, one sheet: the first or `sheet`
   by name), JSON (an array of objects, or one object) and NDJSON from the shared folders
-  (8.3); `workspace_export` writes CSV, Parquet, JSON (one array of row objects) and
-  NDJSON. The format comes from the extension (`.csv`, `.parquet`/`.pq`, `.xlsx`,
+  (8.3); `workspace_export` writes CSV, Parquet, Excel (`.xlsx`, one sheet named by
+  `sheet`, default `Sheet1`, Excel's sheet-name rules), JSON (one array of row objects)
+  and NDJSON. The format comes from the extension (`.csv`, `.parquet`/`.pq`, `.xlsx`,
   `.json`, `.ndjson`/`.jsonl`) or the `format` argument; `.xlsm`, `.xlsb` and `.xls` are
-  refused, and Excel export is not available yet.
+  refused.
+- Excel export: the agent's query runs into a staging table in agent mode as for every
+  format; the app reads that table with its own SQL and writes the workbook itself (the
+  Open XML SDK's streaming writer, the zip streamed) to a temporary file next to the
+  target, which is moved into place; DuckDB never opens the file. The header row is bold
+  and frozen. Integers within +/-2^53, FLOAT/DOUBLE and DECIMAL with at most 15
+  significant digits are numbers (other values text, so nothing is rounded); BOOLEAN
+  booleans; DATE, TIMESTAMP and TIMESTAMPTZ (in UTC) dates (before 1900 as ISO text);
+  everything else text (BLOB as base64, LIST/STRUCT/MAP as JSON); NULL and empty text
+  are empty cells. Text is always an inline string, never a formula; characters XML does
+  not allow are removed. More than 1,048,575 data rows or 16,384 columns fail with
+  `LIMIT_EXCEEDED` before anything is written; a cell is cut at 32,767 characters. The
+  result reports `sheet`, `cells_cut` and `cells_cleaned`.
 - Imported files are untrusted. JSON is checked by the app (valid, depth at most 64, a
   row at most 64 MiB, the file at most 10 GiB) and read by DuckDB's built-in `read_json`
   in file mode; nested values become `STRUCT`/`LIST` (or JSON) columns. An `.xlsx` is
@@ -733,7 +770,7 @@ Rules:
   modes: agent mode, with no allowed paths, where all agent SQL runs; and file mode,
   reopened with exactly the one resolved file allowed, where only SQL the app builds
   runs (`read_csv`/`read_parquet`/`read_json` for import, `COPY` for export; Excel is
-  read by the app and written through the table writer). An export first runs
+  read and written by the app in agent mode). An export first runs
   the agent's query in agent mode into a staging table, then copies that table in
   file mode to a temporary file next to the target, which is moved into place.
 - DuckDB accepts `enable_logging(storage = 'file')` even with the configuration
@@ -793,6 +830,15 @@ export dialog says that the data inside leaves the computer with the file.
   workspace (written by the app, of unknown origin). Scripts (with their language) arrive disabled for agents,
   without pre-approval and marked for review (9.5). Profiles arrive disabled for agents, with write mode Never and no
   secret. Name conflicts need new names; nothing is replaced.
+- API sources (8.4) travel as templates in `apis.json`: name, description, kind, base
+  URL, the authentication kind with its non-secret fields, paths, allowed request
+  headers, OpenAPI URL, limits, rate and, unless the user unticks "Include default
+  headers", the default headers. Never the secret, id, write mode or enabled state. On
+  import each template must pass the API store's rules (descriptions at most 16,000
+  characters); one that does not refuses the package. APIs arrive disabled for agents,
+  with write mode Never and no secret. Profiles and APIs share names, so a conflict with
+  either needs a new name. `apis.json` does not change the format version; an app from
+  before Wave 11 ignores it (and refuses a package holding only APIs as empty).
 - A package with a Python script is written as format version 2 and others as version 1,
   so an app from before Python refuses the first kind instead of importing Python as
   JavaScript.
@@ -821,7 +867,7 @@ user, and can read and change the user's files and use the network and devices.
 - **Runs:** each run gets a fresh folder (`python\runs\<id>`, also its TEMP), deleted
   afterwards. The script is written as `main-<id>.py` (UTF-8 without a BOM: uv ignores the
   block after a BOM) and run with `uv run --no-project --no-config --no-sources
-  --managed-python --python 3.14 --script`, started suspended in a job object (memory
+  --managed-python --python 3.14.10 --script`, started suspended in a job object (memory
   cap, time cap, at most 32 processes, no UI access; killed with the app, on pause or
   when Python is turned off), at Medium integrity even when the app is elevated, with
   stdin at end of file, stdout and stderr captured together as the console (start and end
@@ -829,9 +875,11 @@ user, and can read and change the user's files and use the network and devices.
   app-owned folders, `UV_NO_CONFIG`, `UV_PYTHON_DOWNLOADS=never`, PyPI as the only index,
   the system certificates and proxy, `PYTHONNOUSERSITE`, `PYTHONSAFEPATH`, `PYTHONUTF8`,
   `PYTHONUNBUFFERED`, and the bridge's pipe, token and module path). uv's per-run
-  environment is removed from its cache afterwards. The time cap is wall-clock time from
-  the start, so waiting for a write approval inside the script counts too (unlike
-  `run_js`). A non-zero exit is `SCRIPT_ERROR` with the console in `details`.
+  environment is removed from its cache afterwards. The time cap leaves out the time
+  the script's host calls spend waiting for the user's approval, including a wait in
+  progress; installing packages and database, API and workspace calls count. A run ends
+  anyway after its cap plus 10 minutes of wall-clock time. `TIMEOUT` says which limit
+  ended it and how much was script time and how much approval waiting. A non-zero exit is `SCRIPT_ERROR` with the console in `details`.
 - **Host API:** the `localmcp` package (standard library only) talks to the app over a
   named pipe made for the run: owned by and open to the user only, NETWORK denied, one
   instance and one connection, a random name and a 32-byte token that must come first
@@ -854,8 +902,16 @@ user, and can read and change the user's files and use the network and devices.
   8601), bytes (base64) or UUID. A failed call raises `localmcp.HostError` with `code`.
   One message is at most 64 MiB; use `import_file` for bulk data. Calls are serialised,
   so threads may share the connection.
-- **Tool list:** `run_python` appears in sessions that start while Python is on and
-  ready; an open session keeps its tool list and gets `USAGE` if Python was turned off.
+- **Tool list:** open sessions get `run_python` added or removed as Python is turned on
+  or off or its runtime becomes ready or not (`tools/list_changed`, 5).
+- **Pins and updates:** the pins (uv's version, its zip's SHA-256 and size, the signer,
+  and the full CPython version, 3.14.10) are in `PythonPins`; the installed versions are
+  recorded in `python\install.json`. When an app update moves a pin, the state is
+  "update needed" and runs are refused until the user installs it on the Scripts page.
+  The new uv installs the new CPython next to the old one before it replaces the old uv;
+  then the old CPython is removed and the package cache stays. A failed update leaves the
+  old install as it was. `docs/python-runtime.md` and `build/update-uv-pin.ps1` describe
+  moving the pins.
 
 ### 9.4 Alternatives considered
 
@@ -933,9 +989,8 @@ user, and can read and change the user's files and use the network and devices.
 - Per-client permissions for local clients.
 - More databases (SQL Server, Oracle, ClickHouse). SQL Server has no read-only
   transaction, so its read-only story needs its own design.
-- Another package index or a private mirror for Python; Excel export.
-- OAuth sign-in to a user's own SaaS account (authorization code) for API sources; YAML
-  OpenAPI documents; API source templates in project packages.
+- Another package index or a private mirror for Python.
+- OAuth sign-in to a user's own SaaS account (authorization code) for API sources.
 - ARM64 builds.
 
 ## 13. Open questions

@@ -190,7 +190,7 @@ public sealed class AgentTextCultureTests
             TestContext.Current.TestOutputHelper?.WriteLine($"{call}: {text}");
         }
 
-        Assert.Equal(19, messages.Count);
+        Assert.Equal(20, messages.Count); // incl. the update-needed refusal (integration 11)
         Assert.Contains(messages, m => m.Text.Contains("PEP 723", StringComparison.Ordinal));
         AgentText.AssertEnglish(messages);
     }

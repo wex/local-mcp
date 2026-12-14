@@ -196,3 +196,7 @@ messages, server instructions) stays English and is not translated.
 | requirement (PEP 508) | paketin vaatimus | |
 | pinned (version) | kiinnitetty | |
 | direction / zero-width characters | suunnanvaihtomerkit / nollalevyiset merkit | Trojan Source warning |
+| API template (in a package) | rajapintapohja | |
+| default headers / Include default headers | jokaisen pyynnön otsakkeet / Ota mukaan jokaisen pyynnön otsakkeet | export dialog |
+| tenant id | vuokraajan tunnus | hint text |
+| update needed (Python runtime) | päivitys tarvitaan | |
