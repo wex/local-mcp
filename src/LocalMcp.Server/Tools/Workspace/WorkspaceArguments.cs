@@ -75,8 +75,9 @@ internal static class WorkspaceArguments
     }
 
     /// <summary>
-    /// The <c>sheet</c> argument of <c>workspace_import</c>: only for Excel, at most 255 characters
-    /// (Excel's own sheet names have at most 31). Null when not given.
+    /// The <c>sheet</c> argument of <c>workspace_import</c> and <c>workspace_export</c>: only for
+    /// Excel, at most 255 characters (Excel's own sheet names have at most 31; the workspace checks
+    /// a sheet it writes against Excel's rules). Null when not given.
     /// </summary>
     public static string? Sheet(string? sheet, FileFormat format)
     {

@@ -212,18 +212,20 @@ internal sealed partial class DuckDbWorkspace : IWorkspace, IAsyncDisposable
         }
     }
 
-    public async Task<ExportResult> ExportAsync(string sql, IReadOnlyList<object?> parameters, ResolvedPath file, FileFormat format, CancellationToken cancellationToken) =>
-        (await ExportWithDetailsAsync(sql, parameters, file, format, sheet: null, cancellationToken).ConfigureAwait(false)).Result;
+    public Task<ExportResult> ExportAsync(string sql, IReadOnlyList<object?> parameters, ResolvedPath file, FileFormat format, CancellationToken cancellationToken) =>
+        ExportAsync(sql, parameters, file, format, ExportOptions.Default, cancellationToken);
 
     /// <summary>
-    /// <see cref="ExportAsync(string, IReadOnlyList{object?}, ResolvedPath, FileFormat, CancellationToken)"/>
-    /// with the Excel sheet name (<see cref="ExcelSheetNames"/>; null is <c>Sheet1</c>) and, for
-    /// Excel, what the export changed (<see cref="XlsxExportSummary"/>).
+    /// Writes the result of one query to a file. For Excel, <paramref name="exportOptions"/> names
+    /// the sheet (<see cref="ExcelSheetNames"/>; null is <c>Sheet1</c>) and the result reports the
+    /// sheet and the cells the export changed; other formats refuse a sheet.
     /// </summary>
-    internal Task<ExportOutcome> ExportWithDetailsAsync(string sql, IReadOnlyList<object?> parameters, ResolvedPath file, FileFormat format, string? sheet, CancellationToken cancellationToken)
+    public Task<ExportResult> ExportAsync(string sql, IReadOnlyList<object?> parameters, ResolvedPath file, FileFormat format, ExportOptions exportOptions, CancellationToken cancellationToken)
     {
         parameters ??= [];
         ArgumentNullException.ThrowIfNull(file);
+        ArgumentNullException.ThrowIfNull(exportOptions);
+        var sheet = exportOptions.Sheet;
         var options = format switch
         {
             FileFormat.Csv => "FORMAT csv, HEADER true",
@@ -298,7 +300,10 @@ internal sealed partial class DuckDbWorkspace : IWorkspace, IAsyncDisposable
                             $"'{AgentPath(file, target)}' was created by someone else while the export ran. Ask to overwrite it, or choose another name.");
                     }
 
-                    return new ExportOutcome(new ExportResult(AgentPath(file, target), format, rows, FileLength(target), ElapsedMs(started)), excel);
+                    var result = new ExportResult(AgentPath(file, target), format, rows, FileLength(target), ElapsedMs(started));
+                    return excel is null
+                        ? result
+                        : result with { Sheet = excel.Sheet, CellsCut = excel.CellsCut, CellsCleaned = excel.CellsCleaned };
                 }
                 catch
                 {

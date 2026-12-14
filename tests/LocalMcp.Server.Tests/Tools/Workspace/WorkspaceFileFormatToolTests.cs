@@ -184,6 +184,9 @@ public sealed class WorkspaceFileFormatToolTests : IAsyncLifetime
         Assert.Equal("xlsx", export.GetProperty("format").GetString());
         Assert.Equal(2, export.GetProperty("row_count").GetInt64());
         Assert.Equal(new FileInfo(Path.Combine(_folder.Path, "orders.xlsx")).Length, export.GetProperty("bytes").GetInt64());
+        Assert.Equal("Sheet1", export.GetProperty("sheet").GetString());
+        Assert.Equal(0, export.GetProperty("cells_cut").GetInt64());
+        Assert.Equal(0, export.GetProperty("cells_cleaned").GetInt64());
 
         var back = await ImportAsync(("path", "data/orders.xlsx"), ("table", "back"), ("sheet", "Sheet1"));
         Assert.Equal("id BIGINT, note VARCHAR, amount DOUBLE, day TIMESTAMP, paid BOOLEAN", Columns(back));
@@ -197,6 +200,32 @@ public sealed class WorkspaceFileFormatToolTests : IAsyncLifetime
         Assert.Contains("overwrite", exists, StringComparison.Ordinal);
         Success(await Client.CallToolAsync("workspace_export", Args(("sql", "SELECT 1 AS x"), ("path", "data/orders.xlsx"), ("overwrite", true)), cancellationToken: Ct));
         Assert.Equal("x BIGINT", Columns(await ImportAsync(("path", "data/orders.xlsx"), ("table", "again"))));
+    }
+
+    [Fact]
+    public async Task Excel_export_names_the_sheet_and_reports_changed_cells()
+    {
+        var export = Success(await Client.CallToolAsync(
+            "workspace_export",
+            Args(("sql", "SELECT 'a' || chr(1) || 'b' AS note, repeat('x', 40000) AS long"), ("path", "data/named.xlsx"), ("sheet", "Orders 2026")),
+            cancellationToken: Ct));
+
+        Assert.Equal("Orders 2026", export.GetProperty("sheet").GetString());
+        Assert.Equal(1, export.GetProperty("cells_cut").GetInt64());
+        Assert.Equal(1, export.GetProperty("cells_cleaned").GetInt64());
+        Assert.Equal(1, (await ImportAsync(("path", "data/named.xlsx"), ("table", "named"), ("sheet", "orders 2026"))).GetProperty("row_count").GetInt64());
+        var row = (await QueryAsync("SELECT note, length(long) AS n FROM named")).GetProperty("rows")[0];
+        Assert.Equal("ab", row.GetProperty("note").GetString());
+        Assert.Equal(32767, row.GetProperty("n").GetInt64());
+
+        var message = Error(await Client.CallToolAsync("workspace_export", Args(("sql", "SELECT 1 AS x"), ("path", "data/bad.xlsx"), ("sheet", "History")), cancellationToken: Ct), "USAGE");
+        Assert.Contains("cannot be an Excel sheet name", message, StringComparison.Ordinal);
+        Assert.False(File.Exists(Path.Combine(_folder.Path, "bad.xlsx")));
+
+        var csv = Success(await Client.CallToolAsync("workspace_export", Args(("sql", "SELECT 1 AS x"), ("path", "data/plain.csv")), cancellationToken: Ct));
+        Assert.False(csv.TryGetProperty("sheet", out _));
+        Assert.False(csv.TryGetProperty("cells_cut", out _));
+        Assert.False(csv.TryGetProperty("cells_cleaned", out _));
     }
 
     [Fact]

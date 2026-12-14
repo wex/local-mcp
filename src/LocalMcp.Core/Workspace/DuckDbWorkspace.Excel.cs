@@ -11,9 +11,6 @@ namespace LocalMcp.Core.Workspace;
 /// <param name="CellsCleaned">Cells that had characters XML does not allow removed.</param>
 internal sealed record XlsxExportSummary(string Sheet, long CellsCut, long CellsCleaned);
 
-/// <summary>An export's result and, for Excel, its <see cref="XlsxExportSummary"/>.</summary>
-internal sealed record ExportOutcome(ExportResult Result, XlsxExportSummary? Excel);
-
 /// <summary>
 /// <c>workspace_export</c> to Excel (WP 11E). The agent's query has already run into the
 /// staging table in agent mode; here the app reads that table with its own SQL (a plain

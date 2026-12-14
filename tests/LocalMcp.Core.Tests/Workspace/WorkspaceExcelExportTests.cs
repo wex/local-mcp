@@ -22,8 +22,15 @@ public sealed class WorkspaceExcelExportTests
     private static WorkspaceFixture With(XlsxExportLimits limits) =>
         new(settings: WorkspaceEngineSettings.Default with { XlsxExport = limits });
 
-    private static async Task<ExportOutcome> ExportAsync(IWorkspace ws, string sql, ResolvedPath file, string? sheet = null) =>
-        await ((DuckDbWorkspace)ws).ExportWithDetailsAsync(sql, [], file, FileFormat.Xlsx, sheet, Ct);
+    private static Task<ExportResult> ExportAsync(IWorkspace ws, string sql, ResolvedPath file, string? sheet = null) =>
+        ws.ExportAsync(sql, [], file, FileFormat.Xlsx, new ExportOptions { Sheet = sheet }, Ct);
+
+    private static void AssertExcel(ExportResult result, string sheet, long cut, long cleaned)
+    {
+        Assert.Equal(sheet, result.Sheet);
+        Assert.Equal(cut, result.CellsCut);
+        Assert.Equal(cleaned, result.CellsCleaned);
+    }
 
     private static Task<WorkspaceTableInfo> ImportAsync(IWorkspace ws, ResolvedPath file, string table = "back", string? sheet = null) =>
         ws.ImportAsync(table, file, FileFormat.Xlsx, true, new ImportOptions { Sheet = sheet }, Ct);
@@ -60,11 +67,11 @@ public sealed class WorkspaceExcelExportTests
 
         var outcome = await ExportAsync(ws, "SELECT * FROM src ORDER BY id", file);
 
-        Assert.Equal(2, outcome.Result.RowCount);
-        Assert.Equal(FileFormat.Xlsx, outcome.Result.Format);
-        Assert.Equal("shared/types.xlsx", outcome.Result.Path);
-        Assert.Equal(new FileInfo(file.FullPath).Length, outcome.Result.Bytes);
-        Assert.Equal(new XlsxExportSummary("Sheet1", 0, 0), outcome.Excel);
+        Assert.Equal(2, outcome.RowCount);
+        Assert.Equal(FileFormat.Xlsx, outcome.Format);
+        Assert.Equal("shared/types.xlsx", outcome.Path);
+        Assert.Equal(new FileInfo(file.FullPath).Length, outcome.Bytes);
+        AssertExcel(outcome, "Sheet1", 0, 0);
 
         var back = await ImportAsync(ws, file);
         Assert.Equal(
@@ -233,7 +240,7 @@ public sealed class WorkspaceExcelExportTests
             + "'id_x0041_ and _x005F_' AS esc, 'ok' AS \"head\u0002er\"",
             file);
 
-        Assert.Equal(new XlsxExportSummary("Sheet1", 0, 3), outcome.Excel);
+        AssertExcel(outcome, "Sheet1", 0, 3);
         var xml = SheetXml(file.FullPath);
         Assert.Contains("id_x005F_x0041_ and _x005F_x005F_", xml, StringComparison.Ordinal);
 
@@ -255,7 +262,7 @@ public sealed class WorkspaceExcelExportTests
 
         var outcome = await ExportAsync(ws, "SELECT repeat('x', 40000) AS long, repeat('y', 32767) AS exact, repeat('z', 40000) AS long2 FROM range(2)", file);
 
-        Assert.Equal(new XlsxExportSummary("Sheet1", 4, 0), outcome.Excel);
+        AssertExcel(outcome, "Sheet1", 4, 0);
         await ImportAsync(ws, file);
         var row = (await ws.QueryAsync("SELECT length(long) AS a, length(exact) AS b, length(long2) AS c FROM back")).Rows[0];
         Assert.Equal(32767, row["a"]!.GetValue<long>());
@@ -373,7 +380,7 @@ public sealed class WorkspaceExcelExportTests
         await using var fx = With(new XlsxExportLimits { MaxDataRows = 10, MaxColumns = 3 });
         var ws = await fx.GetAsync();
 
-        Assert.Equal(10, (await ExportAsync(ws, "SELECT i, i AS j, i AS k FROM range(10) t(i)", fx.Resolve("ok.xlsx"))).Result.RowCount);
+        Assert.Equal(10, (await ExportAsync(ws, "SELECT i, i AS j, i AS k FROM range(10) t(i)", fx.Resolve("ok.xlsx"))).RowCount);
         Assert.Equal(ErrorCode.LimitExceeded, (await Assert.ThrowsAsync<LocalMcpException>(() => ExportAsync(ws, "SELECT i FROM range(11) t(i)", fx.Resolve("rows.xlsx")))).Code);
         Assert.Equal(ErrorCode.LimitExceeded, (await Assert.ThrowsAsync<LocalMcpException>(() => ExportAsync(ws, "SELECT 1 AS a, 2 AS b, 3 AS c, 4 AS d", fx.Resolve("cols.xlsx")))).Code);
 
@@ -395,7 +402,7 @@ public sealed class WorkspaceExcelExportTests
 
         var outcome = await ExportAsync(ws, "SELECT 42 AS answer", file, sheet);
 
-        Assert.Equal(sheet, outcome.Excel!.Sheet);
+        Assert.Equal(sheet, outcome.Sheet);
         await ImportAsync(ws, file, sheet: sheet);
         Assert.Equal(42, (await ws.ScalarAsync("SELECT answer FROM back"))!.GetValue<long>());
     }
@@ -431,13 +438,19 @@ public sealed class WorkspaceExcelExportTests
     public async Task A_sheet_name_for_another_format_is_USAGE()
     {
         await using var fx = new WorkspaceFixture();
-        var ws = (DuckDbWorkspace)await fx.GetAsync();
+        var ws = await fx.GetAsync();
 
-        var ex = await Assert.ThrowsAsync<LocalMcpException>(() => ws.ExportWithDetailsAsync("SELECT 1 AS x", [], fx.Resolve("out.csv"), FileFormat.Csv, "Data", Ct));
+        var ex = await Assert.ThrowsAsync<LocalMcpException>(() => ws.ExportAsync("SELECT 1 AS x", [], fx.Resolve("out.csv"), FileFormat.Csv, new ExportOptions { Sheet = "Data" }, Ct));
 
         Assert.Equal(ErrorCode.Usage, ex.Code);
         Assert.Contains("'sheet' applies only to Excel", ex.Message, StringComparison.Ordinal);
         Assert.Empty(Directory.EnumerateFileSystemEntries(fx.FolderPath));
+
+        // Other formats report no Excel fields.
+        var csv = await ws.ExportAsync("SELECT 1 AS x", [], fx.Resolve("out.csv"), FileFormat.Csv, ExportOptions.Default, Ct);
+        Assert.Null(csv.Sheet);
+        Assert.Null(csv.CellsCut);
+        Assert.Null(csv.CellsCleaned);
     }
 
     [Fact]
@@ -450,6 +463,7 @@ public sealed class WorkspaceExcelExportTests
         var result = await ws.ExportAsync("SELECT 1 AS x", [], file, FileFormat.Xlsx, Ct);
 
         Assert.Equal(1, result.RowCount);
+        AssertExcel(result, "Sheet1", 0, 0);
         Assert.Equal(1, (await ImportAsync(ws, file, sheet: "Sheet1")).RowCount);
     }
 
@@ -488,7 +502,7 @@ public sealed class WorkspaceExcelExportTests
 
         var outcome = await ExportAsync(ws, "SELECT * FROM src ORDER BY id", file);
 
-        Assert.Equal(200_000, outcome.Result.RowCount);
+        Assert.Equal(200_000, outcome.RowCount);
         var back = await ImportAsync(ws, file);
         Assert.Equal(200_000, back.RowCount);
         Assert.Equal(0, (await ws.ScalarAsync("""
@@ -531,11 +545,11 @@ public sealed class WorkspaceExcelExportTests
     public async Task Cancelling_mid_write_leaves_no_file_and_no_staging_table()
     {
         await using var fx = new WorkspaceFixture();
-        var ws = (DuckDbWorkspace)await fx.GetAsync();
+        var ws = await fx.GetAsync();
         var file = fx.Resolve("cancelled.xlsx");
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(Ct);
 
-        var export = ws.ExportWithDetailsAsync("SELECT i, repeat('x', 100) || i AS t FROM range(1000000) t(i)", [], file, FileFormat.Xlsx, null, cts.Token);
+        var export = ws.ExportAsync("SELECT i, repeat('x', 100) || i AS t FROM range(1000000) t(i)", [], file, FileFormat.Xlsx, ExportOptions.Default, cts.Token);
         while (!export.IsCompleted && Directory.GetFiles(fx.FolderPath, "*.tmp").Length == 0)
         {
             await Task.Delay(5, Ct);

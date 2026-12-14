@@ -15,7 +15,7 @@ public sealed class WorkspaceExportToolTests : IDisposable
         _readOnly.Dispose();
     }
 
-    private sealed record ExportCall(string SessionId, string Sql, IReadOnlyList<object?> Parameters, ResolvedPath File, FileFormat Format);
+    private sealed record ExportCall(string SessionId, string Sql, IReadOnlyList<object?> Parameters, ResolvedPath File, FileFormat Format, ExportOptions? Options);
 
     private async Task<(TestServer Server, List<ExportCall> Calls)> StartAsync()
     {
@@ -28,11 +28,14 @@ public sealed class WorkspaceExportToolTests : IDisposable
         {
             lock (calls)
             {
-                calls.Add(new ExportCall(ws.SessionId, sql, parameters, file, format));
+                calls.Add(new ExportCall(ws.SessionId, sql, parameters, file, format, ws.LastExportOptions));
             }
 
             // The workspace reports the absolute path; the tool must not pass it on.
-            return Task.FromResult(new ExportResult(file.FullPath, format, 1234, 56789, 40));
+            var result = new ExportResult(file.FullPath, format, 1234, 56789, 40);
+            return Task.FromResult(format == FileFormat.Xlsx
+                ? result with { Sheet = ws.LastExportOptions?.Sheet ?? "Sheet1", CellsCut = 2, CellsCleaned = 0 }
+                : result);
         };
         return (server, calls);
     }
@@ -95,6 +98,46 @@ public sealed class WorkspaceExportToolTests : IDisposable
         Assert.Equal(expectedPath, json.GetProperty("path").GetString());
         Assert.Equal(expectedFormat, Assert.Single(calls).Format);
         Assert.Equal(expectedFormat.ToString().ToLowerInvariant(), json.GetProperty("format").GetString());
+    }
+
+    [Fact]
+    public async Task Sheet_is_passed_on_and_the_Excel_fields_are_reported()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var (server, calls) = await StartAsync();
+        await using var _ = server;
+        var client = await server.ConnectAsync("x", ct);
+
+        var json = Success(await client.CallToolAsync("workspace_export", Args(("sql", "select 1"), ("path", "out/sales.xlsx"), ("sheet", "Sales 2026")), cancellationToken: ct));
+
+        Assert.Equal("""{"path":"out/sales.xlsx","format":"xlsx","row_count":1234,"bytes":56789,"elapsed_ms":40,"sheet":"Sales 2026","cells_cut":2,"cells_cleaned":0}""", json.GetRawText());
+        Assert.Equal("Sales 2026", Assert.Single(calls).Options?.Sheet);
+        Assert.Equal("""{"path":"out/sales.xlsx","sheet":"Sales 2026"}""", Assert.Single(server.Activity.Entries).ArgumentsJson);
+
+        Success(await client.CallToolAsync("workspace_export", Args(("sql", "select 1"), ("path", "out/plain.xlsx")), cancellationToken: ct));
+        Assert.Null(calls[1].Options?.Sheet);
+    }
+
+    [Theory]
+    [InlineData("out/sales.csv", null)]
+    [InlineData("out/sales.xlsx", "parquet")]
+    public async Task Sheet_for_another_format_is_USAGE_and_nothing_is_exported(string path, string? format)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var (server, calls) = await StartAsync();
+        await using var _ = server;
+        var client = await server.ConnectAsync("x", ct);
+
+        var args = Args(("sql", "select 1"), ("path", path), ("sheet", "Data"));
+        if (format is not null)
+        {
+            args["format"] = format;
+        }
+
+        var message = Error(await client.CallToolAsync("workspace_export", args, cancellationToken: ct), "USAGE");
+
+        Assert.Contains("'sheet' applies only to Excel", message, StringComparison.Ordinal);
+        Assert.Empty(calls);
     }
 
     [Fact]
