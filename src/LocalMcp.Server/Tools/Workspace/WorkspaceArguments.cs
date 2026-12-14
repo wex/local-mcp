@@ -47,32 +47,31 @@ internal static class WorkspaceArguments
     /// </summary>
     public static FileFormat ImportFormat(string? format, string path)
     {
-        var extension = Extension(path);
-        if (extension is ".XLSM" or ".XLSB" or ".XLS" or ".XLTM" or ".XLAM" or ".XLA" or ".XLT")
+        if (RefusedExcelExtension(path) is { } extension)
         {
             throw new LocalMcpException(
                 ErrorCode.Usage,
-                $"{extension.ToLowerInvariant()} files cannot be imported: macro-enabled (.xlsm), binary (.xlsb) and old (.xls) Excel files are refused. Save the sheet in Excel as .xlsx (Excel Workbook) or .csv and import that.");
+                $"{extension} files cannot be imported: macro-enabled (.xlsm), binary (.xlsb) and old (.xls) Excel files are refused. Save the sheet in Excel as .xlsx (Excel Workbook) or .csv and import that.");
         }
 
         return Format(format, path, "'csv', 'parquet', 'xlsx', 'json' or 'ndjson'", ".csv, .parquet, .xlsx, .json or .ndjson");
     }
 
     /// <summary>
-    /// The format of a file to export: as <see cref="ImportFormat"/>, but Excel cannot be written
-    /// yet and is refused, also by file name.
+    /// The format of a file to export, as <see cref="ImportFormat"/>: Excel is written only as
+    /// .xlsx, so a name ending in .xlsm, .xlsb, .xls and the like is refused whatever the
+    /// argument says.
     /// </summary>
     public static FileFormat ExportFormat(string? format, string path)
     {
-        if (Extension(path) is ".XLSX" or ".XLSM" or ".XLSB" or ".XLS"
-            || ToolArguments.Optional(format)?.Trim().Equals("xlsx", StringComparison.OrdinalIgnoreCase) == true)
+        if (RefusedExcelExtension(path) is { } extension)
         {
             throw new LocalMcpException(
                 ErrorCode.Usage,
-                "Export to Excel is not available yet. Export as csv, parquet, json or ndjson; Excel opens a .csv file.");
+                $"{extension} files cannot be written: Excel export writes .xlsx (Excel Workbook) files only. Name the file .xlsx.");
         }
 
-        return Format(format, path, "'csv', 'parquet', 'json' or 'ndjson'", ".csv, .parquet, .json or .ndjson");
+        return Format(format, path, "'csv', 'parquet', 'xlsx', 'json' or 'ndjson'", ".csv, .parquet, .xlsx, .json or .ndjson");
     }
 
     /// <summary>
@@ -125,6 +124,15 @@ internal static class WorkspaceArguments
                 ErrorCode.Usage,
                 $"The format cannot be told from the file name. Name the file {extensions}, or pass format {formats}."),
         };
+    }
+
+    /// <summary>The extension of <paramref name="path"/> (lower case) when it is a macro-enabled, binary or old Excel file.</summary>
+    private static string? RefusedExcelExtension(string path)
+    {
+        var extension = Extension(path);
+        return extension is ".XLSM" or ".XLSB" or ".XLS" or ".XLTM" or ".XLAM" or ".XLA" or ".XLT"
+            ? extension.ToLowerInvariant()
+            : null;
     }
 
     private static string Extension(string path) => Path.GetExtension(path.Replace('\\', '/').TrimEnd()).ToUpperInvariant();

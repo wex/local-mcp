@@ -73,6 +73,10 @@ public sealed class WorkspaceExportToolTests : IDisposable
     [InlineData("out/sales.JSONL", null, "out/sales.JSONL", FileFormat.Ndjson)]
     [InlineData("out/sales.txt", "Json", "out/sales.txt", FileFormat.Json)]
     [InlineData("out/sales.txt", "ndjson", "out/sales.txt", FileFormat.Ndjson)]
+    [InlineData("out/sales.xlsx", null, "out/sales.xlsx", FileFormat.Xlsx)]
+    [InlineData("out/sales.XLSX", null, "out/sales.XLSX", FileFormat.Xlsx)]
+    [InlineData("out/sales.txt", "xlsx", "out/sales.txt", FileFormat.Xlsx)]
+    [InlineData("out/sales.xlsx", "csv", "out/sales.xlsx", FileFormat.Csv)]
     public async Task Path_is_normalised_and_format_comes_from_the_argument_or_the_extension(string path, string? format, string expectedPath, FileFormat expectedFormat)
     {
         var ct = TestContext.Current.CancellationToken;
@@ -116,10 +120,11 @@ public sealed class WorkspaceExportToolTests : IDisposable
     [InlineData("out/../escape.csv", null, "leaves the shared folder")]
     [InlineData(@"C:\temp\sales.csv", null, "no shared folder")]
     [InlineData("out/sales", null, "cannot be told from the file name")]
-    [InlineData("out/sales.csv", "xml", "'csv', 'parquet', 'json' or 'ndjson'")]
-    [InlineData("out/sales.xlsx", null, "Export to Excel is not available")]
-    [InlineData("out/sales.csv", "xlsx", "Export to Excel is not available")]
-    [InlineData("out/sales.xls", "csv", "Export to Excel is not available")]
+    [InlineData("out/sales.csv", "xml", "'csv', 'parquet', 'xlsx', 'json' or 'ndjson'")]
+    [InlineData("out/sales.xls", "csv", ".xls files cannot be written")]
+    [InlineData("out/sales.xlsm", null, ".xlsm files cannot be written")]
+    [InlineData("out/sales.XLSB", "xlsx", ".xlsb files cannot be written")]
+    [InlineData("out/sales.xltm", "xlsx", ".xltm files cannot be written")]
     public async Task Bad_path_folder_or_format_is_USAGE_and_nothing_is_written(string path, string? format, string expected)
     {
         var ct = TestContext.Current.CancellationToken;

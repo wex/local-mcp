@@ -35,6 +35,9 @@ internal sealed record WorkspaceEngineSettings
 
     /// <summary>Caps on JSON, NDJSON and Excel files that are imported.</summary>
     public FileImportLimits FileLimits { get; init; } = FileImportLimits.Default;
+
+    /// <summary>Excel's sheet limits for an export (rows, columns, characters in a cell).</summary>
+    public Excel.XlsxExportLimits XlsxExport { get; init; } = Excel.XlsxExportLimits.Default;
 }
 
 /// <summary>

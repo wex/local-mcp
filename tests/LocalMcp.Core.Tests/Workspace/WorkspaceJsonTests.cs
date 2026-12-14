@@ -198,19 +198,6 @@ public sealed class WorkspaceJsonTests
     }
 
     [Fact]
-    public async Task Excel_export_is_USAGE_and_writes_nothing()
-    {
-        await using var fx = new WorkspaceFixture();
-        var ws = await fx.GetAsync();
-
-        var ex = await Assert.ThrowsAsync<LocalMcpException>(() => ws.ExportAsync("SELECT 1 AS x", [], fx.Resolve("out.xlsx"), FileFormat.Xlsx, Ct));
-
-        Assert.Equal(ErrorCode.Usage, ex.Code);
-        Assert.Contains("Export to Excel is not available", ex.Message, StringComparison.Ordinal);
-        Assert.Empty(Directory.GetFiles(fx.FolderPath));
-    }
-
-    [Fact]
     public async Task Agent_sql_still_cannot_read_json_files_after_a_json_import()
     {
         await using var fx = new WorkspaceFixture();
