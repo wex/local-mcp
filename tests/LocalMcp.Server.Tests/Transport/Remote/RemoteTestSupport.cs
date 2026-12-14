@@ -14,6 +14,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using ModelContextProtocol;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
+using static System.FormattableString;
 
 namespace LocalMcp.Server.Tests.Transport.Remote;
 
@@ -176,9 +177,81 @@ internal sealed class RemoteTestServer : IAsyncDisposable
             }
         });
         var remote = new RemoteTestServer(server, settings, tokens, observer, extension, oauthClients);
-        await remote.Host.StartAsync(TestContext.Current.CancellationToken);
+        try
+        {
+            var ct = TestContext.Current.CancellationToken;
+            await remote.Host.StartAsync(ct);
+            if (enabled && !ListensOn(remote.Host, remote.Status, port))
+            {
+                await remote.ListenOnFreePortAsync(ct);
+            }
+        }
+        catch
+        {
+            await remote.DisposeAsync();
+            throw;
+        }
+
         return remote;
     }
+
+    /// <summary>
+    /// Turns remote access on through the settings and waits until the listener is bound; on
+    /// another free port if its port was taken while it was off (see <see cref="LoopbackPorts"/>).
+    /// </summary>
+    /// <returns>The port it listens on.</returns>
+    public async Task<int> EnableAsync(CancellationToken ct)
+    {
+        var port = Port;
+        await Settings.SaveAsync(Settings.Current with { Enabled = true }, ct);
+        return await ListensOnAsync(Host, Status, port, ct) ? port : await ListenOnFreePortAsync(ct);
+    }
+
+    /// <inheritdoc cref="ListenOnFreePortAsync(InMemoryRemoteAccessSettings, RemoteAccessHost, RemoteAccessStatus, CancellationToken, Func{int})"/>
+    public Task<int> ListenOnFreePortAsync(CancellationToken ct, Func<int>? pickPort = null) => ListenOnFreePortAsync(Settings, Host, Status, ct, pickPort);
+
+    /// <summary>
+    /// Turns remote access on at a free port through the settings and waits until the listener
+    /// is bound there; tries another port while the chosen one was taken (see
+    /// <see cref="LoopbackPorts"/>). A rewrite <c>localhost:&lt;port&gt;</c> follows the port.
+    /// </summary>
+    /// <param name="settings">The listener's settings.</param>
+    /// <param name="host">The listener.</param>
+    /// <param name="status">The listener's status.</param>
+    /// <param name="ct">Cancellation.</param>
+    /// <param name="pickPort">Where the ports come from (<see cref="HttpTestServer.FreePort"/> by default).</param>
+    /// <returns>The port it listens on.</returns>
+    public static Task<int> ListenOnFreePortAsync(InMemoryRemoteAccessSettings settings, RemoteAccessHost host, RemoteAccessStatus status, CancellationToken ct, Func<int>? pickPort = null) =>
+        LoopbackPorts.BindAsync(
+            async port =>
+            {
+                var current = settings.Current;
+                var oldRewrite = Invariant($"localhost:{current.Port}");
+                await settings.SaveAsync(
+                    current with
+                    {
+                        Enabled = true,
+                        Port = port,
+                        AllowedHostRewrites = current.AllowedHostRewrites.Select(r => r == oldRewrite ? Invariant($"localhost:{port}") : r).ToList(),
+                    },
+                    ct);
+                return await ListensOnAsync(host, status, port, ct);
+            },
+            () => status.Message,
+            pickPort);
+
+    /// <summary>Waits until the listener has tried <paramref name="port"/>; true when it is bound there.</summary>
+    private static async Task<bool> ListensOnAsync(RemoteAccessHost host, RemoteAccessStatus status, int port, CancellationToken ct)
+    {
+        await ToolResultAssert.WaitUntilAsync(
+            () => ListensOn(host, status, port)
+                || (status.State == RemoteAccessState.Failed && status.Message.Contains(Invariant($"port {port}:"), StringComparison.Ordinal)),
+            ct);
+        return ListensOn(host, status, port);
+    }
+
+    private static bool ListensOn(RemoteAccessHost host, RemoteAccessStatus status, int port) =>
+        status.State == RemoteAccessState.Listening && host.ListeningPort == port;
 
     public async Task<NewClientToken> CreateTokenAsync(string label, ClientTokenKind kind = ClientTokenKind.Remote) =>
         await Tokens.CreateAsync(label, kind, TestContext.Current.CancellationToken);

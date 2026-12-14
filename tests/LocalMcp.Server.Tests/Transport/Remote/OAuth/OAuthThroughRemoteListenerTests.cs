@@ -58,6 +58,12 @@ public sealed class OAuthThroughRemoteListenerTests
         await host.StartAsync(Ct);
         try
         {
+            if (host.ListeningPort != port)
+            {
+                // The free port was taken before the listener bound it (see LoopbackPorts).
+                port = await RemoteTestServer.ListenOnFreePortAsync(settings, host, server.Services.GetRequiredService<RemoteAccessStatus>(), Ct);
+            }
+
             server.Services.GetRequiredService<IPairingWindow>().Open(TimeSpan.FromMinutes(10));
 
             // Everything addressed to the public host goes to the loopback listener with the

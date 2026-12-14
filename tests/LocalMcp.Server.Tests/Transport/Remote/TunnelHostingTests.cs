@@ -19,7 +19,7 @@ public sealed class TunnelHostingTests
         state.Changed += (_, _) => Interlocked.Increment(ref changes);
         Assert.False(state.IsListening);
 
-        await remote.Settings.SaveAsync(remote.Settings.Current with { Enabled = true }, Ct);
+        await remote.EnableAsync(Ct);
         await WaitAsync(() => state.IsListening);
 
         // Listening means bound: the tunnel agent may start now and finds the port open.
