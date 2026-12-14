@@ -165,3 +165,51 @@ internal static class Expect
         return e;
     }
 }
+
+/// <summary>A secret store that counts reads and can fail them (to prove a call never reads it).</summary>
+internal sealed class CountingSecretStore : ISecretStore
+{
+    private readonly InMemorySecretStore _inner = new();
+    private int _reads;
+
+    public int Reads => _reads;
+
+    /// <summary>When true, a read fails the test.</summary>
+    public bool FailReads { get; set; }
+
+    public Task SetAsync(Guid profileId, SecretKind kind, string secret, CancellationToken cancellationToken = default) =>
+        _inner.SetAsync(profileId, kind, secret, cancellationToken);
+
+    public Task<string?> GetAsync(Guid profileId, SecretKind kind, CancellationToken cancellationToken = default)
+    {
+        Interlocked.Increment(ref _reads);
+        if (FailReads)
+        {
+            Assert.Fail("The secret store was read.");
+        }
+
+        return _inner.GetAsync(profileId, kind, cancellationToken);
+    }
+
+    public Task RemoveAsync(Guid profileId, SecretKind kind, CancellationToken cancellationToken = default) =>
+        _inner.RemoveAsync(profileId, kind, cancellationToken);
+
+    public Task RemoveAsync(Guid profileId, CancellationToken cancellationToken = default) =>
+        _inner.RemoveAsync(profileId, cancellationToken);
+}
+
+/// <summary>A secret store whose every read fails the test.</summary>
+internal sealed class FailingSecretStore : ISecretStore
+{
+    public Task SetAsync(Guid profileId, SecretKind kind, string secret, CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+    public Task<string?> GetAsync(Guid profileId, SecretKind kind, CancellationToken cancellationToken = default)
+    {
+        Assert.Fail("The secret store was read.");
+        return Task.FromResult<string?>(null);
+    }
+
+    public Task RemoveAsync(Guid profileId, SecretKind kind, CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+    public Task RemoveAsync(Guid profileId, CancellationToken cancellationToken = default) => Task.CompletedTask;
+}
