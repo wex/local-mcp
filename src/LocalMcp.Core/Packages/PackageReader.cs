@@ -17,7 +17,8 @@ internal sealed record PackageContents(
     IReadOnlyList<TableItemDto> Tables,
     string? WorkspaceFile,
     IReadOnlyList<PackageScript> Scripts,
-    IReadOnlyList<ProfileTemplate> Profiles);
+    IReadOnlyList<ProfileTemplate> Profiles,
+    IReadOnlyList<ApiTemplate> Apis);
 
 /// <summary>
 /// A script of a package with its language (PLAN 7h). <see cref="ScriptTemplate"/>, the
@@ -45,8 +46,9 @@ internal sealed record PackageScript(ScriptTemplate Template, ScriptLanguage Lan
 /// counted while unpacking, so an entry that unpacks to more than it declares is refused too.</item>
 /// <item>The manifest: format name, a version this app reads (a newer one is refused with its
 /// own message), required fields and their lengths, names by the app's rules, and the lists
-/// matching the entries that are there. Scripts pass the script library's rules and profile
-/// templates build a valid connection string.</item>
+/// matching the entries that are there. Scripts pass the script library's rules, profile
+/// templates build a valid connection string and API templates pass the API store's rules
+/// (<see cref="ApiTemplates"/>).</item>
 /// <item>The DuckDB file is written to <paramref name="workspaceFile"/> only, a name the caller
 /// chose in its own folder; the caller reads it like any untrusted DuckDB file.</item>
 /// </list>
@@ -116,7 +118,7 @@ internal static class PackageReader
                 throw Refused(CoreText.Message("Package.DuplicateEntry"));
             }
 
-            if (entry.FullName is ProjectPackageFormat.ManifestEntry or ProjectPackageFormat.WorkspaceEntry or ProjectPackageFormat.ScriptsEntry or ProjectPackageFormat.ProfilesEntry)
+            if (entry.FullName is ProjectPackageFormat.ManifestEntry or ProjectPackageFormat.WorkspaceEntry or ProjectPackageFormat.ScriptsEntry or ProjectPackageFormat.ProfilesEntry or ProjectPackageFormat.ApisEntry)
             {
                 if (entry.IsEncrypted)
                 {
@@ -202,7 +204,19 @@ internal static class PackageReader
             limits,
             cancellationToken).ConfigureAwait(false);
 
-        if (extracted is null && scripts.Count == 0 && profiles.Count == 0)
+        // API templates (PLAN 7i), checked with the API store's rules.
+        var apis = await ReadListAsync(
+            known,
+            ProjectPackageFormat.ApisEntry,
+            manifest.Apis,
+            limits.MaxJsonBytes,
+            bytes => Deserialize(bytes, PackageJsonContext.Default.ApisFileDto, ProjectPackageFormat.ApisEntry).Apis,
+            ApiTemplates.Read,
+            a => a.Name,
+            limits,
+            cancellationToken).ConfigureAwait(false);
+
+        if (extracted is null && scripts.Count == 0 && profiles.Count == 0 && apis.Count == 0)
         {
             throw Refused(CoreText.Message("Package.Empty"));
         }
@@ -216,7 +230,8 @@ internal static class PackageReader
             tables,
             extracted,
             scripts,
-            profiles);
+            profiles,
+            apis);
     }
 
     /// <summary>The rules for every entry name (see the remarks).</summary>
@@ -296,7 +311,7 @@ internal static class PackageReader
         return result;
     }
 
-    /// <summary>Reads scripts.json or profiles.json, which must hold exactly what the manifest lists.</summary>
+    /// <summary>Reads scripts.json, profiles.json or apis.json, which must hold exactly what the manifest lists.</summary>
     private static async Task<IReadOnlyList<T>> ReadListAsync<TDto, T>(
         Dictionary<string, ZipArchiveEntry> known,
         string entryName,
@@ -478,7 +493,7 @@ internal static class PackageReader
 
     private static bool Longer(string? value, int max) => value is not null && (value.Length > max || value.Any(char.IsControl));
 
-    private static string Shown(string name) => name.Length <= 64 ? name : string.Concat(name.AsSpan(0, 64), "...");
+    internal static string Shown(string name) => name.Length <= 64 ? name : string.Concat(name.AsSpan(0, 64), "...");
 
     private static string Size(long bytes) => Workspace.WorkspaceSettingsRules.FormatBytes(bytes);
 

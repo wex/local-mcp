@@ -50,14 +50,13 @@
   <data name="SecretHintNone" xml:space="preserve"><value>Salaisuutta ei ole tallennettu. Se tallennetaan salattuna, kun tallennat, eivätkä agentit koskaan näe sitä.</value></data>
   <data name="TestPath" xml:space="preserve"><value>Testattava polku</value></data>
   <data name="Test" xml:space="preserve"><value>Testaa</value></data>
-  <data name="TestHintRest" xml:space="preserve"><value>Lähettää GET-pyynnön yllä olevaan polkuun tallennetulla salaisuudella ja näyttää tilakoodin, sisältötyypin, keston ja vastauksen alun.</value></data>
-  <data name="TestHintGraphQl" xml:space="preserve"><value>Lähettää kyselyn {0} tallennetulla salaisuudella ja näyttää tilakoodin, sisältötyypin, keston ja vastauksen alun.</value></data>
+  <data name="TestHintRest" xml:space="preserve"><value>Lähettää GET-pyynnön yllä olevaan polkuun ja näyttää tilakoodin, sisältötyypin, keston ja vastauksen alun. Käyttää yllä kirjoitettua salaisuutta tallentamatta sitä, muuten tallennettua.</value></data>
+  <data name="TestHintGraphQl" xml:space="preserve"><value>Lähettää kyselyn {0} ja näyttää tilakoodin, sisältötyypin, keston ja vastauksen alun. Käyttää yllä kirjoitettua salaisuutta tallentamatta sitä, muuten tallennettua.</value></data>
   <data name="Testing" xml:space="preserve"><value>Lähetetään...</value></data>
   <data name="TestResult" xml:space="preserve"><value>HTTP {0}  ·  {1}  ·  {2} ms</value></data>
   <data name="TestNoContentType" xml:space="preserve"><value>ei sisältötyyppiä</value></data>
   <data name="TestTimedOut" xml:space="preserve"><value>{0}: Rajapinta ei vastannut ajoissa.</value></data>
   <data name="TestUnexpectedError" xml:space="preserve"><value>{0}: Odottamaton virhe ({1}).</value></data>
-  <data name="TestSaveSecretFirst" xml:space="preserve"><value>Tallenna ensin: testi käyttää tallennettua salaisuutta, ei tähän kirjoitettua.</value></data>
   <data name="Requests" xml:space="preserve"><value>Pyynnöt</value></data>
   <data name="AllowedPaths" xml:space="preserve"><value>Sallitut polut</value></data>
   <data name="AllowedPathsHint" xml:space="preserve"><value>Yksi polun alku riviä kohti, esimerkiksi /v1/customers. Tyhjä sallii kaikki perusosoitteen alla olevat polut.</value></data>

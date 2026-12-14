@@ -27,6 +27,9 @@ internal sealed class ManifestDto
     public List<string?>? Scripts { get; set; }
 
     public List<string?>? Profiles { get; set; }
+
+    /// <summary>API templates in <c>apis.json</c> (Wave 11); an older app ignores the field and the entry.</summary>
+    public List<string?>? Apis { get; set; }
 }
 
 internal sealed class WorkspaceItemDto
@@ -102,6 +105,71 @@ internal sealed class ProfileTemplateDto
     public Dictionary<string, string?>? Options { get; set; }
 }
 
+internal sealed class ApisFileDto
+{
+    public List<ApiTemplateDto?>? Apis { get; set; }
+}
+
+/// <summary>
+/// An API source template in a package (PLAN 7i). There is deliberately no field for the
+/// secret, the id, the write mode or the enabled state. Enumerations are names
+/// (<c>Rest</c>, <c>Bearer</c>), times are whole milliseconds.
+/// </summary>
+internal sealed class ApiTemplateDto
+{
+    public string? Name { get; set; }
+
+    public string? Description { get; set; }
+
+    public string? Kind { get; set; }
+
+    public string? BaseUrl { get; set; }
+
+    public ApiTemplateAuthDto? Auth { get; set; }
+
+    public List<string?>? AllowedPaths { get; set; }
+
+    public List<string?>? ReadPostPaths { get; set; }
+
+    public Dictionary<string, string?>? DefaultHeaders { get; set; }
+
+    public List<string?>? AllowedRequestHeaders { get; set; }
+
+    public string? OpenApiUrl { get; set; }
+
+    public ApiTemplateLimitsDto? ResponseCeiling { get; set; }
+
+    public ApiTemplateLimitsDto? LoadCeiling { get; set; }
+
+    public int? RequestsPerMinute { get; set; }
+}
+
+/// <summary>The authentication kind and its non-secret fields.</summary>
+internal sealed class ApiTemplateAuthDto
+{
+    public string? Kind { get; set; }
+
+    public string? Name { get; set; }
+
+    public string? UserName { get; set; }
+
+    public string? TokenUrl { get; set; }
+
+    public string? Scope { get; set; }
+
+    public string? Audience { get; set; }
+}
+
+/// <summary>A response ceiling (no <see cref="MaxRows"/>) or a load ceiling.</summary>
+internal sealed class ApiTemplateLimitsDto
+{
+    public long? MaxRows { get; set; }
+
+    public long? MaxBytes { get; set; }
+
+    public long? TimeoutMs { get; set; }
+}
+
 [JsonSourceGenerationOptions(
     JsonSerializerDefaults.Web,
     WriteIndented = true,
@@ -112,4 +180,5 @@ internal sealed class ProfileTemplateDto
 [JsonSerializable(typeof(ManifestDto))]
 [JsonSerializable(typeof(ScriptsFileDto))]
 [JsonSerializable(typeof(ProfilesFileDto))]
+[JsonSerializable(typeof(ApisFileDto))]
 internal sealed partial class PackageJsonContext : JsonSerializerContext;

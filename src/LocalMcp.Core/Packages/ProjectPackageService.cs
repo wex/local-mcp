@@ -16,6 +16,12 @@ namespace LocalMcp.Core.Packages;
 /// open one for a preview, import what the user ticks.
 /// </summary>
 /// <remarks>
+/// API source templates (PLAN 7i) go in <c>apis.json</c>. They do not change the format
+/// version: an app from before Wave 11 ignores the entry and the manifest's <c>apis</c> list.
+/// API sources and profiles share one set of names, so an imported API may not take a
+/// profile's name and an imported profile may not take an API's.
+/// </remarks>
+/// <remarks>
 /// An opened package is unpacked into its own folder under
 /// <c>&lt;data directory&gt;\package-import</c>; only <c>workspace.duckdb</c> is written there, as
 /// <c>workspace.duckdb</c>, whatever the archive says. Folders left by a crash are removed when
@@ -29,6 +35,7 @@ internal sealed class ProjectPackageService : IProjectPackageService
     private readonly WorkspaceManager _workspaces;
     private readonly IProfileStore _profiles;
     private readonly IScriptLibrary _scripts;
+    private readonly IApiSourceStore _apis;
     private readonly TimeProvider _time;
     private readonly ProjectPackageLimits _limits;
     private readonly string _importRoot;
@@ -37,12 +44,13 @@ internal sealed class ProjectPackageService : IProjectPackageService
     /// <summary>Packages being opened right now: their folders exist but they are not in <see cref="_opened"/> yet.</summary>
     private readonly ConcurrentDictionary<Guid, byte> _opening = new();
 
-    public ProjectPackageService(WorkspaceManager workspaces, IProfileStore profiles, IScriptLibrary scripts, AppPaths paths, TimeProvider time, ProjectPackageLimits limits)
+    public ProjectPackageService(WorkspaceManager workspaces, IProfileStore profiles, IScriptLibrary scripts, IApiSourceStore apis, AppPaths paths, TimeProvider time, ProjectPackageLimits limits)
     {
         ArgumentNullException.ThrowIfNull(paths);
         _workspaces = workspaces;
         _profiles = profiles;
         _scripts = scripts;
+        _apis = apis;
         _time = time;
         _limits = limits;
         _importRoot = Path.Combine(paths.DataDirectory, ImportFolderName);
@@ -65,7 +73,7 @@ internal sealed class ProjectPackageService : IProjectPackageService
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentException.ThrowIfNullOrEmpty(path);
-        if (request.SavedWorkspace is null && request.Scripts.Count == 0 && request.Profiles.Count == 0)
+        if (request.SavedWorkspace is null && request.Scripts.Count == 0 && request.Profiles.Count == 0 && request.Apis.Count == 0)
         {
             throw CoreText.Error(ErrorCode.Usage, "Package.ChooseContents");
         }
@@ -90,6 +98,29 @@ internal sealed class ProjectPackageService : IProjectPackageService
             var profile = allProfiles.FirstOrDefault(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase))
                 ?? throw CoreText.Error(ErrorCode.Usage, "Package.NoProfile", name);
             templates.Add(ProfileTemplates.From(profile, request.IncludeUsernames));
+        }
+
+        var apis = new List<ApiTemplate>();
+        if (request.Apis.Count > 0)
+        {
+            var allApis = await _apis.ListAsync(cancellationToken).ConfigureAwait(false);
+            foreach (var name in request.Apis.Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                var source = allApis.FirstOrDefault(a => string.Equals(a.Name, name, StringComparison.OrdinalIgnoreCase))
+                    ?? throw CoreText.Error(ErrorCode.Usage, "Package.NoApi", name);
+                var template = ApiTemplates.From(source, request.IncludeApiHeaders);
+                try
+                {
+                    // What is written must be what an import accepts.
+                    ApiTemplates.Validate(template);
+                }
+                catch (LocalMcpException ex)
+                {
+                    throw CoreText.Error(ErrorCode.Usage, ex, "Package.ApiNotExported", source.Name, ex.Message);
+                }
+
+                apis.Add(template);
+            }
         }
 
         var target = Path.GetFullPath(path);
@@ -137,6 +168,11 @@ internal sealed class ProjectPackageService : IProjectPackageService
                         await WriteJsonAsync(archive, ProjectPackageFormat.ProfilesEntry, new ProfilesFileDto { Profiles = templates.Select(ToDto).ToList() }, PackageJsonContext.Default.ProfilesFileDto, cancellationToken).ConfigureAwait(false);
                     }
 
+                    if (apis.Count > 0)
+                    {
+                        await WriteJsonAsync(archive, ProjectPackageFormat.ApisEntry, new ApisFileDto { Apis = apis.Select(ApiTemplates.ToDto).ToList() }, PackageJsonContext.Default.ApisFileDto, cancellationToken).ConfigureAwait(false);
+                    }
+
                     var manifest = new ManifestDto
                     {
                         Format = ProjectPackageFormat.FormatName,
@@ -148,6 +184,7 @@ internal sealed class ProjectPackageService : IProjectPackageService
                         Workspace = workspace,
                         Scripts = scripts.Count > 0 ? scripts.Select(s => (string?)s.Name).ToList() : null,
                         Profiles = templates.Count > 0 ? templates.Select(p => (string?)p.Name).ToList() : null,
+                        Apis = apis.Count > 0 ? apis.Select(a => (string?)a.Name).ToList() : null,
                     };
                     await WriteJsonAsync(archive, ProjectPackageFormat.ManifestEntry, manifest, PackageJsonContext.Default.ManifestDto, cancellationToken).ConfigureAwait(false);
                 }
@@ -216,6 +253,13 @@ internal sealed class ProjectPackageService : IProjectPackageService
 
             var profiles = await _profiles.ListAsync(cancellationToken).ConfigureAwait(false);
             var scripts = await _scripts.ListAsync(cancellationToken).ConfigureAwait(false);
+            var apis = contents.Profiles.Count + contents.Apis.Count > 0 ? await _apis.ListAsync(cancellationToken).ConfigureAwait(false) : [];
+
+            // Profiles and API sources share one set of names (PLAN 7g).
+            bool SharedNameTaken(string name) =>
+                profiles.Any(x => string.Equals(x.Name, name, StringComparison.OrdinalIgnoreCase))
+                || apis.Any(x => string.Equals(x.Name, name, StringComparison.OrdinalIgnoreCase));
+
             var preview = new PackagePreview
             {
                 Id = id,
@@ -229,7 +273,8 @@ internal sealed class ProjectPackageService : IProjectPackageService
                 WorkspaceNameTaken = contents.WorkspaceName is { } name && saved.Any(s => string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase)),
                 Tables = tables,
                 Scripts = contents.Scripts.Select(s => new PackageScriptPreview(s.Template, scripts.Any(x => string.Equals(x.Name, s.Name, StringComparison.OrdinalIgnoreCase)))).ToList(),
-                Profiles = contents.Profiles.Select(p => new PackageProfilePreview(p, profiles.Any(x => string.Equals(x.Name, p.Name, StringComparison.OrdinalIgnoreCase)))).ToList(),
+                Profiles = contents.Profiles.Select(p => new PackageProfilePreview(p, SharedNameTaken(p.Name))).ToList(),
+                Apis = contents.Apis.Select(a => new PackageApiPreview(a, SharedNameTaken(a.Name))).ToList(),
             };
             _opened[id] = new OpenedPackage(folder, contents);
             return preview;
@@ -281,14 +326,29 @@ internal sealed class ProjectPackageService : IProjectPackageService
             "Script",
             ScriptValidator.NameRule);
         var existingProfiles = await _profiles.ListAsync(cancellationToken).ConfigureAwait(false);
+        IReadOnlyList<ApiSource> existingApis = request.Profiles.Count + request.Apis.Count > 0 ? await _apis.ListAsync(cancellationToken).ConfigureAwait(false) : [];
+
+        // Profiles and API sources share one set of names (PLAN 7g): each is checked against both.
+        bool SharedNameTaken(string name) =>
+            existingProfiles.Any(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase))
+            || existingApis.Any(a => string.Equals(a.Name, name, StringComparison.OrdinalIgnoreCase));
+
         var profiles = Choose(
             request.Profiles,
             contents.Profiles,
             p => p.Name,
-            name => existingProfiles.Any(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase)),
+            SharedNameTaken,
             ProfileValidator.IsValidName,
             "Profile",
             CoreText.Message("Profile.BadName", ProfileValidator.MaxNameLength));
+        var apis = Choose(
+            request.Apis,
+            contents.Apis,
+            a => a.Name,
+            name => SharedNameTaken(name) || profiles.Any(p => string.Equals(p.NewName, name, StringComparison.OrdinalIgnoreCase)),
+            ProfileValidator.IsValidName,
+            "Api",
+            CoreText.Message("ApiSource.BadName", ProfileValidator.MaxNameLength));
 
         string? createdWorkspace = null;
         if (request.WorkspaceName is { } newWorkspace)
@@ -315,6 +375,15 @@ internal sealed class ProjectPackageService : IProjectPackageService
             createdProfiles.Add(newName);
         }
 
+        var createdApis = new List<string>();
+        foreach (var (template, newName) in apis)
+        {
+            // A new id, so no secret stored here belongs to it; turned off for agents and
+            // never writes until the user sets the secret and turns it on on the APIs page.
+            await _apis.SaveAsync(ApiTemplates.ToSource(template, newName), cancellationToken).ConfigureAwait(false);
+            createdApis.Add(newName);
+        }
+
         var createdScripts = new List<string>();
         foreach (var (script, newName) in scripts)
         {
@@ -339,7 +408,7 @@ internal sealed class ProjectPackageService : IProjectPackageService
             createdScripts.Add(newName);
         }
 
-        return new PackageImportResult(createdWorkspace, createdScripts, createdProfiles);
+        return new PackageImportResult(createdWorkspace, createdScripts, createdProfiles) { Apis = createdApis };
     }
 
     public void Close(Guid packageId)

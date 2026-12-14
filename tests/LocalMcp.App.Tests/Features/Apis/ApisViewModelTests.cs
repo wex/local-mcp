@@ -570,17 +570,68 @@ public sealed class ApisViewModelTests
     }
 
     [Fact]
-    public async Task The_test_asks_to_save_a_typed_secret_first()
+    public async Task The_test_uses_a_typed_secret_without_saving_it()
+    {
+        var editor = NewEditor();
+        editor.AuthKind = ApiAuthKind.Bearer;
+        editor.Secret = "typed-secret";
+
+        await editor.TestCommand.ExecuteAsync(null);
+
+        Assert.Equal(ConnectionTestState.Succeeded, editor.TestState);
+        Assert.Equal("typed-secret", Assert.Single(_page.Recorder.Options).SecretOverride);
+        Assert.Single(_page.Client.Calls);
+        Assert.Null(await _page.Secrets.GetAsync(editor.Id, SecretKind.Password, Ct));
+        Assert.Empty(await _page.Store.ListAsync(Ct));
+        Assert.Equal("typed-secret", editor.Secret); // still there for Save
+        Assert.False(editor.HasStoredSecret);
+        Assert.DoesNotContain("typed-secret", editor.TestMessage, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_typed_secret_wins_over_the_stored_one_and_leaves_it_as_it_was()
+    {
+        var source = TestApis.Rest();
+        await _page.Store.SaveAsync(source, Ct);
+        await _page.Secrets.SetAsync(source.Id, SecretKind.Password, "stored", Ct);
+        var (_, editor) = await _page.OpenAsync(source);
+        editor.Secret = "new-one";
+
+        await editor.TestCommand.ExecuteAsync(null);
+
+        Assert.Equal("new-one", Assert.Single(_page.Recorder.Options).SecretOverride);
+        Assert.Equal("stored", await _page.Secrets.GetAsync(source.Id, SecretKind.Password, Ct));
+        Assert.True(editor.HasStoredSecret);
+    }
+
+    [Fact]
+    public async Task The_graphql_test_uses_a_typed_secret_too()
+    {
+        var editor = NewEditor();
+        editor.Kind = ApiKind.GraphQl;
+        editor.BaseUrl = "https://api.example.com/graphql";
+        editor.AuthKind = ApiAuthKind.ApiKeyHeader;
+        editor.AuthName = "X-Api-Key";
+        editor.Secret = "gql-key";
+
+        await editor.TestCommand.ExecuteAsync(null);
+
+        Assert.Equal("graphql", Assert.Single(_page.Client.Calls).Kind);
+        Assert.Equal("gql-key", Assert.Single(_page.Recorder.Options).SecretOverride);
+        Assert.Null(await _page.Secrets.GetAsync(editor.Id, SecretKind.Password, Ct));
+    }
+
+    [Fact]
+    public async Task Without_authentication_a_leftover_typed_secret_is_not_sent()
     {
         var editor = NewEditor();
         editor.AuthKind = ApiAuthKind.Bearer;
         editor.Secret = "typed";
+        editor.AuthKind = ApiAuthKind.None;
 
         await editor.TestCommand.ExecuteAsync(null);
 
-        Assert.Equal(ConnectionTestState.Failed, editor.TestState);
-        Assert.Equal("Save first: the test uses the saved secret, not the one typed here.", editor.TestMessage);
-        Assert.Empty(_page.Client.Calls);
+        Assert.Null(Assert.Single(_page.Recorder.Options).SecretOverride);
     }
 
     [Fact]
@@ -595,6 +646,7 @@ public sealed class ApisViewModelTests
 
         Assert.Equal(ConnectionTestState.Succeeded, editor.TestState);
         Assert.Equal(source.Id, _page.Client.Calls.Single().Source.Id);
+        Assert.Null(Assert.Single(_page.Recorder.Options).SecretOverride); // the client reads the stored one
         Assert.DoesNotContain("stored", editor.TestMessage, StringComparison.Ordinal);
     }
 

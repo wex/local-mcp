@@ -349,6 +349,15 @@
   <data name="Package.FileNoTables" xml:space="preserve"><value>Tiedostossa '{0}' ei ole tauluja.</value></data>
   <data name="Package.GeneratedColumn" xml:space="preserve"><value>Tiedoston '{1}' taulussa '{0}' on laskettu sarake (generated column). Tiedostoja, joissa on laskettuja sarakkeita, ei tuoda, koska sarakkeen lauseke suoritettaisiin.</value></data>
   <data name="Package.NotDuckDb" xml:space="preserve"><value>Tiedostoa '{0}' ei voitu lukea DuckDB-tietokantana: {1}</value></data>
+  <data name="Package.NoApi" xml:space="preserve"><value>Rajapintaa nimeltä '{0}' ei ole.</value></data>
+  <data name="Package.ApiNotExported" xml:space="preserve"><value>Rajapintaa '{0}' ei voi viedä pakettiin: {1}</value></data>
+  <data name="Package.ApiNoName" xml:space="preserve"><value>Paketissa olevalla rajapinnalla ei ole kelvollista nimeä.</value></data>
+  <data name="Package.ApiInvalid" xml:space="preserve"><value>Paketissa oleva rajapinta '{0}' ei kelpaa: {1}</value></data>
+  <data name="Package.ApiDescriptionInvalid" xml:space="preserve"><value>Kuvaus on yli {0} merkkiä pitkä tai siinä on ohjausmerkkejä.</value></data>
+  <data name="Package.ApiTextTooLong" xml:space="preserve"><value>Todennuksen kenttä tai OpenAPI-osoite on yli {0} merkkiä pitkä.</value></data>
+  <data name="Package.NoApiInPackage" xml:space="preserve"><value>Paketissa ei ole rajapintaa nimeltä '{0}'.</value></data>
+  <data name="Package.BadApiName" xml:space="preserve"><value>'{0}' ei kelpaa rajapinnan nimeksi. {1}</value></data>
+  <data name="Package.ApiNameTaken" xml:space="preserve"><value>Rajapinta tai profiili nimeltä '{0}' on jo olemassa. Valitse toinen nimi.</value></data>
   <data name="Activity.NotWritten" xml:space="preserve"><value>Toimintalokiin ei voitu kirjoittaa: {0}.</value></data>
   <data name="Activity.NotRead" xml:space="preserve"><value>Toimintalokia ei voitu lukea: {0}.</value></data>
   <data name="Activity.NotPruned" xml:space="preserve"><value>Toimintalokin vanhoja merkintöjä ei voitu poistaa: {0}.</value></data>

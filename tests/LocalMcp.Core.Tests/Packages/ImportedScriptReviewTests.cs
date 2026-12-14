@@ -45,7 +45,7 @@ public sealed class ImportedScriptReviewTests
     {
         await using var workspace = new WorkspaceFixture();
         using var library = new JsonScriptLibrary(workspace.Paths, TimeProvider.System);
-        var service = new ProjectPackageService(workspace.Manager, new InMemoryProfileStore(), library, workspace.Paths, TimeProvider.System, new ProjectPackageLimits());
+        var service = new ProjectPackageService(workspace.Manager, new InMemoryProfileStore(), library, new InMemoryApiSourceStore(), workspace.Paths, TimeProvider.System, new ProjectPackageLimits());
         var files = Path.Combine(Path.GetDirectoryName(workspace.Paths.DataDirectory)!, "files");
         Directory.CreateDirectory(files);
         var path = Path.Combine(files, "crafted.lmcp");

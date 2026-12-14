@@ -42,7 +42,7 @@
             <Setter Property="MinWidth" Value="90" />
         </Style>
 
-        <!-- A script or profile to tick for export. -->
+        <!-- A script, profile or API to tick for export. -->
         <DataTemplate x:Key="ExportItem">
             <StackPanel Margin="0,3,0,3">
                 <CheckBox IsChecked="{Binding IsSelected}">
@@ -106,6 +106,14 @@
                 <ItemsControl ItemsSource="{Binding Profiles}" ItemTemplate="{StaticResource ExportItem}" Margin="0,4,0,0" />
                 <CheckBox IsChecked="{Binding IncludeUsernames}" Content="{l:T Sharing.IncludeUsernames}" Margin="0,6,0,0" />
 
+                <StackPanel Visibility="{Binding ShowsApis, Converter={StaticResource Visible}}">
+                    <TextBlock Style="{StaticResource Label}" Text="{l:T Sharing.ApisLabel}" />
+                    <TextBlock Style="{StaticResource Hint}" Text="{l:T Sharing.ApisHint}" />
+                    <ItemsControl ItemsSource="{Binding Apis}" ItemTemplate="{StaticResource ExportItem}" Margin="0,4,0,0" />
+                    <CheckBox IsChecked="{Binding IncludeApiHeaders}" Content="{l:T Sharing.IncludeApiHeaders}" Margin="0,6,0,0" />
+                    <TextBlock Style="{StaticResource Hint}" Text="{l:T Sharing.IncludeApiHeadersHint}" Margin="20,2,0,0" />
+                </StackPanel>
+
                 <TextBlock Style="{StaticResource Label}" Text="{l:T Sharing.CreatedByLabel}" />
                 <TextBox Text="{Binding CreatedBy, UpdateSourceTrigger=PropertyChanged}" MaxLength="200" Width="320" HorizontalAlignment="Left" Padding="3,2" />
                 <TextBlock Style="{StaticResource Hint}" Text="{l:T Sharing.CreatedByHint}" />
@@ -166,6 +174,10 @@
                     <TextBlock Style="{StaticResource Label}" Text="{l:T Sharing.ProfilesLabel}" />
                     <TextBlock Style="{StaticResource Hint}" Text="{l:T Sharing.ImportProfilesHint}" />
                     <ItemsControl ItemsSource="{Binding Profiles}" ItemTemplate="{StaticResource ImportItem}" />
+
+                    <TextBlock Style="{StaticResource Label}" Text="{l:T Sharing.ApisLabel}" />
+                    <TextBlock Style="{StaticResource Hint}" Text="{l:T Sharing.ImportApisHint}" />
+                    <ItemsControl ItemsSource="{Binding Apis}" ItemTemplate="{StaticResource ImportItem}" />
 
                     <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
                         <Button Content="{l:T Sharing.ImportButton}" Command="{Binding ImportCommand}" />
