@@ -320,11 +320,10 @@ public sealed class HttpTransportTests
         Assert.Equal("claude-code", Assert.Single(registry.Current).ClientLabel); // the pipe session is untouched
         Assert.Single(http.Observer.Ended);
         using var raw = new HttpClient();
-        await Assert.ThrowsAsync<HttpRequestException>(() => raw.SendAsync(HttpTestServer.InitializeRequest(http.Endpoint, token), ct));
+        await LoopbackPorts.AssertNotAcceptedAsync(raw, HttpTestServer.InitializeRequest(http.Endpoint, token), ct);
 
-        var newPort = HttpTestServer.FreePort();
-        await http.Settings.SaveAsync(http.Settings.Current with { Enabled = true, Port = newPort }, ct);
-        await WaitUntilAsync(() => http.Status.State == HttpTransportState.Listening, ct);
+        var newPort = await http.ListenOnFreePortAsync(ct);
+        Assert.Equal(HttpTransportState.Listening, http.Status.State);
         Assert.Equal(newPort, http.Host.ListeningPort);
         var again = await http.ConnectAsync(token, ct);
         Success(await again.CallToolAsync("list_profiles", cancellationToken: ct));

@@ -236,11 +236,11 @@ public sealed class RemoteAccessTests
         Assert.Equal("claude-code", Assert.Single(remote.Registry.Current).ClientLabel);
         Assert.Equal(remoteIds, remote.Observer.Ended.Order(StringComparer.Ordinal));
         using var raw = RemoteTestServer.RawClient();
-        await Assert.ThrowsAsync<HttpRequestException>(() => raw.SendAsync(remote.InitializeRequest(token.Value), Ct));
+        await LoopbackPorts.AssertNotAcceptedAsync(raw, remote.InitializeRequest(token.Value), Ct);
 
         // On again: a new listener and a new app session.
-        await remote.Settings.SaveAsync(remote.Settings.Current with { Enabled = true }, Ct);
-        await WaitUntilAsync(() => remote.Status.State == RemoteAccessState.Listening, Ct);
+        await remote.EnableAsync(Ct);
+        Assert.Equal(RemoteAccessState.Listening, remote.Status.State);
         Success(await (await remote.ConnectAsync(token.Value, Ct)).CallToolAsync("db_query", Query(), cancellationToken: Ct));
         Assert.DoesNotContain(Assert.Single(remote.RemoteSessions).SessionId, remoteIds);
     }

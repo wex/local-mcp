@@ -96,9 +96,7 @@ public sealed class ComposedHttpTests : IAsyncLifetime
         Assert.False(settings.Current.Enabled);
         Assert.Equal(HttpTransportState.Off, status.State);
 
-        var port = FreePort();
-        await settings.SaveAsync(new HttpTransportOptions { Enabled = true, Port = port }, ct);
-        await WaitUntilAsync(() => status.State == HttpTransportState.Listening, ct);
+        var port = await ListenOnFreePortAsync(settings, status, ct);
         Assert.True(File.Exists(Path.Combine(_paths.SettingsDirectory, "http-transport.json")));
 
         var created = await Services.GetRequiredService<IClientTokenStore>().CreateAsync("vscode", ct);
@@ -189,12 +187,72 @@ public sealed class ComposedHttpTests : IAsyncLifetime
         }
     }
 
+    /// <summary>
+    /// Turns HTTP on through the settings store at a port that is free right now and waits until
+    /// the listener is bound there. The port is only a guess: it is probed and closed before the
+    /// listener binds it, and under load another test or an outgoing connection can take it in
+    /// between (WP 11F), so another port is tried when the listener reports it could not start.
+    /// </summary>
+    private static async Task<int> ListenOnFreePortAsync(IHttpTransportSettings settings, HttpTransportStatus status, CancellationToken ct)
+    {
+        var tried = new List<int>();
+        for (var attempt = 0; attempt < 10; attempt++)
+        {
+            var port = FreePort();
+            var url = $"http://127.0.0.1:{port}/mcp";
+            var failed = $"port {port}:";
+            await settings.SaveAsync(new HttpTransportOptions { Enabled = true, Port = port }, ct);
+            await WaitUntilAsync(
+                () => (status.State == HttpTransportState.Listening && status.EndpointUrl == url)
+                    || (status.State == HttpTransportState.Failed && status.Message.Contains(failed, StringComparison.Ordinal)),
+                ct);
+            if (status.State == HttpTransportState.Listening)
+            {
+                return port;
+            }
+
+            tried.Add(port);
+        }
+
+        throw new InvalidOperationException($"HTTP could not listen on any of the free ports {string.Join(", ", tried)}: {status.Message}");
+    }
+
+    /// <summary>A port free on both loopback addresses right now (the listener binds both).</summary>
     private static int FreePort()
     {
-        var listener = new TcpListener(IPAddress.Loopback, 0);
-        listener.Start();
-        var port = ((IPEndPoint)listener.LocalEndpoint).Port;
-        listener.Stop();
-        return port;
+        for (var attempt = 0; attempt < 20; attempt++)
+        {
+            var v4 = new TcpListener(IPAddress.Loopback, 0);
+            v4.Start();
+            try
+            {
+                var port = ((IPEndPoint)v4.LocalEndpoint).Port;
+                if (!Socket.OSSupportsIPv6)
+                {
+                    return port;
+                }
+
+                var v6 = new TcpListener(IPAddress.IPv6Loopback, port);
+                try
+                {
+                    v6.Start();
+                    return port;
+                }
+                catch (SocketException)
+                {
+                    // Taken on [::1]: try another.
+                }
+                finally
+                {
+                    v6.Stop();
+                }
+            }
+            finally
+            {
+                v4.Stop();
+            }
+        }
+
+        throw new InvalidOperationException("No free port found.");
     }
 }

@@ -122,7 +122,11 @@ internal sealed class HttpTestServer : IAsyncDisposable
 
     public Uri Endpoint => new($"http://127.0.0.1:{Port}{HttpTransportOptions.EndpointPath}");
 
-    /// <summary>Starts the server; with <paramref name="enabled"/> HTTP is turned on at a free port before the host starts.</summary>
+    /// <summary>
+    /// Starts the server; with <paramref name="enabled"/> HTTP is turned on at a free port before
+    /// the host starts, and the call returns once the listener is bound there (on another free
+    /// port if that one was taken in the meantime, see <see cref="LoopbackPorts"/>).
+    /// </summary>
     public static async Task<HttpTestServer> StartAsync(bool enabled = true, Profile[]? profiles = null, TimeSpan? idleTimeout = null)
     {
         var settings = new InMemoryHttpSettings();
@@ -145,11 +149,28 @@ internal sealed class HttpTestServer : IAsyncDisposable
             services.AddSingleton<ISessionObserver>(observer);
         });
         var http = new HttpTestServer(server, settings, tokens, observer);
-        await http.Host.StartAsync(TestContext.Current.CancellationToken);
+        try
+        {
+            var ct = TestContext.Current.CancellationToken;
+            await http.Host.StartAsync(ct);
+            if (enabled && !http.ListensOn(http.Port))
+            {
+                await http.ListenOnFreePortAsync(ct);
+            }
+        }
+        catch
+        {
+            await http.DisposeAsync();
+            throw;
+        }
+
         return http;
     }
 
-    /// <summary>A port free on both loopback addresses right now.</summary>
+    /// <summary>
+    /// A port free on both loopback addresses right now. Only a guess: the probe is closed
+    /// before the listener binds, so start listeners through <see cref="LoopbackPorts.BindAsync"/>.
+    /// </summary>
     public static int FreePort()
     {
         for (var attempt = 0; attempt < 20; attempt++)
@@ -187,6 +208,30 @@ internal sealed class HttpTestServer : IAsyncDisposable
 
         throw new InvalidOperationException("No free port found.");
     }
+
+    /// <summary>
+    /// Turns HTTP on at a free port through the settings, as the Clients page does, and waits
+    /// until the listener is bound there; tries another port while the chosen one was taken.
+    /// </summary>
+    /// <param name="ct">Cancellation.</param>
+    /// <param name="pickPort">Where the ports come from (<see cref="FreePort"/> by default).</param>
+    /// <returns>The port it listens on.</returns>
+    public Task<int> ListenOnFreePortAsync(CancellationToken ct, Func<int>? pickPort = null) =>
+        LoopbackPorts.BindAsync(
+            async port =>
+            {
+                await Settings.SaveAsync(Settings.Current with { Enabled = true, Port = port }, ct);
+                await ToolResultAssert.WaitUntilAsync(() => ListensOn(port) || FailedOn(port), ct);
+                return ListensOn(port);
+            },
+            () => Status.Message,
+            pickPort);
+
+    private bool ListensOn(int port) => Status.State == HttpTransportState.Listening && Host.ListeningPort == port;
+
+    private bool FailedOn(int port) =>
+        Status.State == HttpTransportState.Failed
+        && Status.Message.Contains(FormattableString.Invariant($"port {port}:"), StringComparison.Ordinal);
 
     public async Task<string> CreateTokenAsync(string label)
     {
