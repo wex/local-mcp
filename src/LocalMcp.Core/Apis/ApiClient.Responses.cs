@@ -25,7 +25,8 @@ internal sealed partial class ApiClient
     /// <param name="Bytes">Body bytes received, or the declared length of a body that was not read.</param>
     private sealed record RawResponse(int Status, List<KeyValuePair<string, string>> Headers, string? MediaType, string? Charset, byte[]? Body, long Bytes);
 
-    private static async Task<RawResponse> ReadAsync(HttpResponseMessage response, bool head, long cap, ApiRedactor redactor, CancellationToken token)
+    /// <param name="readAnyBody">Read the body even when its content type is neither JSON nor text.</param>
+    private static async Task<RawResponse> ReadAsync(HttpResponseMessage response, bool head, long cap, ApiRedactor redactor, CancellationToken token, bool readAnyBody = false)
     {
         var status = (int)response.StatusCode;
         var headers = new List<KeyValuePair<string, string>>();
@@ -46,7 +47,7 @@ internal sealed partial class ApiClient
             return new RawResponse(status, headers, mediaType, charset, [], 0);
         }
 
-        if (KindOf(mediaType) == BodyKind.Other && declared is { } length)
+        if (!readAnyBody && KindOf(mediaType) == BodyKind.Other && declared is { } length)
         {
             return new RawResponse(status, headers, mediaType, charset, null, length);
         }

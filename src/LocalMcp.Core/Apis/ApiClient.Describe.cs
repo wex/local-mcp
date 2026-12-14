@@ -49,16 +49,23 @@ internal sealed partial class ApiClient
         var limits = CheckOptions(options);
         var state = State(source);
         var key = DescriptionKey(source);
-        var document = state.Description is { } cached && cached.Key == key && _time.GetUtcNow() < cached.Until
+
+        // A call with an overridden secret (the APIs page's Test) always asks the API, and what it
+        // gets is not kept: the cache holds only what the stored secret was given.
+        var overridden = options.SecretOverride is not null;
+        var document = !overridden && state.Description is { } cached && cached.Key == key && _time.GetUtcNow() < cached.Until
             ? cached.Document
             : null;
         if (document is null)
         {
             var fetchLimits = limits with { MaxBytes = MaxDescriptionBytes };
             document = source.Kind == ApiKind.GraphQl
-                ? await FetchIntrospectionAsync(source, fetchLimits, cancellationToken).ConfigureAwait(false)
-                : await FetchOpenApiAsync(source, fetchLimits, cancellationToken).ConfigureAwait(false);
-            state.Description = new CachedDescription(key, document, _time.GetUtcNow() + DescriptionLifetime);
+                ? await FetchIntrospectionAsync(source, fetchLimits, options.SecretOverride, cancellationToken).ConfigureAwait(false)
+                : await FetchOpenApiAsync(source, fetchLimits, options.SecretOverride, cancellationToken).ConfigureAwait(false);
+            if (!overridden)
+            {
+                state.Description = new CachedDescription(key, document, _time.GetUtcNow() + DescriptionLifetime);
+            }
         }
 
         using var parsed = JsonDocument.Parse(document, new JsonDocumentOptions { MaxDepth = 256 });
@@ -70,7 +77,7 @@ internal sealed partial class ApiClient
     private static string DescriptionKey(ApiSource source) =>
         string.Join('\n', source.Kind, source.BaseUrl, source.OpenApiUrl, source.Auth.Kind, source.Auth.Name, source.Auth.UserName, source.Auth.TokenUrl);
 
-    private async Task<byte[]> FetchOpenApiAsync(ApiSource source, ApiLimits limits, CancellationToken cancellationToken)
+    private async Task<byte[]> FetchOpenApiAsync(ApiSource source, ApiLimits limits, string? secretOverride, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(source.OpenApiUrl))
         {
@@ -78,9 +85,9 @@ internal sealed partial class ApiClient
         }
 
         var target = OpenApiTarget(source, source.OpenApiUrl.Trim());
-        var headers = new List<KeyValuePair<string, string>> { new("Accept", "application/json, application/vnd.oai.openapi+json;q=0.9, */*;q=0.5") };
-        var call = new Call(HttpMethod.Get, target, headers, () => null, FollowRedirects: true, CheckAllowedPaths: false);
-        var (raw, redactor, _) = await ExecuteAsync(source, call, limits, cancellationToken).ConfigureAwait(false);
+        var headers = new List<KeyValuePair<string, string>> { new("Accept", OpenApiAccept) };
+        var call = new Call(HttpMethod.Get, target, headers, () => null, FollowRedirects: true, CheckAllowedPaths: false, ReadAnyBody: true);
+        var (raw, redactor, _) = await ExecuteAsync(source, call, limits, secretOverride, cancellationToken).ConfigureAwait(false);
         if (raw.Status is < 200 or >= 300)
         {
             throw new LocalMcpException(ErrorCode.ApiError, $"The OpenAPI document of the API '{source.Name}' could not be fetched: HTTP {raw.Status}.{Excerpt(raw, redactor)}");
@@ -91,28 +98,78 @@ internal sealed partial class ApiClient
             throw new LocalMcpException(ErrorCode.ApiError, $"The OpenAPI document of the API '{source.Name}' is larger than {MaxDescriptionBytes / (1024 * 1024)} MiB, which local-mcp does not read.");
         }
 
-        var text = redactor.Redact(Decode(raw.Body, raw.Charset, truncated: false)).TrimStart();
-        if (!text.StartsWith('{'))
+        // JSON by its content type is read as JSON only. Anything else that starts like JSON is
+        // tried as JSON first; YAML by its content type or the URL's extension, and a document with
+        // a generic type (none, text/plain, octet-stream), is read as YAML.
+        var text = Decode(raw.Body, raw.Charset, truncated: false);
+        var media = raw.MediaType;
+        if (IsJsonMediaType(media))
         {
-            var yaml = raw.MediaType is { } media && media.Contains("yaml", StringComparison.Ordinal) || text.StartsWith("openapi:", StringComparison.Ordinal) || text.StartsWith("swagger:", StringComparison.Ordinal);
-            throw new LocalMcpException(
-                ErrorCode.ApiError,
-                yaml
-                    ? $"The OpenAPI document of the API '{source.Name}' is YAML; local-mcp reads OpenAPI documents in JSON only. Ask the user to point the source at the JSON form (many APIs serve both)."
-                    : $"The OpenAPI document of the API '{source.Name}' is not JSON ({raw.MediaType ?? "no content type"}).");
+            return OpenApiJson(source, text, redactor, mustBeJson: true)!;
         }
 
-        var bytes = Encoding.UTF8.GetBytes(text);
+        if (text.AsSpan().TrimStart().StartsWith("{", StringComparison.Ordinal) && OpenApiJson(source, text, redactor, mustBeJson: false) is { } json)
+        {
+            return json;
+        }
+
+        if (media is null || YamlMediaTypes.Contains(media) || GenericMediaTypes.Contains(media)
+            || target.Relative.EndsWith(".yaml", StringComparison.OrdinalIgnoreCase) || target.Relative.EndsWith(".yml", StringComparison.OrdinalIgnoreCase))
+        {
+            return OpenApiYaml(source, text, redactor);
+        }
+
+        throw new LocalMcpException(ErrorCode.ApiError, $"The OpenAPI document of the API '{source.Name}' is not JSON or YAML ({media}).");
+    }
+
+    /// <summary>What the OpenAPI document is asked for as: JSON first, YAML too.</summary>
+    private const string OpenApiAccept = "application/json, application/vnd.oai.openapi+json;q=0.9, application/yaml;q=0.8, application/vnd.oai.openapi;q=0.8, */*;q=0.5";
+
+    /// <summary>Content types of a YAML document (<c>application/vnd.oai.openapi</c> is OpenAPI's own, in YAML).</summary>
+    private static readonly string[] YamlMediaTypes = ["application/yaml", "application/x-yaml", "text/yaml", "text/x-yaml", "application/vnd.oai.openapi"];
+
+    /// <summary>Content types that say nothing about the format: the document is sniffed.</summary>
+    private static readonly string[] GenericMediaTypes = ["text/plain", "application/octet-stream", "binary/octet-stream"];
+
+    private static bool IsJsonMediaType(string? media) =>
+        media is "application/json" or "text/json" || (media is not null && media.EndsWith("+json", StringComparison.Ordinal));
+
+    /// <summary>
+    /// The document as JSON, redacted. Null when it is not valid JSON and <paramref name="mustBeJson"/>
+    /// is false (a YAML document that starts like JSON is then read as YAML).
+    /// </summary>
+    private static byte[]? OpenApiJson(ApiSource source, string text, ApiRedactor redactor, bool mustBeJson)
+    {
+        var bytes = Encoding.UTF8.GetBytes(redactor.Redact(text).TrimStart());
         try
         {
             using var check = JsonDocument.Parse(bytes, new JsonDocumentOptions { MaxDepth = 256 });
+            return bytes;
+        }
+        catch (JsonException) when (!mustBeJson)
+        {
+            return null;
         }
         catch (JsonException)
         {
             throw new LocalMcpException(ErrorCode.ApiError, $"The OpenAPI document of the API '{source.Name}' is not valid JSON.");
         }
+    }
 
-        return bytes;
+    /// <summary>The YAML document converted to JSON under the caps of <see cref="YamlJson"/>, redacted.</summary>
+    private static byte[] OpenApiYaml(ApiSource source, string text, ApiRedactor redactor)
+    {
+        JsonNode? node;
+        try
+        {
+            node = YamlJson.Parse(text);
+        }
+        catch (InvalidDataException e)
+        {
+            throw new LocalMcpException(ErrorCode.ApiError, redactor.Redact($"The OpenAPI document of the API '{source.Name}' {e.Message}"), e);
+        }
+
+        return YamlJson.ToUtf8(redactor.Redact(node));
     }
 
     private static ApiTarget OpenApiTarget(ApiSource source, string openApiUrl)
@@ -137,9 +194,10 @@ internal sealed partial class ApiClient
         return rawQuery.Length == 0 ? built : new ApiTarget(built.Text + "?" + rawQuery, built.Relative, rawQuery);
     }
 
-    private async Task<byte[]> FetchIntrospectionAsync(ApiSource source, ApiLimits limits, CancellationToken cancellationToken)
+    private async Task<byte[]> FetchIntrospectionAsync(ApiSource source, ApiLimits limits, string? secretOverride, CancellationToken cancellationToken)
     {
-        var (raw, redactor, _) = await PostGraphQlAsync(source, new GraphQlRequest(IntrospectionQuery) { OperationName = "LocalMcpIntrospection" }, limits, cancellationToken).ConfigureAwait(false);
+        var introspection = GraphQlBody(source, new GraphQlRequest(IntrospectionQuery) { OperationName = "LocalMcpIntrospection" });
+        var (raw, redactor, _) = await PostGraphQlAsync(source, introspection, limits, secretOverride, cancellationToken).ConfigureAwait(false);
         if (raw.Body is null || raw.Bytes > MaxDescriptionBytes)
         {
             throw new LocalMcpException(ErrorCode.ApiError, $"The schema of the GraphQL API '{source.Name}' is larger than {MaxDescriptionBytes / (1024 * 1024)} MiB, which local-mcp does not read.");

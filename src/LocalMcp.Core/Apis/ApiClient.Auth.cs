@@ -19,13 +19,19 @@ internal sealed partial class ApiClient
     internal static readonly TimeSpan TokenDefaultLifetime = TimeSpan.FromMinutes(5);
 
     /// <summary>The secret of the call, read once.</summary>
-    private sealed record AuthContext(string? Secret);
+    /// <param name="Overridden">The secret came from <see cref="ApiCallOptions.SecretOverride"/>: tokens obtained with it never enter the shared cache.</param>
+    private sealed record AuthContext(string? Secret, bool Overridden = false);
 
     /// <summary>An access token in memory only, keyed by everything it was obtained with.</summary>
     private sealed record CachedToken(string Key, string Value, DateTimeOffset RefreshAt);
 
-    /// <summary>Reads the secret the source's authentication needs and registers it (and its encoded forms) for redaction.</summary>
-    private async Task<AuthContext> AuthAsync(ApiSource source, ApiRedactor redactor, CancellationToken token)
+    /// <summary>
+    /// Reads the secret the source's authentication needs and registers it (and its encoded forms)
+    /// for redaction. With <paramref name="secretOverride"/> (the APIs page's Test with a secret
+    /// typed but not saved) that secret is used exactly like a stored one, and the store is not
+    /// read at all; an empty override is a missing secret.
+    /// </summary>
+    private async Task<AuthContext> AuthAsync(ApiSource source, string? secretOverride, ApiRedactor redactor, CancellationToken token)
     {
         var kind = source.Auth.Kind;
         if (kind == ApiAuthKind.None)
@@ -33,7 +39,8 @@ internal sealed partial class ApiClient
             return new AuthContext(null);
         }
 
-        var secret = await _secrets.GetAsync(source.Id, SecretKind.Password, token).ConfigureAwait(false);
+        var overridden = secretOverride is not null;
+        var secret = overridden ? secretOverride : await _secrets.GetAsync(source.Id, SecretKind.Password, token).ConfigureAwait(false);
         if (string.IsNullOrEmpty(secret))
         {
             throw CoreText.Error(ErrorCode.ConnectionFailed, "Api.NoSecret", source.Name, CoreText.Message(kind switch
@@ -56,12 +63,22 @@ internal sealed partial class ApiClient
             redactor.AddBasic(WebUtility.UrlEncode(source.Auth.UserName), WebUtility.UrlEncode(secret));
         }
 
-        return new AuthContext(secret);
+        return new AuthContext(secret, overridden);
     }
 
-    /// <summary>A cached access token, or a new one from the token endpoint (one request at a time per source).</summary>
+    /// <summary>
+    /// A cached access token, or a new one from the token endpoint (one request at a time per
+    /// source). With an overridden secret the cache is neither read nor written: every call gets
+    /// its own token, which is dropped when the call ends.
+    /// </summary>
     private async Task<string> GetTokenAsync(ApiSource source, SourceState state, AuthContext auth, ApiRedactor redactor, CancellationToken token)
     {
+        if (auth.Overridden)
+        {
+            var own = await FetchTokenAsync(source, state, auth.Secret!, key: string.Empty, remember: false, redactor, token).ConfigureAwait(false);
+            return own.Value;
+        }
+
         var key = TokenKey(source, auth.Secret!);
         if (Fresh(state.Token, key) is { } cached)
         {
@@ -78,7 +95,7 @@ internal sealed partial class ApiClient
                 return again;
             }
 
-            var fetched = await FetchTokenAsync(source, state, auth.Secret!, key, redactor, token).ConfigureAwait(false);
+            var fetched = await FetchTokenAsync(source, state, auth.Secret!, key, remember: true, redactor, token).ConfigureAwait(false);
             state.Token = fetched;
             return fetched.Value;
         }
@@ -99,9 +116,10 @@ internal sealed partial class ApiClient
     /// POSTs <c>grant_type=client_credentials</c> to the token endpoint. The client id and secret go
     /// in the form first (RFC 6749 2.3.1, accepted by most providers); when the endpoint answers 401
     /// or <c>invalid_client</c> / <c>invalid_request</c>, they are sent once more as HTTP Basic, and
-    /// the client remembers which way worked for the source.
+    /// the client remembers which way worked for the source (not when <paramref name="remember"/>
+    /// is false: a call with an overridden secret leaves the source's shared state alone).
     /// </summary>
-    private async Task<CachedToken> FetchTokenAsync(ApiSource source, SourceState state, string secret, string key, ApiRedactor redactor, CancellationToken token)
+    private async Task<CachedToken> FetchTokenAsync(ApiSource source, SourceState state, string secret, string key, bool remember, ApiRedactor redactor, CancellationToken token)
     {
         if (!ApiUrls.IsAllowedEndpoint(source.Auth.TokenUrl, allowQuery: true, out var tokenUrl))
         {
@@ -157,7 +175,7 @@ internal sealed partial class ApiClient
                 var status = raw.Status;
                 if (status is >= 200 and < 300)
                 {
-                    return Accept(source, body, key, basic, state, redactor);
+                    return Accept(source, body, key, basic, remember ? state : null, redactor);
                 }
 
                 var error = body?.RootElement is { ValueKind: JsonValueKind.Object } root && root.TryGetProperty("error", out var e) && e.ValueKind == JsonValueKind.String ? e.GetString() : null;
@@ -176,7 +194,7 @@ internal sealed partial class ApiClient
         throw CoreText.Error(ErrorCode.ConnectionFailed, "Api.TokenFailed", source.Name, 401, string.IsNullOrEmpty(problem) ? "-" : problem);
     }
 
-    private CachedToken Accept(ApiSource source, JsonDocument? body, string key, bool basic, SourceState state, ApiRedactor redactor)
+    private CachedToken Accept(ApiSource source, JsonDocument? body, string key, bool basic, SourceState? state, ApiRedactor redactor)
     {
         using (body)
         {
@@ -211,7 +229,11 @@ internal sealed partial class ApiClient
 
             var value = accessToken.GetString()!;
             redactor.Add(value);
-            state.TokenByBasic = basic;
+            if (state is not null)
+            {
+                state.TokenByBasic = basic;
+            }
+
             return new CachedToken(key, value, _time.GetUtcNow() + lifetime);
         }
     }

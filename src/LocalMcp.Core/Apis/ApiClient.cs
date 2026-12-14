@@ -1,10 +1,8 @@
 using System.Collections.Concurrent;
 using System.Globalization;
 using System.Net;
-using System.Net.Http.Headers;
 using System.Security.Authentication;
 using System.Text;
-using System.Text.Json.Nodes;
 using LocalMcp.Core.Contracts;
 using LocalMcp.Core.Localization;
 
@@ -15,7 +13,11 @@ namespace LocalMcp.Core.Apis;
 /// rules, <see cref="ApiHeaderRules"/> for headers, <see cref="ApiRedactor"/> for secrets).
 /// </summary>
 /// <remarks>
-/// <para>One call: the secret is read, then the call waits for one of the source's
+/// <para>Checks: every refusal of a request is made before anything is sent, by the code
+/// <see cref="Check(ApiSource, ApiRequest)"/> runs too (ApiClient.Checks.cs).</para>
+/// <para>One call: the secret is read (or <see cref="ApiCallOptions.SecretOverride"/> is used
+/// instead, without reading the store and without touching the shared token and description
+/// caches), then the call waits for one of the source's
 /// <see cref="MaxConcurrentPerSource"/> slots and for the rate limit, and sends. The call's
 /// timeout covers all of it, including redirects, a token request, the retry after a 401 or a
 /// 429 and reading the body.</para>
@@ -103,17 +105,9 @@ internal sealed partial class ApiClient : IApiClient, IDisposable
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(request);
         var limits = CheckOptions(options);
-        if (source.Kind != ApiKind.Rest)
-        {
-            throw new LocalMcpException(ErrorCode.Usage, $"The API '{source.Name}' is a GraphQL API; send GraphQL queries to it instead.");
-        }
-
-        var method = Method(request.Method);
-        var target = ApiUrls.Build(source, request.Path, request.Query, checkAllowedPaths: true);
-        var headers = AgentHeaders(source, request.Headers);
-        var content = Body(method, request.Body);
-        var call = new Call(method, target, headers, content, FollowRedirects: method == HttpMethod.Get || method == HttpMethod.Head, CheckAllowedPaths: true);
-        var (raw, redactor, started) = await ExecuteAsync(source, call, limits, cancellationToken).ConfigureAwait(false);
+        var prepared = PrepareRest(source, request);
+        var call = new Call(prepared.Method, prepared.Target, prepared.Headers, prepared.Content, FollowRedirects: prepared.Method == HttpMethod.Get || prepared.Method == HttpMethod.Head, CheckAllowedPaths: true);
+        var (raw, redactor, started) = await ExecuteAsync(source, call, limits, options.SecretOverride, cancellationToken).ConfigureAwait(false);
         return ToApiResponse(raw, limits.MaxBytes, redactor, started);
     }
 
@@ -122,18 +116,8 @@ internal sealed partial class ApiClient : IApiClient, IDisposable
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(request);
         var limits = CheckOptions(options);
-        if (source.Kind != ApiKind.GraphQl)
-        {
-            throw new LocalMcpException(ErrorCode.Usage, $"The API '{source.Name}' is not a GraphQL API.");
-        }
-
-        var operation = GraphQlDocument.Select(request.Query, request.OperationName);
-        if (operation.Type == GraphQlOperationType.Subscription)
-        {
-            throw new LocalMcpException(ErrorCode.Usage, "GraphQL subscriptions are not supported; send a query or a mutation.");
-        }
-
-        var (raw, redactor, started) = await PostGraphQlAsync(source, request, limits, cancellationToken).ConfigureAwait(false);
+        var prepared = PrepareGraphQl(source, request);
+        var (raw, redactor, started) = await PostGraphQlAsync(source, prepared, limits, options.SecretOverride, cancellationToken).ConfigureAwait(false);
         return ToApiResponse(raw, limits.MaxBytes, redactor, started);
     }
 
@@ -149,123 +133,12 @@ internal sealed partial class ApiClient : IApiClient, IDisposable
         return limits.MaxBytes > MaxResponseCap ? limits with { MaxBytes = MaxResponseCap } : limits;
     }
 
-    private Task<(RawResponse Raw, ApiRedactor Redactor, long Started)> PostGraphQlAsync(ApiSource source, GraphQlRequest request, ApiLimits limits, CancellationToken cancellationToken)
+    private Task<(RawResponse Raw, ApiRedactor Redactor, long Started)> PostGraphQlAsync(ApiSource source, PreparedGraphQl prepared, ApiLimits limits, string? secretOverride, CancellationToken cancellationToken)
     {
-        var target = ApiUrls.Build(source, null, null, checkAllowedPaths: false);
-        var body = new JsonObject { ["query"] = request.Query };
-        if (request.Variables is not null)
-        {
-            body["variables"] = request.Variables.DeepClone();
-        }
-
-        if (!string.IsNullOrEmpty(request.OperationName))
-        {
-            body["operationName"] = request.OperationName;
-        }
-
-        var bytes = Encoding.UTF8.GetBytes(body.ToJsonString());
-        if (bytes.LongLength > MaxRequestBodyBytes)
-        {
-            throw new LocalMcpException(ErrorCode.Usage, $"The GraphQL request is larger than {MaxRequestBodyBytes} bytes.");
-        }
-
         var headers = new List<KeyValuePair<string, string>> { new("Accept", "application/graphql-response+json, application/json;q=0.9") };
-        var call = new Call(HttpMethod.Post, target, headers, () => JsonContent(bytes), FollowRedirects: false, CheckAllowedPaths: false);
-        return ExecuteAsync(source, call, limits, cancellationToken);
-    }
-
-    private static HttpMethod Method(string? method) => method?.Trim().ToUpperInvariant() switch
-    {
-        "GET" => HttpMethod.Get,
-        "HEAD" => HttpMethod.Head,
-        "POST" => HttpMethod.Post,
-        "PUT" => HttpMethod.Put,
-        "PATCH" => HttpMethod.Patch,
-        "DELETE" => HttpMethod.Delete,
-        _ => throw new LocalMcpException(ErrorCode.Usage, $"The method '{ApiUrls.Shorten(method, 20)}' is not allowed: use GET, HEAD, POST, PUT, PATCH or DELETE."),
-    };
-
-    /// <summary>The agent's headers, checked: only the safe set and the source's allowed names, never authentication or framing.</summary>
-    private static List<KeyValuePair<string, string>> AgentHeaders(ApiSource source, IReadOnlyDictionary<string, string>? headers)
-    {
-        var result = new List<KeyValuePair<string, string>>();
-        if (headers is null)
-        {
-            return result;
-        }
-
-        foreach (var (name, value) in headers)
-        {
-            if (!ApiHeaderRules.IsToken(name))
-            {
-                throw new LocalMcpException(ErrorCode.Usage, $"'{ApiUrls.Shorten(name, 60)}' is not a valid header name.");
-            }
-
-            var authHeader = source.Auth.Kind == ApiAuthKind.ApiKeyHeader && string.Equals(name, source.Auth.Name, StringComparison.OrdinalIgnoreCase);
-            if (ApiHeaderRules.IsForbidden(name) || authHeader)
-            {
-                throw new LocalMcpException(ErrorCode.Usage, $"The header '{name}' is set by local-mcp and cannot be set by a request.");
-            }
-
-            if (!ApiHeaderRules.AgentMaySet(name, source.AllowedRequestHeaders))
-            {
-                var allowed = ApiHeaderRules.SafeRequestHeaders.Concat(source.AllowedRequestHeaders);
-                throw new LocalMcpException(ErrorCode.Usage, $"The header '{name}' is not allowed for the API '{source.Name}'. Allowed: {string.Join(", ", allowed)}.");
-            }
-
-            if (!ApiHeaderRules.IsValidValue(value))
-            {
-                throw new LocalMcpException(ErrorCode.Usage, $"The value of the header '{name}' has a line break or control character, or is longer than {ApiHeaderRules.MaxValueLength} characters.");
-            }
-
-            result.Add(new(name, value));
-        }
-
-        return result;
-    }
-
-    private static Func<HttpContent?> Body(HttpMethod method, ApiBody? body)
-    {
-        if (body is null || (body.Json is null && body.Form is null))
-        {
-            return () => null;
-        }
-
-        if (method == HttpMethod.Get || method == HttpMethod.Head)
-        {
-            throw new LocalMcpException(ErrorCode.Usage, $"A {method.Method} request has no body.");
-        }
-
-        if (body.Json is { } json)
-        {
-            var bytes = Encoding.UTF8.GetBytes(json.ToJsonString());
-            if (bytes.LongLength > MaxRequestBodyBytes)
-            {
-                throw new LocalMcpException(ErrorCode.Usage, $"The request body is larger than {MaxRequestBodyBytes} bytes.");
-            }
-
-            return () => JsonContent(bytes);
-        }
-
-        var form = body.Form!.Select(p => new KeyValuePair<string, string>(p.Key ?? string.Empty, p.Value ?? string.Empty)).ToList();
-        if (form.Any(p => p.Key.Length == 0))
-        {
-            throw new LocalMcpException(ErrorCode.Usage, "A form field has an empty name.");
-        }
-
-        if (form.Sum(p => (long)p.Key.Length + p.Value.Length) > MaxRequestBodyBytes / 3)
-        {
-            throw new LocalMcpException(ErrorCode.Usage, $"The form body is larger than the limit of a request body.");
-        }
-
-        return () => new FormUrlEncodedContent(form);
-    }
-
-    private static ByteArrayContent JsonContent(byte[] bytes)
-    {
-        var content = new ByteArrayContent(bytes);
-        content.Headers.ContentType = new MediaTypeHeaderValue("application/json") { CharSet = "utf-8" };
-        return content;
+        var bytes = prepared.Body;
+        var call = new Call(HttpMethod.Post, prepared.Target, headers, () => JsonContent(bytes), FollowRedirects: false, CheckAllowedPaths: false);
+        return ExecuteAsync(source, call, limits, secretOverride, cancellationToken);
     }
 
     private SourceState State(ApiSource source) =>
@@ -276,7 +149,8 @@ internal sealed partial class ApiClient : IApiClient, IDisposable
     /// plus one byte). Returns the raw response, the redactor with every secret of the call, and
     /// the call's start.
     /// </summary>
-    private async Task<(RawResponse Raw, ApiRedactor Redactor, long Started)> ExecuteAsync(ApiSource source, Call call, ApiLimits limits, CancellationToken cancellationToken)
+    /// <param name="secretOverride">The secret to use instead of the stored one (<see cref="ApiCallOptions.SecretOverride"/>), or null.</param>
+    private async Task<(RawResponse Raw, ApiRedactor Redactor, long Started)> ExecuteAsync(ApiSource source, Call call, ApiLimits limits, string? secretOverride, CancellationToken cancellationToken)
     {
         var started = _time.GetTimestamp();
         var state = State(source);
@@ -287,7 +161,7 @@ internal sealed partial class ApiClient : IApiClient, IDisposable
         var target = call.Target;
         try
         {
-            var auth = await AuthAsync(source, redactor, token).ConfigureAwait(false);
+            var auth = await AuthAsync(source, secretOverride, redactor, token).ConfigureAwait(false);
             await state.Concurrency.WaitAsync(token).ConfigureAwait(false);
             try
             {
@@ -330,7 +204,7 @@ internal sealed partial class ApiClient : IApiClient, IDisposable
                             continue;
                         }
 
-                        var raw = await ReadAsync(response, call.Method == HttpMethod.Head, limits.MaxBytes, redactor, token).ConfigureAwait(false);
+                        var raw = await ReadAsync(response, call.Method == HttpMethod.Head, limits.MaxBytes, redactor, token, call.ReadAnyBody).ConfigureAwait(false);
                         return (raw, redactor, started);
                     }
                     finally
@@ -480,7 +354,8 @@ internal sealed partial class ApiClient : IApiClient, IDisposable
     }
 
     /// <param name="CheckAllowedPaths">Whether redirects must stay under the allowed paths (not for the app's own requests: the OpenAPI document, GraphQL).</param>
-    private sealed record Call(HttpMethod Method, ApiTarget Target, IReadOnlyList<KeyValuePair<string, string>> Headers, Func<HttpContent?> Content, bool FollowRedirects, bool CheckAllowedPaths);
+    /// <param name="ReadAnyBody">Read the body whatever its content type (the OpenAPI document, which may come as <c>application/vnd.oai.openapi</c> or <c>application/octet-stream</c>).</param>
+    private sealed record Call(HttpMethod Method, ApiTarget Target, IReadOnlyList<KeyValuePair<string, string>> Headers, Func<HttpContent?> Content, bool FollowRedirects, bool CheckAllowedPaths, bool ReadAnyBody = false);
 
     /// <summary>What the client keeps per source, for all sessions: the concurrency slots, the rate, the token and the description cache.</summary>
     private sealed class SourceState(TimeProvider time, int perMinute)
