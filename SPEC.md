@@ -1,6 +1,7 @@
-# local-mcp specification (baseline)
+# local-mcp specification
 
-Status: draft, nothing is implemented yet. "local-mcp" is a working name.
+Status: implemented. This document describes the app as built; `PLAN.md` records how it
+was built in waves, and section 12 lists what may come later.
 
 This replaces the earlier Go design (`ai-tools`). There is no Go binary and no
 command-line tool: every tool is implemented in C# inside the desktop application
@@ -9,8 +10,8 @@ and is reachable only through MCP.
 ## 1. Purpose
 
 local-mcp is a Windows desktop application that hosts a local MCP server. It gives AI
-agents **guarded** access to SQL databases, a local analysis workspace for large
-data, and sandboxed scripting.
+agents **guarded** access to SQL databases, HTTP and GraphQL APIs, a local analysis
+workspace for large data, and scripting (sandboxed JavaScript, optional Python).
 
 The split of responsibilities is the point of the design:
 
@@ -23,8 +24,8 @@ Non-goals (for now):
 
 - Platforms other than Windows.
 - A command-line interface or an interactive SQL shell.
-- Being reachable from another machine. The server is local to the signed-in user.
-- Python scripting (section 9.3, later phase).
+- Listening on the network. Local clients use a per-user pipe or loopback HTTP; cloud
+  clients reach the app only through a tunnel the user turns on (4.1, 7.4).
 
 ## 2. Decisions carried over and changed
 
@@ -43,7 +44,7 @@ Changed:
 | Secrets | OS keyring or environment variable | Stored by the app, encrypted with DPAPI |
 | Large results | `db export` to a file | Loaded into a local DuckDB workspace |
 | JavaScript | goja, script file | Jint, script passed as text, separate worker process |
-| Python | uv, built in | Optional later phase, off by default |
+| Python | uv, built in | Optional, off by default, local clients only (9.3) |
 | Agent guidance | `CLAUDE.md` and skills | MCP server instructions and tool descriptions |
 | Errors | Exit codes, JSON on stderr | MCP tool errors with a code |
 
@@ -58,8 +59,7 @@ Changed:
 - Workspace: `DuckDB.NET` (bundles the native DuckDB library).
 - JavaScript: `Jint`.
 
-Exact package versions, and the SDK and DuckDB features marked "to verify" below,
-are checked when implementation starts.
+Package versions are pinned centrally in `Directory.Packages.props`.
 
 ## 4. Architecture
 
@@ -970,6 +970,8 @@ user, and can read and change the user's files and use the network and devices.
   tests run on Windows runners.
 
 ## 11. Phases
+
+The original four phases, all done. Later work went in waves (`PLAN.md`).
 
 1. **Core and database tools.** Profiles and secrets UI, bridge and pipe transport,
    `list_profiles`, `db_query`, `db_tables`, `db_describe`, `db_schema`, `db_exec`

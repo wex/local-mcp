@@ -117,7 +117,7 @@ to `artifacts/` in the repository. The script:
    at `local-mcp-bridge.exe` next to `LocalMcp.exe`.
 3. Checks the folder: `LocalMcp.exe`, the bundled runtime, a self-contained
    `LocalMcp.ScriptWorker.exe`, and a native (not managed) bridge.
-4. Runs `vpk pack` (pack id `local-mcp`, main exe `LocalMcp.exe`) into
+4. Runs `vpk pack` (pack id `LocalMcp`, main exe `LocalMcp.exe`) into
    `<OutputDir>\releases`, and checks that a `Setup.exe` came out. `--icon
    assets/local-mcp.ico` gives `Setup.exe` and `Update.exe` the app icon.
 
@@ -170,7 +170,7 @@ tools' `vcvarsall.bat` calls `vswhere.exe` from `PATH`, which a plain shell may 
 
 ## How updates reach users
 
-- **Install.** `Setup.exe` installs for the current user into `%LocalAppData%\local-mcp`
+- **Install.** `Setup.exe` installs for the current user into `%LocalAppData%\LocalMcp`
   (the app itself in `current\`), adds Start menu and desktop shortcuts and starts the app.
   No administrator rights and no .NET install are needed.
 - **Checking.** When the app runs from an installation, it checks the GitHub releases of
@@ -189,17 +189,18 @@ tools' `vcvarsall.bat` calls `vswhere.exe` from `PATH`, which a plain shell may 
 - **Running bridges.** Clients may have `local-mcp-bridge.exe` running from `current\`.
   The updater stops processes running from that folder before it replaces it; clients start
   the bridge again on their next call.
-- **Uninstall** (Windows Settings, Apps) removes `%LocalAppData%\local-mcp`, the shortcuts
-  and, if it points at this installation, the "Start with Windows" entry. Settings,
-  profiles and secrets in `%AppData%\local-mcp` stay. Client configurations that point at
-  the bridge are left as they are.
+- **Uninstall** (Windows Settings, Apps) removes `%LocalAppData%\LocalMcp`, the shortcuts
+  and, if it points at this installation, the "Start with Windows" entry. The app's own
+  folders stay: settings, profiles and secrets in `%AppData%\local-mcp`, and the activity
+  log, saved workspaces and the Python runtime in `%LocalAppData%\local-mcp`. Client
+  configurations that point at the bridge are left as they are.
 
-> **Data folder.** The app keeps its machine-local data (activity log, workspaces) in
-> `%LocalAppData%\local-mcp` too (`AppPaths.DataDirectory`), which is Velopack's install
-> folder for the pack id `local-mcp`. Velopack deletes that whole folder on uninstall, and
-> `Setup.exe` run over an existing non-empty folder offers "overwrite/repair" and then
-> replaces the folder. Until the data moves elsewhere (see the release work package's
-> report), the activity log is lost on uninstall or reinstall.
+> **Install folder and data folder.** Velopack installs into `%LocalAppData%\<pack id>` and
+> deletes that whole folder on uninstall, and `Setup.exe` run over an existing non-empty
+> folder offers "overwrite/repair" and then replaces it. That is why the pack id is
+> `LocalMcp` and not `local-mcp`, the name of the app's data folder
+> (`AppPaths.DataDirectory`). The pack id can never change: installed copies update only
+> within the same one.
 
 ## Signing
 
