@@ -3,7 +3,7 @@
 This plan turns [SPEC.md](SPEC.md) into work packages that several agents can
 build at the same time. Section numbers such as "SPEC 7.2" refer to that file.
 
-Status: Waves 0-10 done; v0.8.0 released (signed with a self-signed certificate). Wave 10 (Python, section 7h) is in v0.8.0. Wave 7
+Status: Waves 0-10 done; v0.8.0 released (signed with a self-signed certificate). Wave 10 (Python, section 7h) is in v0.8.0. Planned: Wave 11, gaps from Waves 9-10 and three SPEC 12 items (section 7i). Wave 7
 (section 7e): remote clients can write with a short approval window and an identical
 retry, OAuth lockout and redirect hosts are settings, imported scripts need review, and
 Core's user-facing text is in Finnish. Open hand checks: 5E (real Claude.ai and ChatGPT
@@ -1416,6 +1416,127 @@ the result.
   an open session's tool list does not change when Python is turned on or off (it gets
   `USAGE` instead); the spike's `uv python install` without `--no-bin --no-registry` left
   a shim and a registry key on the development machine, removed by hand.
+
+## 7i. Wave 11: gaps from Waves 9-10, YAML OpenAPI, API templates, Excel export (planned)
+
+Asked by the user on 2026-12-14: close the gaps left by Waves 9 and 10, and add three
+items from SPEC 12. Decisions (2026-12-14):
+
+- **YAML OpenAPI** with YamlDotNet (MIT), with caps on size, depth and aliases.
+- **Python's time cap** leaves out only the time spent waiting for the user's approval;
+  database, API and workspace calls still count.
+- **API templates in project packages** carry the default headers, with a choice in the
+  export dialog to leave them out (on by default); secrets never travel.
+- **Open sessions' tool lists** follow every change that affects them: Python on or off
+  and its runtime state, API sources, and remote clients' policies.
+
+### API sources (SPEC 8.4)
+
+- **Test with a typed secret.** The APIs page's Test uses the secret typed in the editor
+  when there is one, without saving it; otherwise the saved one. `ApiCallOptions` gains a
+  secret override that only the app sets (tools never do), and the client treats it like
+  a stored secret (redaction included).
+- **Every check before the prompt.** `IApiClient.Check(source, request)` runs every check
+  `SendAsync` would run before sending (method, URL, path rules, headers and their values,
+  body size and form) and throws the same `USAGE`. `api_request`, GraphQL mutations and
+  scripts' API writes call it before asking the user, so the user is never asked about a
+  request the client would refuse.
+- **A hint in `db_*` tools.** When a `db_*` tool or `workspace_load`'s database form gets
+  the name of an API source the session may see, the `UNKNOWN_PROFILE` message says it
+  is an API and names `api_get`/`list_apis`. Names the session may not see get the usual
+  message.
+- **YAML OpenAPI documents.** `api_describe` reads OpenAPI in YAML as well as JSON (by
+  content type, the URL's extension or sniffing). YamlDotNet parses it into the same
+  JSON model under caps: the 5 MiB document limit, nesting depth 64, at most 100 aliases
+  and 100,000 nodes after aliases are expanded (no "billion laughs"), YAML 1.2 core schema
+  (so `yes`/`no`/`on` stay strings), no custom tags. A document over a cap fails with
+  `API_ERROR` saying which.
+
+### API templates in project packages (SPEC 9.6)
+
+- Export (Sharing page): API sources can be ticked like scripts and profiles. A template
+  holds the name, description, kind, base URL, authentication kind and its non-secret
+  fields (header or parameter name, user name or client id, token URL, scope, audience),
+  allowed and read POST paths, allowed request headers, OpenAPI URL, limits and rate, and
+  the default headers unless "Include default headers" is unticked. Never the secret,
+  the write mode or the enabled state.
+- Import: templates are untrusted and checked with the API store's rules (`apis.json`,
+  caps like the other entries). They arrive **disabled for agents, write mode never,
+  without a secret**; the preview shows base URLs and headers, and name conflicts (with
+  APIs or profiles) need new names. An app from before Wave 11 ignores `apis.json`
+  (unknown entries are ignored), so the format version does not change for it.
+
+### Excel export (SPEC 9.2)
+
+- `workspace_export` writes `.xlsx` (one sheet, `sheet` names it, default `Sheet1`),
+  streaming with the Open XML SDK's writer: a bold header row, BIGINT/DOUBLE/DECIMAL as
+  numbers (DECIMAL beyond Excel's 15 digits as text, so nothing is rounded), BOOLEAN as
+  booleans, DATE/TIMESTAMP as dates with a date format, everything else as text (inline
+  strings; nested values as JSON text). Text is never written as a formula, so a value
+  starting with `=` stays text. Caps: Excel's 1,048,575 data rows and 16,384 columns
+  (over them `LIMIT_EXCEEDED`, nothing written), cells cut at 32,767 characters with a
+  note in the result.
+
+### Python (SPEC 9.3)
+
+- **Approval waits do not count.** `IScriptHost` reports the time spent waiting for the
+  user (`ApprovalWait`, including a wait in progress); the runtime's time cap is
+  wall-clock time minus that. Database, API and workspace calls still count. An absolute
+  ceiling (the cap plus 10 minutes) still ends a run that keeps asking.
+- **Pins and updates.** When the pinned uv or CPython version differs from what is
+  installed, the status says "update needed"; Install (or the first run) installs the new
+  pins and removes the old uv and CPython (the package cache stays). `docs/python-runtime.md`
+  explains how to move the pins: a script `build/update-uv-pin.ps1` fetches a uv release's
+  zip and `.sha256`, checks the hash and the Authenticode signer, and prints the values to
+  put in `PythonPins`; then the opt-in real tests (`LOCALMCP_PYTHON_TESTS=1`) and a
+  release note.
+
+### Open sessions' tool lists (SPEC 4.1, 5, 7.4)
+
+- Every session's tool collection is recomputed when an input of tool visibility changes:
+  Python settings and runtime state, the API source store, the client policy store (and
+  remote access settings). The MCP SDK then sends `notifications/tools/list_changed` to
+  that session. Removing a tool mid-session never interrupts a call already running.
+  The server instructions are sent once, at `initialize`, and do not change; the tool
+  descriptions carry what an agent needs.
+
+### Flaky test
+
+- `HttpTransportTests` failed once under parallel load with "connection refused" on a
+  loopback port. The likely cause is `HttpTestServer.FreePort()`: it finds a free port,
+  closes it, and the server binds it later, so another test can take it in between. The
+  package confirms it (a stress loop), then fixes it (bind to port 0 and read the bound
+  port, or retry on `AddressInUse`), and checks other tests for the same pattern.
+
+### Work packages
+
+**Step 11-0 (coordinator).** Contracts: `ApiCallOptions` secret override,
+`IApiClient.Check`; `IScriptHost.ApprovalWait`; `ApiTemplate`, the package request,
+preview and import members for APIs; `FileFormat.Xlsx` allowed for export (doc); the
+Python status's "update needed"; YamlDotNet in central package management; fakes
+(`FakeApiClient.Check`, a fake approval clock).
+
+All in parallel:
+
+| WP | Name | Owned paths |
+| --- | --- | --- |
+| 11A | API client | `Core/Apis/` (Check, the secret override, YAML OpenAPI), tests under `Core.Tests/Apis/` |
+| 11B | Server | `Server/Tools/Apis/` (Check before the prompt), the `db_*` tools' and `workspace_load`'s hint, `Server/Sessions/` and `Server/Policy/` (tool list changes), `Server/Tools/Scripting/SessionScriptHost` and `Server/Approval/` (measuring approval waits), tests under `Server.Tests/` for these |
+| 11C | Python runtime | `Scripting/Python/` (time cap without approval waits, pin changes), `Core/Python/` (pins), `docs/python-runtime.md`, `build/update-uv-pin.ps1`, tests under `Scripting.Tests/Python/`, `Core.Tests/Python/` |
+| 11D | Packages and APIs page | `Core/Packages/` (API templates), `App/Features/Sharing/`, `App/Features/Apis/` (Test with a typed secret), tests under the matching folders |
+| 11E | Excel export | `Core/Workspace/` (export), `Server/Tools/Workspace/WorkspaceExportTool.cs` and its arguments, tests under `Core.Tests/Workspace/`, `Server.Tests/Tools/Workspace/` |
+| 11F | Flaky test | `tests/LocalMcp.Server.Tests/Transport/` and any shared test helper with the same port pattern (report it) |
+
+Done when: 11A, every check `SendAsync` makes is in `Check`, the override is used and
+redacted, YAML documents (JSON-equivalent results, every cap, YAML 1.2 scalars);
+11B, writes refused before the prompt, the hint only for visible names, an open session
+gets `tools/list_changed` and the new list on each change (Python, APIs, policy), approval
+waits measured; 11C, a run that waits for an approval longer than its cap finishes, the
+absolute ceiling, pin changes detected and installed (with a fake downloader), the script
+run once for real; 11D, export with and without headers, import refusals, the Test button
+with a typed secret; 11E, types, caps, formula-looking text, a large export streamed;
+11F, the cause shown and the fix holding over many runs. Integration 11: merge, SPEC 4.1,
+5, 8.4, 9.2, 9.3, 9.6 and 12, glossary, release.
 
 ## 8. Risks that can change the plan
 
