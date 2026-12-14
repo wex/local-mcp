@@ -78,6 +78,12 @@ public enum PythonRuntimeState
 
     /// <summary>The last install or check failed; <see cref="PythonRuntimeStatus.Problem"/> says why.</summary>
     Failed,
+
+    /// <summary>
+    /// An older uv or CPython than the app's pins is installed (PLAN 7i). Runs are refused;
+    /// <see cref="IPythonRuntime.InstallAsync"/> installs the pins and removes the old ones.
+    /// </summary>
+    UpdateNeeded,
 }
 
 /// <param name="UvVersion">The pinned uv version the app uses.</param>

@@ -1510,11 +1510,14 @@ items from SPEC 12. Decisions (2026-12-14):
 
 ### Work packages
 
-**Step 11-0 (coordinator).** Contracts: `ApiCallOptions` secret override,
-`IApiClient.Check`; `IScriptHost.ApprovalWait`; `ApiTemplate`, the package request,
-preview and import members for APIs; `FileFormat.Xlsx` allowed for export (doc); the
-Python status's "update needed"; YamlDotNet in central package management; fakes
-(`FakeApiClient.Check`, a fake approval clock).
+**Step 11-0 (done, coordinator).** `ApiCallOptions.SecretOverride`; `IApiClient.Check`
+for REST and GraphQL requests (defaults that accept, which the client overrides);
+`IScriptHost.ApprovalWait` (default zero); `ApiTemplate`, `PackageApiPreview`,
+`PackageExportRequest.Apis`/`IncludeApiHeaders`, `PackagePreview.Apis`,
+`PackageImportRequest.Apis`, `PackageImportResult.Apis` and `ProjectPackageFormat.ApisEntry`
+(`apis.json`); `FileFormat.Xlsx` documented for export; `PythonRuntimeState.UpdateNeeded`;
+YamlDotNet 18.1.1 in central package management and the Core project; `FakeApiClient.Check`
+with `OnCheck` and `Checked`.
 
 All in parallel:
 

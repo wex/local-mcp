@@ -102,6 +102,12 @@ public interface IScriptHost
     Task<WorkspaceTableInfo> ImportRunFileAsync(string table, string fullPath, FileFormat format, bool replace, ImportOptions options, CancellationToken cancellationToken) =>
         throw new LocalMcpException(ErrorCode.Usage, "Importing a run's files is not available here.");
 
+    /// <summary>
+    /// The time this host's calls have spent waiting for the user's answer to an approval
+    /// prompt, including a wait in progress (PLAN 7i). A Python run's time cap leaves it out.
+    /// </summary>
+    TimeSpan ApprovalWait => TimeSpan.Zero;
+
     /// <summary>What a host without API sources says to <c>api.*</c>.</summary>
     public const string ApiCallsNotAvailable = "API calls (api.get, api.request, api.graphql) are not available here.";
 }

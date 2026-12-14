@@ -31,6 +31,9 @@ public static class ProjectPackageFormat
 
     public const string ProfilesEntry = "profiles.json";
 
+    /// <summary>API source templates (PLAN 7i); an app from before Wave 11 ignores this entry.</summary>
+    public const string ApisEntry = "apis.json";
+
     /// <summary>Longest created-by label.</summary>
     public const int MaxLabelLength = 200;
 
@@ -91,6 +94,12 @@ public sealed record PackageExportRequest
     /// <summary>Whether the templates carry the user name of each profile.</summary>
     public bool IncludeUsernames { get; init; }
 
+    /// <summary>Names of API sources, written as templates: never the secret, write mode or enabled state (PLAN 7i).</summary>
+    public IReadOnlyList<string> Apis { get; init; } = [];
+
+    /// <summary>Whether the API templates carry each source's default headers (on by default).</summary>
+    public bool IncludeApiHeaders { get; init; } = true;
+
     /// <summary>Who made it, as the user wants it shown (free text, may be empty).</summary>
     public string CreatedBy { get; init; } = string.Empty;
 
@@ -114,6 +123,28 @@ public sealed record ProfileTemplate(
     string? Database,
     string? Username,
     IReadOnlyDictionary<string, string> Options);
+
+/// <summary>
+/// An API source as it travels (PLAN 7i): no id, secret, write mode or enabled state. The
+/// authentication keeps its kind and non-secret fields.
+/// </summary>
+public sealed record ApiTemplate(
+    string Name,
+    string Description,
+    ApiKind Kind,
+    string BaseUrl,
+    ApiAuth Auth,
+    IReadOnlyList<string> AllowedPaths,
+    IReadOnlyList<string> ReadPostPaths,
+    IReadOnlyDictionary<string, string> DefaultHeaders,
+    IReadOnlyList<string> AllowedRequestHeaders,
+    string? OpenApiUrl,
+    ApiLimits ResponseCeiling,
+    LoadLimits LoadCeiling,
+    int RequestsPerMinute);
+
+/// <summary>An API template of a package; <paramref name="NameTaken"/> when an API source or a profile already has its name.</summary>
+public sealed record PackageApiPreview(ApiTemplate Api, bool NameTaken);
 
 /// <summary>A saved script as it travels: no id, approval or enabled state.</summary>
 public sealed record ScriptTemplate(string Name, string Description, string Source, IReadOnlyList<ScriptParameter> Parameters)
@@ -163,6 +194,8 @@ public sealed record PackagePreview
     public IReadOnlyList<PackageScriptPreview> Scripts { get; init; } = [];
 
     public IReadOnlyList<PackageProfilePreview> Profiles { get; init; } = [];
+
+    public IReadOnlyList<PackageApiPreview> Apis { get; init; } = [];
 }
 
 /// <summary>
@@ -179,10 +212,17 @@ public sealed record PackageImportRequest
 
     /// <summary>Profiles to import: the package's name to the new name.</summary>
     public IReadOnlyDictionary<string, string> Profiles { get; init; } = new Dictionary<string, string>();
+
+    /// <summary>API sources to import: the package's name to the new name. They arrive disabled, write mode never, without a secret.</summary>
+    public IReadOnlyDictionary<string, string> Apis { get; init; } = new Dictionary<string, string>();
 }
 
 /// <summary>What an import created.</summary>
-public sealed record PackageImportResult(string? WorkspaceName, IReadOnlyList<string> Scripts, IReadOnlyList<string> Profiles);
+public sealed record PackageImportResult(string? WorkspaceName, IReadOnlyList<string> Scripts, IReadOnlyList<string> Profiles)
+{
+    /// <summary>API sources created (PLAN 7i).</summary>
+    public IReadOnlyList<string> Apis { get; init; } = [];
+}
 
 /// <summary>
 /// Project packages (WP 6B): the user shares a saved workspace, saved scripts and profile

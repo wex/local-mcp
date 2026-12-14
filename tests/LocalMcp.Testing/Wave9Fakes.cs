@@ -89,6 +89,20 @@ public sealed class FakeApiClient : IApiClient
             : GraphQlOperationType.Query;
     }
 
+    /// <summary>Called by <see cref="Check(ApiSource, ApiRequest)"/>; throw from it to refuse. The default accepts everything.</summary>
+    public Action<ApiSource, ApiRequest> OnCheck { get; set; } = (_, _) => { };
+
+    /// <summary>Requests passed to <see cref="Check(ApiSource, ApiRequest)"/> (PLAN 7i).</summary>
+    public IReadOnlyList<ApiRequest> Checked => _checked.ToArray();
+
+    private readonly ConcurrentQueue<ApiRequest> _checked = new();
+
+    public void Check(ApiSource source, ApiRequest request)
+    {
+        _checked.Enqueue(request);
+        OnCheck(source, request);
+    }
+
     public string DisplayUrl(ApiSource source, ApiRequest request)
     {
         ArgumentNullException.ThrowIfNull(source);

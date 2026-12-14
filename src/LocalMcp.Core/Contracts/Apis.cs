@@ -219,7 +219,15 @@ public enum GraphQlOperationType
 
 /// <summary>Limits and redirect handling of one call.</summary>
 /// <param name="Limits">Already lowered by the call and, for remote clients, by their policy.</param>
-public sealed record ApiCallOptions(ApiLimits Limits);
+public sealed record ApiCallOptions(ApiLimits Limits)
+{
+    /// <summary>
+    /// A secret to use instead of the stored one (PLAN 7i): only the APIs page's Test sets it,
+    /// for a secret typed but not saved; tools never do. The client treats it exactly like a
+    /// stored secret, redaction included. Null uses the stored secret.
+    /// </summary>
+    public string? SecretOverride { get; init; }
+}
 
 /// <summary>
 /// An API's answer. A non-2xx status is a result, not an error, so the agent sees the API's
@@ -264,6 +272,17 @@ public interface IApiClient
     /// values replaced by <c>[redacted]</c>: for approval prompts and the activity log.
     /// </summary>
     string DisplayUrl(ApiSource source, ApiRequest request);
+
+    /// <summary>
+    /// Runs every check <see cref="SendAsync"/> makes before sending (method, URL and path
+    /// rules, headers and their values, body form and size) and throws the same
+    /// <see cref="ErrorCode.Usage"/>, without sending anything (PLAN 7i). Callers run it before
+    /// asking the user, so the user is never asked about a request that would be refused.
+    /// </summary>
+    void Check(ApiSource source, ApiRequest request) { }
+
+    /// <summary>As <see cref="Check(ApiSource, ApiRequest)"/> for a GraphQL request (document size and form, variables).</summary>
+    void Check(ApiSource source, GraphQlRequest request) { }
 
     Task<ApiResponse> SendAsync(ApiSource source, ApiRequest request, ApiCallOptions options, CancellationToken cancellationToken);
 

@@ -8,7 +8,10 @@ public enum FileFormat
     Csv,
     Parquet,
 
-    /// <summary>Excel workbook (<c>.xlsx</c>), import only: one sheet, cached values, nothing evaluated (WP 8D).</summary>
+    /// <summary>
+    /// Excel workbook (<c>.xlsx</c>): import reads one sheet, cached values, nothing evaluated
+    /// (WP 8D); export writes one sheet, text never as a formula (PLAN 7i).
+    /// </summary>
     Xlsx,
 
     /// <summary>JSON: an array of objects or one object on import; an array of row objects on export.</summary>
