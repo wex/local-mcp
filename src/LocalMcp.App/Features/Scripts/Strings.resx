@@ -90,6 +90,7 @@
   <data name="PythonStateInstalling" xml:space="preserve"><value>Installing...</value></data>
   <data name="PythonStateReady" xml:space="preserve"><value>Ready</value></data>
   <data name="PythonStateFailed" xml:space="preserve"><value>Failed</value></data>
+  <data name="PythonStateUpdateNeeded" xml:space="preserve"><value>Update needed</value></data>
   <data name="PythonStateUnknown" xml:space="preserve"><value>Unknown</value></data>
   <data name="PythonVersions" xml:space="preserve"><value>uv {0} · Python {1}</value></data>
   <data name="PythonCacheUnknown" xml:space="preserve"><value>Unknown</value></data>

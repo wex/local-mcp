@@ -68,6 +68,7 @@ public sealed class RunPythonToolTests
     [InlineData(true, PythonRuntimeState.NotInstalled)]
     [InlineData(true, PythonRuntimeState.Installing)]
     [InlineData(true, PythonRuntimeState.Failed)]
+    [InlineData(true, PythonRuntimeState.UpdateNeeded)]
     public async Task Is_not_listed_while_Python_is_off_or_not_ready(bool enabled, PythonRuntimeState state)
     {
         var (server, _, _) = await PythonToolServer.StartAsync(enabled, state);

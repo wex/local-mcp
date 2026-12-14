@@ -265,8 +265,8 @@ public sealed class ApiToolsTests
         Error(await client.CallToolAsync("api_request", Args(("api", "shop"), ("method", "GET"), ("path", "v1/orders")), cancellationToken: Ct), "USAGE");
         Error(await client.CallToolAsync("api_request", Args(("api", "shop"), ("method", "POST"), ("path", "../admin")), cancellationToken: Ct), "USAGE");
 
-        // A header the client refuses is refused before the prompt by IApiClient.Check (PLAN 7i),
-        // which the real client implements (WP 11A); ApiAccessCheckTests covers the order here.
+        // A header the client refuses is refused before the prompt by IApiClient.Check (PLAN 7i).
+        Error(await client.CallToolAsync("api_request", Args(("api", "shop"), ("method", "POST"), ("path", "v1/orders"), ("headers", Json("""{"Cookie": "a=b"}"""))), cancellationToken: Ct), "USAGE");
         Error(await client.CallToolAsync("api_request", Args(("api", "shop"), ("method", "POST"), ("path", "v1/orders"), ("body", Json("{}")), ("form", Json("""{"a": 1}"""))), cancellationToken: Ct), "USAGE");
         Error(await client.CallToolAsync("api_request", Args(("api", "graph"), ("method", "POST"), ("path", "v1")), cancellationToken: Ct), "USAGE");
 

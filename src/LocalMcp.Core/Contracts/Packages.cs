@@ -53,7 +53,7 @@ public sealed record ProjectPackageLimits
     /// <summary>Entries in the archive, known or not.</summary>
     public int MaxEntries { get; init; } = 64;
 
-    /// <summary>The unpacked size of <c>manifest.json</c> and <c>profiles.json</c> each.</summary>
+    /// <summary>The unpacked size of <c>manifest.json</c>, <c>profiles.json</c> and <c>apis.json</c> each.</summary>
     public long MaxJsonBytes { get; init; } = 1024 * 1024;
 
     /// <summary>The unpacked size of <c>scripts.json</c>.</summary>
@@ -75,7 +75,7 @@ public sealed record ProjectPackageLimits
     /// <summary>Smaller entries are bounded by their size caps alone (a nearly empty DuckDB file is mostly zeros).</summary>
     public long RatioCheckAboveBytes { get; init; } = 64L * 1024 * 1024;
 
-    /// <summary>Scripts and profiles in one package.</summary>
+    /// <summary>Scripts, profiles and API templates in one package, each.</summary>
     public int MaxItems { get; init; } = 1000;
 }
 
@@ -162,7 +162,7 @@ public sealed record PackageTablePreview(string Name, long RowCount, IReadOnlyLi
 /// <summary>A script of a package; <paramref name="NameTaken"/> when a saved script already has its name.</summary>
 public sealed record PackageScriptPreview(ScriptTemplate Script, bool NameTaken);
 
-/// <summary>A profile template of a package; <paramref name="NameTaken"/> when a profile already has its name.</summary>
+/// <summary>A profile template of a package; <paramref name="NameTaken"/> when a profile or an API source already has its name.</summary>
 public sealed record PackageProfilePreview(ProfileTemplate Profile, bool NameTaken);
 
 /// <summary>A package checked and read (<see cref="IProjectPackageService.OpenAsync"/>); nothing is imported yet.</summary>

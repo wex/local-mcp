@@ -326,7 +326,7 @@
   <data name="Package.EntrySizeMismatch" xml:space="preserve"><value>'{0}' is damaged: it unpacks to another size than it declares.</value></data>
   <data name="Package.EntryEmpty" xml:space="preserve"><value>{0} in the package is empty.</value></data>
   <data name="Package.EntryNotJson" xml:space="preserve"><value>{0} in the package is not valid JSON of the expected shape.</value></data>
-  <data name="Package.ChooseContents" xml:space="preserve"><value>Choose a saved workspace, scripts or profiles to put in the package.</value></data>
+  <data name="Package.ChooseContents" xml:space="preserve"><value>Choose a saved workspace, scripts, profiles or APIs to put in the package.</value></data>
   <data name="Package.LabelLimits" xml:space="preserve"><value>The label may have at most {0} characters and the note at most {1}.</value></data>
   <data name="Package.NoSavedScript" xml:space="preserve"><value>There is no saved script named '{0}'.</value></data>
   <data name="Package.NoProfile" xml:space="preserve"><value>There is no profile named '{0}'.</value></data>

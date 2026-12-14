@@ -69,6 +69,7 @@ internal sealed partial class PythonSectionViewModel : ObservableObject, IDispos
         PythonRuntimeState.Installing => T.Get("Scripts.PythonStateInstalling"),
         PythonRuntimeState.Ready => T.Get("Scripts.PythonStateReady"),
         PythonRuntimeState.Failed => T.Get("Scripts.PythonStateFailed"),
+        PythonRuntimeState.UpdateNeeded => T.Get("Scripts.PythonStateUpdateNeeded"),
         _ => T.Get("Scripts.PythonStateUnknown"),
     };
 
@@ -77,7 +78,7 @@ internal sealed partial class PythonSectionViewModel : ObservableObject, IDispos
     public bool IsFailed => State == PythonRuntimeState.Failed;
 
     /// <summary>Why the last install or check failed, in the UI language when Core wrote it; null otherwise.</summary>
-    public string? Problem => State == PythonRuntimeState.Failed && _runtime?.Status.Problem is { Length: > 0 } problem
+    public string? Problem => State is PythonRuntimeState.Failed or PythonRuntimeState.UpdateNeeded && _runtime?.Status.Problem is { Length: > 0 } problem
         ? CoreText.ForUser(problem)
         : null;
 
@@ -105,7 +106,7 @@ internal sealed partial class PythonSectionViewModel : ObservableObject, IDispos
     public bool IsWorking => IsBusy || State == PythonRuntimeState.Installing;
 
     /// <summary>Install is offered while nothing is installed.</summary>
-    public bool CanInstall => IsAvailable && !IsWorking && State == PythonRuntimeState.NotInstalled;
+    public bool CanInstall => IsAvailable && !IsWorking && State is PythonRuntimeState.NotInstalled or PythonRuntimeState.UpdateNeeded;
 
     /// <summary>Repair is offered once something was installed or an install failed.</summary>
     public bool CanRepair => IsAvailable && !IsWorking && State is PythonRuntimeState.Ready or PythonRuntimeState.Failed;

@@ -125,6 +125,18 @@ public sealed class PythonSectionTests
     }
 
     [Fact]
+    public void An_update_needed_shows_the_versions_and_can_be_installed()
+    {
+        _runtime.Status = new PythonRuntimeStatus(PythonRuntimeState.UpdateNeeded, "0.13.15", "3.14.11", 0, "uv 0.13.14 and Python 3.14.10 are installed; this version needs uv 0.13.15 and Python 3.14.11.");
+        using var section = Section();
+
+        Assert.Equal("Update needed", section.StateText);
+        Assert.Contains("0.13.15", section.Problem, StringComparison.Ordinal);
+        Assert.True(section.CanInstall);
+        Assert.True(section.InstallCommand.CanExecute(null));
+    }
+
+    [Fact]
     public void A_status_change_updates_the_section()
     {
         _runtime.Status = new PythonRuntimeStatus(PythonRuntimeState.NotInstalled, "0.13.14", "3.14", null);

@@ -326,7 +326,7 @@
   <data name="Package.EntrySizeMismatch" xml:space="preserve"><value>'{0}' on vioittunut: se purkautuu eri kokoiseksi kuin se ilmoittaa.</value></data>
   <data name="Package.EntryEmpty" xml:space="preserve"><value>Paketissa oleva {0} on tyhjä.</value></data>
   <data name="Package.EntryNotJson" xml:space="preserve"><value>Paketissa oleva {0} ei ole odotetun muotoista JSONia.</value></data>
-  <data name="Package.ChooseContents" xml:space="preserve"><value>Valitse pakettiin tallennettu työtila, skriptejä tai profiileja.</value></data>
+  <data name="Package.ChooseContents" xml:space="preserve"><value>Valitse pakettiin tallennettu työtila, skriptejä, profiileja tai rajapintoja.</value></data>
   <data name="Package.LabelLimits" xml:space="preserve"><value>Nimessä saa olla enintään {0} merkkiä ja huomautuksessa enintään {1}.</value></data>
   <data name="Package.NoSavedScript" xml:space="preserve"><value>Tallennettua skriptiä nimeltä '{0}' ei ole.</value></data>
   <data name="Package.NoProfile" xml:space="preserve"><value>Profiilia nimeltä '{0}' ei ole.</value></data>

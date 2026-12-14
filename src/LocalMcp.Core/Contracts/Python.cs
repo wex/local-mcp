@@ -119,7 +119,7 @@ public interface IPythonRuntime
 
     event EventHandler? StatusChanged;
 
-    /// <summary>Downloads and installs what is missing; a no-op when ready. Failures leave <see cref="PythonRuntimeState.Failed"/> and throw <see cref="ErrorCode.ConnectionFailed"/> or <see cref="ErrorCode.Internal"/>.</summary>
+    /// <summary>Downloads and installs what is missing, or the new pins when <see cref="PythonRuntimeState.UpdateNeeded"/> (removing the old ones); a no-op when ready. Failures leave <see cref="PythonRuntimeState.Failed"/> and throw <see cref="ErrorCode.ConnectionFailed"/> or <see cref="ErrorCode.Internal"/>.</summary>
     Task InstallAsync(CancellationToken cancellationToken);
 
     /// <summary>Removes and installs uv and Python again (the package cache stays).</summary>

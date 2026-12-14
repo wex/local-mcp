@@ -174,7 +174,7 @@ public sealed class AgentTextCultureTests
         await Fail("run_python", ("source", "print(1)"));
         await Fail("run_saved_script", ("name", "py"), ("args", JsonDocument.Parse("[\"COM3\"]").RootElement));
         await settings.SaveAsync(settings.Current with { Enabled = true }, ct);
-        foreach (var state in new[] { PythonRuntimeState.NotInstalled, PythonRuntimeState.Installing, PythonRuntimeState.Failed })
+        foreach (var state in new[] { PythonRuntimeState.NotInstalled, PythonRuntimeState.Installing, PythonRuntimeState.Failed, PythonRuntimeState.UpdateNeeded })
         {
             runtime.Status = runtime.Status with { State = state };
             await Fail("run_python", ("source", "print(1)"));

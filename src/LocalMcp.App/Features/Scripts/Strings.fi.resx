@@ -90,6 +90,7 @@
   <data name="PythonStateInstalling" xml:space="preserve"><value>Asennetaan...</value></data>
   <data name="PythonStateReady" xml:space="preserve"><value>Valmis</value></data>
   <data name="PythonStateFailed" xml:space="preserve"><value>Epäonnistui</value></data>
+  <data name="PythonStateUpdateNeeded" xml:space="preserve"><value>Päivitys tarvitaan</value></data>
   <data name="PythonStateUnknown" xml:space="preserve"><value>Tuntematon</value></data>
   <data name="PythonVersions" xml:space="preserve"><value>uv {0} · Python {1}</value></data>
   <data name="PythonCacheUnknown" xml:space="preserve"><value>Tuntematon</value></data>

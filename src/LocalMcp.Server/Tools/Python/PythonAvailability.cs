@@ -33,6 +33,9 @@ internal sealed class PythonAvailability
     public const string Failed =
         "Python could not be installed or checked in local-mcp. The user can repair it in the app (Scripts page, Python section).";
 
+    public const string UpdateNeeded =
+        "This version of local-mcp needs an update of its Python runtime (uv and CPython), which is not installed yet. The user can install it in the app (Scripts page, Python section).";
+
     private readonly IServiceProvider _services;
 
     public PythonAvailability(IServiceProvider services)
@@ -77,6 +80,7 @@ internal sealed class PythonAvailability
             PythonRuntimeState.Ready => null,
             PythonRuntimeState.Installing => new LocalMcpException(ErrorCode.Usage, Installing),
             PythonRuntimeState.NotInstalled => new LocalMcpException(ErrorCode.Usage, NotInstalled),
+            PythonRuntimeState.UpdateNeeded => new LocalMcpException(ErrorCode.Usage, UpdateNeeded),
             _ => new LocalMcpException(ErrorCode.Usage, Failed),
         };
     }

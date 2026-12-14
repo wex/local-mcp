@@ -103,6 +103,11 @@ public sealed class FakeApiClient : IApiClient
         OnCheck(source, request);
     }
 
+    /// <summary>Called by <see cref="Check(ApiSource, GraphQlRequest)"/>; throw from it to refuse. The default accepts everything.</summary>
+    public Action<ApiSource, GraphQlRequest> OnCheckGraphQl { get; set; } = (_, _) => { };
+
+    public void Check(ApiSource source, GraphQlRequest request) => OnCheckGraphQl(source, request);
+
     public string DisplayUrl(ApiSource source, ApiRequest request)
     {
         ArgumentNullException.ThrowIfNull(source);
