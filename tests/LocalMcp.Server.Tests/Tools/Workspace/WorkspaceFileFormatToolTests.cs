@@ -174,12 +174,68 @@ public sealed class WorkspaceFileFormatToolTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Excel_export_is_USAGE()
+    public async Task Excel_export_writes_a_workbook_the_import_reads_back()
     {
-        var message = Error(await Client.CallToolAsync("workspace_export", Args(("sql", "SELECT 1 AS x"), ("path", "data/out.xlsx")), cancellationToken: Ct), "USAGE");
+        await QueryAsync("CREATE TABLE orders AS SELECT * FROM (VALUES (1, '=1+1', 2.5, DATE '2026-12-14', true), (2, NULL, NULL, NULL, false)) t(id, note, amount, day, paid)");
 
-        Assert.Contains("Export to Excel is not available", message, StringComparison.Ordinal);
-        Assert.False(File.Exists(Path.Combine(_folder.Path, "out.xlsx")));
+        var export = Success(await Client.CallToolAsync("workspace_export", Args(("sql", "SELECT * FROM orders ORDER BY id"), ("path", "data/orders.xlsx")), cancellationToken: Ct));
+
+        Assert.Equal("data/orders.xlsx", export.GetProperty("path").GetString());
+        Assert.Equal("xlsx", export.GetProperty("format").GetString());
+        Assert.Equal(2, export.GetProperty("row_count").GetInt64());
+        Assert.Equal(new FileInfo(Path.Combine(_folder.Path, "orders.xlsx")).Length, export.GetProperty("bytes").GetInt64());
+        Assert.Equal("Sheet1", export.GetProperty("sheet").GetString());
+        Assert.Equal(0, export.GetProperty("cells_cut").GetInt64());
+        Assert.Equal(0, export.GetProperty("cells_cleaned").GetInt64());
+
+        var back = await ImportAsync(("path", "data/orders.xlsx"), ("table", "back"), ("sheet", "Sheet1"));
+        Assert.Equal("id BIGINT, note VARCHAR, amount DOUBLE, day TIMESTAMP, paid BOOLEAN", Columns(back));
+        var rows = (await QueryAsync("SELECT note, amount, paid FROM back ORDER BY id")).GetProperty("rows");
+        Assert.Equal("=1+1", rows[0].GetProperty("note").GetString());
+        Assert.Equal(2.5, rows[0].GetProperty("amount").GetDouble());
+        Assert.Equal(JsonValueKind.Null, rows[1].GetProperty("note").ValueKind);
+        Assert.False(rows[1].GetProperty("paid").GetBoolean());
+
+        var exists = Error(await Client.CallToolAsync("workspace_export", Args(("sql", "SELECT 1 AS x"), ("path", "data/orders.xlsx")), cancellationToken: Ct), "USAGE");
+        Assert.Contains("overwrite", exists, StringComparison.Ordinal);
+        Success(await Client.CallToolAsync("workspace_export", Args(("sql", "SELECT 1 AS x"), ("path", "data/orders.xlsx"), ("overwrite", true)), cancellationToken: Ct));
+        Assert.Equal("x BIGINT", Columns(await ImportAsync(("path", "data/orders.xlsx"), ("table", "again"))));
+    }
+
+    [Fact]
+    public async Task Excel_export_names_the_sheet_and_reports_changed_cells()
+    {
+        var export = Success(await Client.CallToolAsync(
+            "workspace_export",
+            Args(("sql", "SELECT 'a' || chr(1) || 'b' AS note, repeat('x', 40000) AS long"), ("path", "data/named.xlsx"), ("sheet", "Orders 2026")),
+            cancellationToken: Ct));
+
+        Assert.Equal("Orders 2026", export.GetProperty("sheet").GetString());
+        Assert.Equal(1, export.GetProperty("cells_cut").GetInt64());
+        Assert.Equal(1, export.GetProperty("cells_cleaned").GetInt64());
+        Assert.Equal(1, (await ImportAsync(("path", "data/named.xlsx"), ("table", "named"), ("sheet", "orders 2026"))).GetProperty("row_count").GetInt64());
+        var row = (await QueryAsync("SELECT note, length(long) AS n FROM named")).GetProperty("rows")[0];
+        Assert.Equal("ab", row.GetProperty("note").GetString());
+        Assert.Equal(32767, row.GetProperty("n").GetInt64());
+
+        var message = Error(await Client.CallToolAsync("workspace_export", Args(("sql", "SELECT 1 AS x"), ("path", "data/bad.xlsx"), ("sheet", "History")), cancellationToken: Ct), "USAGE");
+        Assert.Contains("cannot be an Excel sheet name", message, StringComparison.Ordinal);
+        Assert.False(File.Exists(Path.Combine(_folder.Path, "bad.xlsx")));
+
+        var csv = Success(await Client.CallToolAsync("workspace_export", Args(("sql", "SELECT 1 AS x"), ("path", "data/plain.csv")), cancellationToken: Ct));
+        Assert.False(csv.TryGetProperty("sheet", out _));
+        Assert.False(csv.TryGetProperty("cells_cut", out _));
+        Assert.False(csv.TryGetProperty("cells_cleaned", out _));
+    }
+
+    [Fact]
+    public async Task Excel_export_over_the_sheet_limits_is_LIMIT_EXCEEDED_and_writes_nothing()
+    {
+        var message = Error(await Client.CallToolAsync("workspace_export", Args(("sql", "SELECT * FROM range(1048576)"), ("path", "data/huge.xlsx")), cancellationToken: Ct), "LIMIT_EXCEEDED");
+
+        Assert.Contains("1,048,575", message, StringComparison.Ordinal);
+        Assert.Empty(Directory.EnumerateFileSystemEntries(_folder.Path));
+        Assert.Contains(".xlsm files cannot be written", Error(await Client.CallToolAsync("workspace_export", Args(("sql", "SELECT 1 AS x"), ("path", "data/macro.xlsm"), ("format", "xlsx")), cancellationToken: Ct), "USAGE"), StringComparison.Ordinal);
     }
 
     /// <summary>Sheets 'First' (a header and two rows of each type) and 'Second' (one number).</summary>

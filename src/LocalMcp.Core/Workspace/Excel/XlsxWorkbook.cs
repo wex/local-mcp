@@ -43,8 +43,8 @@ internal sealed record XlsxSheet(string Name, WorksheetPart Part);
 /// <item>Cell types: shared strings (<c>t="s"</c>), inline strings, formula strings
 /// (<c>t="str"</c>), booleans, ISO dates (<c>t="d"</c>), errors (empty) and numbers; a number
 /// whose cell format is a date or time format (<see cref="NumberFormats"/>) is a date, in the
-/// 1900 or 1904 date system the workbook uses. Empty text is an empty cell. Phonetic runs are
-/// left out of text.</item>
+/// 1900 or 1904 date system the workbook uses. Empty text is an empty cell. Excel's
+/// <c>_xHHHH_</c> escapes in text are decoded. Phonetic runs are left out of text.</item>
 /// <item>Rows must come in increasing order and cells within a row in increasing columns, as
 /// Excel writes them; anything else is refused as damaged.</item>
 /// </list>
@@ -578,7 +578,41 @@ internal sealed class XlsxWorkbook : IDisposable
     }
 
     private static XlsxCell Text(int column, string? text) =>
-        string.IsNullOrEmpty(text) ? default : new XlsxCell(column, XlsxValueKind.Text, text, 0, default);
+        string.IsNullOrEmpty(text) ? default : new XlsxCell(column, XlsxValueKind.Text, Unescape(text), 0, default);
+
+    /// <summary>
+    /// Decodes Excel's <c>_xHHHH_</c> escapes in text, as Excel shows them (<c>_x005F_</c> is an
+    /// underscore, so <c>_x005F_x0041_</c> is the literal <c>_x0041_</c>). An escape of U+0000
+    /// or of half a surrogate pair stays as written.
+    /// </summary>
+    internal static string Unescape(string text)
+    {
+        var at = XlsxSheetWriter.FindEscape(text, 0);
+        if (at < 0)
+        {
+            return text;
+        }
+
+        var result = new StringBuilder(text.Length);
+        var from = 0;
+        while (at >= 0)
+        {
+            var code = (char)int.Parse(text.AsSpan(at + 2, 4), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture);
+            if (code == '\0' || char.IsSurrogate(code))
+            {
+                result.Append(text, from, at + 7 - from);
+            }
+            else
+            {
+                result.Append(text, from, at - from).Append(code);
+            }
+
+            from = at + 7;
+            at = XlsxSheetWriter.FindEscape(text, from);
+        }
+
+        return result.Append(text, from, text.Length - from).ToString();
+    }
 
     private static XlsxCell IsoDate(int column, string? value)
     {

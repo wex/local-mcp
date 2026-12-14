@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 using DuckDB.NET.Data;
 using LocalMcp.Core.Contracts;
 using LocalMcp.Core.Data;
+using LocalMcp.Core.Workspace.Excel;
 using ColumnInfo = LocalMcp.Core.Contracts.ColumnInfo;
 
 namespace LocalMcp.Core.Workspace;
@@ -15,13 +16,14 @@ namespace LocalMcp.Core.Workspace;
 /// </summary>
 /// <remarks>
 /// <para>Calls are serialised by one gate: DuckDB work runs on a single connection, and an
-/// import or export closes and reopens the database. A table writer holds the gate from
+/// import or export of CSV, Parquet or JSON closes and reopens the database (Excel files are
+/// read and written by the app, in agent mode). A table writer holds the gate from
 /// <see cref="CreateTableAsync"/> until it completes or is disposed, so a long
 /// <c>workspace_load</c> makes other calls of the same session wait; their timeout counts the
 /// wait.</para>
 /// <para>The connection stays open between calls, so an agent's TEMP tables, <c>USE</c> and
-/// <c>search_path</c> last for the session, but not across an import or export (the instance
-/// is reopened). App SQL always names the <c>workspace</c> catalog.</para>
+/// <c>search_path</c> last for the session, but not across an import or export that reopens
+/// the instance. App SQL always names the <c>workspace</c> catalog.</para>
 /// <para>Size cap: the file (and its WAL) may not grow beyond
 /// <see cref="WorkspaceOptions.MaxBytesPerWorkspace"/> (<c>SizeGuard</c>).
 /// A running statement is polled and interrupted; agent statements run in a transaction that
@@ -210,20 +212,36 @@ internal sealed partial class DuckDbWorkspace : IWorkspace, IAsyncDisposable
         }
     }
 
-    public Task<ExportResult> ExportAsync(string sql, IReadOnlyList<object?> parameters, ResolvedPath file, FileFormat format, CancellationToken cancellationToken)
+    public Task<ExportResult> ExportAsync(string sql, IReadOnlyList<object?> parameters, ResolvedPath file, FileFormat format, CancellationToken cancellationToken) =>
+        ExportAsync(sql, parameters, file, format, ExportOptions.Default, cancellationToken);
+
+    /// <summary>
+    /// Writes the result of one query to a file. For Excel, <paramref name="exportOptions"/> names
+    /// the sheet (<see cref="ExcelSheetNames"/>; null is <c>Sheet1</c>) and the result reports the
+    /// sheet and the cells the export changed; other formats refuse a sheet.
+    /// </summary>
+    public Task<ExportResult> ExportAsync(string sql, IReadOnlyList<object?> parameters, ResolvedPath file, FileFormat format, ExportOptions exportOptions, CancellationToken cancellationToken)
     {
         parameters ??= [];
         ArgumentNullException.ThrowIfNull(file);
+        ArgumentNullException.ThrowIfNull(exportOptions);
+        var sheet = exportOptions.Sheet;
         var options = format switch
         {
             FileFormat.Csv => "FORMAT csv, HEADER true",
             FileFormat.Parquet => "FORMAT parquet",
             FileFormat.Json => "FORMAT json, ARRAY true",
             FileFormat.Ndjson => "FORMAT json",
-            FileFormat.Xlsx => throw new LocalMcpException(ErrorCode.Usage, "Export to Excel is not available yet. Export as csv, parquet, json or ndjson; Excel opens csv files."),
-            _ => throw new LocalMcpException(ErrorCode.Usage, "The format must be csv, parquet, json or ndjson."),
+            FileFormat.Xlsx => null,
+            _ => throw new LocalMcpException(ErrorCode.Usage, "The format must be csv, parquet, xlsx, json or ndjson."),
         };
 
+        if (sheet is not null && format != FileFormat.Xlsx)
+        {
+            throw new LocalMcpException(ErrorCode.Usage, "'sheet' applies only to Excel (.xlsx) files.");
+        }
+
+        var sheetName = format == FileFormat.Xlsx ? ExcelSheetNames.Require(sheet) : null;
         var prepared = Prepare(sql, parameters);
         var started = _time.GetTimestamp();
         var target = Path.GetFullPath(file.FullPath);
@@ -253,12 +271,22 @@ internal sealed partial class DuckDbWorkspace : IWorkspace, IAsyncDisposable
                     }
 
                     var rows = CountRows(agent, "main", staging);
-
-                    // 2. Only app-built SQL runs with access to the one temporary file.
-                    var connection = FileConnection([temp]);
-                    ExecuteCancellable(connection, ctx, $"COPY {DuckDbSql.MainTable(staging)} TO {DuckDbSql.Literal(temp)} ({options})");
-                    DropQuietly(connection, staging);
-                    CloseConnection();
+                    XlsxExportSummary? excel = null;
+                    if (sheetName is not null)
+                    {
+                        // 2. Excel: the app reads the staging table (app SQL, still in agent mode)
+                        // and writes the workbook itself; DuckDB never sees the file.
+                        excel = WriteExcel(agent, staging, rows, temp, sheetName, ctx);
+                        DropQuietly(agent, staging);
+                    }
+                    else
+                    {
+                        // 2. Only app-built SQL runs with access to the one temporary file.
+                        var connection = FileConnection([temp]);
+                        ExecuteCancellable(connection, ctx, $"COPY {DuckDbSql.MainTable(staging)} TO {DuckDbSql.Literal(temp)} ({options})");
+                        DropQuietly(connection, staging);
+                        CloseConnection();
+                    }
 
                     try
                     {
@@ -272,7 +300,10 @@ internal sealed partial class DuckDbWorkspace : IWorkspace, IAsyncDisposable
                             $"'{AgentPath(file, target)}' was created by someone else while the export ran. Ask to overwrite it, or choose another name.");
                     }
 
-                    return new ExportResult(AgentPath(file, target), format, rows, FileLength(target), ElapsedMs(started));
+                    var result = new ExportResult(AgentPath(file, target), format, rows, FileLength(target), ElapsedMs(started));
+                    return excel is null
+                        ? result
+                        : result with { Sheet = excel.Sheet, CellsCut = excel.CellsCut, CellsCleaned = excel.CellsCleaned };
                 }
                 catch
                 {

@@ -70,7 +70,7 @@ public sealed class WorkspaceToolsCommonTests
             Properties(tools["workspace_load"]));
         Assert.Equal(["sql", "params", "max_rows", "max_bytes", "timeout_seconds"], Properties(tools["workspace_query"]));
         Assert.Equal(["path", "table", "format", "sheet", "replace"], Properties(tools["workspace_import"]));
-        Assert.Equal(["sql", "path", "params", "format", "overwrite"], Properties(tools["workspace_export"]));
+        Assert.Equal(["sql", "path", "params", "format", "sheet", "overwrite"], Properties(tools["workspace_export"]));
         Assert.Equal(["name", "path", "overwrite"], Properties(tools["workspace_save"]));
         Assert.Equal(["name", "path", "replace"], Properties(tools["workspace_open"]));
         Assert.Empty(Properties(tools["list_saved_workspaces"]));
