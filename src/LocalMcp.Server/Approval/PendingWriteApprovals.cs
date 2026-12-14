@@ -128,7 +128,22 @@ internal sealed partial class PendingWriteApprovals : IDisposable
     /// <param name="retryKey">What else an identical retry repeats (the agent's headers, a GraphQL operation name), or null.</param>
     /// <param name="cancellationToken">The call's token.</param>
     /// <returns><see cref="WriteAuthorization.ApprovedOnRetry"/> when the prompt was opened by an earlier call, else <see cref="WriteAuthorization.Approved"/>.</returns>
-    public async Task<WriteAuthorization> AuthorizeAsync(RemoteWriteWait wait, Guid sourceId, ApprovalRequest request, string? retryKey, CancellationToken cancellationToken)
+    public Task<WriteAuthorization> AuthorizeAsync(RemoteWriteWait wait, Guid sourceId, ApprovalRequest request, string? retryKey, CancellationToken cancellationToken) =>
+        AuthorizeAsync(wait, sourceId, request, retryKey, clock: null, cancellationToken);
+
+    /// <summary>
+    /// As <see cref="AuthorizeAsync(RemoteWriteWait, Guid, ApprovalRequest, string?, CancellationToken)"/>,
+    /// measuring on <paramref name="clock"/> the time this call waits for the user's answer
+    /// (PLAN 7i); a call that finds the answer already given waits for nothing.
+    /// </summary>
+    /// <param name="wait">The principal and the call's time cap.</param>
+    /// <param name="sourceId">The profile's or API source's id.</param>
+    /// <param name="request">What the user is asked.</param>
+    /// <param name="retryKey">What else an identical retry repeats, or null.</param>
+    /// <param name="clock">Where the wait is measured, or null.</param>
+    /// <param name="cancellationToken">The call's token.</param>
+    /// <returns><see cref="WriteAuthorization.ApprovedOnRetry"/> when the prompt was opened by an earlier call, else <see cref="WriteAuthorization.Approved"/>.</returns>
+    public async Task<WriteAuthorization> AuthorizeAsync(RemoteWriteWait wait, Guid sourceId, ApprovalRequest request, string? retryKey, ApprovalClock? clock, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(wait);
         ArgumentNullException.ThrowIfNull(request);
@@ -179,7 +194,10 @@ internal sealed partial class PendingWriteApprovals : IDisposable
             {
                 try
                 {
-                    await Task.WhenAny(entry.Done.Task, delay).ConfigureAwait(false);
+                    using (clock?.Begin())
+                    {
+                        await Task.WhenAny(entry.Done.Task, delay).ConfigureAwait(false);
+                    }
                 }
                 finally
                 {

@@ -144,12 +144,17 @@ internal static class WorkspaceLoadTool
 
                 // Where the loader resolves the profile: one outside a remote client's policy
                 // fails as a missing one does there, and the client's caps lower the limits. An
-                // API's name gets a hint to use the API form.
-                await apis.CheckNotAnApiAsync(policy, request.Profile, ct).ConfigureAwait(false);
-                policy.CheckProfile(request.Profile);
+                // unknown name that is an API the session may see gets a hint to use the API form.
                 request = request with { Limits = policy.Cap(request.Limits) };
-
-                var result = await loader.LoadAsync(workspace, request, ct).ConfigureAwait(false);
+                var result = await apis.HintApiAsync(
+                    policy,
+                    request.Profile,
+                    () =>
+                    {
+                        policy.CheckProfile(request.Profile);
+                        return loader.LoadAsync(workspace, request, ct);
+                    },
+                    ct).ConfigureAwait(false);
                 call.RowCount = result.Table.RowCount;
                 return LoadOutput.From(result);
             },

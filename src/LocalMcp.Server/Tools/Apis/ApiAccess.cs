@@ -15,6 +15,8 @@ namespace LocalMcp.Server.Tools.Apis;
 /// the same words, so a hidden source is not revealed. A name the session knows as a profile gets
 /// a <see cref="ErrorCode.Usage"/> hint instead.</item>
 /// <item>Limits: the source's response ceiling, lowered by the call and by a remote client's caps.</item>
+/// <item>Every request first passes <see cref="IApiClient.Check(ApiSource, ApiRequest)"/> (or its
+/// GraphQL form), the checks the client makes before sending (PLAN 7i).</item>
 /// <item>Reads go straight to <see cref="IApiClient"/>; writes (HTTP requests other than reads,
 /// GraphQL mutations) first pass the <see cref="WriteGate"/>: the source's write mode, the prompt,
 /// and for remote clients their policy's writes and the wait, then retry (or the short window).</item>
@@ -99,31 +101,36 @@ internal sealed class ApiAccess
     }
 
     /// <summary>
-    /// For the database tools' routes that take a profile name: when <paramref name="name"/> is
-    /// not a profile but an API source the session may use, a <see cref="ErrorCode.Usage"/> hint;
-    /// otherwise nothing (the caller fails as it would for any unknown profile).
+    /// For the routes that take a profile name (the <c>db_*</c> tools, <c>workspace_load</c>'s
+    /// database form, scripts' <c>open</c> and database calls): runs <paramref name="body"/>, and
+    /// when it fails with <see cref="ErrorCode.UnknownProfile"/> for a name that is an API source
+    /// the session may see (enabled for agents and, for a remote client, on its policy), fails
+    /// with the same code and message plus a hint that it is an API (PLAN 7i). A name the session
+    /// may not see gets the unchanged error, so a hidden API is not revealed.
     /// </summary>
-    public async Task CheckNotAnApiAsync(SessionPolicy policy, string? name, CancellationToken cancellationToken)
+    public async Task<T> HintApiAsync<T>(SessionPolicy policy, string? profile, Func<Task<T>> body, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(policy);
-        if (string.IsNullOrWhiteSpace(name) || _store is null || !policy.AllowsApi(name))
+        ArgumentNullException.ThrowIfNull(body);
+        try
         {
-            return;
+            return await body().ConfigureAwait(false);
         }
-
-        // Only a hint: a profile or API file that cannot be read must not fail the caller here.
-        if (_profiles is not null && await FindQuietlyAsync(() => _profiles.FindAsync(name, cancellationToken)).ConfigureAwait(false) is not null)
+        catch (LocalMcpException ex) when (ex.Code == ErrorCode.UnknownProfile && !string.IsNullOrWhiteSpace(profile) && _store is not null && policy.AllowsApi(profile))
         {
-            return;
-        }
+            // Only a hint: an API file that cannot be read must not change the error.
+            if (await FindQuietlyAsync(() => _store.FindAsync(profile, cancellationToken)).ConfigureAwait(false) is { EnabledForAgents: true } source)
+            {
+                throw new LocalMcpException(ErrorCode.UnknownProfile, $"{ex.Message} {ApiHint(source.Name)}", ex);
+            }
 
-        if (await FindQuietlyAsync(() => _store.FindAsync(name, cancellationToken)).ConfigureAwait(false) is { EnabledForAgents: true } source)
-        {
-            throw new LocalMcpException(
-                ErrorCode.Usage,
-                $"'{source.Name}' is an API, not a database profile. Use api_get, api_request or graphql for it (or workspace_load with 'api'); list_profiles shows the profiles.");
+            throw;
         }
     }
+
+    /// <summary>What <see cref="HintApiAsync"/> adds to the <see cref="ErrorCode.UnknownProfile"/> message.</summary>
+    internal static string ApiHint(string api) =>
+        $"'{api}' is an API, not a database profile: list_apis shows the APIs. Read it with api_get or graphql (or load it with workspace_load and 'api'), and change data with api_request (api.get, api.graphql and api.request in a script).";
 
     /// <summary>
     /// Every API source, or none when the store cannot be read (its file is unusable): for checks
@@ -189,19 +196,25 @@ internal sealed class ApiAccess
             throw new LocalMcpException(ErrorCode.Usage, $"A read uses GET, HEAD or POST, not '{Shorten(request.Method, 20)}'. Changes go through api_request (api.request in a script).");
         }
 
-        if (Client.Classify(source, request with { Method = method }) != ApiOperation.Read)
+        // Every check the client makes before sending, for reads too, so every route fails alike.
+        request = request with { Method = method };
+        Client.Check(source, request);
+        if (Client.Classify(source, request) != ApiOperation.Read)
         {
             throw new LocalMcpException(
                 ErrorCode.Usage,
                 $"A POST to this path of the API '{source.Name}' counts as a write: only the POST paths the API lists as read-only (list_apis: read_post_paths) are reads. Send it with api_request (api.request in a script), which asks the user when the API's write mode says so.");
         }
 
-        return await Client.SendAsync(source, request with { Method = method }, Options(policy, source, requested), cancellationToken).ConfigureAwait(false);
+        return await Client.SendAsync(source, request, Options(policy, source, requested), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
     /// A write: POST, PUT, PATCH or DELETE, always through the write gate (PLAN 7g, like
-    /// <c>db_exec</c>). The URL and headers are checked before anyone is asked.
+    /// <c>db_exec</c>). Every check the client would make before sending
+    /// (<see cref="IApiClient.Check(ApiSource, ApiRequest)"/>: URL and path rules, headers and
+    /// their values, body form and size) runs before anyone is asked, so a request the client
+    /// would refuse fails with <see cref="ErrorCode.Usage"/> and no prompt opens (PLAN 7i).
     /// </summary>
     public async Task<(ApiResponse Response, WriteAuthorization Authorization)> WriteAsync(ApiWrite write, CancellationToken cancellationToken)
     {
@@ -222,8 +235,8 @@ internal sealed class ApiAccess
         request = request with { Method = method };
 
         // Checked before the prompt, so the user is never asked about a request that is refused.
+        Client.Check(source, request);
         var url = Client.DisplayUrl(source, request);
-        ApiArguments.CheckHeaders(source, request.Headers);
         var approval = new ApprovalRequest(
             session.DisplayName,
             session.SessionId,
@@ -233,14 +246,17 @@ internal sealed class ApiAccess
             ApiArguments.BodyJson(request.Body) ?? "null",
             session.Origin,
             Kind: ApprovalKind.Http);
-        var authorization = await _gate.AuthorizeApiAsync(source, approval, ApiArguments.HeadersKey(request.Headers), write.PreApproval, write.RemoteWait, cancellationToken).ConfigureAwait(false);
+        var authorization = await _gate.AuthorizeApiAsync(source, approval, ApiArguments.HeadersKey(request.Headers), write.PreApproval, write.RemoteWait, write.Clock, cancellationToken).ConfigureAwait(false);
         var response = await Client.SendAsync(source, request, Options(policy, source, write.Limits), cancellationToken).ConfigureAwait(false);
         return (response, authorization);
     }
 
     /// <summary>
     /// A GraphQL request: a query reads, a mutation is a write through the write gate, a
-    /// subscription is refused. Returns the authorization of a mutation, null for a query.
+    /// subscription is refused. Every check the client would make before sending
+    /// (<see cref="IApiClient.Check(ApiSource, GraphQlRequest)"/>) runs first, so a mutation the
+    /// client would refuse never reaches a prompt. Returns the authorization of a mutation, null
+    /// for a query.
     /// </summary>
     public async Task<(ApiResponse Response, WriteAuthorization? Authorization)> GraphQlAsync(ApiGraphQl call, CancellationToken cancellationToken)
     {
@@ -251,6 +267,7 @@ internal sealed class ApiAccess
             throw new LocalMcpException(ErrorCode.Usage, $"The API '{source.Name}' is not a GraphQL API; use api_get and api_request with paths (api.get and api.request in a script).");
         }
 
+        Client.Check(source, request);
         var operation = Client.ParseOperation(request);
         WriteAuthorization? authorization = null;
         switch (operation)
@@ -269,7 +286,7 @@ internal sealed class ApiAccess
                     request.Variables?.ToJsonString() ?? "null",
                     session.Origin,
                     Kind: ApprovalKind.GraphQl);
-                authorization = await _gate.AuthorizeApiAsync(source, approval, request.OperationName ?? string.Empty, call.PreApproval, call.RemoteWait, cancellationToken).ConfigureAwait(false);
+                authorization = await _gate.AuthorizeApiAsync(source, approval, request.OperationName ?? string.Empty, call.PreApproval, call.RemoteWait, call.Clock, cancellationToken).ConfigureAwait(false);
                 break;
 
             default:
@@ -306,6 +323,7 @@ internal sealed class ApiAccess
 /// <param name="Limits">The call's own limits, or null.</param>
 /// <param name="PreApproval">A saved script's standing approval, or null.</param>
 /// <param name="RemoteWait">For a remote session, how the write waits for the user; null for a local one.</param>
+/// <param name="Clock">Measures the time spent waiting for the user's answer (a script host's <see cref="IScriptHost.ApprovalWait"/>), or null.</param>
 internal sealed record ApiWrite(
     ClientSession Session,
     SessionPolicy Policy,
@@ -314,7 +332,8 @@ internal sealed record ApiWrite(
     string PromptTool,
     RequestedLimits? Limits,
     WritePreApproval? PreApproval,
-    RemoteWriteWait? RemoteWait);
+    RemoteWriteWait? RemoteWait,
+    ApprovalClock? Clock = null);
 
 /// <summary>One GraphQL request for <see cref="ApiAccess.GraphQlAsync"/>; the fields are those of <see cref="ApiWrite"/>.</summary>
 internal sealed record ApiGraphQl(
@@ -325,4 +344,5 @@ internal sealed record ApiGraphQl(
     string PromptTool,
     RequestedLimits? Limits,
     WritePreApproval? PreApproval,
-    RemoteWriteWait? RemoteWait);
+    RemoteWriteWait? RemoteWait,
+    ApprovalClock? Clock = null);

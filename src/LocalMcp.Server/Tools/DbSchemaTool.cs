@@ -2,6 +2,7 @@ using System.ComponentModel;
 using LocalMcp.Core.Contracts;
 using LocalMcp.Server.Policy;
 using LocalMcp.Server.Sessions;
+using LocalMcp.Server.Tools.Apis;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 
@@ -24,6 +25,7 @@ internal static class DbSchemaTool
         ClientSession session,
         IQueryRunner runner,
         ClientPolicies policies,
+        ApiAccess apis,
         McpServer server,
         [Description("Profile name from list_profiles.")] string profile,
         [Description("Only describe tables in this schema (PostgreSQL schema, MySQL database). Leave out for all schemas the account can see.")] string? schema = null,
@@ -34,7 +36,7 @@ internal static class DbSchemaTool
         return executor.RunAsync(
             call,
             server,
-            async ct =>
+            ct => apis.HintApiAsync(policies.For(session), profile, async () =>
             {
                 var result = await policies.Queries(session, runner).SchemaAsync(
                     ToolArguments.Required(profile, nameof(profile)),
@@ -43,7 +45,7 @@ internal static class DbSchemaTool
                     ct).ConfigureAwait(false);
                 call.RowCount = result.Tables.Count;
                 return result;
-            },
+            }, ct),
             cancellationToken);
     }
 }

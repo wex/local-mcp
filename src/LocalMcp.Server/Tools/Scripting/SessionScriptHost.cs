@@ -66,6 +66,7 @@ internal sealed partial class SessionScriptHost : IScriptHost
     private readonly IServiceProvider _services;
     private readonly ClientPolicies _policies;
     private readonly ILogger _logger;
+    private readonly ApprovalClock _approvalClock;
 
     /// <param name="queries">For a remote session, the policy's view of the query runner (<see cref="ClientPolicies.Queries"/>).</param>
     public SessionScriptHost(
@@ -94,16 +95,38 @@ internal sealed partial class SessionScriptHost : IScriptHost
         _time = time;
         _services = services;
         _logger = logger;
+        _approvalClock = new ApprovalClock(time);
     }
 
-    public async Task<string> OpenAsync(string profile, CancellationToken cancellationToken)
-    {
-        // A profile outside a remote client's policy fails exactly as a missing one.
-        var found = string.IsNullOrWhiteSpace(profile) || !_policies.For(_session).AllowsProfile(profile)
-            ? null
-            : await _services.GetRequiredService<IProfileStore>().FindAsync(profile, cancellationToken).ConfigureAwait(false);
-        return found is { EnabledForAgents: true } ? found.Name : throw WriteGate.UnknownProfile(profile);
-    }
+    /// <summary>
+    /// The time this host's calls have spent waiting for the user's answer to an approval prompt
+    /// (PLAN 7i): a local prompt, a remote client's short window, or a remote pending wait, with
+    /// a wait in progress included. The checks before a prompt and the query or request after it
+    /// do not count. A Python run's time cap leaves this out.
+    /// </summary>
+    public TimeSpan ApprovalWait => _approvalClock.Total;
+
+    public Task<string> OpenAsync(string profile, CancellationToken cancellationToken) =>
+        HintApiAsync(
+            profile,
+            async () =>
+            {
+                // A profile outside a remote client's policy fails exactly as a missing one.
+                var found = string.IsNullOrWhiteSpace(profile) || !_policies.For(_session).AllowsProfile(profile)
+                    ? null
+                    : await _services.GetRequiredService<IProfileStore>().FindAsync(profile, cancellationToken).ConfigureAwait(false);
+                return found is { EnabledForAgents: true } ? found.Name : throw WriteGate.UnknownProfile(profile);
+            },
+            cancellationToken);
+
+    /// <summary>
+    /// A database call: when the profile is unknown but names an API the session may see, the
+    /// <see cref="ErrorCode.UnknownProfile"/> message says so (<see cref="ApiAccess.HintApiAsync"/>).
+    /// </summary>
+    private Task<T> HintApiAsync<T>(string? profile, Func<Task<T>> body, CancellationToken cancellationToken) =>
+        _services.GetService<ApiAccess>() is { } apis
+            ? apis.HintApiAsync(_policies.For(_session), profile, body, cancellationToken)
+            : body();
 
     /// <summary>
     /// When this run is stopped by its time limit (for a remote session, the client's cap is
@@ -124,7 +147,7 @@ internal sealed partial class SessionScriptHost : IScriptHost
             profile,
             sql,
             parameters,
-            ct => _queries.QueryAsync(new StatementRequest(Required(profile, "profile"), Required(sql, "sql"), parameters ?? []), ct),
+            ct => HintApiAsync(profile, () => _queries.QueryAsync(new StatementRequest(Required(profile, "profile"), Required(sql, "sql"), parameters ?? []), ct), ct),
             r => r.RowCount,
             cancellationToken).ConfigureAwait(false));
 
@@ -149,7 +172,7 @@ internal sealed partial class SessionScriptHost : IScriptHost
             profile,
             sql,
             parameters,
-            async ct =>
+            ct => HintApiAsync(profile, async () =>
             {
                 var request = new StatementRequest(Required(profile, "profile"), Required(sql, "sql"), parameters ?? []);
 
@@ -166,6 +189,7 @@ internal sealed partial class SessionScriptHost : IScriptHost
                     new ApprovalRequest(_session.DisplayName, _session.SessionId, PromptTool, request.Profile, request.Sql, ParametersJson(parameters) ?? "[]", _session.Origin),
                     _preApproval,
                     remoteWait,
+                    _approvalClock,
                     ct).ConfigureAwait(false);
                 if (authorization == WriteAuthorization.PreApproved)
                 {
@@ -177,7 +201,7 @@ internal sealed partial class SessionScriptHost : IScriptHost
                 }
 
                 return await _queries.ExecAsync(request, ct).ConfigureAwait(false);
-            },
+            }, ct),
             r => r.RowsAffected,
             cancellationToken,
             () => note);
@@ -189,7 +213,7 @@ internal sealed partial class SessionScriptHost : IScriptHost
             profile,
             null,
             null,
-            ct => _queries.ListTablesAsync(Required(profile, "profile"), string.IsNullOrWhiteSpace(schema) ? null : schema, ct),
+            ct => HintApiAsync(profile, () => _queries.ListTablesAsync(Required(profile, "profile"), string.IsNullOrWhiteSpace(schema) ? null : schema, ct), ct),
             r => r.Count,
             cancellationToken,
             argumentsJson: ToolArguments.ArgumentsJson(("schema", schema)));
@@ -200,7 +224,7 @@ internal sealed partial class SessionScriptHost : IScriptHost
             profile,
             null,
             null,
-            ct => _queries.DescribeAsync(Required(profile, "profile"), Required(table, "table"), ct),
+            ct => HintApiAsync(profile, () => _queries.DescribeAsync(Required(profile, "profile"), Required(table, "table"), ct), ct),
             _ => null,
             cancellationToken,
             argumentsJson: ToolArguments.ArgumentsJson(("table", table)));
@@ -318,7 +342,7 @@ internal sealed partial class SessionScriptHost : IScriptHost
                 // A remote client's write gets the short window only (PLAN 7e).
                 var remoteWait = policy.IsRemote ? RemoteWriteWait.ShortWindow(_session.PrincipalId ?? Guid.Empty, RunEndsAt) : null;
                 var (response, authorization) = await apis.WriteAsync(
-                    new ApiWrite(_session, policy, source, request, PromptTool, null, _preApproval, remoteWait),
+                    new ApiWrite(_session, policy, source, request, PromptTool, null, _preApproval, remoteWait, _approvalClock),
                     ct).ConfigureAwait(false);
                 entry.Note = Note(authorization, policy);
                 return response;
@@ -339,7 +363,7 @@ internal sealed partial class SessionScriptHost : IScriptHost
                 entry.Profile = source.Name;
                 var remoteWait = policy.IsRemote ? RemoteWriteWait.ShortWindow(_session.PrincipalId ?? Guid.Empty, RunEndsAt) : null;
                 var (response, authorization) = await apis.GraphQlAsync(
-                    new ApiGraphQl(_session, policy, source, request, PromptTool, null, _preApproval, remoteWait),
+                    new ApiGraphQl(_session, policy, source, request, PromptTool, null, _preApproval, remoteWait, _approvalClock),
                     ct).ConfigureAwait(false);
                 entry.Note = authorization is { } given ? Note(given, policy) : null;
                 return response;

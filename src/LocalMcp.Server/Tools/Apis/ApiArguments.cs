@@ -15,8 +15,6 @@ internal static class ApiArguments
     /// <summary>JSON nested deeper than this is returned as text, so the result itself can always be serialised.</summary>
     internal const int MaxStructuredDepth = 40;
 
-    private const int MaxHeaderValueLength = 8192;
-
     private static readonly JsonSerializerOptions LogJson = new() { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
     /// <summary>
@@ -114,28 +112,6 @@ internal static class ApiArguments
         }
 
         return CanonicalJson.Of(obj.ToJsonString());
-    }
-
-    /// <summary>
-    /// The agent's headers as the API client will check them (only the safe set and the names the
-    /// source allows, single-line values), before a write is shown to the user.
-    /// </summary>
-    public static void CheckHeaders(ApiSource source, IReadOnlyDictionary<string, string>? headers)
-    {
-        ArgumentNullException.ThrowIfNull(source);
-        foreach (var (name, value) in headers ?? new Dictionary<string, string>())
-        {
-            var allowed = SafeRequestHeaders.Concat(source.AllowedRequestHeaders).ToList();
-            if (!allowed.Contains(name, StringComparer.OrdinalIgnoreCase))
-            {
-                throw new LocalMcpException(ErrorCode.Usage, $"The header '{ApiAccess.Shorten(name, 60)}' is not allowed for the API '{source.Name}'. Allowed: {string.Join(", ", allowed)}.");
-            }
-
-            if (value.Length > MaxHeaderValueLength || value.Any(char.IsControl))
-            {
-                throw new LocalMcpException(ErrorCode.Usage, $"The value of the header '{name}' has a line break or control character, or is too long.");
-            }
-        }
     }
 
     /// <summary>A JSON argument (a body, variables) as compact JSON for the activity log; null when not given.</summary>

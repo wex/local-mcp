@@ -19,10 +19,13 @@ internal enum RemoteToolRule
     /// <summary>Only when the client's policy allows reading shared folders.</summary>
     ReadSharedFolders,
 
-    /// <summary>Only when the client's policy allows at least one API source (PLAN 7g).</summary>
+    /// <summary>
+    /// Only when the client's policy allows at least one API source (PLAN 7g). The tool list
+    /// also needs one of them to exist and be enabled for agents (<see cref="ClientPolicyToolVisibility"/>).
+    /// </summary>
     Apis,
 
-    /// <summary>Only when the client's policy allows at least one API source and writes.</summary>
+    /// <summary>Only when the client's policy allows at least one API source and writes; listed as <see cref="Apis"/> is.</summary>
     ApiWrites,
 
     /// <summary>Never.</summary>

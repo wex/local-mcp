@@ -17,7 +17,8 @@ namespace LocalMcp.Server.Approval;
 /// callers before they come here. A remote request does not wait two minutes, which would
 /// outlast the client's time cap: it waits as a <see cref="RemoteWriteWait"/> says (PLAN 7e),
 /// for <c>db_exec</c> through <see cref="PendingWriteApprovals"/> (wait, then retry), for a
-/// script's write in the short window only.
+/// script's write in the short window only. A script host passes an <see cref="ApprovalClock"/>,
+/// on which only the time spent waiting for the user's answer is measured (PLAN 7i).
 /// </summary>
 internal sealed class WriteGate
 {
@@ -82,7 +83,21 @@ internal sealed class WriteGate
     /// <param name="remoteWait">The remote client and its call's time cap.</param>
     /// <param name="cancellationToken">The call's token.</param>
     /// <returns>Why the write may run.</returns>
-    public async Task<WriteAuthorization> AuthorizeAsync(ApprovalRequest request, WritePreApproval? preApproval, RemoteWriteWait? remoteWait, CancellationToken cancellationToken)
+    public Task<WriteAuthorization> AuthorizeAsync(ApprovalRequest request, WritePreApproval? preApproval, RemoteWriteWait? remoteWait, CancellationToken cancellationToken) =>
+        AuthorizeAsync(request, preApproval, remoteWait, clock: null, cancellationToken);
+
+    /// <summary>
+    /// As <see cref="AuthorizeAsync(ApprovalRequest, WritePreApproval?, RemoteWriteWait?, CancellationToken)"/>,
+    /// measuring on <paramref name="clock"/> the time spent waiting for the user's answer (a
+    /// script host's approval waits, PLAN 7i); nothing else counts.
+    /// </summary>
+    /// <param name="request">What the user would be asked to approve.</param>
+    /// <param name="preApproval">The saved script's pre-approval; null for every other caller.</param>
+    /// <param name="remoteWait">The remote client and its call's time cap.</param>
+    /// <param name="clock">Where the wait is measured, or null.</param>
+    /// <param name="cancellationToken">The call's token.</param>
+    /// <returns>Why the write may run.</returns>
+    public async Task<WriteAuthorization> AuthorizeAsync(ApprovalRequest request, WritePreApproval? preApproval, RemoteWriteWait? remoteWait, ApprovalClock? clock, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
 
@@ -117,10 +132,10 @@ internal sealed class WriteGate
 
                 if (remote)
                 {
-                    return await AskRemoteAsync(request with { Profile = profile.Name }, profile, remoteWait, cancellationToken).ConfigureAwait(false);
+                    return await AskRemoteAsync(request with { Profile = profile.Name }, profile.Id, retryKey: null, remoteWait, clock, cancellationToken).ConfigureAwait(false);
                 }
 
-                await AskAsync(request with { Profile = profile.Name }, ApprovalTimeout, ApprovalTexts.LocalTimeout(request.Kind, ApprovalTimeout), cancellationToken).ConfigureAwait(false);
+                await AskAsync(request with { Profile = profile.Name }, ApprovalTimeout, ApprovalTexts.LocalTimeout(request.Kind, ApprovalTimeout), clock, cancellationToken).ConfigureAwait(false);
                 return WriteAuthorization.Approved;
 
             default:
@@ -147,6 +162,7 @@ internal sealed class WriteGate
     /// </param>
     /// <param name="preApproval">The saved script's pre-approval; null for every other caller.</param>
     /// <param name="remoteWait">The remote client and its call's time cap.</param>
+    /// <param name="clock">Where the time spent waiting for the user's answer is measured, or null.</param>
     /// <param name="cancellationToken">The call's token.</param>
     /// <returns>Why the write may run.</returns>
     public async Task<WriteAuthorization> AuthorizeApiAsync(
@@ -155,6 +171,7 @@ internal sealed class WriteGate
         string? retryKey,
         WritePreApproval? preApproval,
         RemoteWriteWait? remoteWait,
+        ApprovalClock? clock,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(source);
@@ -181,10 +198,10 @@ internal sealed class WriteGate
                 return WriteAuthorization.PreApproved;
 
             case WriteMode.Ask when remote:
-                return await AskRemoteAsync(request, source.Id, retryKey, remoteWait, cancellationToken).ConfigureAwait(false);
+                return await AskRemoteAsync(request, source.Id, retryKey, remoteWait, clock, cancellationToken).ConfigureAwait(false);
 
             case WriteMode.Ask:
-                await AskAsync(request, ApprovalTimeout, ApprovalTexts.LocalTimeout(request.Kind, ApprovalTimeout), cancellationToken).ConfigureAwait(false);
+                await AskAsync(request, ApprovalTimeout, ApprovalTexts.LocalTimeout(request.Kind, ApprovalTimeout), clock, cancellationToken).ConfigureAwait(false);
                 return WriteAuthorization.Approved;
 
             default:
@@ -228,20 +245,18 @@ internal sealed class WriteGate
     /// A remote client's write: <c>db_exec</c> waits, then is pending for a retry; a script's
     /// write asks in the short window only and is denied when unanswered.
     /// </summary>
-    private Task<WriteAuthorization> AskRemoteAsync(ApprovalRequest request, Profile profile, RemoteWriteWait? remoteWait, CancellationToken cancellationToken) =>
-        AskRemoteAsync(request, profile.Id, retryKey: null, remoteWait, cancellationToken);
-
     /// <param name="request">What the user is asked.</param>
     /// <param name="sourceId">The profile's or API source's id (names can change; ids cannot).</param>
     /// <param name="retryKey">What else an identical retry repeats, or null.</param>
     /// <param name="remoteWait">The remote client and its call's time cap.</param>
+    /// <param name="clock">Where the wait for the answer is measured, or null.</param>
     /// <param name="cancellationToken">The call's token.</param>
-    private async Task<WriteAuthorization> AskRemoteAsync(ApprovalRequest request, Guid sourceId, string? retryKey, RemoteWriteWait? remoteWait, CancellationToken cancellationToken)
+    private async Task<WriteAuthorization> AskRemoteAsync(ApprovalRequest request, Guid sourceId, string? retryKey, RemoteWriteWait? remoteWait, ApprovalClock? clock, CancellationToken cancellationToken)
     {
         var wait = remoteWait ?? RemoteWriteWait.ShortWindow(Guid.Empty, callEndsAt: null);
         if (wait.WaitsForRetry)
         {
-            return await _pending.AuthorizeAsync(wait, sourceId, request, retryKey, cancellationToken).ConfigureAwait(false);
+            return await _pending.AuthorizeAsync(wait, sourceId, request, retryKey, clock, cancellationToken).ConfigureAwait(false);
         }
 
         var now = _time.GetUtcNow();
@@ -251,11 +266,12 @@ internal sealed class WriteGate
             throw new LocalMcpException(ErrorCode.ApprovalTimeout, ApprovalTexts.NoTimeToAsk(request.Kind));
         }
 
-        await AskAsync(request with { Deadline = now + window, RunsOnRetry = false }, window, ApprovalTexts.ShortWindow(request.Kind, window), cancellationToken).ConfigureAwait(false);
+        await AskAsync(request with { Deadline = now + window, RunsOnRetry = false }, window, ApprovalTexts.ShortWindow(request.Kind, window), clock, cancellationToken).ConfigureAwait(false);
         return WriteAuthorization.Approved;
     }
 
-    private async Task AskAsync(ApprovalRequest request, TimeSpan timeoutAfter, string timeoutMessage, CancellationToken cancellationToken)
+    /// <summary>Shows the prompt and waits for the answer; only this wait is measured on <paramref name="clock"/>.</summary>
+    private async Task AskAsync(ApprovalRequest request, TimeSpan timeoutAfter, string timeoutMessage, ApprovalClock? clock, CancellationToken cancellationToken)
     {
         using var timeout = new CancellationTokenSource(timeoutAfter, _time);
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeout.Token);
@@ -263,7 +279,10 @@ internal sealed class WriteGate
         ApprovalDecision decision;
         try
         {
-            decision = await _approvals.RequestAsync(request, linked.Token).ConfigureAwait(false);
+            using (clock?.Begin())
+            {
+                decision = await _approvals.RequestAsync(request, linked.Token).ConfigureAwait(false);
+            }
         }
         catch (OperationCanceledException) when (timeout.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
         {
