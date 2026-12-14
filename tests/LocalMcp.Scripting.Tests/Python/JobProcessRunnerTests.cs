@@ -12,13 +12,47 @@ namespace LocalMcp.Scripting.Tests.Python;
 /// cancellation kills.
 /// </summary>
 [SupportedOSPlatform("windows")]
-public sealed class JobProcessRunnerTests
+public sealed class JobProcessRunnerTests : IDisposable
 {
     private static readonly string Cmd = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "cmd.exe");
     private static readonly string PowerShell = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "WindowsPowerShell", "v1.0", "powershell.exe");
 
     private readonly ConcurrentQueue<int> _started = new();
     private readonly PythonFolders _folders = PythonFolders.For(AppPaths.ForTemp());
+
+    // A copy of ping.exe under a name no other test or program uses, in the runs' working
+    // folder (cmd finds it there by name, so no quoting is needed), so the check that the
+    // job's children are gone cannot be fooled by another ping on the machine.
+    private string? _ping;
+
+    private string Ping
+    {
+        get
+        {
+            if (_ping is null)
+            {
+                _ping = $"lmcp-ping-{Guid.NewGuid():N}.exe";
+                File.Copy(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "PING.EXE"), Path.Combine(Path.GetTempPath(), _ping));
+            }
+
+            return _ping;
+        }
+    }
+
+    public void Dispose()
+    {
+        if (_ping is not null)
+        {
+            try
+            {
+                File.Delete(Path.Combine(Path.GetTempPath(), _ping));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // A ping still exiting holds its file; the temp folder is cleaned up later.
+            }
+        }
+    }
 
     public JobProcessRunnerTests()
     {
@@ -107,7 +141,7 @@ public sealed class JobProcessRunnerTests
         var since = DateTime.Now;
         var watch = Stopwatch.StartNew();
 
-        var outcome = await Runner.RunAsync(Spec("echo started& ping -n 60 127.0.0.1 >nul", timeout: TimeSpan.FromSeconds(1)), TestContext.Current.CancellationToken);
+        var outcome = await Runner.RunAsync(Spec($"echo started& {Ping} -n 60 127.0.0.1 >nul", timeout: TimeSpan.FromSeconds(1)), TestContext.Current.CancellationToken);
 
         Assert.True(outcome.TimedOut);
         Assert.Contains("started", outcome.Console, StringComparison.Ordinal);
@@ -135,7 +169,7 @@ public sealed class JobProcessRunnerTests
         var since = DateTime.Now;
         var cap = new RunTimeCap(TimeSpan.FromMilliseconds(500), () => TimeSpan.MaxValue, TimeSpan.FromSeconds(1));
 
-        var outcome = await Runner.RunAsync(Spec("echo started& ping -n 60 127.0.0.1 >nul", timeCap: cap), TestContext.Current.CancellationToken);
+        var outcome = await Runner.RunAsync(Spec($"echo started& {Ping} -n 60 127.0.0.1 >nul", timeCap: cap), TestContext.Current.CancellationToken);
 
         Assert.True(outcome.TimedOut);
         Assert.True(outcome.TimeCheck!.Value.CeilingReached);
@@ -149,7 +183,7 @@ public sealed class JobProcessRunnerTests
         var since = DateTime.Now;
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(1));
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => Runner.RunAsync(Spec("ping -n 60 127.0.0.1 >nul"), cts.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => Runner.RunAsync(Spec($"{Ping} -n 60 127.0.0.1 >nul"), cts.Token));
 
         AssertNothingLeft(since);
     }
@@ -201,18 +235,14 @@ public sealed class JobProcessRunnerTests
             }
         }
 
-        // ping.exe was a child of cmd.exe in the job: it must be gone too.
-        foreach (var ping in Process.GetProcessesByName("PING"))
+        // The ping copy was a child of cmd.exe in the job: it must be gone too. Its name is
+        // unique to this test, so no other ping on the machine can match.
+        _ = since;
+        foreach (var ping in Process.GetProcessesByName(Path.GetFileNameWithoutExtension(Ping)))
         {
             using (ping)
             {
-                try
-                {
-                    Assert.False(ping.StartTime >= since && !ping.HasExited, $"ping {ping.Id} is still running.");
-                }
-                catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
-                {
-                }
+                Assert.True(ping.HasExited, $"ping {ping.Id} is still running.");
             }
         }
     }
