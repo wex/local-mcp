@@ -71,6 +71,9 @@ public sealed class ClientSession
     /// <summary>The session's server; its <c>clientInfo</c> is known once the client has initialized.</summary>
     internal void Attach(McpServer server) => _server = server;
 
+    /// <summary>The session's server once attached (for tests).</summary>
+    internal McpServer? Server => _server;
+
     /// <summary>Records the client's reported name the first time it is known.</summary>
     internal void ObserveClientInfo(Implementation? clientInfo)
     {

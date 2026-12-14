@@ -23,7 +23,7 @@ internal sealed partial class McpSessionRunner
     private readonly ToolCatalog _catalog;
     private readonly SessionRegistry _registry;
     private readonly IEnumerable<ISessionObserver> _observers;
-    private readonly IReadOnlyList<IToolVisibility> _visibility;
+    private readonly SessionToolLists _toolLists;
     private readonly ILoggerFactory _loggerFactory;
     private readonly ILogger<McpSessionRunner> _logger;
 
@@ -32,14 +32,14 @@ internal sealed partial class McpSessionRunner
         ToolCatalog catalog,
         SessionRegistry registry,
         IEnumerable<ISessionObserver> observers,
-        IEnumerable<IToolVisibility> visibility,
+        SessionToolLists toolLists,
         ILoggerFactory loggerFactory)
     {
         _scopes = scopes;
         _catalog = catalog;
         _registry = registry;
         _observers = observers;
-        _visibility = visibility.ToList();
+        _toolLists = toolLists;
         _loggerFactory = loggerFactory;
         _logger = loggerFactory.CreateLogger<McpSessionRunner>();
     }
@@ -87,14 +87,20 @@ internal sealed partial class McpSessionRunner
     /// must show a tool). Requests resolve services from the session's scope, so scoped
     /// services (the session first of all) are per session, not per request.
     /// </summary>
+    /// <remarks>
+    /// The tool collection is kept up to date by <see cref="SessionToolLists"/> while the session
+    /// runs, and the SDK tells the client with <c>notifications/tools/list_changed</c> (PLAN 7i).
+    /// The instructions are built from the tools visible now and sent once, at <c>initialize</c>;
+    /// they do not change when the tool list does.
+    /// </remarks>
     public void ConfigureServerOptions(McpServerOptions options, SessionIdentity identity)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(identity);
-        bool Visible(string name) => _visibility.All(v => v.IsVisible(identity, name));
+        var tools = _toolLists.Create(identity);
         options.ServerInfo = new Implementation { Name = WellKnownNames.ServerName, Version = ServerVersion };
-        options.ServerInstructions = ServerInstructions.Build(_catalog.Names.Where(Visible).ToList());
-        options.ToolCollection = _catalog.CreateCollection(Visible);
+        options.ServerInstructions = ServerInstructions.Build(_catalog.Names.Where(name => tools.TryGetPrimitive(name, out _)).ToList());
+        options.ToolCollection = tools;
         options.ScopeRequests = false;
     }
 
@@ -121,6 +127,7 @@ internal sealed partial class McpSessionRunner
         }
         finally
         {
+            _toolLists.Forget(server.ServerOptions.ToolCollection);
             await EndAsync(session).ConfigureAwait(false);
         }
     }

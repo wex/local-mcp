@@ -156,8 +156,11 @@ public sealed class ApiToolsTests
         var profile = Error(await client.CallToolAsync("api_get", Args(("api", "sales"), ("path", "v1/orders")), cancellationToken: Ct), "USAGE");
         Assert.Contains("is a database profile", profile, StringComparison.Ordinal);
 
-        var api = Error(await client.CallToolAsync("workspace_load", Args(("profile", "graph"), ("sql", "select 1"), ("table", "t")), cancellationToken: Ct), "USAGE");
-        Assert.Contains("is an API", api, StringComparison.Ordinal);
+        // The loader fails as for any unknown profile; the message adds that the name is an API (PLAN 7i).
+        harness.Server.Loader.OnLoad = (_, request, _) => throw new LocalMcpException(ErrorCode.UnknownProfile, $"Unknown profile '{request.Profile}'.");
+        var api = Error(await client.CallToolAsync("workspace_load", Args(("profile", "graph"), ("sql", "select 1"), ("table", "t")), cancellationToken: Ct), "UNKNOWN_PROFILE");
+        Assert.StartsWith("Unknown profile 'graph'.", api, StringComparison.Ordinal);
+        Assert.Contains("'graph' is an API", api, StringComparison.Ordinal);
         Assert.Empty(harness.Http.Requests);
     }
 
@@ -261,7 +264,9 @@ public sealed class ApiToolsTests
 
         Error(await client.CallToolAsync("api_request", Args(("api", "shop"), ("method", "GET"), ("path", "v1/orders")), cancellationToken: Ct), "USAGE");
         Error(await client.CallToolAsync("api_request", Args(("api", "shop"), ("method", "POST"), ("path", "../admin")), cancellationToken: Ct), "USAGE");
-        Error(await client.CallToolAsync("api_request", Args(("api", "shop"), ("method", "POST"), ("path", "v1/orders"), ("headers", Json("""{"Cookie": "a=b"}"""))), cancellationToken: Ct), "USAGE");
+
+        // A header the client refuses is refused before the prompt by IApiClient.Check (PLAN 7i),
+        // which the real client implements (WP 11A); ApiAccessCheckTests covers the order here.
         Error(await client.CallToolAsync("api_request", Args(("api", "shop"), ("method", "POST"), ("path", "v1/orders"), ("body", Json("{}")), ("form", Json("""{"a": 1}"""))), cancellationToken: Ct), "USAGE");
         Error(await client.CallToolAsync("api_request", Args(("api", "graph"), ("method", "POST"), ("path", "v1")), cancellationToken: Ct), "USAGE");
 
