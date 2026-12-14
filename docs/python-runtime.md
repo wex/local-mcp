@@ -1,0 +1,153 @@
+# The Python runtime
+
+How local-mcp gets and runs Python, how to move its pinned versions, and what to do when
+it does not work. What Python may do and how agents use it is in SPEC 9.3; the plan and
+its decisions are in PLAN 7h and 7i. The code is in `src/LocalMcp.Scripting/Python/`
+(runtime) and `src/LocalMcp.Core/Python/` (pins, uv download, settings, PEP 723).
+
+## How it works
+
+Nothing is installed for the user. When Python is installed (the Scripts page's Install
+button), the app downloads uv from its GitHub release, checks the zip's SHA-256 and
+`uv.exe`'s Authenticode signer against `PythonPins`, and lets uv install the pinned CPython.
+Everything lives in the app's data folder (`AppPaths.DataDirectory`), under `python\`:
+
+| Folder or file | What |
+| --- | --- |
+| `uv\uv.exe` | The pinned uv |
+| `uv-new\` | Only during an update: the new uv, until it has installed the new CPython |
+| `cpython\` | uv's managed CPython installs (`UV_PYTHON_INSTALL_DIR`), such as `cpython-3.14.10-windows-x86_64-none` |
+| `cache\` | uv's package cache (`UV_CACHE_DIR`); also each run's environment, deleted after the run |
+| `install.json` | The installed uv and CPython versions (`{"uv": "0.13.14", "python": "3.14.10"}`) |
+| `runs\<id>\` | One folder per run (the script `main-<id>.py`, also the run's TEMP), deleted afterwards |
+| `tmp\` | TEMP for uv's own commands |
+| `tools\`, `bin\` | Set so uv never uses the user's own folders; stay empty |
+
+uv runs with an environment built from scratch (`PythonEnvironment`): its folders above,
+`UV_NO_CONFIG` (no user or system `uv.toml`), `UV_PYTHON_DOWNLOADS=never` except while
+installing, PyPI as the only index, `UV_SYSTEM_CERTS` (the Windows certificate store), and
+the system proxy as `HTTPS_PROXY`/`HTTP_PROXY`. Commands:
+
+| When | Command |
+| --- | --- |
+| Install | `uv python install --no-config --no-bin --no-registry <PythonVersion>` (no shim in `~\.local\bin`, no `HKCU\Software\Python` key) |
+| Run | `uv run --no-project --no-config --no-sources --managed-python --python <PythonVersion> --script main-<id>.py`, in a job object (memory cap, 32 processes, no UI) at Medium integrity |
+| After an update | `uv python uninstall --no-config <old version>` |
+| Clear the cache | `uv cache clean --no-config` |
+
+**Time cap.** A run's time cap (60 s by default, up to 30 minutes) is wall-clock time
+from the start of uv minus the time the script's host calls spent waiting for the user to
+answer an approval prompt (`IScriptHost.ApprovalWait`, including a wait in progress).
+Installing packages and database, API and workspace calls count. The timer does not fire
+once: it wakes when the cap could first be reached, looks at the waits again and sleeps
+again if they moved it (`RunTimeCap`). Whatever the waits, a run ends after its cap plus
+10 minutes of wall-clock time. `TIMEOUT` says which limit ended the run and how much was
+script time and how much approval waiting.
+
+## The pins
+
+`src/LocalMcp.Core/Python/PythonPins.cs` is the only place the versions are written:
+
+| Constant | What |
+| --- | --- |
+| `UvVersion` | uv's release (a GitHub tag of `astral-sh/uv`) |
+| `UvSha256` | SHA-256 of `uv-x86_64-pc-windows-msvc.zip` of that release |
+| `UvAssetBytes` | Its size; a download growing beyond it is stopped |
+| `UvSigner` | The subject common name of `uv.exe`'s Authenticode signer; the chain must be valid too |
+| `PythonVersion` | The full CPython version (`3.14.10`), one the pinned uv can install |
+
+At startup the app compares `install.json` and the `cpython\` folders with the pins. When
+they differ, the state is **UpdateNeeded**: runs are refused with `USAGE` (the agent is told
+the user can install the update in the app), and the Python section shows the installed
+and the new versions. An install made before `install.json` existed (v0.8.0) counts as uv
+0.13.14, the only uv pinned then; a damaged `install.json` counts as "needs an update".
+
+### Moving the uv pin
+
+1. Run the script, with a version or `latest`:
+
+   ```
+   ./build/update-uv-pin.ps1 -Version 0.13.15
+   ```
+
+   It downloads the zip and its `.sha256` into a temporary folder, checks the hash, extracts
+   `uv.exe`, checks that its signature is valid and prints the signer, lists the newest
+   CPython of the series this uv can install (offline, from uv's built-in list), prints the
+   lines for `PythonPins` next to the current values, and deletes the folder. It never edits
+   a file. It runs on Windows PowerShell 5.1 and PowerShell 7; `latest` uses `gh` when it is
+   installed, else the GitHub API without a token.
+2. Read uv's release notes between the two versions: changes to `uv run --script`, `uv python
+   install`, the cache layout (`archive-v0`, `environments-v2`, which the runtime reads) or
+   the environment variables above.
+3. If the script warns that the signer changed, find out why before going on (uv's
+   announcement, the certificate's subject and issuer). `UvSigner` changes only with a
+   confirmed reason.
+4. Paste the values into `PythonPins`. If you keep the CPython pin, check that the new uv
+   can still install it (`uv python list <PythonVersion> --only-downloads`).
+5. Run the real tests (they download uv and CPython into a temporary folder, about 100 MB):
+
+   ```
+   $env:LOCALMCP_PYTHON_TESTS = '1'
+   $env:LOCALMCP_PYTHON_TESTS_LOG = "$env:TEMP\python-tests.log"   # optional: timings
+   dotnet test --project tests/LocalMcp.Scripting.Tests -- --filter-class LocalMcp.Scripting.Tests.Python.RealPythonTests
+   ```
+
+   `An_update_replaces_uv_and_removes_the_older_Python` runs a real update (a new uv over an
+   older install, then `uv python uninstall`).
+6. Write a release note: "Python: uv X.Y.Z (and CPython A.B.C). Python shows 'Update needed'
+   after the update; install it on the Scripts page." Users have to press Install once.
+
+### Moving the CPython pin
+
+1. The pin must be a version the pinned uv knows. The pin script prints the newest of the
+   series (`-PythonSeries 3.14`); to see them all, use the new uv with
+   `uv python list 3.14 --only-downloads --all-versions`.
+2. A new series (3.15) is a bigger step: check that the device libraries users need have
+   wheels for it (pyserial, bleak, pymodbus, asyncua, paho-mqtt, hidapi), and that the
+   `localmcp` module still works (`tests/LocalMcp.Server.Tests/Tools/Python/`, opt-in with
+   the same variable).
+3. Set `PythonVersion`, run the real tests, write the release note as above.
+
+Moving either pin moves the version in the approval prompt and in "Allow for this session"
+(its hash covers the Python version), so scripts allowed for a session are asked again
+after the update.
+
+## What users see
+
+- **Not installed**: Install downloads uv (16 MB) and CPython (about 60 MB installed); a few
+  seconds on a fast connection.
+- **Update needed**: after an app update that moved a pin. Install (the same button)
+  downloads the new uv into `uv-new\`, lets it install the new CPython next to the old one,
+  then replaces `uv\uv.exe`, writes `install.json` and removes the old CPython (with
+  `uv python uninstall`, or by deleting its folder when uv cannot). The package cache stays,
+  so packages are not downloaded again unless the new CPython needs other wheels.
+- **Failed**: the reason, and after a failed update also whether the old install is still
+  intact. A failure before the new uv is moved into place (a download, the hash or the
+  signature, `uv python install`) leaves the old uv and CPython as they were; installing
+  again later is safe. If the old install is no longer complete, Repair installs
+  everything again.
+
+## Troubleshooting
+
+- **Behind a proxy.** The app reads the user's proxy settings (Internet Options; a PAC
+  script is resolved for `https://pypi.org/`) and passes the proxy to uv as
+  `HTTPS_PROXY`/`HTTP_PROXY`; the uv download itself uses the same settings. A proxy that
+  asks for a password shows up as a 407 in the reason: uv gets no credentials from the app.
+- **Certificates.** uv uses the Windows certificate store (`UV_SYSTEM_CERTS`), so a
+  company's TLS inspection works when its root certificate is in the store, as for the
+  browser. "invalid peer certificate" in the reason means it is not.
+- **Hash or signature failures.** "does not match the SHA-256" means the download was
+  changed on the way (a proxy rewriting it) or the pin is wrong; the file is deleted. A
+  signature failure can also be a revocation check that cannot reach the certificate
+  authority (an offline machine).
+- **A slow first run.** A virus scanner may check every file of a new CPython or package on
+  its first use; later runs are fast (0.2-0.4 s with packages cached).
+- **Clearing the cache** (Scripts page) runs `uv cache clean`; the next run of each package
+  set downloads it again. It is refused while a script runs.
+- **Repair** deletes `uv\`, `uv-new\`, `cpython\` and `install.json` (not the cache) and
+  installs everything again. Use it when uv or CPython was damaged or deleted by hand.
+- **Leftovers.** Run folders and run environments left by a crash are deleted at the next
+  start, and so is an unfinished update's `uv-new\`. Nothing is written outside the data
+  folder: no shims in `~\.local\bin`, no `HKCU\Software\Python\Astral` key (the opt-in tests
+  check both).
+- **The app's log** has uv's last lines when an install, an uninstall or a cache clean fails.
