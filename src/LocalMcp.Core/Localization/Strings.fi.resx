@@ -475,4 +475,7 @@
   <data name="Python.Install.Failed" xml:space="preserve"><value>Pythonia ei voitu asentaa: {0}</value></data>
   <data name="Python.Cache.NotCleared" xml:space="preserve"><value>Pakettivälimuistia ei voitu tyhjentää: {0}</value></data>
   <data name="Python.Busy" xml:space="preserve"><value>Python-skripti on käynnissä. Yritä uudelleen, kun se on päättynyt.</value></data>
+  <data name="Python.Update.Needed" xml:space="preserve"><value>Päivitys odottaa: asennettuna ovat uv {0} ja Python {1}, ja tämä local-mcp:n versio käyttää versioita uv {2} ja Python {3}. Asenna päivitys, niin skriptit toimivat taas.</value></data>
+  <data name="Python.Update.FailedOldIntact" xml:space="preserve"><value>Päivitys versioihin uv {0} ja Python {1} epäonnistui: {2} Aiemmat uv {3} ja Python {4} ovat yhä asennettuina ja ehjinä, joten voit yrittää myöhemmin uudelleen; skriptit toimivat taas, kun päivitys on asennettu.</value></data>
+  <data name="Python.Update.FailedOldBroken" xml:space="preserve"><value>Päivitys versioihin uv {0} ja Python {1} epäonnistui: {2} Aiempi asennus ei ole enää ehjä; Korjaa asentaa kaiken uudelleen.</value></data>
 </root>

@@ -20,18 +20,29 @@ namespace LocalMcp.Scripting.Python;
 /// (<see cref="IJobProcessRunner"/>) with the environment of <see cref="PythonEnvironment"/>.
 /// </summary>
 /// <remarks>
-/// <para><b>State.</b> Read from disk when the runtime is created: Ready when <c>uv.exe</c> and a
-/// managed CPython of the pinned version are there. One install, repair or cache clean at a time;
-/// repair and cache clean are refused while a run is active, and runs are refused while they
-/// work. The cache size is computed in the background the first time the status is read after it
-/// may have changed; <see cref="StatusChanged"/> reports it.</para>
+/// <para><b>State.</b> Read from disk when the runtime is created (<see cref="PythonInstallation"/>):
+/// Ready when the pinned uv and CPython are there, UpdateNeeded when an install of other versions
+/// is (runs are refused until the user installs the update), NotInstalled otherwise. One
+/// install, repair or cache clean at a time; repair and cache clean are refused while a run is
+/// active, and runs are refused while they work. The cache size is computed in the background
+/// the first time the status is read after it may have changed; <see cref="StatusChanged"/>
+/// reports it.</para>
+/// <para><b>Updates.</b> <see cref="InstallAsync"/> on an older install downloads the new uv
+/// into <see cref="PythonFolders.UvStaging"/>, lets it install the new CPython next to the old
+/// one, and only then moves it over the old uv, writes the record and removes the old CPython
+/// (<c>uv python uninstall</c>, or deleting its folder when that fails). The package cache stays.
+/// A failure before the move leaves the old install as it was; the state is Failed, and the
+/// problem says whether the old install is still intact.</para>
 /// <para><b>Runs.</b> Each run gets a fresh folder under <c>runs\</c> holding the script as
 /// <c>main-&lt;run id&gt;.py</c> (<see cref="ScriptName"/>)
 /// (UTF-8 without a byte-order mark, line ends <c>\n</c>: the text <see cref="Pep723"/> read, so
 /// uv sees the same block) and serving as TEMP; it is deleted afterwards, and leftovers of an
-/// earlier app are deleted when the runtime starts. The time cap is wall-clock time from the
-/// start of uv, so the first run of a new package set spends some of it installing; host calls
-/// (and any approval they wait for) count too.</para>
+/// earlier app are deleted when the runtime starts. The time cap (<see cref="RunTimeCap"/>) is
+/// wall-clock time from the start of uv minus the time the host's calls spent waiting for the
+/// user's approval (<see cref="IScriptHost.ApprovalWait"/>, counted from the start of this run),
+/// so installing a new package set and the host's database, API and workspace calls count; the
+/// run ends anyway after the cap plus <see cref="RunTimeCap.CeilingMargin"/> of wall-clock
+/// time.</para>
 /// <para><b>Packages installed.</b> uv makes each run's environment afresh and prints
 /// "Installed N packages" even when it only links cached packages, so that line says nothing
 /// about downloads. The result's flag compares uv's unpacked-package cache before and after the
@@ -60,6 +71,13 @@ internal sealed partial class PythonRuntime : IPythonRuntime, IDisposable
         ["python", "install", "--no-config", "--no-bin", "--no-registry", PythonPins.PythonVersion];
 
     public static readonly IReadOnlyList<string> CacheCleanArguments = ["cache", "clean", "--no-config"];
+
+    /// <summary>uv's arguments for removing an older managed CPython after an update.</summary>
+    public static IReadOnlyList<string> UninstallArguments(string version) => ["python", "uninstall", "--no-config", version];
+
+    /// <summary>What an agent hears while the installed uv or CPython is older than the pins.</summary>
+    public const string UpdateNeededMessage =
+        "This version of local-mcp needs an update of its Python runtime (uv and CPython), which is not installed yet. The user can install it in the app (Scripts page, Python section).";
 
     /// <summary>Processes a run may have at once (uv, its launcher, Python, helpers).</summary>
     public const uint RunProcessLimit = 32;
@@ -107,7 +125,8 @@ internal sealed partial class PythonRuntime : IPythonRuntime, IDisposable
         Folders = PythonFolders.For(paths);
 
         DeleteLeftoverRuns();
-        (_state, _pythonVersion) = Detect() is { } version ? (PythonRuntimeState.Ready, version) : (PythonRuntimeState.NotInstalled, PythonPins.PythonVersion);
+        TryDeleteDirectory(Folders.UvStaging);
+        (_state, _pythonVersion, _problem) = Assess(PythonInstallation.Read(Folders));
         _settings.Changed += OnSettingsChanged;
     }
 
@@ -142,13 +161,14 @@ internal sealed partial class PythonRuntime : IPythonRuntime, IDisposable
         await _maintenanceGate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            if (Detect() is { } version && File.Exists(Folders.UvExe))
+            var installed = PythonInstallation.Read(Folders);
+            if (installed.IsCurrent)
             {
-                SetState(PythonRuntimeState.Ready, null, version);
+                SetState(PythonRuntimeState.Ready, null, PythonPins.PythonVersion);
                 return;
             }
 
-            await InstallCoreAsync(cancellationToken).ConfigureAwait(false);
+            await InstallCoreAsync(installed, cancellationToken).ConfigureAwait(false);
         }
         finally
         {
@@ -168,7 +188,12 @@ internal sealed partial class PythonRuntime : IPythonRuntime, IDisposable
                 try
                 {
                     DeleteDirectory(Folders.Uv);
+                    DeleteDirectory(Folders.UvStaging);
                     DeleteDirectory(Folders.CPython);
+                    if (File.Exists(Folders.InstallRecord))
+                    {
+                        File.Delete(Folders.InstallRecord);
+                    }
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
                 {
@@ -177,7 +202,7 @@ internal sealed partial class PythonRuntime : IPythonRuntime, IDisposable
                     throw error;
                 }
 
-                await InstallCoreAsync(cancellationToken).ConfigureAwait(false);
+                await InstallCoreAsync(PythonInstallation.Read(Folders), cancellationToken).ConfigureAwait(false);
             }
             finally
             {
@@ -200,7 +225,7 @@ internal sealed partial class PythonRuntime : IPythonRuntime, IDisposable
             {
                 if (File.Exists(Folders.UvExe))
                 {
-                    var outcome = await RunMaintenanceAsync(CacheCleanArguments, allowPythonDownloads: false, cancellationToken).ConfigureAwait(false);
+                    var outcome = await RunMaintenanceAsync(Folders.UvExe, CacheCleanArguments, allowPythonDownloads: false, cancellationToken).ConfigureAwait(false);
                     if (outcome.ExitCode != 0 || outcome.TimedOut || outcome.MemoryLimitHit)
                     {
                         LogUvFailed("cache clean", outcome.ExitCode, outcome.ConsoleEnd);
@@ -254,6 +279,8 @@ internal sealed partial class PythonRuntime : IPythonRuntime, IDisposable
                 break;
             case PythonRuntimeState.Installing:
                 throw new LocalMcpException(ErrorCode.Usage, "Python is being installed in local-mcp. Try again when the app shows it ready.");
+            case PythonRuntimeState.UpdateNeeded:
+                throw new LocalMcpException(ErrorCode.Usage, UpdateNeededMessage);
             default:
                 throw new LocalMcpException(ErrorCode.Usage, "Python is not installed in local-mcp. The user can install it in the app (Scripts page, Python section).");
         }
@@ -266,6 +293,10 @@ internal sealed partial class PythonRuntime : IPythonRuntime, IDisposable
         var source = Pep723.NormalizeSource(request.Source);
         Inspect(source);
         var timeout = request.Timeout < settings.Timeout ? request.Timeout : settings.Timeout;
+
+        // The host may serve a whole session: only this run's waits count.
+        var waitedBefore = host.ApprovalWait;
+        var timeCap = RunTimeCap.WithoutApprovalWaits(timeout, () => host.ApprovalWait - waitedBefore);
         var limits = ScriptLimits.Default;
 
         CancellationToken stopped;
@@ -304,7 +335,7 @@ internal sealed partial class PythonRuntime : IPythonRuntime, IDisposable
                     PythonEnvironment.Build(Folders, runFolder, _proxy(), allowPythonDownloads: false, bridge),
                     (ulong)settings.MemoryLimitBytes,
                     RunProcessLimit,
-                    timeout,
+                    timeCap,
                     limits.MaxConsoleBytes);
                 outcome = await _runner.RunAsync(spec, linked.Token).ConfigureAwait(false);
                 output = outcome.ExitCode == 0 && !outcome.TimedOut && !outcome.MemoryLimitHit ? bridge.Output : null;
@@ -365,12 +396,9 @@ internal sealed partial class PythonRuntime : IPythonRuntime, IDisposable
                 outcome);
         }
 
-        if (outcome.TimedOut)
+        if (outcome.TimeCheck is { } check)
         {
-            throw Failure(
-                ErrorCode.Timeout,
-                string.Create(CultureInfo.InvariantCulture, $"The script ran longer than its timeout of {timeout.TotalSeconds:0.###} s and was stopped."),
-                outcome);
+            throw Failure(ErrorCode.Timeout, TimeoutMessage(timeout, check), outcome);
         }
 
         if (outcome.ExitCode != 0)
@@ -392,96 +420,215 @@ internal sealed partial class PythonRuntime : IPythonRuntime, IDisposable
         return new PythonRunResult(output, outcome.Console, outcome.ConsoleTruncated, outcome.ExitCode, _pythonVersion, packagesInstalled, (long)outcome.Elapsed.TotalMilliseconds);
     }
 
+    /// <summary>The TIMEOUT message: which limit ended the run, and how much was script time and how much approval waiting.</summary>
+    internal static string TimeoutMessage(TimeSpan timeout, RunTimeCheck check)
+    {
+        var split = string.Create(
+            CultureInfo.InvariantCulture,
+            $"{Seconds(check.Counted)} s of script time and {Seconds(check.Uncounted)} s waiting for the user's approval, which does not count");
+        return check.CeilingReached
+            ? string.Create(
+                CultureInfo.InvariantCulture,
+                $"The script was stopped after {Seconds(check.Elapsed)} s in all: a run may take at most its timeout of {Seconds(timeout)} s plus {RunTimeCap.CeilingMargin.TotalMinutes:0} minutes, however long it waits for approvals ({split}).")
+            : string.Create(
+                CultureInfo.InvariantCulture,
+                $"The script ran longer than its timeout of {Seconds(timeout)} s and was stopped ({split}).");
+    }
+
+    private static string Seconds(TimeSpan time) => time.TotalSeconds.ToString("0.###", CultureInfo.InvariantCulture);
+
     private static LocalMcpException Failure(ErrorCode code, string message, JobProcessOutcome outcome)
     {
         var error = new LocalMcpException(code, message) { Details = new JsonObject { ["exit_code"] = outcome.ExitCode } };
         return ScriptFailure.WithConsole(error, outcome.Console, outcome.ConsoleTruncated);
     }
 
-    /// <summary>Downloads uv when missing and installs CPython; the maintenance gate is held.</summary>
-    private async Task InstallCoreAsync(CancellationToken cancellationToken)
+    /// <summary>
+    /// Installs what <paramref name="installed"/> lacks of the pins; the maintenance gate is held.
+    /// A missing uv is downloaded into place. An older uv is replaced only after the new one
+    /// (downloaded into <see cref="PythonFolders.UvStaging"/>) has installed the new CPython next
+    /// to the old one, so a failure before that leaves the old install as it was. Older CPython
+    /// versions are removed at the end.
+    /// </summary>
+    private async Task InstallCoreAsync(PythonInstallation installed, CancellationToken cancellationToken)
     {
         SetState(PythonRuntimeState.Installing, null);
+        var previous = installed.IsInstalled ? installed : null;
+        var replaceUv = installed.HasUv && !string.Equals(installed.UvVersion, PythonPins.UvVersion, StringComparison.Ordinal);
+        var uv = replaceUv ? Folders.StagedUvExe : Folders.UvExe;
+        var uvReplaced = false;
         try
         {
             Directory.CreateDirectory(Folders.Root);
-            if (!File.Exists(Folders.UvExe))
+            if (replaceUv || !installed.HasUv)
             {
-                await _downloader.DownloadAsync(Folders.UvExe, cancellationToken).ConfigureAwait(false);
+                DeleteDirectory(Folders.UvStaging);
+                await _downloader.DownloadAsync(uv, cancellationToken).ConfigureAwait(false);
+                if (!replaceUv)
+                {
+                    // The record always names the uv that is in place.
+                    PythonInstallation.Write(Folders, PythonPins.UvVersion, installed.RecordedPython);
+                }
             }
 
-            var outcome = await RunMaintenanceAsync(InstallArguments, allowPythonDownloads: true, cancellationToken).ConfigureAwait(false);
+            var outcome = await RunMaintenanceAsync(uv, InstallArguments, allowPythonDownloads: true, cancellationToken).ConfigureAwait(false);
             if (outcome.ExitCode != 0 || outcome.TimedOut || outcome.MemoryLimitHit)
             {
                 LogUvFailed("python install", outcome.ExitCode, outcome.ConsoleEnd);
                 throw CoreText.Error(ErrorCode.ConnectionFailed, "Python.Install.PythonFailed", PythonPins.PythonVersion, LastLine(outcome.ConsoleEnd));
             }
 
-            var version = Detect() ?? throw CoreText.Error(ErrorCode.Internal, "Python.Install.PythonMissing", PythonPins.PythonVersion, Folders.CPython);
-            SetState(PythonRuntimeState.Ready, null, version);
+            if (!PythonInstallation.Read(Folders).PythonVersions.Contains(PythonPins.PythonVersion, StringComparer.Ordinal))
+            {
+                throw CoreText.Error(ErrorCode.Internal, "Python.Install.PythonMissing", PythonPins.PythonVersion, Folders.CPython);
+            }
+
+            if (replaceUv)
+            {
+                Directory.CreateDirectory(Folders.Uv);
+                File.Move(uv, Folders.UvExe, overwrite: true);
+                uvReplaced = true;
+                TryDeleteDirectory(Folders.UvStaging);
+            }
+
+            PythonInstallation.Write(Folders, PythonPins.UvVersion, PythonPins.PythonVersion);
+            await RemoveOlderPythonsAsync().ConfigureAwait(false);
+            SetState(PythonRuntimeState.Ready, null, PythonPins.PythonVersion);
             InvalidateCacheSize();
         }
         catch (OperationCanceledException)
         {
-            SetState(Detect() is { } version && File.Exists(Folders.UvExe) ? PythonRuntimeState.Ready : PythonRuntimeState.NotInstalled, null);
+            TryDeleteDirectory(Folders.UvStaging);
+            var (state, version, problem) = Assess(PythonInstallation.Read(Folders));
+            SetState(state, problem, version);
             throw;
         }
         catch (LocalMcpException ex)
         {
-            SetState(PythonRuntimeState.Failed, ex.Message);
-            throw;
+            TryDeleteDirectory(Folders.UvStaging);
+            throw Fail(ex, previous, uvReplaced);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or Win32Exception)
         {
             LogInstallFailed(ex);
-            var error = CoreText.Error(ErrorCode.Internal, ex, "Python.Install.Failed", ex.Message);
-            SetState(PythonRuntimeState.Failed, error.Message);
-            throw error;
+            TryDeleteDirectory(Folders.UvStaging);
+            throw Fail(CoreText.Error(ErrorCode.Internal, ex, "Python.Install.Failed", ex.Message), previous, uvReplaced);
         }
     }
 
-    private Task<JobProcessOutcome> RunMaintenanceAsync(IReadOnlyList<string> arguments, bool allowPythonDownloads, CancellationToken cancellationToken)
+    /// <summary>
+    /// Sets Failed with <paramref name="error"/>. After a failed update the problem also says
+    /// whether the previous install is still intact (its uv untouched and its CPython there).
+    /// </summary>
+    private LocalMcpException Fail(LocalMcpException error, PythonInstallation? previous, bool uvReplaced)
+    {
+        if (previous is not null)
+        {
+            var now = PythonInstallation.Read(Folders);
+            var intact = !uvReplaced && now.HasUv && previous.CurrentPython is { } old && now.PythonVersions.Contains(old, StringComparer.Ordinal);
+            error = intact
+                ? CoreText.Error(error.Code, error, "Python.Update.FailedOldIntact", PythonPins.UvVersion, PythonPins.PythonVersion, error.Message, previous.UvVersion ?? "?", previous.CurrentPython)
+                : CoreText.Error(error.Code, error, "Python.Update.FailedOldBroken", PythonPins.UvVersion, PythonPins.PythonVersion, error.Message);
+        }
+
+        SetState(PythonRuntimeState.Failed, error.Message);
+        return error;
+    }
+
+    /// <summary>
+    /// Removes every managed CPython but the pinned one, after an install: with
+    /// <c>uv python uninstall</c>, and by deleting its folder when uv left it. Best effort, and
+    /// not cancelled: the install is already complete.
+    /// </summary>
+    private async Task RemoveOlderPythonsAsync()
+    {
+        foreach (var version in PythonInstallation.Read(Folders).PythonVersions)
+        {
+            if (string.Equals(version, PythonPins.PythonVersion, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            try
+            {
+                var outcome = await RunMaintenanceAsync(Folders.UvExe, UninstallArguments(version), allowPythonDownloads: false, CancellationToken.None).ConfigureAwait(false);
+                if (outcome.ExitCode != 0 || outcome.TimedOut || outcome.MemoryLimitHit)
+                {
+                    LogUvFailed("python uninstall", outcome.ExitCode, outcome.ConsoleEnd);
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or Win32Exception)
+            {
+                LogUninstallFailed(ex, version);
+            }
+
+            foreach (var folder in PythonInstallation.FoldersOf(Folders.CPython, version))
+            {
+                TryDeleteDirectory(folder);
+            }
+        }
+
+        RemoveDanglingLinks();
+    }
+
+    /// <summary>Links in the CPython folder whose target is gone (uv's minor-version link to a removed install).</summary>
+    private void RemoveDanglingLinks()
+    {
+        try
+        {
+            if (!Directory.Exists(Folders.CPython))
+            {
+                return;
+            }
+
+            foreach (var path in Directory.EnumerateDirectories(Folders.CPython, "cpython-*"))
+            {
+                var link = new DirectoryInfo(path);
+                if (link.LinkTarget is not null && link.ResolveLinkTarget(returnFinalTarget: true) is { Exists: false })
+                {
+                    // Not recursive: removes the link itself, never what it pointed to.
+                    link.Delete();
+                }
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            LogNotDeleted(ex, Folders.CPython);
+        }
+    }
+
+    private Task<JobProcessOutcome> RunMaintenanceAsync(string uv, IReadOnlyList<string> arguments, bool allowPythonDownloads, CancellationToken cancellationToken)
     {
         Directory.CreateDirectory(Folders.Temp);
         var spec = new JobProcessSpec(
-            Folders.UvExe,
+            uv,
             arguments,
             Folders.Root,
             PythonEnvironment.Build(Folders, Folders.Temp, _proxy(), allowPythonDownloads),
             MaintenanceMemoryBytes,
             RunProcessLimit,
-            MaintenanceTimeout,
+            RunTimeCap.Fixed(MaintenanceTimeout),
             16 * 1024);
         return _runner.RunAsync(spec, cancellationToken);
     }
 
-    /// <summary>The installed CPython of the pinned version (e.g. "3.14.10"), or null.</summary>
-    private string? Detect()
+    /// <summary>The state, the CPython version to show and the problem for what is installed.</summary>
+    private static (PythonRuntimeState State, string PythonVersion, string? Problem) Assess(PythonInstallation installed)
     {
-        if (!File.Exists(Folders.UvExe) || !Directory.Exists(Folders.CPython))
+        if (installed.IsCurrent)
         {
-            return null;
+            return (PythonRuntimeState.Ready, PythonPins.PythonVersion, null);
         }
 
-        var prefix = $"cpython-{PythonPins.PythonVersion}.";
-        Version? best = null;
-        string? bestText = null;
-        foreach (var directory in Directory.EnumerateDirectories(Folders.CPython))
+        if (!installed.IsInstalled || installed.CurrentPython is not { } python)
         {
-            var name = Path.GetFileName(directory);
-            if (!name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) || !File.Exists(Path.Combine(directory, "python.exe")))
-            {
-                continue;
-            }
-
-            var text = name.Split('-')[1];
-            if (Version.TryParse(text, out var version) && (best is null || version > best))
-            {
-                (best, bestText) = (version, text);
-            }
+            return (PythonRuntimeState.NotInstalled, PythonPins.PythonVersion, null);
         }
 
-        return bestText;
+        return (
+            PythonRuntimeState.UpdateNeeded,
+            python,
+            CoreText.Message("Python.Update.Needed", installed.UvVersion ?? "?", python, PythonPins.UvVersion, PythonPins.PythonVersion));
     }
 
     private void SetState(PythonRuntimeState state, string? problem, string? version = null)
@@ -691,6 +838,9 @@ internal sealed partial class PythonRuntime : IPythonRuntime, IDisposable
 
     [LoggerMessage(Level = LogLevel.Error, Message = "uv {Command} failed with exit code {ExitCode}: {Output}")]
     private partial void LogUvFailed(string command, int exitCode, string output);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Removing the older Python {Version} failed.")]
+    private partial void LogUninstallFailed(Exception exception, string version);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Installing Python failed.")]
     private partial void LogInstallFailed(Exception exception);
