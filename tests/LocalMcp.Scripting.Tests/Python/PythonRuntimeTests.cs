@@ -9,13 +9,14 @@ using LocalMcp.Scripting.Python;
 using LocalMcp.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Time.Testing;
 
 namespace LocalMcp.Scripting.Tests.Python;
 
 /// <summary>The runtime's own logic, with uv's download and processes replaced by fakes.</summary>
 public sealed class PythonRuntimeTests : IDisposable
 {
-    private const string Version = "3.14.10";
+    private const string Version = PythonPins.PythonVersion;
 
     private readonly AppPaths _paths = AppPaths.ForTemp();
     private readonly InMemoryPythonSettings _settings = new(new PythonSettings { Enabled = true });
@@ -108,11 +109,13 @@ public sealed class PythonRuntimeTests : IDisposable
         Assert.Equal([Folders.UvExe], _downloader.Targets);
         var spec = Assert.Single(_runner.Specs);
         Assert.Equal(Folders.UvExe, spec.Executable);
-        Assert.Equal(["python", "install", "--no-config", "--no-bin", "--no-registry", "3.14"], spec.Arguments);
+        Assert.Equal(["python", "install", "--no-config", "--no-bin", "--no-registry", PythonPins.PythonVersion], spec.Arguments);
         Assert.Equal("manual", spec.Environment["UV_PYTHON_DOWNLOADS"]);
         Assert.Equal(Folders.Temp, spec.Environment["TEMP"]);
         Assert.Equal(PythonRuntimeState.Installing, states.First());
         Assert.Contains(PythonRuntimeState.Ready, states);
+        var installed = PythonInstallation.Read(Folders);
+        Assert.Equal((PythonPins.UvVersion, Version), (installed.UvVersion, installed.RecordedPython));
 
         // Installing again is a no-op.
         await runtime.InstallAsync(TestContext.Current.CancellationToken);
@@ -183,10 +186,13 @@ public sealed class PythonRuntimeTests : IDisposable
             return Outcome(0, string.Empty);
         };
 
+        PythonInstallation.Write(Folders, "0.0.1", Version);
+
         await runtime.RepairAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal([Folders.UvExe], _downloader.Targets);
         Assert.Equal(PythonRuntimeState.Ready, runtime.Status.State);
+        Assert.Equal(PythonPins.UvVersion, PythonInstallation.Read(Folders).UvVersion);
     }
 
     [Fact]
@@ -286,7 +292,7 @@ public sealed class PythonRuntimeTests : IDisposable
         var bridge = Assert.Single(_bridges.Started);
         Assert.Equal(Folders.UvExe, spec.Executable);
         Assert.Matches("^main-[0-9a-f]{32}\\.py$", spec.Arguments[^1]);
-        Assert.Equal(["run", "--no-project", "--no-config", "--no-sources", "--managed-python", "--python", "3.14", "--script"], spec.Arguments.Take(8));
+        Assert.Equal(["run", "--no-project", "--no-config", "--no-sources", "--managed-python", "--python", PythonPins.PythonVersion, "--script"], spec.Arguments.Take(8));
         Assert.Equal(bridge.RunFolder, spec.WorkingDirectory);
         Assert.StartsWith(Folders.Runs, spec.WorkingDirectory, StringComparison.Ordinal);
         Assert.Equal(spec.WorkingDirectory, spec.Environment["TEMP"]);
@@ -296,7 +302,8 @@ public sealed class PythonRuntimeTests : IDisposable
         Assert.Equal("never", spec.Environment["UV_PYTHON_DOWNLOADS"]);
         Assert.Equal((ulong)PythonSettings.DefaultMemoryLimitBytes, spec.MemoryLimitBytes);
         Assert.Equal(PythonRuntime.RunProcessLimit, spec.ActiveProcessLimit);
-        Assert.Equal(TimeSpan.FromSeconds(30), spec.Timeout);
+        Assert.Equal(TimeSpan.FromSeconds(30), spec.TimeCap.Cap);
+        Assert.Equal(TimeSpan.FromSeconds(30) + RunTimeCap.CeilingMargin, spec.TimeCap.Ceiling);
         Assert.Equal(ScriptLimits.Default.MaxConsoleBytes, spec.MaxConsoleBytes);
         Assert.Equal("[\"a\"]", new JsonArray([.. bridge.Args.Select(a => a?.DeepClone())]).ToJsonString());
 
@@ -312,7 +319,7 @@ public sealed class PythonRuntimeTests : IDisposable
 
         await runtime.RunAsync(Request(seconds: 600), new FakeScriptHost(), TestContext.Current.CancellationToken);
 
-        Assert.Equal(TimeSpan.FromSeconds(10), Assert.Single(_runner.Specs).Timeout);
+        Assert.Equal(TimeSpan.FromSeconds(10), Assert.Single(_runner.Specs).TimeCap.Cap);
     }
 
     [Fact]
@@ -392,7 +399,7 @@ public sealed class PythonRuntimeTests : IDisposable
         using var runtime = Ready();
         var ct = TestContext.Current.CancellationToken;
 
-        _runner.OnRun = _ => Outcome(unchecked((int)0xC0DE0001), "working\n") with { TimedOut = true };
+        _runner.OnRun = _ => Outcome(unchecked((int)0xC0DE0001), "working\n") with { TimeCheck = new RunTimeCheck(TimeSpan.Zero, TimeSpan.FromSeconds(2.5), TimeSpan.Zero, TimeSpan.FromSeconds(2.5), false) };
         var timeout = await Assert.ThrowsAsync<LocalMcpException>(() => runtime.RunAsync(Request(seconds: 2.5), new FakeScriptHost(), ct));
         _runner.OnRun = _ => Outcome(1, "MemoryError\n") with { MemoryLimitHit = true };
         var memory = await Assert.ThrowsAsync<LocalMcpException>(() => runtime.RunAsync(Request(), new FakeScriptHost(), ct));
@@ -521,8 +528,372 @@ public sealed class PythonRuntimeTests : IDisposable
         Assert.Equal(PythonRuntimeState.NotInstalled, provider.GetRequiredService<IPythonRuntime>().Status.State);
     }
 
+    // ---- pins and updates ----
+
+    [Fact]
+    public async Task Another_uv_than_the_pin_is_UpdateNeeded_and_runs_are_refused()
+    {
+        InstallOld("0.0.1", Version);
+        using var runtime = Create();
+
+        var status = runtime.Status;
+        var ex = await Assert.ThrowsAsync<LocalMcpException>(() => runtime.RunAsync(Request(), new FakeScriptHost(), TestContext.Current.CancellationToken));
+
+        Assert.Equal(PythonRuntimeState.UpdateNeeded, status.State);
+        Assert.Equal(Version, status.PythonVersion);
+        Assert.Contains("uv 0.0.1", status.Problem, StringComparison.Ordinal);
+        Assert.Contains($"uv {PythonPins.UvVersion}", status.Problem, StringComparison.Ordinal);
+        Assert.Equal(ErrorCode.Usage, ex.Code);
+        Assert.Equal(PythonRuntime.UpdateNeededMessage, ex.Message);
+        Assert.Contains("install it in the app", ex.Message, StringComparison.Ordinal);
+        Assert.Empty(_runner.Specs);
+        Assert.Empty(_bridges.Started);
+    }
+
+    [Fact]
+    public void Another_Python_than_the_pin_is_UpdateNeeded()
+    {
+        InstallOld(PythonPins.UvVersion, "3.14.2");
+        using var runtime = Create();
+
+        Assert.Equal(PythonRuntimeState.UpdateNeeded, runtime.Status.State);
+        Assert.Equal("3.14.2", runtime.Status.PythonVersion);
+        Assert.Contains("Python 3.14.2", runtime.Status.Problem, StringComparison.Ordinal);
+        Assert.Contains($"Python {PythonPins.PythonVersion}", runtime.Status.Problem, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void An_install_without_a_record_was_made_with_the_first_uv_pin()
+    {
+        InstallOld(null, Version);
+        using var runtime = Create();
+
+        var expected = PythonInstallation.UnrecordedUvVersion == PythonPins.UvVersion ? PythonRuntimeState.Ready : PythonRuntimeState.UpdateNeeded;
+        Assert.Equal(expected, runtime.Status.State);
+    }
+
+    [Fact]
+    public void A_damaged_record_is_UpdateNeeded()
+    {
+        InstallOld(PythonPins.UvVersion, Version);
+        File.WriteAllText(Folders.InstallRecord, "{ not json");
+        using var runtime = Create();
+
+        Assert.Equal(PythonRuntimeState.UpdateNeeded, runtime.Status.State);
+    }
+
+    [Fact]
+    public void Uvs_minor_version_link_and_unfinished_folders_are_not_installs()
+    {
+        InstallOld(PythonPins.UvVersion, "3.14.2");
+        Directory.CreateDirectory(Path.Combine(Folders.CPython, "cpython-3.14-windows-x86_64-none"));
+        File.WriteAllText(Path.Combine(Folders.CPython, "cpython-3.14-windows-x86_64-none", "python.exe"), "x");
+        Directory.CreateDirectory(PythonFolder(Version)); // no python.exe
+
+        var installed = PythonInstallation.Read(Folders);
+
+        Assert.Equal(["3.14.2"], installed.PythonVersions);
+    }
+
+    [Fact]
+    public async Task Installing_an_update_replaces_uv_installs_the_new_Python_and_removes_the_old_one()
+    {
+        InstallOld("0.0.1", "3.14.2");
+        var cached = Path.Combine(Folders.Cache, "archive-v0", "abc", "six.py");
+        Directory.CreateDirectory(Path.GetDirectoryName(cached)!);
+        File.WriteAllText(cached, "cached");
+        using var runtime = Create();
+        _runner.OnRun = spec =>
+        {
+            if (spec.Arguments[1] == "install")
+            {
+                Assert.Equal(PythonRuntimeState.Installing, runtime.Status.State);
+                Assert.Equal(Folders.StagedUvExe, spec.Executable);
+                Assert.True(File.Exists(Folders.StagedUvExe));
+                Assert.Equal("old-uv", File.ReadAllText(Folders.UvExe));
+            }
+
+            return FakeUv(spec);
+        };
+
+        await runtime.InstallAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(PythonRuntimeState.Ready, runtime.Status.State);
+        Assert.Equal(Version, runtime.Status.PythonVersion);
+        Assert.Null(runtime.Status.Problem);
+        Assert.Equal([Folders.StagedUvExe], _downloader.Targets);
+        Assert.Equal("uv", File.ReadAllText(Folders.UvExe));
+        Assert.False(Directory.Exists(Folders.UvStaging));
+        Assert.True(File.Exists(Path.Combine(PythonFolder(Version), "python.exe")));
+        Assert.False(Directory.Exists(PythonFolder("3.14.2")));
+        Assert.True(File.Exists(cached));
+
+        var specs = _runner.Specs;
+        Assert.Equal(2, specs.Length);
+        Assert.Equal(PythonRuntime.InstallArguments, specs[0].Arguments);
+        Assert.Equal(Folders.UvExe, specs[1].Executable);
+        Assert.Equal(["python", "uninstall", "--no-config", "3.14.2"], specs[1].Arguments);
+        Assert.Equal(Folders.CPython, specs[1].Environment["UV_PYTHON_INSTALL_DIR"]);
+        Assert.Equal("never", specs[1].Environment["UV_PYTHON_DOWNLOADS"]);
+
+        var installed = PythonInstallation.Read(Folders);
+        Assert.Equal((PythonPins.UvVersion, Version), (installed.UvVersion, installed.RecordedPython));
+        using var restarted = Create();
+        Assert.Equal(PythonRuntimeState.Ready, restarted.Status.State);
+    }
+
+    [Fact]
+    public async Task A_new_Python_with_the_same_uv_keeps_uv_and_deletes_an_old_Python_uv_did_not_remove()
+    {
+        InstallOld(PythonPins.UvVersion, "3.14.2");
+        using var runtime = Create();
+        _runner.OnRun = spec => spec.Arguments[1] == "uninstall" ? Outcome(2, "error: something went wrong\n") : FakeUv(spec);
+
+        await runtime.InstallAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(PythonRuntimeState.Ready, runtime.Status.State);
+        Assert.Empty(_downloader.Targets);
+        Assert.Equal(Folders.UvExe, _runner.Specs[0].Executable);
+        Assert.Equal("old-uv", File.ReadAllText(Folders.UvExe));
+        Assert.False(Directory.Exists(PythonFolder("3.14.2")));
+        Assert.True(Directory.Exists(PythonFolder(Version)));
+    }
+
+    [Fact]
+    public async Task A_failed_download_of_the_update_keeps_the_old_install_and_says_so()
+    {
+        InstallOld("0.0.1", "3.14.2");
+        using var runtime = Create();
+        _downloader.Failure = new LocalMcpException(ErrorCode.ConnectionFailed, "uv could not be downloaded from GitHub: offline");
+
+        var ex = await Assert.ThrowsAsync<LocalMcpException>(() => runtime.InstallAsync(TestContext.Current.CancellationToken));
+
+        Assert.Equal(ErrorCode.ConnectionFailed, ex.Code);
+        Assert.Contains("offline", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("uv 0.0.1 and Python 3.14.2 are still installed and intact", ex.Message, StringComparison.Ordinal);
+        Assert.Equal(PythonRuntimeState.Failed, runtime.Status.State);
+        Assert.Equal(ex.Message, runtime.Status.Problem);
+        Assert.Empty(_runner.Specs);
+        AssertOldInstallIntact();
+
+        using var restarted = Create();
+        Assert.Equal(PythonRuntimeState.UpdateNeeded, restarted.Status.State);
+    }
+
+    [Fact]
+    public async Task A_failed_Python_install_during_an_update_keeps_the_old_install()
+    {
+        InstallOld("0.0.1", "3.14.2");
+        using var runtime = Create();
+        _runner.OnRun = _ => Outcome(2, "Downloading cpython\nerror: connection reset\n");
+
+        var ex = await Assert.ThrowsAsync<LocalMcpException>(() => runtime.InstallAsync(TestContext.Current.CancellationToken));
+
+        Assert.Equal(ErrorCode.ConnectionFailed, ex.Code);
+        Assert.Contains("connection reset", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("still installed and intact", ex.Message, StringComparison.Ordinal);
+        Assert.Equal(PythonRuntimeState.Failed, runtime.Status.State);
+        AssertOldInstallIntact();
+        Assert.Equal("0.0.1", PythonInstallation.Read(Folders).UvVersion);
+    }
+
+    [Fact]
+    public async Task A_failed_update_that_left_the_old_install_incomplete_says_Repair()
+    {
+        InstallOld("0.0.1", "3.14.2");
+        using var runtime = Create();
+        _runner.OnRun = _ =>
+        {
+            Directory.Delete(PythonFolder("3.14.2"), recursive: true);
+            return Outcome(2, "error: disk full\n");
+        };
+
+        var ex = await Assert.ThrowsAsync<LocalMcpException>(() => runtime.InstallAsync(TestContext.Current.CancellationToken));
+
+        Assert.Contains("disk full", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("no longer complete", ex.Message, StringComparison.Ordinal);
+        Assert.Equal(PythonRuntimeState.Failed, runtime.Status.State);
+    }
+
+    [Fact]
+    public async Task A_cancelled_update_goes_back_to_UpdateNeeded()
+    {
+        InstallOld("0.0.1", "3.14.2");
+        using var runtime = Create();
+        using var cts = new CancellationTokenSource();
+        _downloader.OnDownload = () => cts.Cancel();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => runtime.InstallAsync(cts.Token));
+
+        Assert.Equal(PythonRuntimeState.UpdateNeeded, runtime.Status.State);
+        AssertOldInstallIntact();
+    }
+
+    // ---- the time cap and approval waits (fake time) ----
+
+    [Fact]
+    public async Task A_run_that_waits_for_approval_longer_than_its_cap_finishes()
+    {
+        var time = new FakeTimeProvider();
+        var host = new ApprovalHost(time) { During = Window(3, 93) };
+        using var runtime = Ready();
+
+        var run = await StartTimed(runtime, time, host, runsFor: TimeSpan.FromSeconds(98), capSeconds: 10);
+        await RunTimeCapTests.Drive(time, run, TimeSpan.FromSeconds(1));
+
+        var result = await run;
+        Assert.Equal(0, result.ExitCode);
+        Assert.True(result.ElapsedMs >= 98_000, result.ElapsedMs.ToString(System.Globalization.CultureInfo.InvariantCulture));
+    }
+
+    [Fact]
+    public async Task A_run_whose_own_work_exceeds_the_cap_times_out_with_the_split()
+    {
+        var time = new FakeTimeProvider();
+        var host = new ApprovalHost(time) { During = Window(2, 22) };
+        using var runtime = Ready();
+
+        var run = await StartTimed(runtime, time, host, runsFor: TimeSpan.FromHours(1), capSeconds: 10);
+        await RunTimeCapTests.Drive(time, run, TimeSpan.FromSeconds(1));
+
+        var ex = await Assert.ThrowsAsync<LocalMcpException>(() => run);
+        Assert.Equal(ErrorCode.Timeout, ex.Code);
+        Assert.Equal(
+            "The script ran longer than its timeout of 10 s and was stopped (10 s of script time and 20 s waiting for the user's approval, which does not count).",
+            ex.Message);
+        Assert.Equal("console\n", ScriptFailure.ReadConsole(ex)!.Value.Console);
+    }
+
+    [Fact]
+    public async Task The_ceiling_ends_a_run_that_keeps_waiting_for_approval()
+    {
+        var time = new FakeTimeProvider();
+        var host = new ApprovalHost(time) { During = Window(1, double.PositiveInfinity) };
+        using var runtime = Ready();
+
+        var run = await StartTimed(runtime, time, host, runsFor: TimeSpan.FromHours(2), capSeconds: 10);
+        await RunTimeCapTests.Drive(time, run, TimeSpan.FromSeconds(5));
+
+        var ex = await Assert.ThrowsAsync<LocalMcpException>(() => run);
+        Assert.Equal(ErrorCode.Timeout, ex.Code);
+        Assert.Equal(
+            "The script was stopped after 610 s in all: a run may take at most its timeout of 10 s plus 10 minutes, however long it waits for approvals (1 s of script time and 609 s waiting for the user's approval, which does not count).",
+            ex.Message);
+    }
+
+    [Fact]
+    public async Task Waits_before_the_run_do_not_count_for_it()
+    {
+        var time = new FakeTimeProvider();
+        var host = new ApprovalHost(time) { Before = TimeSpan.FromSeconds(50) };
+        using var runtime = Ready();
+
+        var run = await StartTimed(runtime, time, host, runsFor: TimeSpan.FromHours(1), capSeconds: 10);
+        await RunTimeCapTests.Drive(time, run, TimeSpan.FromSeconds(1));
+
+        var ex = await Assert.ThrowsAsync<LocalMcpException>(() => run);
+        Assert.Contains("(10 s of script time and 0 s waiting", ex.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Starts a run whose "process" ends after <paramref name="runsFor"/> of fake time, its time cap
+    /// checked as the real runner does; returns once the process has started.
+    /// </summary>
+    private async Task<Task<PythonRunResult>> StartTimed(PythonRuntime runtime, FakeTimeProvider time, ApprovalHost host, TimeSpan runsFor, double capSeconds)
+    {
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _runner.OnRunAsync = async (spec, ct) =>
+        {
+            var start = time.GetTimestamp();
+            host.Start = start;
+            var exited = Task.Delay(runsFor, time, ct);
+
+            // WaitAsync sets its first timer before it returns, so the test's first Advance cannot come before it.
+            var waiting = spec.TimeCap.WaitAsync(exited, time, start, ct);
+            started.SetResult();
+            var check = await waiting;
+            return new JobProcessOutcome(check is null ? 0 : 1, "console\n", false, "console\n", check, false, time.GetElapsedTime(start));
+        };
+
+        var run = runtime.RunAsync(Request(seconds: capSeconds), host, TestContext.Current.CancellationToken);
+        await started.Task.WaitAsync(TestContext.Current.CancellationToken);
+        return run;
+    }
+
+    /// <summary>An approval wait from <paramref name="from"/> to <paramref name="to"/> seconds into the run.</summary>
+    private static Func<TimeSpan, TimeSpan> Window(double from, double to) => elapsed =>
+    {
+        var start = TimeSpan.FromSeconds(from);
+        var end = double.IsPositiveInfinity(to) ? TimeSpan.MaxValue : TimeSpan.FromSeconds(to);
+        return elapsed <= start ? TimeSpan.Zero : (elapsed < end ? elapsed : end) - start;
+    };
+
+    private string PythonFolder(string version) => Path.Combine(Folders.CPython, $"cpython-{version}-windows-x86_64-none");
+
+    /// <summary>uv and CPython of other versions; <paramref name="uvVersion"/> null writes no record (an install from before Wave 11).</summary>
+    private void InstallOld(string? uvVersion, string pythonVersion)
+    {
+        Directory.CreateDirectory(Folders.Uv);
+        File.WriteAllText(Folders.UvExe, "old-uv");
+        Directory.CreateDirectory(PythonFolder(pythonVersion));
+        File.WriteAllText(Path.Combine(PythonFolder(pythonVersion), "python.exe"), "python");
+        if (uvVersion is not null)
+        {
+            PythonInstallation.Write(Folders, uvVersion, pythonVersion);
+        }
+    }
+
+    private void AssertOldInstallIntact()
+    {
+        Assert.Equal("old-uv", File.ReadAllText(Folders.UvExe));
+        Assert.True(File.Exists(Path.Combine(PythonFolder("3.14.2"), "python.exe")));
+        Assert.False(Directory.Exists(Folders.UvStaging));
+    }
+
+    /// <summary>What uv does for <c>python install</c> (the pinned version appears) and <c>python uninstall</c> (the version goes).</summary>
+    private JobProcessOutcome FakeUv(JobProcessSpec spec)
+    {
+        switch (spec.Arguments[1])
+        {
+            case "install":
+                Directory.CreateDirectory(PythonFolder(Version));
+                File.WriteAllText(Path.Combine(PythonFolder(Version), "python.exe"), "python");
+                break;
+            case "uninstall":
+                Directory.Delete(PythonFolder(spec.Arguments[^1]), recursive: true);
+                break;
+        }
+
+        return Outcome(0, string.Empty);
+    }
+
+    private sealed class ApprovalHost(FakeTimeProvider time) : IScriptHost
+    {
+        /// <summary>Waits of earlier calls in the session, before this run.</summary>
+        public TimeSpan Before { get; init; }
+
+        /// <summary>This run's waits so far, by the time since its start.</summary>
+        public Func<TimeSpan, TimeSpan> During { get; init; } = _ => TimeSpan.Zero;
+
+        public long? Start { get; set; }
+
+        public TimeSpan ApprovalWait => Before + (Start is { } start ? During(time.GetElapsedTime(start)) : TimeSpan.Zero);
+
+        public Task<string> OpenAsync(string profile, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<QueryResult> QueryAsync(string profile, string sql, IReadOnlyList<object?> parameters, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<ExecResult> ExecAsync(string profile, string sql, IReadOnlyList<object?> parameters, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<IReadOnlyList<TableInfo>> TablesAsync(string profile, string? schema, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<TableDescription> DescribeAsync(string profile, string table, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<QueryResult> WorkspaceQueryAsync(string sql, IReadOnlyList<object?> parameters, CancellationToken cancellationToken) => throw new NotSupportedException();
+    }
+
     private static JobProcessOutcome Outcome(int exitCode, string console) =>
-        new(exitCode, console, false, console, false, false, TimeSpan.FromMilliseconds(12));
+        new(exitCode, console, false, console, null, false, TimeSpan.FromMilliseconds(12));
 
     private static async Task Eventually(Func<bool> condition)
     {
@@ -564,7 +935,7 @@ public sealed class PythonRuntimeTests : IDisposable
     {
         private readonly ConcurrentQueue<JobProcessSpec> _specs = new();
 
-        public IReadOnlyList<JobProcessSpec> Specs => _specs.ToArray();
+        public JobProcessSpec[] Specs => _specs.ToArray();
 
         public Func<JobProcessSpec, JobProcessOutcome> OnRun { get; set; } = _ => Outcome(0, string.Empty);
 

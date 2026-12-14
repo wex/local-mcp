@@ -11,7 +11,7 @@ namespace LocalMcp.Scripting.Python;
 /// <param name="Environment">The process's whole environment.</param>
 /// <param name="MemoryLimitBytes">The job's cap on committed memory, all processes together.</param>
 /// <param name="ActiveProcessLimit">How many processes may run in the job at once.</param>
-/// <param name="Timeout">Wall-clock time before the job is killed.</param>
+/// <param name="TimeCap">When the job is killed for taking too long (<see cref="RunTimeCap"/>).</param>
 /// <param name="MaxConsoleBytes">Console kept (<see cref="ConsoleCapture"/>).</param>
 internal sealed record JobProcessSpec(
     string Executable,
@@ -20,17 +20,23 @@ internal sealed record JobProcessSpec(
     IReadOnlyDictionary<string, string> Environment,
     ulong MemoryLimitBytes,
     uint ActiveProcessLimit,
-    TimeSpan Timeout,
+    RunTimeCap TimeCap,
     int MaxConsoleBytes);
 
 /// <summary>How a <see cref="JobProcessSpec"/> ended. <see cref="ConsoleEnd"/> is the last part of the console, for messages.</summary>
-internal sealed record JobProcessOutcome(int ExitCode, string Console, bool ConsoleTruncated, string ConsoleEnd, bool TimedOut, bool MemoryLimitHit, TimeSpan Elapsed);
+/// <param name="TimeCheck">The check that found the time cap (or its ceiling) reached, or null when the job ended in time.</param>
+internal sealed record JobProcessOutcome(int ExitCode, string Console, bool ConsoleTruncated, string ConsoleEnd, RunTimeCheck? TimeCheck, bool MemoryLimitHit, TimeSpan Elapsed)
+{
+    /// <summary>The time cap killed the job.</summary>
+    public bool TimedOut => TimeCheck is not null;
+}
 
 /// <summary>Runs a process in a job object (the seam tests replace for the runtime's own logic).</summary>
 internal interface IJobProcessRunner
 {
     /// <summary>
-    /// Runs <paramref name="spec"/> to its end. The time cap and the memory cap kill every process
+    /// Runs <paramref name="spec"/> to its end. The time cap (checked again whenever it could have
+    /// been reached, see <see cref="RunTimeCap.WaitAsync"/>) and the memory cap kill every process
     /// in the job and are reported in the outcome; cancellation kills them all and throws
     /// <see cref="OperationCanceledException"/>. Failing to start throws
     /// <see cref="System.ComponentModel.Win32Exception"/> or <see cref="IOException"/>.
@@ -105,10 +111,10 @@ internal sealed class JobProcessRunner(TimeProvider time) : IJobProcessRunner
                 OnStarted?.Invoke(processId);
                 var capture = new ConsoleCapture(spec.MaxConsoleBytes);
                 var reading = ReadAsync(output, capture);
-                var timedOut = false;
+                RunTimeCheck? timedOut = null;
                 try
                 {
-                    timedOut = !await WaitForExitAsync(process, spec.Timeout, cancellationToken).ConfigureAwait(false);
+                    timedOut = await WaitForExitAsync(process, spec.TimeCap, started, cancellationToken).ConfigureAwait(false);
                 }
                 catch (OperationCanceledException)
                 {
@@ -149,20 +155,15 @@ internal sealed class JobProcessRunner(TimeProvider time) : IJobProcessRunner
         }
     }
 
-    /// <summary>Waits for <paramref name="process"/>; false when <paramref name="timeout"/> passed first.</summary>
-    private async Task<bool> WaitForExitAsync(SafeWaitHandle process, TimeSpan timeout, CancellationToken cancellationToken)
+    /// <summary>Waits for <paramref name="process"/>; null when it ended in time, else the check that found the cap reached.</summary>
+    private async Task<RunTimeCheck?> WaitForExitAsync(SafeWaitHandle process, RunTimeCap cap, long started, CancellationToken cancellationToken)
     {
         var exited = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         using var handle = new ManualResetEvent(false) { SafeWaitHandle = new SafeWaitHandle(process.DangerousGetHandle(), ownsHandle: false) };
         var registration = ThreadPool.RegisterWaitForSingleObject(handle, (_, _) => exited.TrySetResult(), null, Timeout.Infinite, executeOnlyOnce: true);
         try
         {
-            await exited.Task.WaitAsync(timeout, time, cancellationToken).ConfigureAwait(false);
-            return true;
-        }
-        catch (TimeoutException)
-        {
-            return false;
+            return await cap.WaitAsync(exited.Task, time, started, cancellationToken).ConfigureAwait(false);
         }
         finally
         {

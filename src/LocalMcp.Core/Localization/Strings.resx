@@ -484,4 +484,7 @@
   <data name="Python.Install.Failed" xml:space="preserve"><value>Python could not be installed: {0}</value></data>
   <data name="Python.Cache.NotCleared" xml:space="preserve"><value>The package cache could not be cleared: {0}</value></data>
   <data name="Python.Busy" xml:space="preserve"><value>A Python script is running. Try again when it has finished.</value></data>
+  <data name="Python.Update.Needed" xml:space="preserve"><value>An update is waiting: uv {0} and Python {1} are installed, and this version of local-mcp uses uv {2} and Python {3}. Install the update to run scripts again.</value></data>
+  <data name="Python.Update.FailedOldIntact" xml:space="preserve"><value>Updating to uv {0} and Python {1} failed: {2} The previous uv {3} and Python {4} are still installed and intact, so you can try again later; scripts run again once the update is installed.</value></data>
+  <data name="Python.Update.FailedOldBroken" xml:space="preserve"><value>Updating to uv {0} and Python {1} failed: {2} The previous install is no longer complete; Repair installs everything again.</value></data>
 </root>

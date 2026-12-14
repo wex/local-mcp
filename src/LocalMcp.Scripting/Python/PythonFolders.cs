@@ -16,6 +16,14 @@ internal sealed record PythonFolders(string Root)
 
     public string UvExe => Path.Combine(Uv, "uv.exe");
 
+    /// <summary>A new uv during an update, moved to <see cref="UvExe"/> once it has installed the new CPython.</summary>
+    public string UvStaging => Path.Combine(Root, "uv-new");
+
+    public string StagedUvExe => Path.Combine(UvStaging, "uv.exe");
+
+    /// <summary>The installed uv and CPython versions (<see cref="PythonInstallation"/>).</summary>
+    public string InstallRecord => Path.Combine(Root, "install.json");
+
     /// <summary>Managed CPython installs (<c>UV_PYTHON_INSTALL_DIR</c>).</summary>
     public string CPython => Path.Combine(Root, "cpython");
 

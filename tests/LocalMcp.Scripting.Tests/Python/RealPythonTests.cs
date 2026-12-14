@@ -140,8 +140,9 @@ public sealed class RealPythonTests(RealPythonFixture fixture) : IClassFixture<R
         var ct = TestContext.Current.CancellationToken;
         var runtime = fixture.Runtime;
         Assert.Equal(PythonRuntimeState.Ready, runtime.Status.State);
-        Assert.StartsWith("3.14.", runtime.Status.PythonVersion, StringComparison.Ordinal);
+        Assert.Equal(PythonPins.PythonVersion, runtime.Status.PythonVersion);
         Assert.True(File.Exists(runtime.Folders.UvExe));
+        Assert.Equal(PythonPins.UvVersion, PythonInstallation.Read(runtime.Folders).UvVersion);
         Assert.Empty(Directory.Exists(runtime.Folders.Bin) ? Directory.GetFileSystemEntries(runtime.Folders.Bin) : []);
         Assert.Empty(fixture.NewFilesInUserBin);
         Assert.False(fixture.RegisteredHere);
@@ -226,12 +227,77 @@ public sealed class RealPythonTests(RealPythonFixture fixture) : IClassFixture<R
         var source = "import time, subprocess, sys\nsubprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'])\nprint('sleeping', flush=True)\ntime.sleep(60)\n";
         var watch = Stopwatch.StartNew();
 
-        var ex = await Assert.ThrowsAsync<LocalMcpException>(() => fixture.Runtime.RunAsync(new PythonRunRequest(source, [], TimeSpan.FromSeconds(3)), new FakeScriptHost(), TestContext.Current.CancellationToken));
+        // Long enough for a slow first start of Python (a virus scan of the fresh install) to print first.
+        var ex = await Assert.ThrowsAsync<LocalMcpException>(() => fixture.Runtime.RunAsync(new PythonRunRequest(source, [], TimeSpan.FromSeconds(8)), new FakeScriptHost(), TestContext.Current.CancellationToken));
 
         Assert.Equal(ErrorCode.Timeout, ex.Code);
-        Assert.InRange(watch.Elapsed, TimeSpan.FromSeconds(3), TimeSpan.FromSeconds(20));
+        Assert.InRange(watch.Elapsed, TimeSpan.FromSeconds(8), TimeSpan.FromSeconds(25));
+        Assert.Contains("0 s waiting for the user's approval", ex.Message, StringComparison.Ordinal);
         Assert.Contains("sleeping", ScriptFailure.ReadConsole(ex)!.Value.Console, StringComparison.Ordinal);
         Assert.Empty(PythonProcessesUnder(fixture.Runtime.Folders.Root));
+    }
+
+    [Fact]
+    public async Task Time_waiting_for_approval_does_not_count()
+    {
+        SkipUnlessEnabled();
+        var source = "import time\ntime.sleep(3)\nprint('done', flush=True)\n";
+
+        // As if the script waited for the user's answer from 0.2 s into the run until after it ended.
+        var host = new WaitingHost();
+        var result = await fixture.Runtime.RunAsync(new PythonRunRequest(source, [], TimeSpan.FromSeconds(1)), host, TestContext.Current.CancellationToken);
+
+        RealPythonFixture.Log($"a 3 s script with a 1 s cap, waiting for approval from 0.2 s on: {result.ElapsedMs} ms, exit {result.ExitCode}");
+        Assert.Equal(0, result.ExitCode);
+        Assert.Contains("done", result.Console, StringComparison.Ordinal);
+        Assert.True(result.ElapsedMs > 3000);
+    }
+
+    [Fact]
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    public async Task An_update_replaces_uv_and_removes_the_older_Python()
+    {
+        SkipUnlessEnabled();
+        var ct = TestContext.Current.CancellationToken;
+        var folders = fixture.Runtime.Folders;
+        const string older = "3.14.9";
+
+        // An older CPython next to the pinned one, and a record naming an older uv.
+        Directory.CreateDirectory(folders.Temp);
+        var watch = Stopwatch.StartNew();
+        var install = await new JobProcessRunner(TimeProvider.System).RunAsync(
+            new JobProcessSpec(
+                folders.UvExe,
+                ["python", "install", "--no-config", "--no-bin", "--no-registry", older],
+                folders.Root,
+                PythonEnvironment.Build(folders, folders.Temp, PythonEnvironment.SystemProxy(), allowPythonDownloads: true),
+                4UL * 1024 * 1024 * 1024,
+                PythonRuntime.RunProcessLimit,
+                RunTimeCap.Fixed(TimeSpan.FromMinutes(10)),
+                16 * 1024),
+            ct);
+        Assert.True(install.ExitCode == 0, install.Console);
+        RealPythonFixture.Log($"installing CPython {older} beside the pin: {watch.Elapsed.TotalSeconds:0.0} s");
+        PythonInstallation.Write(folders, "0.13.13", older);
+
+        using var runtime = new PythonRuntime(fixture.Settings, fixture.Paths, UvDownloader.CreateDefault(), () => fixture.Bridges, new JobProcessRunner(TimeProvider.System), PythonEnvironment.SystemProxy, NullLogger<PythonRuntime>.Instance);
+        Assert.Equal(PythonRuntimeState.UpdateNeeded, runtime.Status.State);
+        Assert.Contains(older, PythonInstallation.Read(folders).PythonVersions);
+
+        watch.Restart();
+        await runtime.InstallAsync(ct);
+        RealPythonFixture.Log($"update (download uv, install the pin, remove {older}): {watch.Elapsed.TotalSeconds:0.0} s; left in cpython: {string.Join(", ", Directory.GetFileSystemEntries(folders.CPython).Select(Path.GetFileName))}");
+
+        Assert.Equal(PythonRuntimeState.Ready, runtime.Status.State);
+        var installed = PythonInstallation.Read(folders);
+        Assert.Equal([PythonPins.PythonVersion], installed.PythonVersions);
+        Assert.Equal(PythonPins.UvVersion, installed.UvVersion);
+        Assert.Empty(PythonInstallation.FoldersOf(folders.CPython, older));
+        Assert.False(Directory.Exists(folders.UvStaging));
+        Assert.Empty(Directory.Exists(folders.Bin) ? Directory.GetFileSystemEntries(folders.Bin) : []);
+
+        var result = await runtime.RunAsync(new PythonRunRequest("import sys\nprint(sys.version.split()[0])\n", [], TimeSpan.FromMinutes(1)), new FakeScriptHost(), ct);
+        Assert.Contains(PythonPins.PythonVersion, result.Console, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -279,6 +345,35 @@ public sealed class RealPythonTests(RealPythonFixture fixture) : IClassFixture<R
         await Eventually(() => runtime.Status.CacheBytes is not null);
         RealPythonFixture.Log(string.Create(CultureInfo.InvariantCulture, $"cache after clean: {runtime.Status.CacheBytes} bytes"));
         Assert.True(runtime.Status.CacheBytes < 1024 * 1024);
+    }
+
+    /// <summary>A host that reports an approval wait in progress from 0.2 s after it was made (for a minute).</summary>
+    private sealed class WaitingHost : IScriptHost
+    {
+        private readonly Stopwatch _since = Stopwatch.StartNew();
+
+        public TimeSpan ApprovalWait
+        {
+            get
+            {
+                var now = _since.Elapsed;
+                var from = TimeSpan.FromSeconds(0.2);
+                var to = TimeSpan.FromMinutes(1);
+                return now <= from ? TimeSpan.Zero : (now < to ? now : to) - from;
+            }
+        }
+
+        public Task<string> OpenAsync(string profile, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<QueryResult> QueryAsync(string profile, string sql, IReadOnlyList<object?> parameters, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<ExecResult> ExecAsync(string profile, string sql, IReadOnlyList<object?> parameters, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<IReadOnlyList<TableInfo>> TablesAsync(string profile, string? schema, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<TableDescription> DescribeAsync(string profile, string table, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<QueryResult> WorkspaceQueryAsync(string sql, IReadOnlyList<object?> parameters, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 
     private static async Task Eventually(Func<bool> condition)

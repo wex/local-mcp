@@ -21,7 +21,7 @@ public interface IUvDownloader
 
 /// <summary>
 /// Downloads <see cref="PythonPins.UvAsset"/> from uv's GitHub release over HTTPS (system
-/// proxy), at most <see cref="PythonPins.MaxDownloadBytes"/>; checks its SHA-256 against
+/// proxy), at most <see cref="PythonPins.UvAssetBytes"/>; checks its SHA-256 against
 /// <see cref="PythonPins.UvSha256"/> before opening the zip; unpacks only <c>uv.exe</c>; checks
 /// that its Authenticode signature is valid and by <see cref="PythonPins.UvSigner"/>; only then
 /// moves it into place. A file failing any check is deleted.
@@ -42,7 +42,7 @@ public sealed class UvDownloader : IUvDownloader
         _source = source ?? PythonPins.UvDownloadUrl;
         _sha256 = sha256 ?? PythonPins.UvSha256;
         _signer = signer ?? PythonPins.UvSigner;
-        _maxBytes = maxBytes ?? PythonPins.MaxDownloadBytes;
+        _maxBytes = maxBytes ?? PythonPins.UvAssetBytes;
     }
 
     /// <summary>The app's downloader: the pins, the shared client, WinVerifyTrust with revocation checks.</summary>

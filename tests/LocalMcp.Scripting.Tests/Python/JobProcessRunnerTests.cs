@@ -27,7 +27,7 @@ public sealed class JobProcessRunnerTests
 
     private JobProcessRunner Runner => new(TimeProvider.System) { OnStarted = _started.Enqueue };
 
-    private JobProcessSpec Spec(string command, TimeSpan? timeout = null, uint processes = 32, IReadOnlyDictionary<string, string>? environment = null, string? executable = null, IReadOnlyList<string>? arguments = null) =>
+    private JobProcessSpec Spec(string command, TimeSpan? timeout = null, uint processes = 32, IReadOnlyDictionary<string, string>? environment = null, string? executable = null, IReadOnlyList<string>? arguments = null, RunTimeCap? timeCap = null) =>
         new(
             executable ?? Cmd,
             arguments ?? ["/d", "/s", "/c", command],
@@ -35,7 +35,7 @@ public sealed class JobProcessRunnerTests
             environment ?? PythonEnvironment.Build(_folders, Path.GetTempPath(), null, allowPythonDownloads: false),
             512UL * 1024 * 1024,
             processes,
-            timeout ?? TimeSpan.FromSeconds(30),
+            timeCap ?? RunTimeCap.Fixed(timeout ?? TimeSpan.FromSeconds(30)),
             16 * 1024);
 
     [Fact]
@@ -112,6 +112,34 @@ public sealed class JobProcessRunnerTests
         Assert.True(outcome.TimedOut);
         Assert.Contains("started", outcome.Console, StringComparison.Ordinal);
         Assert.InRange(watch.Elapsed, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(10));
+        AssertNothingLeft(since);
+    }
+
+    [Fact]
+    public async Task Time_that_does_not_count_lets_a_process_run_past_its_cap()
+    {
+        // As if the process waited for an approval the whole time: nothing counts.
+        var cap = new RunTimeCap(TimeSpan.FromMilliseconds(500), () => TimeSpan.MaxValue, TimeSpan.FromSeconds(30));
+
+        var outcome = await Runner.RunAsync(Spec("ping -n 3 127.0.0.1 >nul& echo done", timeCap: cap), TestContext.Current.CancellationToken);
+
+        Assert.False(outcome.TimedOut);
+        Assert.Equal(0, outcome.ExitCode);
+        Assert.Contains("done", outcome.Console, StringComparison.Ordinal);
+        Assert.True(outcome.Elapsed > TimeSpan.FromSeconds(1.5), outcome.Elapsed.ToString());
+    }
+
+    [Fact]
+    public async Task The_ceiling_ends_a_process_whatever_does_not_count()
+    {
+        var since = DateTime.Now;
+        var cap = new RunTimeCap(TimeSpan.FromMilliseconds(500), () => TimeSpan.MaxValue, TimeSpan.FromSeconds(1));
+
+        var outcome = await Runner.RunAsync(Spec("echo started& ping -n 60 127.0.0.1 >nul", timeCap: cap), TestContext.Current.CancellationToken);
+
+        Assert.True(outcome.TimedOut);
+        Assert.True(outcome.TimeCheck!.Value.CeilingReached);
+        Assert.Equal(TimeSpan.Zero, outcome.TimeCheck.Value.Counted);
         AssertNothingLeft(since);
     }
 
