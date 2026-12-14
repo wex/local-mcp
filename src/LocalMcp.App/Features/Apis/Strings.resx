@@ -50,14 +50,13 @@
   <data name="SecretHintNone" xml:space="preserve"><value>No secret is stored. It is stored encrypted when you save, and agents never see it.</value></data>
   <data name="TestPath" xml:space="preserve"><value>Path to test</value></data>
   <data name="Test" xml:space="preserve"><value>Test</value></data>
-  <data name="TestHintRest" xml:space="preserve"><value>Sends a GET to the path above with the saved secret, and shows the status, content type, time and the start of the answer.</value></data>
-  <data name="TestHintGraphQl" xml:space="preserve"><value>Sends the query {0} with the saved secret, and shows the status, content type, time and the start of the answer.</value></data>
+  <data name="TestHintRest" xml:space="preserve"><value>Sends a GET to the path above and shows the status, content type, time and the start of the answer. It uses the secret typed above without saving it, or else the saved one.</value></data>
+  <data name="TestHintGraphQl" xml:space="preserve"><value>Sends the query {0} and shows the status, content type, time and the start of the answer. It uses the secret typed above without saving it, or else the saved one.</value></data>
   <data name="Testing" xml:space="preserve"><value>Sending...</value></data>
   <data name="TestResult" xml:space="preserve"><value>HTTP {0}  ·  {1}  ·  {2} ms</value></data>
   <data name="TestNoContentType" xml:space="preserve"><value>no content type</value></data>
   <data name="TestTimedOut" xml:space="preserve"><value>{0}: The API did not answer in time.</value></data>
   <data name="TestUnexpectedError" xml:space="preserve"><value>{0}: Unexpected error ({1}).</value></data>
-  <data name="TestSaveSecretFirst" xml:space="preserve"><value>Save first: the test uses the saved secret, not the one typed here.</value></data>
   <data name="Requests" xml:space="preserve"><value>Requests</value></data>
   <data name="AllowedPaths" xml:space="preserve"><value>Allowed paths</value></data>
   <data name="AllowedPathsHint" xml:space="preserve"><value>One path prefix per line, for example /v1/customers. Empty allows every path under the base URL.</value></data>

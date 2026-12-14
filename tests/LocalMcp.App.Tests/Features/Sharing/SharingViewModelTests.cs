@@ -1,4 +1,3 @@
-using System.Globalization;
 using LocalMcp.App.Features.Sharing;
 using LocalMcp.Core.Contracts;
 using LocalMcp.Testing;
@@ -9,20 +8,23 @@ public sealed class SharingViewModelTests
 {
     private static readonly DateTimeOffset Saved = new(2026, 12, 1, 8, 0, 0, TimeSpan.Zero);
 
-    private readonly FakePackages _packages = new();
-    private readonly FakeDialogs _dialogs = new();
+    private readonly FakePackages _packages = new(Preview());
+    private readonly FakeSharingDialogs _dialogs = new();
     private readonly InMemorySavedWorkspaces _saved = new(
         new SavedWorkspaceInfo("sales_2026", 2 * 1024 * 1024, ["orders", "customers"], Saved),
         new SavedWorkspaceInfo("broken", 10, [], Saved, "Not a DuckDB database file."));
 
     private readonly InMemoryScriptLibrary _scripts = new(new SavedScript { Name = "monthly_report", Source = "output(1)", Description = "Totals per month." });
     private readonly InMemoryProfileStore _profiles = new(TestProfiles.Sqlite("crm"));
+    private readonly InMemoryApiSourceStore _apis = new(
+        new ApiSource { Name = "crm-api", Kind = ApiKind.Rest, BaseUrl = "https://api.example.test/v1", Description = "Customers.\nMore lines." },
+        new ApiSource { Name = "graph", Kind = ApiKind.GraphQl, BaseUrl = "https://api.example.test/graphql" });
 
-    private ExportPackageViewModel Export() => new(_packages, _saved, _scripts, _profiles, _dialogs);
+    private ExportPackageViewModel Export() => new(_packages, _saved, _scripts, _profiles, _dialogs, _apis);
 
-    private ImportPackageViewModel Import() => new(_packages, _saved, _scripts, _profiles, _dialogs);
+    private ImportPackageViewModel Import() => new(_packages, _saved, _scripts, _profiles, _dialogs, _apis);
 
-    private static PackagePreview Preview(bool withWorkspace = true) => new()
+    internal static PackagePreview Preview(bool withWorkspace = true, IReadOnlyList<PackageApiPreview>? apis = null) => new()
     {
         Id = Guid.NewGuid(),
         FileName = "sales.lmcp",
@@ -40,6 +42,7 @@ public sealed class SharingViewModelTests
             new PackageScriptPreview(new ScriptTemplate("cleanup", "Cleans.", "output(2)", []), false),
         ],
         Profiles = [new PackageProfilePreview(new ProfileTemplate("crm", "CRM.", DatabaseKind.PostgreSql, "db.example.test", 5432, "crm", null, new Dictionary<string, string>()), true)],
+        Apis = apis ?? [],
     };
 
     [Fact]
@@ -97,7 +100,8 @@ public sealed class SharingViewModelTests
         Assert.Equal(["crm"], request.Profiles);
         Assert.True(request.IncludeUsernames);
         Assert.Equal(("Niko", "For the board."), (request.CreatedBy, request.Note));
-        Assert.Equal("Saved sales.lmcp (1 KiB): 1 tables, 0 scripts, 1 profiles.", vm.InfoMessage);
+        Assert.Equal("Saved sales.lmcp (1 KiB): 1 tables, 0 scripts, 1 profiles, 0 APIs.", vm.InfoMessage);
+        Assert.Empty(request.Apis);
         Assert.Null(vm.ErrorMessage);
 
         _packages.ExportError = new LocalMcpException(ErrorCode.Usage, "There is no profile named 'crm'.");
@@ -197,14 +201,15 @@ public sealed class SharingViewModelTests
         Assert.Equal([preview.Id], _packages.Closed);
         Assert.False(vm.HasPreview);
         Assert.Empty(vm.Scripts);
-        Assert.Equal("Imported. Saved workspace: sales_2026_2; 1 scripts; 1 profiles. 1 imported script waits for review on the Scripts page.", vm.InfoMessage);
+        Assert.Empty(request.Apis);
+        Assert.Equal("Imported. Saved workspace: sales_2026_2; 1 scripts; 1 profiles; 0 APIs. 1 imported script waits for review on the Scripts page.", vm.InfoMessage);
         Assert.Equal(1, imported);
     }
 
     [Theory]
-    [InlineData(true, true, "en-US", "Imported. Saved workspace: none; 2 scripts; 0 profiles. 2 imported scripts wait for review on the Scripts page.")]
-    [InlineData(false, false, "en-US", "Imported. Saved workspace: none; 0 scripts; 1 profiles.")]
-    [InlineData(true, true, "fi-FI", "Tuotu. Tallennettu työtila: ei mitään; 2 skriptiä; 0 profiilia. 2 tuotua skriptiä odottaa tarkistusta Skriptit-sivulla.")]
+    [InlineData(true, true, "en-US", "Imported. Saved workspace: none; 2 scripts; 0 profiles; 0 APIs. 2 imported scripts wait for review on the Scripts page.")]
+    [InlineData(false, false, "en-US", "Imported. Saved workspace: none; 0 scripts; 1 profiles; 0 APIs.")]
+    [InlineData(true, true, "fi-FI", "Tuotu. Tallennettu työtila: ei mitään; 2 skriptiä; 0 profiilia; 0 rajapintaa. 2 tuotua skriptiä odottaa tarkistusta Skriptit-sivulla.")]
     public async Task The_import_summary_says_how_many_scripts_wait_for_review(bool scripts, bool noProfiles, string culture, string expected)
     {
         using var scope = new CultureScope(culture);
@@ -274,76 +279,181 @@ public sealed class SharingViewModelTests
         }
     }
 
-    /// <summary>Sets the UI culture and the formatting culture, and puts both back.</summary>
-    private sealed class CultureScope : IDisposable
+    // ---- API templates (PLAN 7i) ----
+
+    [Fact]
+    public async Task Export_lists_api_sources_with_headers_included_by_default()
     {
-        private readonly CultureInfo _ui = CultureInfo.CurrentUICulture;
-        private readonly CultureInfo _format = CultureInfo.CurrentCulture;
+        using var culture = new CultureScope("en-US");
+        var vm = Export();
+        await vm.LoadAsync();
 
-        public CultureScope(string name)
-        {
-            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(name);
-            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(name);
-        }
+        Assert.True(vm.ShowsApis);
+        Assert.Equal(["crm-api", "graph"], vm.Apis.Select(a => a.Name));
+        Assert.Equal("REST, https://api.example.test/v1 - Customers. ...", vm.Apis[0].Detail);
+        Assert.Equal("GraphQL, https://api.example.test/graphql", vm.Apis[1].Detail);
+        Assert.True(vm.IncludeApiHeaders);
+        Assert.False(vm.ExportCommand.CanExecute(null));
 
-        public void Dispose()
-        {
-            CultureInfo.CurrentUICulture = _ui;
-            CultureInfo.CurrentCulture = _format;
-        }
+        vm.Apis[0].IsSelected = true;
+        Assert.True(vm.ExportCommand.CanExecute(null));
+
+        _dialogs.SavePath = @"C:\Users\me\Documents\apis.lmcp";
+        await vm.ExportCommand.ExecuteAsync(null);
+
+        var (request, _) = Assert.Single(_packages.Exports);
+        Assert.Equal(["crm-api"], request.Apis);
+        Assert.True(request.IncludeApiHeaders);
+        Assert.Null(request.SavedWorkspace);
+        Assert.Equal("Saved apis.lmcp (1 KiB): 0 tables, 0 scripts, 0 profiles, 1 APIs.", vm.InfoMessage);
+        Assert.Equal("project.lmcp", _dialogs.SuggestedName);
     }
 
-    private sealed class FakeDialogs : ISharingDialogs
+    [Fact]
+    public async Task Unticking_default_headers_leaves_them_out_of_the_request()
     {
-        public string? SavePath { get; set; }
-
-        public string? OpenPath { get; set; }
-
-        public string? SuggestedName { get; private set; }
-
-        public string? PickSaveFile(string suggestedName)
+        using var culture = new CultureScope("en-US");
+        var vm = Export();
+        await vm.LoadAsync();
+        foreach (var api in vm.Apis)
         {
-            SuggestedName = suggestedName;
-            return SavePath;
+            api.IsSelected = true;
         }
 
-        public string? PickOpenFile() => OpenPath;
+        vm.IncludeApiHeaders = false;
+        _dialogs.SavePath = @"C:\out\apis.lmcp";
+        await vm.ExportCommand.ExecuteAsync(null);
+
+        var (request, _) = Assert.Single(_packages.Exports);
+        Assert.Equal(["crm-api", "graph"], request.Apis);
+        Assert.False(request.IncludeApiHeaders);
+
+        // A reload keeps what was ticked.
+        await vm.LoadAsync();
+        Assert.All(vm.Apis, a => Assert.True(a.IsSelected));
     }
 
-    private sealed class FakePackages : IProjectPackageService
+    [Fact]
+    public async Task Without_an_api_store_the_export_offers_no_apis()
     {
-        public List<(PackageExportRequest Request, string Path)> Exports { get; } = [];
+        var vm = new ExportPackageViewModel(_packages, _saved, _scripts, _profiles, _dialogs);
+        await vm.LoadAsync();
 
-        public List<(Guid Id, PackageImportRequest Request)> Imports { get; } = [];
+        Assert.False(vm.ShowsApis);
+        Assert.Empty(vm.Apis);
+        Assert.Null(vm.ErrorMessage);
+    }
 
-        public List<Guid> Closed { get; } = [];
+    [Fact]
+    public async Task The_preview_shows_apis_with_base_url_authentication_and_headers_and_suggests_free_names()
+    {
+        using var culture = new CultureScope("en-US");
+        var vm = Import();
+        _packages.NextPreview = Preview(
+            withWorkspace: false,
+            apis:
+            [
+                new PackageApiPreview(SharingApis.Rest("crm-api", ("X-Tenant", "acme-4711"), ("Accept-Version", "2")), true),
+                new PackageApiPreview(SharingApis.GraphQl("crm"), true),
+                new PackageApiPreview(SharingApis.GraphQl("fresh"), false),
+            ]);
+        _dialogs.OpenPath = @"C:\in\apis.lmcp";
 
-        public PackagePreview NextPreview { get; set; } = Preview();
+        await vm.OpenCommand.ExecuteAsync(null);
 
-        public LocalMcpException? ExportError { get; set; }
+        Assert.Equal(["crm-api", "crm", "fresh"], vm.Apis.Select(a => a.Name));
+        Assert.Equal(
+            "REST, https://api.example.test/v1, authentication: Bearer token" + Environment.NewLine + "Default headers: X-Tenant: acme-4711; Accept-Version: 2",
+            vm.Apis[0].Detail);
+        Assert.Equal(
+            "GraphQL, https://api.example.test/graphql, authentication: API key in a header" + Environment.NewLine + "No default headers",
+            vm.Apis[1].Detail);
+        Assert.Equal("Something here already has this name: choose another.", vm.Apis[0].TakenNote);
+        Assert.Null(vm.Apis[2].TakenNote);
 
-        public LocalMcpException? OpenError { get; set; }
+        // crm-api is an API here; crm is a profile here and the package's profile crm already took crm_2.
+        Assert.Equal("crm_2", vm.Profiles[0].NewName);
+        Assert.Equal(["crm-api_2", "crm_3", "fresh"], vm.Apis.Select(a => a.NewName));
+        Assert.True(vm.ImportCommand.CanExecute(null));
+    }
 
-        public Task<PackageExportResult> ExportAsync(PackageExportRequest request, string path, CancellationToken cancellationToken = default)
+    [Fact]
+    public async Task Profiles_and_apis_share_names_in_the_import_form()
+    {
+        using var culture = new CultureScope("en-US");
+        var vm = Import();
+        _packages.NextPreview = Preview(withWorkspace: false, apis: [new PackageApiPreview(SharingApis.GraphQl("fresh"), false)]);
+        _dialogs.OpenPath = @"C:\in\apis.lmcp";
+        await vm.OpenCommand.ExecuteAsync(null);
+
+        vm.Apis[0].NewName = "graph";
+        Assert.Equal("This name is already in use here.", vm.Apis[0].Problem);
+
+        vm.Apis[0].NewName = "crm"; // a profile here
+        Assert.Equal("This name is already in use here.", vm.Apis[0].Problem);
+
+        vm.Profiles[0].NewName = "graph"; // an API here
+        Assert.Equal("This name is already in use here.", vm.Profiles[0].Problem);
+
+        vm.Profiles[0].NewName = "shared";
+        vm.Apis[0].NewName = "SHARED";
+        Assert.Equal("The same name is chosen twice.", vm.Apis[0].Problem);
+        Assert.False(vm.ImportCommand.CanExecute(null));
+
+        vm.Apis[0].NewName = "bad name";
+        Assert.Equal("Use 1-64 letters, digits, dots, underscores or hyphens.", vm.Apis[0].Problem);
+
+        vm.Apis[0].NewName = "monthly_report"; // a script's name is fine for an API
+        Assert.Null(vm.Apis[0].Problem);
+        Assert.True(vm.ImportCommand.CanExecute(null));
+    }
+
+    [Theory]
+    [InlineData("en-US", "Imported. Saved workspace: none; 0 scripts; 0 profiles; 2 APIs. Imported APIs are turned off for agents, with write mode Never: set their secret on the APIs page and turn them on there.")]
+    [InlineData("fi-FI", "Tuotu. Tallennettu työtila: ei mitään; 0 skriptiä; 0 profiilia; 2 rajapintaa. Tuodut rajapinnat ovat pois päältä agenteilta, kirjoitustilana Ei koskaan: aseta niiden salaisuus Rajapinnat-sivulla ja ota ne siellä käyttöön.")]
+    public async Task Import_sends_the_ticked_apis_with_their_new_names_and_says_they_need_a_secret(string culture, string expected)
+    {
+        using var scope = new CultureScope(culture);
+        var vm = Import();
+        var preview = Preview(
+            withWorkspace: false,
+            apis:
+            [
+                new PackageApiPreview(SharingApis.Rest("crm-api"), true),
+                new PackageApiPreview(SharingApis.GraphQl("fresh"), false),
+                new PackageApiPreview(SharingApis.GraphQl("skipped"), false),
+            ]);
+        _packages.NextPreview = preview;
+        _dialogs.OpenPath = @"C:\in\apis.lmcp";
+        await vm.OpenCommand.ExecuteAsync(null);
+        foreach (var row in vm.Scripts.Concat(vm.Profiles))
         {
-            if (ExportError is { } error)
-            {
-                throw error;
-            }
-
-            Exports.Add((request, path));
-            return Task.FromResult(new PackageExportResult(path, 1024, request.SavedWorkspace is null ? 0 : 1, request.Scripts.Count, request.Profiles.Count));
+            row.IsSelected = false;
         }
 
-        public Task<PackagePreview> OpenAsync(string path, CancellationToken cancellationToken = default) =>
-            OpenError is { } error ? throw error : Task.FromResult(NextPreview);
+        vm.Apis[2].IsSelected = false;
+        vm.Apis[1].NewName = " fresh_api ";
+        await vm.ImportCommand.ExecuteAsync(null);
 
-        public Task<PackageImportResult> ImportAsync(Guid packageId, PackageImportRequest request, CancellationToken cancellationToken = default)
-        {
-            Imports.Add((packageId, request));
-            return Task.FromResult(new PackageImportResult(request.WorkspaceName, request.Scripts.Values.ToList(), request.Profiles.Values.ToList()));
-        }
+        var (id, request) = Assert.Single(_packages.Imports);
+        Assert.Equal(preview.Id, id);
+        Assert.Equal(new Dictionary<string, string> { ["crm-api"] = "crm-api_2", ["fresh"] = "fresh_api" }, request.Apis);
+        Assert.Empty(request.Profiles);
+        Assert.Empty(vm.Apis);
+        Assert.Null(vm.ErrorMessage);
+        Assert.Equal(expected, vm.InfoMessage);
+    }
 
-        public void Close(Guid packageId) => Closed.Add(packageId);
+    [Fact]
+    public async Task The_api_preview_speaks_finnish()
+    {
+        using var culture = new CultureScope("fi-FI");
+        var vm = Import();
+        _packages.NextPreview = Preview(withWorkspace: false, apis: [new PackageApiPreview(SharingApis.Rest("x", ("X-Tenant", "t1")), false), new PackageApiPreview(SharingApis.GraphQl("y"), false)]);
+        _dialogs.OpenPath = @"C:\in\apis.lmcp";
+        await vm.OpenCommand.ExecuteAsync(null);
+
+        Assert.Equal("REST, https://api.example.test/v1, todennus: Bearer-tunnus (token)" + Environment.NewLine + "Jokaisen pyynnön otsakkeet: X-Tenant: t1", vm.Apis[0].Detail);
+        Assert.EndsWith(Environment.NewLine + "Ei jokaisen pyynnön otsakkeita", vm.Apis[1].Detail, StringComparison.Ordinal);
     }
 }

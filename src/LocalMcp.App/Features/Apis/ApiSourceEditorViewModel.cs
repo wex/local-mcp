@@ -15,6 +15,7 @@ internal sealed record ApiChoice<TValue>(TValue Value, string Title);
 /// <summary>
 /// Edits one API source, new or existing (PLAN 7g). The secret (API key, token, password or
 /// client secret) is never read back into the editor: an empty secret box keeps the stored one.
+/// Test uses a typed secret without saving it, or the stored one when none is typed (PLAN 7i).
 /// The store validates the source on save; the checks here only catch what can be told from
 /// the fields alone.
 /// </summary>
@@ -289,23 +290,20 @@ internal sealed partial class ApiSourceEditorViewModel : ObservableObject
             return;
         }
 
-        // The client reads the secret from the store by the source's id, so a secret typed
-        // here is only used once it is saved.
-        if (ShowsSecret && Secret.Length > 0)
-        {
-            TestState = ConnectionTestState.Failed;
-            TestMessage = T.Get("Apis.TestSaveSecretFirst");
-            return;
-        }
-
         var path = string.IsNullOrWhiteSpace(TestPath) ? "/" : TestPath.Trim();
         TestState = ConnectionTestState.Running;
         TestMessage = T.Get("Apis.Testing");
         try
         {
-            // The client applies the source's timeout; this is a backstop so the button never
-            // stays busy forever.
-            var options = new ApiCallOptions(source.ResponseCeiling);
+            // A secret typed here (not saved yet) goes to the client for this call only; the
+            // client treats it like a stored one, redaction included (PLAN 7i). Without one,
+            // the client reads the stored secret by the source's id. Test never stores it.
+            // The client applies the source's timeout; the token is a backstop so the button
+            // never stays busy forever.
+            var options = new ApiCallOptions(source.ResponseCeiling)
+            {
+                SecretOverride = ShowsSecret && Secret.Length > 0 ? Secret : null,
+            };
             using var cts = new CancellationTokenSource(source.ResponseCeiling.Timeout + TimeSpan.FromSeconds(15));
             var response = Kind == ApiKind.GraphQl
                 ? await _client.GraphQlAsync(source, new GraphQlRequest(TestGraphQlQuery), options, cts.Token).ConfigureAwait(true)
