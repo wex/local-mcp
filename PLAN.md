@@ -3,7 +3,7 @@
 This plan turns [SPEC.md](SPEC.md) into work packages that several agents can
 build at the same time. Section numbers such as "SPEC 7.2" refer to that file.
 
-Status: Waves 0-11 done; v0.9.0 released (signed with a self-signed certificate). Wave 10 (Python, section 7h) is in v0.8.0, Wave 11 (section 7i) in v0.9.0. Wave 12 (portable projects, section 7j) is built on the branch `wave-12-portable` and waits for review and its hand checks; it is not released. Wave 7
+Status: Waves 0-12 done; v0.10.0 released (signed with a self-signed certificate). Wave 10 (Python, section 7h) is in v0.8.0, Wave 11 (section 7i) in v0.9.0, Wave 12 (portable projects, section 7j) in v0.10.0; the hand checks of a portable copy that need a second computer are still open (7j, Outcome). Wave 7
 (section 7e): remote clients can write with a short approval window and an identical
 retry, OAuth lockout and redirect hosts are settings, imported scripts need review, and
 Core's user-facing text is in Finnish. Open hand checks: 5E (real Claude.ai and ChatGPT
@@ -1573,7 +1573,7 @@ All six packages were merged; SPEC 5, 7.4, 8.4, 9.2, 9.3, 9.6 and 12 describe th
 - Integration: the Scripts page and `run_python` handle "update needed"; the Cookie
   header check before the prompt restored; `FakeApiClient` gained the GraphQL check.
 
-## 7j. Wave 12: portable projects (built, not released)
+## 7j. Wave 12: portable projects (done)
 
 Asked by the user on 2026-12-22: the app must also run without installing, from a folder
 that holds the program and its project, and that folder must be shareable as a zip. Today
