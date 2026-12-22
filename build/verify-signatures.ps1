@@ -20,7 +20,10 @@
       - LocalMcp.exe, local-mcp-bridge.exe, LocalMcp.ScriptWorker.exe and the updater
         (Squirrel.exe) inside the full package (*-<Version>-full.nupkg, lib/app/), which is
         what the installer and the updater install;
-      - the same three executables and Update.exe in the portable zip.
+      - the same three executables and Update.exe in the portable zip, which must also hold
+        project/project.json: pack.ps1 adds it after vpk has signed and zipped the files, and
+        it is what makes an unpacked copy a portable project (docs/portable.md). The file is
+        not signed; the check is that it is there.
     The publish folder (<OutputDir>\publish) is not checked: vpk signs copies of its files
     while packing and leaves the folder itself unsigned.
 
@@ -98,6 +101,9 @@ function Test-ExpectedSigner([System.Security.Cryptography.X509Certificates.X509
 
 # The files to check: display name and path on disk.
 $targets = New-Object System.Collections.Generic.List[object]
+$failures = New-Object System.Collections.Generic.List[string]
+# Checks that are not a file's signature (an entry that must be in the portable zip).
+$otherChecks = 0
 $extracted = $null
 try {
     if ($Path) {
@@ -126,8 +132,8 @@ try {
         $targets.Add([pscustomobject]@{ Name = $setup.Name; File = $setup.FullName })
 
         $archives = @(
-            @{ File = (Get-OneFile "*-$Version-full.nupkg"); Entries = @($executables | ForEach-Object { "lib/app/$_" }) + 'lib/app/Squirrel.exe' },
-            @{ File = (Get-OneFile '*-Portable.zip'); Entries = @($executables | ForEach-Object { "current/$_" }) + 'Update.exe' }
+            @{ File = (Get-OneFile "*-$Version-full.nupkg"); Entries = @($executables | ForEach-Object { "lib/app/$_" }) + 'lib/app/Squirrel.exe'; Holds = @() },
+            @{ File = (Get-OneFile '*-Portable.zip'); Entries = @($executables | ForEach-Object { "current/$_" }) + 'Update.exe'; Holds = @('project/project.json') }
         )
         Add-Type -AssemblyName System.IO.Compression.FileSystem
         $extracted = Join-Path ([System.IO.Path]::GetTempPath()) ('local-mcp-verify-' + [Guid]::NewGuid().ToString('N'))
@@ -145,6 +151,15 @@ try {
                     }
                     $targets.Add([pscustomobject]@{ Name = "$($archive.File.Name)!$name"; File = $target })
                 }
+                foreach ($name in $archive.Holds) {
+                    $otherChecks++
+                    if ($zip.Entries | Where-Object { $_.FullName -eq $name }) {
+                        Write-Host "OK  $($archive.File.Name)!$($name): present."
+                    }
+                    else {
+                        $failures.Add("$($archive.File.Name)!$($name): missing.")
+                    }
+                }
             }
             finally {
                 $zip.Dispose()
@@ -152,7 +167,6 @@ try {
         }
     }
 
-    $failures = New-Object System.Collections.Generic.List[string]
     foreach ($target in $targets) {
         if (-not (Test-Path -LiteralPath $target.File -PathType Leaf)) {
             $failures.Add("$($target.Name): missing.")
@@ -185,6 +199,6 @@ finally {
 
 if ($failures.Count -gt 0) {
     foreach ($failure in $failures) { Write-Host "BAD $failure" -ForegroundColor Red }
-    throw "Signature check failed for $($failures.Count) of $($targets.Count) files."
+    throw "Signature check failed: $($failures.Count) of $($targets.Count + $otherChecks) checks."
 }
 Write-Host "All $($targets.Count) files are signed by the expected certificate." -ForegroundColor Green

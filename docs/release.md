@@ -47,8 +47,9 @@ On a `v*.*.*` tag, on `windows-latest`:
 6. If the signing secrets exist, imports the certificate and exports its public part (see
    "Signing").
 7. Runs `build/pack.ps1 -Version <version>` (next section).
-8. If signing, checks that the release's executables carry our signature
-   (`build/verify-signatures.ps1`) and fails before anything is published if not.
+8. If signing, checks that the release's executables carry our signature and that the
+   portable zip holds `project/project.json` (`build/verify-signatures.ps1`), and fails
+   before anything is published if not.
 9. Uploads the release with `vpk upload github --publish` to a GitHub release named
    `local-mcp <version>` on the tag, with the workflow's `GITHUB_TOKEN`
    (`permissions: contents: write`). No other secret is needed.
@@ -60,7 +61,7 @@ The release assets:
 | File | Purpose |
 | --- | --- |
 | `LocalMcp-win-Setup.exe` | The installer users download |
-| `LocalMcp-win-Portable.zip` | The app in a folder, for people who do not want to install |
+| `LocalMcp-win-Portable.zip` | The app in a folder, for use without installing. From v0.10.0 it holds `project/project.json`, so an unpacked copy is a portable project ([portable.md](portable.md)) |
 | `LocalMcp-<version>-full.nupkg` | Full update package |
 | `LocalMcp-<version>-delta.nupkg` | Delta from the previous release (not on the first release) |
 | `releases.win.json`, `RELEASES`, `assets.win.json` | The feed the updater reads |
@@ -120,6 +121,36 @@ to `artifacts/` in the repository. The script:
 4. Runs `vpk pack` (pack id `LocalMcp`, main exe `LocalMcp.exe`) into
    `<OutputDir>\releases`, and checks that a `Setup.exe` came out. `--icon
    assets/local-mcp.ico` gives `Setup.exe` and `Update.exe` the app icon.
+5. Adds the entry `project/project.json` with the content `{"format":1}` to
+   `LocalMcp-win-Portable.zip` (next section), and checks the zip. `-NoPack` stops before
+   step 4, so it makes no zip.
+
+### The portable zip
+
+`vpk pack` writes `LocalMcp-win-Portable.zip` with `local-mcp.exe` (Velopack's stub),
+`Update.exe`, an empty `.portable` and the program in `current/`. The app turns portable
+mode on when `project\project.json` exists next to its `current\` folder
+(`AppPaths.Resolve`), so `pack.ps1` adds that file to the zip: a copy unpacked from a
+release is a portable project from its first start, with its data in the folder and no
+update check ([portable.md](portable.md)). The file holds only the format version; the
+app adds the project's id and name when it first reads it.
+
+- The script opens the zip with `System.IO.Compression.ZipFile` in update mode, which
+  works in Windows PowerShell 5.1 and PowerShell 7 and takes a fraction of a second. The
+  other entries keep their compressed bytes, so the signed executables inside are
+  untouched; `verify-signatures.ps1` checks their signatures after this step. (Windows
+  PowerShell 5.1 clears the entries' UTF-8 name flag when it writes the zip again;
+  every name in the zip is ASCII, so nothing changes for whoever unpacks it.)
+- It fails if there is not exactly one `*-Portable.zip` in `<OutputDir>\releases`, if the
+  zip already holds `project/project.json` (it is then left as it was), or if afterwards
+  the zip does not hold `.portable`, `local-mcp.exe`, `Update.exe`, `current/LocalMcp.exe`
+  and `project/project.json` with exactly that content.
+- The update feed is not affected: `releases.win.json` and `RELEASES` name only the
+  `.nupkg` packages with their sizes and hashes, and `assets.win.json` lists the zip by
+  name only. The packages themselves hold no `project/` folder, so an update never turns
+  an installed copy, or a portable copy from v0.9.0 or before, into a portable project.
+- The names come from `PortableLayout` in `src/LocalMcp.Core/Contracts/Portable.cs`. If
+  they change there, change them in `pack.ps1` and `verify-signatures.ps1` too.
 
 ### The icon
 
@@ -177,6 +208,12 @@ tools' `vcvarsall.bat` calls `vswhere.exe` from `PATH`, which a plain shell may 
   `wex/local-mcp` 30 seconds after start-up and then every 24 hours, anonymously (the
   releases are public). A development build (run from `bin\` or a copied folder) never
   checks; the About page says so.
+- **Portable copies.** A portable copy with a `project\` folder (the portable zip from
+  v0.10.0, or a copy made with "Create a portable copy") never checks for updates and
+  never downloads one, although `Update.exe` is in its folder. It is updated by hand:
+  unpack the newer portable zip and move `project\` into it. See
+  [portable.md](portable.md#updating). A portable copy from v0.9.0 or before has no
+  `project\`; it checks and updates like an installed copy, and stays that way.
 - **Downloading.** A newer stable version is downloaded in the background (the delta
   package when possible).
 - **Installing only with the user.** Nothing is installed until the user clicks "Restart to
@@ -244,7 +281,9 @@ and the release is unsigned.
   certificate. The chain is not trusted on the runner (Windows reports `UnknownError`, an
   untrusted root), so the script compares the signer's thumbprint instead of requiring
   `Valid`. The publish folder (`artifacts/publish`) is not checked: `vpk pack` signs copies
-  of its files and leaves the folder itself unsigned.
+  of its files and leaves the folder itself unsigned. The portable zip must also hold
+  `project/project.json` (not signed, only present; `pack.ps1` has already checked its
+  content).
 - **Attach the certificate.** After `vpk upload`, `build/publish-signature.ps1` uploads
   `local-mcp-codesign.cer` to the release and appends the "Signature" section (subject,
   thumbprints, how to check, a link to "Trusting the certificate") to the notes, keeping
