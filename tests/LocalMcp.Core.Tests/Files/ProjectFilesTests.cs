@@ -235,7 +235,11 @@ public sealed class ProjectFilesTests : IDisposable
 
         await SaveRefused(store, _box.Files, "'files'");
         await SaveRefused(store, data, @"'files\data\2026'");
-        await SaveRefused(store, data.ToUpperInvariant(), @"'files\data\2026'");
+        if (OperatingSystem.IsWindows())
+        {
+            // Another case names the same folder only on a file system that ignores case.
+            await SaveRefused(store, data.ToUpperInvariant(), @"'files\data\2026'");
+        }
 
         // Also when a link somewhere else leads there: the final place decides.
         var link = Path.Combine(_box.Outside, "to-data");

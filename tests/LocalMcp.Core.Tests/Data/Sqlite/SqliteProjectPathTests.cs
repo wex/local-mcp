@@ -71,6 +71,9 @@ public sealed class SqliteProjectPathTests : IDisposable
     [InlineData(@"FILES\Data\shop.db")]
     public async Task A_database_in_the_files_folder_opens_by_its_relative_path(string dataSource)
     {
+        Assert.SkipUnless(
+            OperatingSystem.IsWindows() || dataSource.StartsWith("files", StringComparison.Ordinal),
+            "Another case names the same file only on a file system that ignores case.");
         CreateDatabase(Path.Combine(_box.Files, "data"), "shop.db");
 
         Assert.Equal("from the project", await ReadMarkerAsync(Relative(dataSource), _box.Paths));

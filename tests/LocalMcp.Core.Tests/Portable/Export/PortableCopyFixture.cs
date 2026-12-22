@@ -119,6 +119,9 @@ internal sealed class PortableCopyFixture : IAsyncDisposable
     /// <summary>The program's files, by their path in a copy.</summary>
     public Dictionary<string, byte[]> ProgramFiles { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>A relative path written with backslashes, with this system's separator (Core's tests also run on Linux).</summary>
+    public static string Native(string relative) => relative.Replace('\\', Path.DirectorySeparatorChar);
+
     public static string Write(string path, int bytes)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
@@ -141,7 +144,7 @@ internal sealed class PortableCopyFixture : IAsyncDisposable
         var path = Directory.CreateDirectory(Path.Combine(Root, "shares", name + "-folder")).FullName;
         foreach (var (relative, text) in files)
         {
-            WriteText(Path.Combine(path, relative), text);
+            WriteText(Path.Combine(path, Native(relative)), text);
         }
 
         await SharedFolders.SaveAsync(new SharedFolder { Name = name, Path = path, Access = access }, Ct);
@@ -249,7 +252,7 @@ internal sealed class PortableCopyFixture : IAsyncDisposable
     {
         void Add(string relative, int bytes, string? inCopy = null)
         {
-            var path = Write(Path.Combine(AppRoot, relative), bytes);
+            var path = Write(Path.Combine(AppRoot, Native(relative)), bytes);
             ProgramFiles[inCopy ?? relative.Replace('\\', '/')] = File.ReadAllBytes(path);
         }
 

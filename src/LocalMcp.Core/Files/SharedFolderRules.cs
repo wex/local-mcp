@@ -95,7 +95,8 @@ internal sealed class SharedFolderRules
 
         if (inProjectFiles && !projectRelative)
         {
-            return CoreText.Message("Folder.UseProjectPath", PortableLayout.FilesFolder + folder[projectFiles!.Length..]);
+            // The stored form has backslashes on every system (ProjectPaths).
+            return CoreText.Message("Folder.UseProjectPath", PortableLayout.FilesFolder + folder[projectFiles!.Length..].Replace(Path.DirectorySeparatorChar, '\\'));
         }
 
         var root = Path.GetPathRoot(folder);

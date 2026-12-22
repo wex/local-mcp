@@ -329,7 +329,10 @@ public sealed class PortableCopyWritingTests
         Task Save(string name, string dataSource) =>
             source.Profiles.SaveAsync(new Profile { Name = name, Kind = DatabaseKind.Sqlite, ConnectionString = $"Data Source={dataSource};Mode=ReadOnly" }, Ct);
         await Save("in_copied", Path.Combine(docs, "db", "shop.db"));
-        await Save("in_copied_upper", Path.Combine(docs, "db", "shop.db").ToUpperInvariant());
+
+        // Another case names the same file only on a file system that ignores case.
+        var upper = OperatingSystem.IsWindows();
+        await Save("in_copied_upper", upper ? Path.Combine(docs, "db", "shop.db").ToUpperInvariant() : Path.Combine(docs, "db", "shop.db"));
         await Save("in_uncopied", Path.Combine(other, "left.db"));
         await Save("elsewhere", elsewhere);
         await Save("memory", ":memory:");
