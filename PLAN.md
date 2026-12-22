@@ -1604,7 +1604,9 @@ Decisions (2026-12-22):
 
 ```
 <root>\
-  local-mcp.exe           Velopack's stub; starts current\LocalMcp.exe (name checked in 12-0)
+  local-mcp.exe           Velopack's stub; starts current\LocalMcp.exe through Update.exe
+  Update.exe              Velopack's updater; the stub does not start without it
+  .portable               Velopack's marker (empty)
   current\                the program (replace it by hand to update)
   project\                its existence (project.json) turns portable mode on
     project.json          format version, project id, name, the app version that last opened it
@@ -1648,10 +1650,15 @@ Decisions (2026-12-22):
   a bridge in another folder, or one that no longer exists, and offers to write it again.
 - "Start with Windows" is not offered (the folder may move, and it would leave a registry
   entry behind).
-- No update check and no download. The About page says so and explains the update by
-  hand: unpack the newer portable zip and move `project\` into it.
-- The app writes nothing outside its folder, except a client's configuration file when
-  the user clicks to write it. Checked by hand with Process Monitor at integration.
+- No update check and no download. `Update.exe` is in the folder, so Velopack would say
+  the copy can update: the app turns the check off itself when `project\` exists. The
+  About page says so and explains the update by hand: unpack the newer portable zip and
+  move `project\` into it.
+- The app writes nothing outside its folder, with two exceptions: a client's
+  configuration file when the user clicks to write it, and Velopack's own log
+  (`%LocalAppData%\velopack\velopack_LocalMcp.log`, a few lines per start through the
+  stub). Starting `current\LocalMcp.exe` directly leaves no log. Checked by hand with
+  Process Monitor at integration.
 
 ### Project files
 
@@ -1665,10 +1672,14 @@ Decisions (2026-12-22):
 
 ### Python
 
-- uv, CPython and uv's cache are under `project\python\`. Step 12-0 checks that the
-  uv-managed CPython and the cache still work after the folder moves (a different path, a
-  different drive, another user). If uv's cache holds absolute paths, the runtime clears
-  the parts that do when it sees a new root, and keeps the downloaded packages.
+- uv, CPython and uv's cache are under `project\python\` and work after a move (checked,
+  below). uv makes a script's environment under a name that depends on the script's
+  path, so a moved folder simply gets new ones; the runtime already removes each
+  environment after its run, and clears `cache\environments-v2` when it sees a new root.
+- uv leaves a junction `cpython\cpython-3.14-windows-x86_64-none` whose target is the
+  absolute path of the patch version's folder. After a move it points nowhere, and tools
+  that copy or zip the folder then fail on it. Runs do not use it. The runtime removes it
+  after every install and update, in both modes, and the copy export never follows links.
 - When the root or the machine id changes, the runtime checks uv's hash against the pin
   again before the first run.
 
@@ -1706,7 +1717,8 @@ its stub, so the Authenticode signatures stay valid) and a new `project\`.
   as a `.lmcp` import would leave it.
 - Never in a copy: `machine\` (secrets, tokens, grants, tunnel and remote settings,
   policies), the activity log, session workspaces, `project.lock`. A test builds a copy
-  from a project with known secrets and searches the zip for them.
+  from a project with known secrets and searches the zip for them. Links and junctions
+  are never followed or written.
 - The dialog says that the data leaves the computer with the file, and that the copy
   holds the program itself: someone who does not trust the sender should take local-mcp
   from GitHub and ask for a `.lmcp` package instead. The first-use dialog protects against
@@ -1717,8 +1729,9 @@ its stub, so the Authenticode signatures stay valid) and a new `project\`.
 ### Release
 
 - `build/pack.ps1` adds an empty `project\project.json` to `LocalMcp-win-Portable.zip`
-  after `vpk pack`, so a copy unpacked from a new zip is portable from its first start.
-  The signature check runs on the final zip.
+  after `vpk pack` (`ZipFile` in update mode), so a copy unpacked from a new zip is
+  portable from its first start. The update feed does not name the zip, and
+  `build/verify-signatures.ps1` reads its entries by name, so neither changes.
 - Portable copies from v0.9.0 and before have no `project\`. They keep their data in
   `%AppData%` and keep updating themselves as before. The About page offers them "Make
   this copy portable", which copies the data into a new `project\` (secrets included, as
@@ -1734,7 +1747,9 @@ its stub, so the Authenticode signatures stay valid) and a new `project\`.
 - A folder inside OneDrive, Dropbox or another sync tool may be changed by the tool while
   DuckDB has files open. `docs/portable.md` says to pause syncing or keep the folder
   elsewhere.
-- A USB stick is slow for session workspaces and uv's cache.
+- A USB stick is slow for session workspaces and uv's cache. On FAT32 and exFAT uv cannot
+  hard-link from its cache and copies the files (not tried).
+- Velopack's log outside the folder, as described above.
 - Two copies cannot run at once for one Windows user.
 
 ### Work packages
@@ -1743,9 +1758,27 @@ its stub, so the Authenticode signatures stay valid) and a new `project\`.
 `ProjectDirectory`, `ProjectFilesDirectory`, `MachineDirectory`; `ProjectInfo` and
 `IProjectStore` (`project.json`); `IFirstUse` (summary, use as is, review first);
 `IPortableCopyExporter` with its request, preview and result; fakes in
-`tests/LocalMcp.Testing/`. Spikes: Velopack's portable layout and marker (stub, `.portable`,
-whether `Update.exe` is needed when nothing updates) and adding a file to the zip after
-`vpk pack`; uv and CPython after a move.
+`tests/LocalMcp.Testing/`.
+
+### Checked before the start (2026-12-22)
+
+On an unsigned test package built with `build/pack.ps1` (vpk 1.2.161) and uv 0.13.14 with
+CPython 3.14.10, in a scratch folder:
+
+- **The portable zip** holds `.portable` (empty), `local-mcp.exe` (the stub), `Update.exe`
+  and `current\`. The stub runs `Update.exe start`: without `Update.exe` it exits with
+  code 1 and starts nothing. `Update.exe` writes its log under `%LocalAppData%\velopack`
+  even with `.portable`, and creates nothing else.
+- **Adding `project/project.json`** with `ZipFile` in update mode took 0.1 s on the 99 MB
+  zip. Every other entry kept its CRC and compressed size, and the zip tests clean.
+  `releases.win.json` lists only the `.nupkg`.
+- **uv after a move.** A script with `six` and `markupsafe` (a compiled module) ran after
+  the folder was renamed (a path with a space), through another drive letter (`subst`),
+  and from a zipped and unpacked copy, each time offline with `UV_OFFLINE=1` and
+  `UV_PYTHON_DOWNLOADS=never`. Only the junction described under Python broke. uv and
+  CPython are about 100 MB on disk and 39 MB zipped.
+- **Not tried:** a FAT32 or exFAT stick, another Windows account, a second computer. They
+  are in Integration 12's hand checks.
 
 All in parallel:
 
@@ -1765,7 +1798,7 @@ read-only folder and a second computer, and an installed copy behaves exactly as
 12B, nothing machine-bound is read from or written to another place, with the installed
 paths pinned by tests; 12C, the relative folder and SQLite path work after the root moves
 and nothing escapes `files\`; 12D, a script with a package runs after a move, without
-the network when the cache came along; 12E, a copy holds what was ticked and none of the
+the network when the cache came along, and no junction is left after an install; 12E, a copy holds what was ticked and none of the
 secrets, and unpacks to a copy that starts; 12F, both choices leave the described state
 and closing changes nothing; 12G, a portable copy makes no request to GitHub and the
 stale bridge path is found; 12H, the released zip starts portable and its signatures
