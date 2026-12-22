@@ -9,7 +9,7 @@ namespace LocalMcp.Core.Clients;
 
 /// <summary>
 /// <see cref="IRemoteAccessSettings"/> on a JSON file, <c>remote-access.json</c> in
-/// <see cref="AppPaths.SettingsDirectory"/> (decision 0001, 4.3).
+/// <see cref="AppPaths.MachineDirectory"/> (decision 0001, 4.3).
 /// </summary>
 /// <remarks>
 /// Behaves like <see cref="JsonHttpTransportSettings"/>: a missing file means the defaults
@@ -31,7 +31,7 @@ internal sealed class JsonRemoteAccessSettings : IRemoteAccessSettings, IDisposa
     public JsonRemoteAccessSettings(AppPaths paths)
     {
         ArgumentNullException.ThrowIfNull(paths);
-        FilePath = Path.Combine(paths.SettingsDirectory, FileName);
+        FilePath = Path.Combine(paths.MachineDirectory, FileName);
     }
 
     public event EventHandler? Changed;

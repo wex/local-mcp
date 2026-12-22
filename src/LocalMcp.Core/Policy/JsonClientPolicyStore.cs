@@ -9,7 +9,7 @@ namespace LocalMcp.Core.Policy;
 
 /// <summary>
 /// <see cref="IClientPolicyStore"/> on a JSON file, <c>client-policies.json</c> in
-/// <see cref="AppPaths.SettingsDirectory"/> (decision 0001, 4.6). Writes are atomic.
+/// <see cref="AppPaths.MachineDirectory"/> (decision 0001, 4.6). Writes are atomic.
 /// </summary>
 /// <remarks>
 /// <para>A missing file means no policies: every remote client gets
@@ -35,7 +35,7 @@ internal sealed class JsonClientPolicyStore : IClientPolicyStore, IDisposable
     public JsonClientPolicyStore(AppPaths paths)
     {
         ArgumentNullException.ThrowIfNull(paths);
-        FilePath = Path.Combine(paths.SettingsDirectory, FileName);
+        FilePath = Path.Combine(paths.MachineDirectory, FileName);
     }
 
     public event EventHandler? Changed;

@@ -14,7 +14,7 @@ namespace LocalMcp.Core.Clients.OAuth;
 /// The built-in authorization server's state (decision 0001, 4.4 phase 2) and the
 /// <see cref="IOAuthClientStore"/> of the Clients page: dynamic client registrations, the
 /// clients the user approved, their grants (refresh-token families) and access tokens. One
-/// file, <c>oauth-grants.dat</c> in <see cref="AppPaths.SettingsDirectory"/>: a format byte and
+/// file, <c>oauth-grants.dat</c> in <see cref="AppPaths.MachineDirectory"/>: a format byte and
 /// a DPAPI blob (current user, its own entropy) of JSON.
 /// </summary>
 /// <remarks>
@@ -113,7 +113,7 @@ public sealed class OAuthGrantStore : IOAuthClientStore, IDisposable
         ArgumentNullException.ThrowIfNull(time);
         ArgumentNullException.ThrowIfNull(policies);
         ArgumentNullException.ThrowIfNull(settings);
-        FilePath = Path.Combine(paths.SettingsDirectory, FileName);
+        FilePath = Path.Combine(paths.MachineDirectory, FileName);
         _time = time;
         _policies = policies.LastOrDefault();
         _settings = settings.LastOrDefault();

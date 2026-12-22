@@ -9,7 +9,7 @@ namespace LocalMcp.Core.Clients;
 
 /// <summary>
 /// <see cref="IHttpTransportSettings"/> on a JSON file, <c>http-transport.json</c> in
-/// <see cref="AppPaths.SettingsDirectory"/>.
+/// <see cref="AppPaths.MachineDirectory"/>.
 /// </summary>
 /// <remarks>
 /// A missing file means the defaults (HTTP off). A file that cannot be read, does not parse,
@@ -30,7 +30,7 @@ internal sealed class JsonHttpTransportSettings : IHttpTransportSettings, IDispo
     public JsonHttpTransportSettings(AppPaths paths)
     {
         ArgumentNullException.ThrowIfNull(paths);
-        FilePath = Path.Combine(paths.SettingsDirectory, FileName);
+        FilePath = Path.Combine(paths.MachineDirectory, FileName);
     }
 
     public event EventHandler? Changed;

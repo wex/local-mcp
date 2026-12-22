@@ -33,7 +33,13 @@ internal sealed class AgentLocator
         _programFiles = programFiles;
     }
 
-    /// <summary>The app's folder for agent configs and the downloaded cloudflared (machine-local data).</summary>
+    /// <summary>
+    /// The app's folder for agent configs and the downloaded cloudflared, under
+    /// <see cref="AppPaths.DataDirectory"/>. Unlike the tunnel settings and tokens it is not in
+    /// <see cref="AppPaths.MachineDirectory"/>: the configs are fixed text without secrets,
+    /// written again at every start, and the program is checked for its signature before every
+    /// start, so in a portable copy the folder may travel.
+    /// </summary>
     public string ToolsDirectory { get; }
 
     /// <summary>Where the downloaded cloudflared is kept.</summary>

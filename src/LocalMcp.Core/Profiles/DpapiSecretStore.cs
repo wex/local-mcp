@@ -9,7 +9,7 @@ namespace LocalMcp.Core.Profiles;
 
 /// <summary>
 /// <see cref="ISecretStore"/> on Windows DPAPI, current-user scope (SPEC 8.2). Each secret is
-/// one file under <see cref="AppPaths.SettingsDirectory"/>, holding a format byte and the
+/// one file under <see cref="AppPaths.MachineDirectory"/>, holding a format byte and the
 /// DPAPI blob: <c>secrets\&lt;profile id&gt;.secret</c> for the password and
 /// <c>secrets\&lt;profile id&gt;.client-key.secret</c> for the client certificate key password.
 /// </summary>
@@ -34,7 +34,7 @@ internal sealed class DpapiSecretStore : ISecretStore, IDisposable
     public DpapiSecretStore(AppPaths paths)
     {
         ArgumentNullException.ThrowIfNull(paths);
-        SecretsDirectory = Path.Combine(paths.SettingsDirectory, DirectoryName);
+        SecretsDirectory = Path.Combine(paths.MachineDirectory, DirectoryName);
     }
 
     public string SecretsDirectory { get; }
