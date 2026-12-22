@@ -10,7 +10,8 @@ namespace LocalMcp.App.Features.Sharing;
 
 /// <summary>
 /// The Sharing page (WP 6B): export a project package (a saved workspace, saved scripts,
-/// profile templates) and import one from someone else. After Scripts (280), before Clients (300).
+/// profile templates), import one from someone else, and make a portable copy of the program
+/// with a project (WP 12E). After Scripts (280), before Clients (300).
 /// </summary>
 internal sealed class SharingFeature : IFeatureModule
 {
@@ -22,6 +23,9 @@ internal sealed class SharingFeature : IFeatureModule
     {
         services.TryAddTransient<ExportPackageViewModel>();
         services.TryAddTransient<ImportPackageViewModel>();
+        services.TryAddTransient<PortableCopyViewModel>();
+        services.TryAddTransient<Func<PortableCopyViewModel>>(sp => sp.GetRequiredService<PortableCopyViewModel>);
+        services.TryAddTransient<PortableCopyLauncher>();
         services.TryAddTransient<SharingViewModel>();
         services.TryAddSingleton<ISharingDialogs, WpfSharingDialogs>();
     }
@@ -44,13 +48,15 @@ internal sealed class SharingFeature : IFeatureModule
     }
 }
 
-/// <summary>The two halves of the Sharing page.</summary>
+/// <summary>The parts of the Sharing page: package export and import, and the portable copy (PLAN 7j).</summary>
 internal sealed class SharingViewModel
 {
-    public SharingViewModel(ExportPackageViewModel export, ImportPackageViewModel import)
+    /// <param name="portable">The portable copy part; without it the page does not offer one.</param>
+    public SharingViewModel(ExportPackageViewModel export, ImportPackageViewModel import, PortableCopyLauncher? portable = null)
     {
         Export = export;
         Import = import;
+        Portable = portable;
 
         // What was imported can be exported again: refresh the lists.
         import.Imported += (_, _) => _ = export.LoadAsync();
@@ -59,4 +65,6 @@ internal sealed class SharingViewModel
     public ExportPackageViewModel Export { get; }
 
     public ImportPackageViewModel Import { get; }
+
+    public PortableCopyLauncher? Portable { get; }
 }

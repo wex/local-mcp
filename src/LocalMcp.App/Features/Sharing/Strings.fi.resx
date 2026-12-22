@@ -66,4 +66,50 @@
   <data name="ApiNoHeaders" xml:space="preserve"><value>Ei jokaisen pyynnön otsakkeita</value></data>
   <data name="ImportedApisNeedSecret" xml:space="preserve"><value>Tuodut rajapinnat ovat pois päältä agenteilta, kirjoitustilana Ei koskaan: aseta niiden salaisuus Rajapinnat-sivulla ja ota ne siellä käyttöön.</value></data>
   <data name="PageUnavailable" xml:space="preserve"><value>Jakaminen-sivu ei ole käytettävissä: {0}</value></data>
+  <data name="PortableHeading" xml:space="preserve"><value>Siirrettävä kopio</value></data>
+  <data name="PortableIntro" xml:space="preserve"><value>Zip-tiedosto, josta purkamalla saa toimivan local-mcp:n ja sille oman projektin: ohjelman sekä valitsemasi profiilit, rajapinnat, tallennetut skriptit, tallennetut työtilat ja jaetut kansiot. Se toimii kansiostaan asentamatta, esimerkiksi USB-muistilta. Salasanat, avaimet ja tunnukset eivät koskaan päädy siihen.</value></data>
+  <data name="PortableOpenButton" xml:space="preserve"><value>Luo siirrettävä kopio...</value></data>
+  <data name="PortableTitle" xml:space="preserve"><value>Luo siirrettävä kopio</value></data>
+  <data name="PortableDialogIntro" xml:space="preserve"><value>Valitse, mitä kopioon tulee. Siitä tehdään zip-tiedosto: sen purkava käynnistää local-mcp.exe:n kansiosta, ja projekti avautuu tässä valitsemallasi sisällöllä.</value></data>
+  <data name="PortableLeavesTitle" xml:space="preserve"><value>Valitsemasi tiedot lähtevät tältä tietokoneelta tiedoston mukana.</value></data>
+  <data name="PortableLeaves" xml:space="preserve"><value>Jokainen, joka saa tiedoston, voi lukea kaiken sen sisällön: tallennettujen työtilojen kaikki rivit, jaettujen kansioiden kaikki tiedostot, skriptit sekä profiilien ja rajapintojen yhteystiedot ja osoitteet. Salasanat, API-avaimet, tunnukset, asiakkaiden käyttöoikeudet, etäyhteyden asetukset ja toimintaloki eivät koskaan päädy kopioon.</value></data>
+  <data name="PortableProgramTitle" xml:space="preserve"><value>Kopiossa on itse ohjelma.</value></data>
+  <data name="PortableProgram" xml:space="preserve"><value>Kopion käynnistävä ajaa tiedostossa olevan ohjelman, joten hänen on luotettava lähettäjään. Jos vastaanottaja ei tunne sinua niin hyvin, hänen kannattaa hakea local-mcp GitHubista ja pyytää sinulta sen sijaan paketti (.lmcp).</value></data>
+  <data name="PortableNameLabel" xml:space="preserve"><value>Projektin nimi</value></data>
+  <data name="PortableNameHint" xml:space="preserve"><value>Näkyy kopion ikkunan otsikossa ja sen Tietoja-sivulla.</value></data>
+  <data name="PortableBadName" xml:space="preserve"><value>Anna projektille nimi, jossa on 1-{0} merkkiä.</value></data>
+  <data name="PortableDefaultName" xml:space="preserve"><value>Projekti</value></data>
+  <data name="PortableStartLabel" xml:space="preserve"><value>Kopion alkutila</value></data>
+  <data name="PortableNeedsReview" xml:space="preserve"><value>Tarkistettava</value></data>
+  <data name="PortableNeedsReviewHint" xml:space="preserve"><value>Kuten paketin tuonnin jälkeen: profiilit ja rajapinnat eivät ole agenttien käytössä ja niiden kirjoitustila on Ei koskaan, skriptit odottavat tarkistusta ilman hyväksyntöjä ja Python on pois päältä. Oikea valinta, kun kopio menee jollekulle muulle.</value></data>
+  <data name="PortableReadyToUse" xml:space="preserve"><value>Käyttövalmis</value></data>
+  <data name="PortableReadyToUseHint" xml:space="preserve"><value>Kuten täällä: agenttien käyttöoikeudet, kirjoitustilat, skriptien hyväksynnät ja Python-asetus säilyvät. Kopiolle, jota käytät itse. Salasanat ja avaimet on silti syötettävä uudelleen.</value></data>
+  <data name="PortableProfilesHint" xml:space="preserve"><value>Tietokannan tyyppi, palvelin, portti, tietokanta ja muutama vaaraton asetus. Salasana ei koskaan tule mukaan. Kopioitavassa jaetussa kansiossa oleva SQLite-tietokanta siirtyy kansion mukana.</value></data>
+  <data name="PortableIncludeUsernames" xml:space="preserve"><value>Ota käyttäjänimet mukaan</value></data>
+  <data name="PortableApisHint" xml:space="preserve"><value>Tyyppi, perusosoite, todennustapa ja sen ei-salaiset kentät, polut, otsakkeiden nimet, rajat ja pyyntötahti. Avain, tunnus tai salasana ei koskaan tule mukaan.</value></data>
+  <data name="PortableIncludeApiHeadersHint" xml:space="preserve"><value>Jokaisen pyynnön otsakkeet lähetetään joka pyynnössä, ja niissä voi olla asiakastunniste, tilinumero tai vastaava. Poista valinta, jos haluat jättää ne pois kopiosta.</value></data>
+  <data name="PortableScriptsHint" xml:space="preserve"><value>Lähdekoodi, kuvaus ja parametrit.</value></data>
+  <data name="PortableWorkspacesLabel" xml:space="preserve"><value>Tallennetut työtilat</value></data>
+  <data name="PortableWorkspacesHint" xml:space="preserve"><value>Valitun työtilan kaikkien taulujen kaikki rivit menevät kopioon.</value></data>
+  <data name="PortableFoldersLabel" xml:space="preserve"><value>Jaetut kansiot</value></data>
+  <data name="PortableFoldersHint" xml:space="preserve"><value>Valitun kansion tiedostot kopioidaan kopion omaan tiedostokansioon ja jaetaan siellä samalla nimellä ja samoilla oikeuksilla. Piilotiedostot ja linkit jätetään pois.</value></data>
+  <data name="PortablePythonLabel" xml:space="preserve"><value>Python</value></data>
+  <data name="PortablePythonHint" xml:space="preserve"><value>Kun Python on kopiossa, Python-skriptit toimivat siellä ilman latausta.</value></data>
+  <data name="PortableIncludePython" xml:space="preserve"><value>Ota Python-ajoympäristö mukaan</value></data>
+  <data name="PortableIncludePythonPackages" xml:space="preserve"><value>Ota ladatut paketit mukaan</value></data>
+  <data name="PortablePythonDetail" xml:space="preserve"><value>uv {0}, Python {1}</value></data>
+  <data name="PortablePythonPackagesDetail" xml:space="preserve"><value>Nyt {0} tällä tietokoneella.</value></data>
+  <data name="PortableSizeWorking" xml:space="preserve"><value>Lasketaan kokoa...</value></data>
+  <data name="PortableSize" xml:space="preserve"><value>Noin {0} ennen pakkausta: ohjelma {1}, projekti {2}, jaetut kansiot {3}, Python {4}.</value></data>
+  <data name="PortableSizeFailed" xml:space="preserve"><value>Kokoa ei tiedetä: {0}</value></data>
+  <data name="PortablePreparing" xml:space="preserve"><value>Valmistellaan...</value></data>
+  <data name="PortableProgress" xml:space="preserve"><value>{0} / {1}</value></data>
+  <data name="PortableProgressUnknown" xml:space="preserve"><value>{0} kirjoitettu</value></data>
+  <data name="PortableCreateButton" xml:space="preserve"><value>Luo...</value></data>
+  <data name="PortableCreated" xml:space="preserve"><value>Tallennettu {0} ({1}): {2} profiilia, {3} rajapintaa, {4} skriptiä, {5} tallennettua työtilaa, {6} jaettua kansiota.</value></data>
+  <data name="PortableCreatedWithPython" xml:space="preserve"><value>Tallennettu {0} ({1}): {2} profiilia, {3} rajapintaa, {4} skriptiä, {5} tallennettua työtilaa, {6} jaettua kansiota ja Python.</value></data>
+  <data name="PortableCancelled" xml:space="preserve"><value>Peruttu. Mitään ei tallennettu.</value></data>
+  <data name="PortableLoadFailed" xml:space="preserve"><value>Profiileja, rajapintoja, skriptejä, tallennettuja työtiloja tai jaettuja kansioita ei voitu lukea: {0}</value></data>
+  <data name="PortableSaveDialogTitle" xml:space="preserve"><value>Tallenna siirrettävä kopio</value></data>
+  <data name="PortableFileFilter" xml:space="preserve"><value>Zip-tiedostot ({0})|{0}</value></data>
 </root>

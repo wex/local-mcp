@@ -185,6 +185,16 @@
                     </StackPanel>
                 </StackPanel>
             </StackPanel>
+
+            <!-- Portable copy -->
+            <StackPanel DataContext="{Binding Portable}" Tag="{Binding}" Style="{StaticResource ShownWhenSet}">
+                <TextBlock Style="{StaticResource Section}" Text="{l:T Sharing.PortableHeading}" />
+                <TextBlock Style="{StaticResource Hint}" Text="{l:T Sharing.PortableIntro}" />
+                <StackPanel Orientation="Horizontal" Margin="0,8,0,0" Visibility="{Binding IsAvailable, Converter={StaticResource Visible}}">
+                    <Button Content="{l:T Sharing.PortableOpenButton}" Command="{Binding OpenCommand}" />
+                </StackPanel>
+                <TextBlock Text="{Binding UnavailableReason}" Tag="{Binding UnavailableReason}" Style="{StaticResource ShownWhenSet}" Foreground="DarkOrange" TextWrapping="Wrap" Margin="0,8,0,0" />
+            </StackPanel>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

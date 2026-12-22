@@ -503,4 +503,19 @@
   <data name="Folder.LabelProject" xml:space="preserve"><value>tämän projektin oma kansio</value></data>
   <data name="Sqlite.NotAbsoluteOrProject" xml:space="preserve"><value>Profiilin '{0}' SQLite-tietokanta on nimettävä täydellisellä tiedostopolulla tai projektin tiedostokansion polulla, esimerkiksi files\data\shop.db.</value></data>
   <data name="Sqlite.LeavesProjectFiles" xml:space="preserve"><value>Profiilin '{0}' SQLite-tietokanta on linkin takana, joka johtaa projektin tiedostokansion ulkopuolelle tai jota ei voi seurata. Projektin sisäinen polku voi nimetä vain tiedoston, joka on oikeasti siinä kansiossa.</value></data>
+  <data name="Portable.DevelopmentBuild" xml:space="preserve"><value>Siirrettävän kopion voi tehdä asennetusta tai siirrettävästä local-mcp:stä. Tämä on kehitysversio: sen ohjelmakansion vieressä ei ole tiedostoja local-mcp.exe ja Update.exe.</value></data>
+  <data name="Portable.NoSharedFolder" xml:space="preserve"><value>Jaettua kansiota nimeltä '{0}' ei ole.</value></data>
+  <data name="Portable.FolderNameNotUsable" xml:space="preserve"><value>Jaettua kansiota '{0}' ei voi ottaa kopioon: Windows ei säilytä sen nimeä kansion nimenä. Nimeä se ensin uudelleen Jaetut kansiot -sivulla.</value></data>
+  <data name="Portable.FolderMissing" xml:space="preserve"><value>Jaettua kansiota '{0}' ei voi ottaa kopioon: sen kansio puuttuu tai sitä ei voi avata.</value></data>
+  <data name="Portable.FolderNotCopied" xml:space="preserve"><value>Jaettua kansiota '{0}' ei voi ottaa kopioon: {1}</value></data>
+  <data name="Portable.ProfileNotCopied" xml:space="preserve"><value>Profiilia '{0}' ei voi ottaa kopioon: {1}</value></data>
+  <data name="Portable.ApiNotCopied" xml:space="preserve"><value>Rajapintaa '{0}' ei voi ottaa kopioon: {1}</value></data>
+  <data name="Portable.PythonNotInstalled" xml:space="preserve"><value>Pythonia ei ole asennettu tähän, joten sitä ei voi ottaa kopioon. Asenna se Skriptit-sivulla tai jätä se pois.</value></data>
+  <data name="Portable.TargetExists" xml:space="preserve"><value>'{0}' on jo olemassa. Valitse toinen nimi.</value></data>
+  <data name="Portable.TargetInFolder" xml:space="preserve"><value>Kopiota ei voi tallentaa jaetun kansion '{0}' sisään, koska kansio menee kopioon. Valitse toinen paikka.</value></data>
+  <data name="Portable.TargetInOwnFolder" xml:space="preserve"><value>Kopiota ei voi tallentaa local-mcp:n omiin kansioihin. Valitse toinen paikka.</value></data>
+  <data name="Portable.FileNotRead" xml:space="preserve"><value>Tiedostoa '{0}' ei voitu lukea: {1}</value></data>
+  <data name="Portable.NotWritten" xml:space="preserve"><value>Kopiota ei voitu kirjoittaa: {0}</value></data>
+  <data name="Portable.NotWrittenTo" xml:space="preserve"><value>Kopiota ei voitu kirjoittaa tiedostoon '{0}': {1}</value></data>
+  <data name="Portable.NotMeasured" xml:space="preserve"><value>Kopion kokoa ei voitu laskea: {0}</value></data>
 </root>

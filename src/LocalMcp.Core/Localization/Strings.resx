@@ -503,4 +503,19 @@
   <data name="Folder.LabelProject" xml:space="preserve"><value>this project's own folder</value></data>
   <data name="Sqlite.NotAbsoluteOrProject" xml:space="preserve"><value>Profile '{0}' must name the SQLite database by an absolute file path, or by a path in the project's files folder such as files\data\shop.db.</value></data>
   <data name="Sqlite.LeavesProjectFiles" xml:space="preserve"><value>The SQLite database of profile '{0}' is behind a link that leads outside the project's files folder or cannot be followed. A path in the project can only name a file that really is in that folder.</value></data>
+  <data name="Portable.DevelopmentBuild" xml:space="preserve"><value>A portable copy can be made from an installed or a portable local-mcp. This is a development build: there is no local-mcp.exe and no Update.exe next to its program folder.</value></data>
+  <data name="Portable.NoSharedFolder" xml:space="preserve"><value>There is no shared folder named '{0}'.</value></data>
+  <data name="Portable.FolderNameNotUsable" xml:space="preserve"><value>The shared folder '{0}' cannot go in a copy: Windows does not keep its name as a folder name. Rename it on the Shared folders page first.</value></data>
+  <data name="Portable.FolderMissing" xml:space="preserve"><value>The shared folder '{0}' cannot go in a copy: its folder is missing or cannot be opened.</value></data>
+  <data name="Portable.FolderNotCopied" xml:space="preserve"><value>The shared folder '{0}' cannot go in a copy: {1}</value></data>
+  <data name="Portable.ProfileNotCopied" xml:space="preserve"><value>The profile '{0}' cannot go in a copy: {1}</value></data>
+  <data name="Portable.ApiNotCopied" xml:space="preserve"><value>The API '{0}' cannot go in a copy: {1}</value></data>
+  <data name="Portable.PythonNotInstalled" xml:space="preserve"><value>Python is not installed here, so it cannot go in a copy. Install it on the Scripts page, or leave it out.</value></data>
+  <data name="Portable.TargetExists" xml:space="preserve"><value>'{0}' already exists. Choose another name.</value></data>
+  <data name="Portable.TargetInFolder" xml:space="preserve"><value>The copy cannot be saved inside the shared folder '{0}', because that folder goes into the copy. Choose another place.</value></data>
+  <data name="Portable.TargetInOwnFolder" xml:space="preserve"><value>The copy cannot be saved inside local-mcp's own folders. Choose another place.</value></data>
+  <data name="Portable.FileNotRead" xml:space="preserve"><value>'{0}' could not be read: {1}</value></data>
+  <data name="Portable.NotWritten" xml:space="preserve"><value>The copy could not be written: {0}</value></data>
+  <data name="Portable.NotWrittenTo" xml:space="preserve"><value>The copy could not be written to '{0}': {1}</value></data>
+  <data name="Portable.NotMeasured" xml:space="preserve"><value>The size of the copy could not be worked out: {0}</value></data>
 </root>

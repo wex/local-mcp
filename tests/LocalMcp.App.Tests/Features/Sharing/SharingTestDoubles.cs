@@ -38,6 +38,51 @@ internal sealed class FakeSharingDialogs : ISharingDialogs
     }
 
     public string? PickOpenFile() => OpenPath;
+
+    /// <summary>What the zip picker answers; null is a cancelled picker.</summary>
+    public string? PortablePath { get; set; }
+
+    public string? PortableSuggestedName { get; private set; }
+
+    /// <summary>The portable copy dialogs that were shown.</summary>
+    public List<PortableCopyViewModel> Shown { get; } = [];
+
+    public string? PickPortableCopyFile(string suggestedName)
+    {
+        PortableSuggestedName = suggestedName;
+        return PortablePath;
+    }
+
+    public void ShowPortableCopy(PortableCopyViewModel dialog) => Shown.Add(dialog);
+}
+
+/// <summary>
+/// An exporter whose export reports progress and then waits to be released, cancelled or failed,
+/// so a test can look at the dialog while a copy is being written.
+/// </summary>
+internal sealed class SlowPortableCopyExporter : IPortableCopyExporter
+{
+    private readonly TaskCompletionSource<PortableCopyResult> _result = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    public string? UnavailableReason => null;
+
+    public PortableCopyEstimate Estimate { get; set; } = new(1000, 200, 300, 500);
+
+    public IProgress<long>? Progress { get; private set; }
+
+    public CancellationToken Token { get; private set; }
+
+    public Task<PortableCopyEstimate> EstimateAsync(PortableCopyRequest request, CancellationToken cancellationToken = default) => Task.FromResult(Estimate);
+
+    public Task<PortableCopyResult> ExportAsync(PortableCopyRequest request, string zipPath, bool overwrite, IProgress<long>? progress = null, CancellationToken cancellationToken = default)
+    {
+        Progress = progress;
+        Token = cancellationToken;
+        cancellationToken.Register(() => _result.TrySetCanceled(cancellationToken));
+        return _result.Task;
+    }
+
+    public void Finish(string path) => _result.TrySetResult(new PortableCopyResult(path, 2048));
 }
 
 internal sealed class FakePackages(PackagePreview preview) : IProjectPackageService
