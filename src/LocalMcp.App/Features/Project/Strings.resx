@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="FirstUseWindowTitle" xml:space="preserve"><value>local-mcp: first use of a project on this computer</value></data>
+  <data name="FirstUseTitle" xml:space="preserve"><value>Use the project '{0}' on this computer?</value></data>
+  <data name="FirstUseIntro" xml:space="preserve"><value>Your Windows account has not used this project on this computer before. local-mcp cannot tell your own folder on a new computer from a folder someone sent you, so it asks once, before any agent can connect.</value></data>
+  <data name="ContentsHeading" xml:space="preserve"><value>The project holds</value></data>
+  <data name="CountProfiles" xml:space="preserve"><value>Database profiles</value></data>
+  <data name="CountApis" xml:space="preserve"><value>APIs</value></data>
+  <data name="CountJavaScriptScripts" xml:space="preserve"><value>JavaScript scripts</value></data>
+  <data name="CountPythonScripts" xml:space="preserve"><value>Python scripts</value></data>
+  <data name="CountSavedWorkspaces" xml:space="preserve"><value>Saved workspaces</value></data>
+  <data name="CountSharedFolders" xml:space="preserve"><value>Shared folders</value></data>
+  <data name="WarningHeading" xml:space="preserve"><value>Set up to act without asking you</value></data>
+  <data name="WarningWrites" xml:space="preserve"><value>Agents may write to these profiles and APIs without asking (write mode Allow): {0}</value></data>
+  <data name="WarningScripts" xml:space="preserve"><value>These saved scripts are marked to write or to run without asking: {0}</value></data>
+  <data name="WarningPython" xml:space="preserve"><value>Python is on: agents can ask to run Python code on this computer. It runs without a sandbox, as you.</value></data>
+  <data name="EitherWayHeading" xml:space="preserve"><value>Whichever you choose</value></data>
+  <data name="EitherWayFolders" xml:space="preserve"><value>Shared folders that point outside the project are removed: {0}</value></data>
+  <data name="EitherWaySqlite" xml:space="preserve"><value>SQLite profiles whose database is outside the project are turned off for agents: {0}</value></data>
+  <data name="EitherWaySecrets" xml:space="preserve"><value>Profiles and APIs whose password or key must be typed again on this computer: {0}. Passwords and keys are stored for one Windows account on one computer and do not come along with a project.</value></data>
+  <data name="EitherWayNothing" xml:space="preserve"><value>Nothing in the project points outside its folder, and nothing in it needs a password or a key.</value></data>
+  <data name="ChoicesHeading" xml:space="preserve"><value>Your choice</value></data>
+  <data name="UseAsIsExplained" xml:space="preserve"><value>Use as is: the project keeps its settings. Choose this for a project you set up yourself.</value></data>
+  <data name="ReviewFirstExplained" xml:space="preserve"><value>Review first: everything is left as after importing a package. Profiles and APIs are turned off for agents with write mode Never, scripts are off and wait for your review without any approvals, Python is off, and the tables of saved workspaces count as being of unknown origin. You then turn on what you trust. Choose this when you are unsure.</value></data>
+  <data name="TrustNotice" xml:space="preserve"><value>This question protects you against a project's settings, not against a changed program. If you do not trust whoever gave you this folder, do not use the program in it: get local-mcp from GitHub and ask for a project package (.lmcp) instead.</value></data>
+  <data name="ClosingExits" xml:space="preserve"><value>Closing this window exits local-mcp and changes nothing.</value></data>
+  <data name="UseAsIs" xml:space="preserve"><value>Use as is</value></data>
+  <data name="ReviewFirst" xml:space="preserve"><value>Review first</value></data>
+  <data name="FirstUseFailed" xml:space="preserve"><value>The project could not be changed as you chose, so local-mcp closes now and asks again at the next start. What was already turned off stays off.
+
+{0}</value></data>
+  <data name="FirstUseNotRead" xml:space="preserve"><value>The project's settings could not be read, so local-mcp cannot tell what is in the project and closes now.
+
+{0}</value></data>
+</root>

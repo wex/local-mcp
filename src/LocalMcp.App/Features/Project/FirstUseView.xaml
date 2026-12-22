@@ -1,0 +1,86 @@
+<UserControl x:Class="LocalMcp.App.Features.Project.FirstUseView"
+             x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:LocalMcp.App.Localization">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+        <Style x:Key="Heading" TargetType="TextBlock">
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="0,14,0,4" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style x:Key="Paragraph" TargetType="TextBlock">
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Margin" Value="0,2" />
+        </Style>
+        <!-- One sentence per line, each with its bullet. -->
+        <DataTemplate x:Key="BulletLine">
+            <Grid Margin="0,2">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Ellipse Width="5" Height="5" Fill="{x:Static SystemColors.ControlTextBrush}" VerticalAlignment="Top" Margin="2,7,8,0" />
+                <TextBlock Grid.Column="1" Text="{Binding}" TextWrapping="Wrap" />
+            </Grid>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <DockPanel>
+        <StackPanel DockPanel.Dock="Bottom">
+            <TextBlock TextWrapping="Wrap" Margin="0,10,0,0" Foreground="{x:Static SystemColors.GrayTextBrush}"
+                       Text="{l:T Project.ClosingExits}" />
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+                <Button Content="{l:T Project.UseAsIs}" Command="{Binding UseAsIsCommand}" MinWidth="110" Padding="12,4" />
+                <!-- The default button, and the answer to give when unsure. -->
+                <Button Content="{l:T Project.ReviewFirst}" Command="{Binding ReviewFirstCommand}" IsDefault="True"
+                        MinWidth="110" Padding="12,4" Margin="10,0,0,0" FontWeight="SemiBold" />
+            </StackPanel>
+        </StackPanel>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,6,0">
+            <StackPanel>
+                <TextBlock Text="{Binding Title, Mode=OneTime}" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap" />
+                <TextBlock Style="{StaticResource Paragraph}" Margin="0,4,0,0" Foreground="{x:Static SystemColors.GrayTextBrush}"
+                           Text="{l:T Project.FirstUseIntro}" />
+
+                <TextBlock Style="{StaticResource Heading}" Text="{l:T Project.ContentsHeading}" />
+                <ItemsControl ItemsSource="{Binding Counts, Mode=OneTime}" Grid.IsSharedSizeScope="True" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Margin="0,1">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" SharedSizeGroup="CountLabel" />
+                                    <ColumnDefinition Width="Auto" SharedSizeGroup="CountValue" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{Binding Label}" Margin="0,0,16,0" />
+                                <TextBlock Grid.Column="1" Text="{Binding Value}" FontWeight="SemiBold" HorizontalAlignment="Right" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <!-- Only when something in the project acts without asking. -->
+                <Border Background="#FFFDECEA" BorderBrush="#FFE57373" BorderThickness="1" Padding="8" Margin="0,14,0,0"
+                        Visibility="{Binding HasWarning, Mode=OneTime, Converter={StaticResource BoolToVisibility}}">
+                    <StackPanel>
+                        <TextBlock Text="{l:T Project.WarningHeading}" FontWeight="Bold" Foreground="Firebrick" TextWrapping="Wrap" />
+                        <ItemsControl ItemsSource="{Binding Warnings, Mode=OneTime}" ItemTemplate="{StaticResource BulletLine}" Focusable="False" />
+                    </StackPanel>
+                </Border>
+
+                <TextBlock Style="{StaticResource Heading}" Text="{l:T Project.EitherWayHeading}" />
+                <ItemsControl ItemsSource="{Binding EitherWay, Mode=OneTime}" ItemTemplate="{StaticResource BulletLine}" Focusable="False" />
+
+                <TextBlock Style="{StaticResource Heading}" Text="{l:T Project.ChoicesHeading}" />
+                <TextBlock Style="{StaticResource Paragraph}" Text="{l:T Project.UseAsIsExplained}" />
+                <TextBlock Style="{StaticResource Paragraph}" Text="{l:T Project.ReviewFirstExplained}" />
+
+                <Border Background="#FFFFF8E1" BorderBrush="#FFE0C060" BorderThickness="1" Padding="8" Margin="0,14,0,0">
+                    <TextBlock TextWrapping="Wrap" Text="{l:T Project.TrustNotice}" />
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

@@ -494,4 +494,6 @@
   <data name="Project.NotAnObject" xml:space="preserve"><value>se ei ole JSON-objekti</value></data>
   <data name="Project.BadFormat" xml:space="preserve"><value>sen muotonumero ei kelpaa</value></data>
   <data name="Project.BadName" xml:space="preserve"><value>Projektin nimessä on 1–{0} merkkiä eikä ohjausmerkkejä.</value></data>
+  <data name="FirstUse.SourcesNotRemoved" xml:space="preserve"><value>Tallennetun työtilan '{0}' taulujen alkuperätietoa ei voitu poistaa: {1}</value></data>
+  <data name="FirstUse.AnswerNotSaved" xml:space="preserve"><value>Vastaustasi ei voitu tallentaa tiedostoon '{0}': {1}</value></data>
 </root>

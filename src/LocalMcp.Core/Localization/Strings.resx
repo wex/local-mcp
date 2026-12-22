@@ -494,4 +494,6 @@
   <data name="Project.NotAnObject" xml:space="preserve"><value>it is not a JSON object</value></data>
   <data name="Project.BadFormat" xml:space="preserve"><value>its format number is not valid</value></data>
   <data name="Project.BadName" xml:space="preserve"><value>A project name has 1 to {0} characters and no control characters.</value></data>
+  <data name="FirstUse.SourcesNotRemoved" xml:space="preserve"><value>The record of where the saved workspace '{0}' got its tables could not be removed: {1}</value></data>
+  <data name="FirstUse.AnswerNotSaved" xml:space="preserve"><value>Your answer could not be saved to '{0}': {1}</value></data>
 </root>
