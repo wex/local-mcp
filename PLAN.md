@@ -1616,7 +1616,7 @@ Decisions (2026-12-22):
     workspaces\           session workspaces (temporary, cleaned at start)
     files\                the project's own files
     python\               uv, CPython and uv's cache
-    logs\                 the activity log
+    activity.db, logs\    the activity log and the app's own log
     machine\<id>\         bound to one Windows account on one computer
 ```
 
@@ -1733,9 +1733,8 @@ its stub, so the Authenticode signatures stay valid) and a new `project\`.
   portable from its first start. The update feed does not name the zip, and
   `build/verify-signatures.ps1` reads its entries by name, so neither changes.
 - Portable copies from v0.9.0 and before have no `project\`. They keep their data in
-  `%AppData%` and keep updating themselves as before. The About page offers them "Make
-  this copy portable", which copies the data into a new `project\` (secrets included, as
-  they stay on the same account) and leaves the old folders in place.
+  `%AppData%` and keep updating themselves as before. To move to a portable project, such
+  a copy (like an installed one) uses "Create a portable copy"; secrets are typed again.
 - `docs/portable.md`: what travels and what does not, updating by hand, sharing, and the
   limits below. README and `docs/release.md` updated.
 
@@ -1754,11 +1753,23 @@ its stub, so the Authenticode signatures stay valid) and a new `project\`.
 
 ### Work packages
 
-**Step 12-0 (serial, coordinator).** Contracts: `AppPaths.ForPortable(root)`, `IsPortable`,
-`ProjectDirectory`, `ProjectFilesDirectory`, `MachineDirectory`; `ProjectInfo` and
-`IProjectStore` (`project.json`); `IFirstUse` (summary, use as is, review first);
-`IPortableCopyExporter` with its request, preview and result; fakes in
-`tests/LocalMcp.Testing/`.
+The user's decision (2026-12-22): the whole wave is one branch, `wave-12-portable`, and
+one pull request, with each work package as one commit. Agents still work in their own
+worktrees on `wp/12x-...` branches made from the step 12-0 commit; the coordinator puts
+each on the wave branch as a single commit (`git merge --squash`).
+
+**Step 12-0 (done, coordinator).** `AppPaths`: `ForPortable(root, machineId)`, `Resolve()`
+(portable when `project\project.json` is next to the program's folder), `IsPortable`,
+`PortableRoot`, `ProjectDirectory`, `ProjectFilesDirectory`, `ProjectFilePath` and
+`MachineDirectory` (the settings folder in an installed copy). `MachineIdentity` (a hash
+of the SID and the computer's name). `ProjectPaths` (paths relative to the project folder,
+Windows' name rules on every system). `Contracts/Portable.cs`: `PortableLayout`,
+`ProjectInfo`, `IProjectStore`, `FirstUseSummary`, `IFirstUse`, `PortableCopyRequest`,
+`PortableCopyEstimate`, `PortableCopyResult`, `IPortableCopyExporter`. `ProjectStore`
+(`project.json`, completed on first read, unknown properties kept, a newer format refused)
+is implemented and registered in `RuntimeModule`, which now resolves `AppPaths` with
+`Resolve()`. `App/Composition/IStartupStep`: steps that run before the host starts.
+Fakes in `tests/LocalMcp.Testing/Wave12Fakes.cs`.
 
 ### Checked before the start (2026-12-22)
 
@@ -1784,13 +1795,13 @@ All in parallel:
 
 | WP | Name | Owned paths |
 | --- | --- | --- |
-| 12A | Start-up and shell | `App/Program.cs` and composition (portable detection, the writable check, `project.lock`, versions), `App/Shell/` (title, tray, the second-launch message, no "Start with Windows"), `Core/Runtime/` project store, tests under the matching folders |
+| 12A | Start-up and shell | `App/Program.cs` and composition (portable detection, the writable check, `project.lock`, versions), `App/App.xaml.cs` (running the start-up steps), `App/Shell/` (title, tray, the second-launch message, no "Start with Windows"), tests under the matching folders |
 | 12B | Machine-bound stores | `Core/Clients/`, `Core/Clients/OAuth/`, `Core/Policy/`, `Core/Tunnels/`, the secret store in `Core/Profiles/`: move to `MachineDirectory`; tests that an installed copy's paths are unchanged and that another machine id sees none of it |
 | 12C | Project files | `Core/Files/` (relative shared folder), `Core/Data/Sqlite/` (the path rule), `App/Features/Folders/`, the SQLite part of `App/Features/Profiles/`, tests |
 | 12D | Python in a moved folder | `Scripting/Python/`, `Core/Python/`, tests under `Scripting.Tests/Python/` (the real move test opt-in, `LOCALMCP_PYTHON_TESTS=1`) |
 | 12E | Portable copy export | `Core/Portable/Export/` (new), `App/Features/Sharing/`, tests |
 | 12F | First use | `Core/Portable/FirstUse/` (new), `App/Features/Project/` (new: the dialog), tests |
-| 12G | Clients and About pages | `App/Features/Clients/` (bridge path check), `App/Features/About/` (no update check, update by hand, "Make this copy portable"), tests |
+| 12G | Clients and About pages | `App/Features/Clients/` (bridge path check), `App/Features/About/` (no update check, update by hand), tests |
 | 12H | Release and docs | `build/pack.ps1`, `.github/workflows/release.yml`, `docs/portable.md`, `docs/release.md` |
 
 Done when: 12A, the app in a folder with `project\` keeps every file inside it, refuses a
