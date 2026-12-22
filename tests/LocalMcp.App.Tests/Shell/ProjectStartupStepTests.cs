@@ -47,6 +47,42 @@ public sealed class ProjectStartupStepTests : IDisposable
         Assert.Equal(100, step.Order);
     }
 
+    [Theory]
+    [InlineData(@"C:\Users\anna\AppData\Local\Temp\Rar$EXa1234.5678\LocalMcp", @"C:\Users\anna\AppData\Local\Temp\", true)]
+    [InlineData(@"C:\Users\anna\AppData\Local\Temp\LocalMcp", @"c:\users\ANNA\appdata\local\temp", true)]
+    [InlineData(@"C:\Users\anna\AppData\Local\Temp", @"C:\Users\anna\AppData\Local\Temp", false)]
+    [InlineData(@"C:\Users\anna\AppData\Local\Temporary\LocalMcp", @"C:\Users\anna\AppData\Local\Temp", false)]
+    [InlineData(@"D:\Tools\LocalMcp", @"C:\Users\anna\AppData\Local\Temp", false)]
+    [InlineData(@"D:\Tools\LocalMcp", "", false)]
+    [InlineData(@"D:\Tools\LocalMcp", "Temp", false)]
+    public void A_folder_is_temporary_only_below_a_temporary_folder(string folder, string temp, bool expected)
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Windows paths.");
+
+        Assert.Equal(expected, ProjectStartupStep.IsInside(folder, temp));
+    }
+
+    [Fact]
+    public void A_copy_in_a_temporary_folder_is_refused_before_anything_is_touched()
+    {
+        var store = new FakeProjectStore();
+        using var step = new ProjectStartupStep(_paths, store, _folder, _prompt, Me, Version, [@"Q:\nowhere", Path.GetTempPath()]);
+
+        Assert.False(step.Run());
+
+        Assert.Empty(_folder.Calls);
+        Assert.False(step.HoldsLock);
+        var shown = Assert.Single(_prompt.Shown);
+        Assert.Contains(_root, shown, StringComparison.Ordinal);
+        Assert.Contains("zip", shown, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void The_real_step_knows_the_temporary_folders_of_this_account()
+    {
+        Assert.Contains(ProjectStartupStep.TemporaryFolders(), temp => ProjectStartupStep.IsInside(Path.Combine(Path.GetTempPath(), "x"), temp));
+    }
+
     [Fact]
     public async Task An_installed_copy_is_not_checked_at_all()
     {
@@ -309,30 +345,69 @@ public sealed class ProjectStartupStepTests : IDisposable
     [Fact]
     public void The_app_host_registers_the_step_and_it_opens_a_portable_project()
     {
+        // The registered step is the real one, which refuses a copy in a temporary folder, so
+        // this project is next to the test's own files.
+        var root = Path.Combine(AppContext.BaseDirectory, "portable-roots", Guid.NewGuid().ToString("N"));
+        Assert.SkipWhen(
+            ProjectStartupStep.TemporaryFolders().Any(temp => ProjectStartupStep.IsInside(root, temp)),
+            "The test output is in a temporary folder.");
+        var paths = AppPaths.ForPortable(root, "0123456789abcdef");
+        var projectDirectory = paths.ProjectDirectory!;
+        try
+        {
+            Directory.CreateDirectory(projectDirectory);
+            File.WriteAllText(paths.ProjectFilePath!, string.Empty);
+            var runKey = new FakeRunKey();
+            using (var host = AppComposition.BuildHost([], s =>
+            {
+                s.AddSingleton(paths);
+                s.AddSingleton<IRunKey>(runKey);
+                s.AddSingleton<IStartupPrompt>(_prompt);
+            }))
+            {
+                var step = Assert.Single(host.Services.GetServices<IStartupStep>().OfType<ProjectStartupStep>());
+
+                Assert.True(step.Run());
+
+                Assert.True(step.HoldsLock);
+                Assert.Empty(_prompt.Shown);
+                var project = host.Services.GetRequiredService<IProjectStore>().Current!;
+                Assert.Equal(AppVersion.Current, project.LastOpenedBy);
+                Assert.Equal(Path.GetFileName(root), project.Name);
+                Assert.Equal(ProjectLockOwner.Current(), ProjectFolder.ReadOwner(Path.Combine(projectDirectory, PortableLayout.LockFile))! with { Since = null });
+            }
+
+            // Disposing the host is the end of the process as far as the lock goes.
+            Assert.False(File.Exists(Path.Combine(projectDirectory, PortableLayout.LockFile)));
+        }
+        finally
+        {
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public void The_registered_step_refuses_a_copy_in_a_temporary_folder()
+    {
         Directory.CreateDirectory(ProjectDirectory);
         File.WriteAllText(_paths.ProjectFilePath!, string.Empty);
-        var runKey = new FakeRunKey();
-        using (var host = AppComposition.BuildHost([], s =>
+        using var host = AppComposition.BuildHost([], s =>
         {
             s.AddSingleton(_paths);
-            s.AddSingleton<IRunKey>(runKey);
+            s.AddSingleton<IRunKey>(new FakeRunKey());
             s.AddSingleton<IStartupPrompt>(_prompt);
-        }))
-        {
-            var step = Assert.Single(host.Services.GetServices<IStartupStep>().OfType<ProjectStartupStep>());
+        });
+        var step = Assert.Single(host.Services.GetServices<IStartupStep>().OfType<ProjectStartupStep>());
 
-            Assert.True(step.Run());
+        Assert.False(step.Run());
 
-            Assert.True(step.HoldsLock);
-            Assert.Empty(_prompt.Shown);
-            var project = host.Services.GetRequiredService<IProjectStore>().Current!;
-            Assert.Equal(AppVersion.Current, project.LastOpenedBy);
-            Assert.Equal(Path.GetFileName(_root), project.Name);
-            Assert.Equal(ProjectLockOwner.Current(), ProjectFolder.ReadOwner(Path.Combine(ProjectDirectory, PortableLayout.LockFile))! with { Since = null });
-        }
-
-        // Disposing the host is the end of the process as far as the lock goes.
-        Assert.False(File.Exists(Path.Combine(ProjectDirectory, PortableLayout.LockFile)));
+        Assert.False(step.HoldsLock);
+        Assert.Contains(_root, Assert.Single(_prompt.Shown), StringComparison.Ordinal);
+        Assert.Equal(string.Empty, File.ReadAllText(_paths.ProjectFilePath!));
+        Assert.Equal([PortableLayout.ProjectFile], Directory.EnumerateFileSystemEntries(ProjectDirectory).Select(Path.GetFileName));
     }
 
     [Fact]

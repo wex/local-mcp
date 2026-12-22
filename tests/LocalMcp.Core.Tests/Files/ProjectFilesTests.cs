@@ -215,6 +215,19 @@ public sealed class ProjectFilesTests : IDisposable
     }
 
     [Fact]
+    public async Task The_program_folder_of_a_portable_copy_cannot_be_shared()
+    {
+        var program = Path.Combine(_box.Paths.PortableRoot!, "current");
+        Directory.CreateDirectory(Path.Combine(program, "runtimes"));
+        using var store = _box.NewStore();
+
+        await SaveRefused(store, program, "local-mcp's program folder");
+        await SaveRefused(store, program, "local-mcp's program folder", FolderAccess.ReadWrite);
+        await SaveRefused(store, Path.Combine(program, "runtimes"), "local-mcp's program folder", FolderAccess.ReadWrite);
+        Assert.Empty(await store.ListAsync(Ct));
+    }
+
+    [Fact]
     public async Task An_absolute_path_into_the_files_folder_is_refused_with_the_relative_form()
     {
         var data = _box.MakeFolder(Path.Combine("data", "2026"));

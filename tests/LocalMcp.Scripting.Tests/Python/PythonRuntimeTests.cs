@@ -40,8 +40,10 @@ public sealed partial class PythonRuntimeTests : IDisposable
 
     private PythonFolders Folders => PythonFolders.For(_paths);
 
+    private bool _network = true;
+
     private PythonRuntime Create() =>
-        new(_settings, _paths, _downloader, () => _bridges, _runner, () => _proxy, NullLogger<PythonRuntime>.Instance, _machine);
+        new(_settings, _paths, _downloader, () => _bridges, _runner, () => _proxy, NullLogger<PythonRuntime>.Instance, _machine, () => _network);
 
     /// <summary>A runtime with uv and CPython already "installed".</summary>
     private PythonRuntime Ready()
@@ -268,6 +270,27 @@ public sealed partial class PythonRuntimeTests : IDisposable
     }
 
     // ---- runs ----
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_run_is_offline_only_when_windows_reports_no_network(bool network)
+    {
+        using var runtime = Ready();
+        _runner.OnRun = _ => Outcome(0, string.Empty);
+
+        // Read at every run, not once: a laptop goes on and off the network while the app runs.
+        _network = network;
+        await runtime.RunAsync(Request("print('hello')\n"), new FakeScriptHost(), TestContext.Current.CancellationToken);
+        _network = !network;
+        await runtime.RunAsync(Request("print('hello')\n"), new FakeScriptHost(), TestContext.Current.CancellationToken);
+
+        var specs = _runner.Specs.ToList();
+        Assert.Equal(2, specs.Count);
+        Assert.Equal(!network, specs[0].Environment.ContainsKey("UV_OFFLINE"));
+        Assert.Equal(network, specs[1].Environment.ContainsKey("UV_OFFLINE"));
+        Assert.Equal("1", specs[network ? 1 : 0].Environment["UV_OFFLINE"]);
+    }
 
     [Fact]
     public async Task A_run_writes_the_script_starts_the_bridge_and_runs_uv_in_the_run_folder()

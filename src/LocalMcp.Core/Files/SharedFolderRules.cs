@@ -149,6 +149,12 @@ internal sealed class SharedFolderRules
             // own folder" is the answer that fits every part of it.
             yield return (FileSystemPaths.Canonicalize(_paths.DataDirectory), CoreText.Message("Folder.LabelProject"));
             yield return (FileSystemPaths.Canonicalize(_paths.SettingsDirectory), CoreText.Message("Folder.LabelSettings"));
+
+            // The program travels with the project and is started by whoever receives the copy:
+            // an agent that could write there could change what runs on the next computer.
+            yield return (
+                FileSystemPaths.Canonicalize(Path.Combine(_paths.PortableRoot!, PortableLayout.ProgramFolder)),
+                CoreText.Message("Folder.LabelProgram"));
         }
         else if (includeOwn)
         {

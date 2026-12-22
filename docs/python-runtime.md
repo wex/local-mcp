@@ -196,14 +196,14 @@ after the update.
   moved folder") and `uv.exe` is not the signed file any more, or its signature could not
   be checked on this computer. Repair downloads uv and CPython again (the package cache
   stays); it needs the network.
-- **Without a network.** A script without packages runs. A script with packages runs only
-  while uv's copies of PyPI's index pages for them are fresh, which is 10 minutes after
-  uv last fetched them; after that uv asks PyPI again before it builds the run's
-  environment, and without a connection the run fails after about 12 seconds of retries
-  ("Failed to fetch: https://pypi.org/simple/..."), even when every package is in the
-  cache. The app does not set `UV_OFFLINE`, with which uv 0.13.14 runs the same script from
-  the cache (checked by hand, also after a move). So a folder moved to a computer without a
-  network runs scripts with packages only if that changes.
+- **Without a network.** A script without packages runs. A script with packages runs when
+  every package is in the cache and Windows reports no network at all (no connected
+  adapter): the runtime then sets `UV_OFFLINE=1` for the run, and uv 0.13.14 builds the
+  environment from the cache (checked by hand, also after a move). A package that is not in
+  the cache fails at once. With a network that cannot reach PyPI (a firewall, a virtual
+  adapter that is always up) `UV_OFFLINE` is not set: uv asks PyPI again once its copies of
+  the index pages are over 10 minutes old, and the run fails after about 12 seconds of
+  retries ("Failed to fetch: https://pypi.org/simple/..."), even with everything cached.
 - **A slow first run.** A virus scanner may check every file of a new CPython or package on
   its first use; later runs are fast (0.2-0.4 s with packages cached).
 - **Clearing the cache** (Scripts page) runs `uv cache clean`; the next run of each package

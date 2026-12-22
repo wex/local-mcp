@@ -30,7 +30,7 @@ internal sealed class MessageBoxStartupPrompt : IStartupPrompt
 
 /// <summary>
 /// The checks of a portable copy's project folder (PLAN 7j), run before the host starts: the
-/// folder is writable, nobody else has the project open, the project file can be read, and the
+/// copy is not in a temporary folder, the folder is writable, nobody else has the project open, the project file can be read, and the
 /// user knows when a newer local-mcp has opened it. In an installed copy the step does nothing.
 /// </summary>
 /// <remarks>
@@ -46,10 +46,11 @@ public sealed class ProjectStartupStep : IStartupStep, IDisposable
     private readonly IStartupPrompt _prompt;
     private readonly ProjectLockOwner _owner;
     private readonly string _appVersion;
+    private readonly IReadOnlyList<string> _temporaryFolders;
     private IDisposable? _lock;
 
     public ProjectStartupStep(AppPaths paths, IProjectStore store, IProjectFolder folder, IStartupPrompt prompt)
-        : this(paths, store, folder, prompt, ProjectLockOwner.Current(), AppVersion.Current)
+        : this(paths, store, folder, prompt, ProjectLockOwner.Current(), AppVersion.Current, TemporaryFolders())
     {
     }
 
@@ -59,7 +60,7 @@ public sealed class ProjectStartupStep : IStartupStep, IDisposable
     /// <param name="prompt">The message boxes.</param>
     /// <param name="owner">Written into the lock file.</param>
     /// <param name="appVersion">This app's version, recorded as the one that last opened the project.</param>
-    internal ProjectStartupStep(AppPaths paths, IProjectStore store, IProjectFolder folder, IStartupPrompt prompt, ProjectLockOwner owner, string appVersion)
+    internal ProjectStartupStep(AppPaths paths, IProjectStore store, IProjectFolder folder, IStartupPrompt prompt, ProjectLockOwner owner, string appVersion, IReadOnlyList<string>? temporaryFolders = null)
     {
         ArgumentNullException.ThrowIfNull(paths);
         ArgumentNullException.ThrowIfNull(store);
@@ -73,6 +74,7 @@ public sealed class ProjectStartupStep : IStartupStep, IDisposable
         _prompt = prompt;
         _owner = owner;
         _appVersion = appVersion;
+        _temporaryFolders = temporaryFolders ?? [];
     }
 
     public int Order => 100;
@@ -101,9 +103,47 @@ public sealed class ProjectStartupStep : IStartupStep, IDisposable
 
     public void Dispose() => ReleaseLock();
 
+    /// <summary>
+    /// The folders Windows and archive programs unpack into for a moment. A program started from
+    /// inside a zip runs from one of them when the archive program unpacks the whole zip there;
+    /// the folder is writable, so the next check would pass, and it is emptied later.
+    /// </summary>
+    internal static IReadOnlyList<string> TemporaryFolders()
+    {
+        var folders = new List<string> { Path.GetTempPath() };
+        var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify);
+        if (!string.IsNullOrEmpty(local))
+        {
+            folders.Add(Path.Combine(local, "Temp"));
+        }
+
+        return folders;
+    }
+
+    internal static bool IsInside(string folder, string parent)
+    {
+        if (string.IsNullOrWhiteSpace(parent) || !Path.IsPathFullyQualified(parent))
+        {
+            return false;
+        }
+
+        var inner = Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder));
+        var outer = Path.TrimEndingDirectorySeparator(Path.GetFullPath(parent));
+        return inner.Length > outer.Length
+            && inner.StartsWith(outer, StringComparison.OrdinalIgnoreCase)
+            && inner[outer.Length] is '\\' or '/';
+    }
+
     private bool Open()
     {
         var project = _paths.ProjectDirectory!;
+        var root = _paths.PortableRoot!;
+        if (_temporaryFolders.Any(temp => IsInside(root, temp)))
+        {
+            _prompt.ShowError(T.Format("Shell.ProjectInTemporaryFolder", root));
+            return false;
+        }
+
         try
         {
             _folder.ProbeWritable(project);

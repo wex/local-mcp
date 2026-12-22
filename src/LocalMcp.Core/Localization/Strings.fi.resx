@@ -519,4 +519,5 @@
   <data name="Portable.NotWrittenTo" xml:space="preserve"><value>Kopiota ei voitu kirjoittaa tiedostoon '{0}': {1}</value></data>
   <data name="Portable.NotMeasured" xml:space="preserve"><value>Kopion kokoa ei voitu laskea: {0}</value></data>
   <data name="Python.Moved.SignatureFailed" xml:space="preserve"><value>Pythonia on viimeksi käytetty toisessa kansiossa, toisella koneella tai toisella Windows-tilillä, eikä sen uv läpäissyt allekirjoituksen tarkistusta täällä: {0} Skriptejä ei ajeta sillä. Korjaa asentaa uv:n ja Pythonin uudelleen.</value></data>
+  <data name="Folder.LabelProgram" xml:space="preserve"><value>local-mcp:n ohjelmakansio</value></data>
 </root>

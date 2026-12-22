@@ -31,12 +31,14 @@ from v0.9.0 and before" below.
 
 It needs Windows 10 or 11, x64. It needs no administrator rights and no .NET install.
 
-**The folder must be writable.** The app keeps everything in the folder, so it cannot run
-from a read-only folder, from inside a zip (Explorer unpacks to a temporary folder) or
-from a folder under Program Files. It says so and exits.
+**The folder must be writable and your own.** The app keeps everything in the folder, so
+it cannot run from a read-only folder or from a folder under Program Files. It also
+refuses to run from a temporary folder, which is where some archive programs unpack a zip
+when you start the program from inside it: Windows empties such folders later. Either
+way it says so and exits.
 
 The first start of a freshly unpacked copy opens an empty project. Its name is the
-folder's name until you change it. The window title, the tray icon's tooltip and the
+folder's name until you rename it on the About page. The window title, the tray icon's tooltip and the
 About page show the name and say that the copy is portable.
 
 You can also make a portable copy from an installed app, with your data in it: see
@@ -111,13 +113,14 @@ databases, CSV, Excel and Parquet files, exports.
 - **Shared folders.** You can share `project\files\` or a folder inside it with agents,
   read-only or read-write, like any other folder. It is stored as a path relative to
   the project folder (`files`, `files\reports`), so it still works after the folder
-  moves. The rest of `project\` cannot be shared.
+  moves. The rest of `project\` and the program folder (`current\`) cannot be shared.
 - **SQLite profiles.** A SQLite profile can name a database under `project\files\` by a
   path relative to the project folder, for example `files\data\sales.db`. A relative
   path that leaves `project\files\` is refused.
 - **Absolute paths** (`D:\Data\sales.db`, a shared folder somewhere else on the disk)
-  work as before, on the computer they belong to. On another computer they are turned
-  off at first use (next section), because the same path there may be something else.
+  work as before, on the computer they belong to. On another computer they are taken
+  out of use at first use (next section), because the same path there may be something
+  else.
 
 ## First use on a computer
 
@@ -146,15 +149,16 @@ Then you choose:
 
 Whichever you choose:
 
-- shared folders with absolute paths are turned off and listed;
-- SQLite profiles with absolute paths are disabled and listed.
+- shared folders outside `project\files\` are removed and listed;
+- SQLite profiles whose database is outside `project\files\` are disabled for agents
+  and listed.
 
 Closing the summary exits the app and changes nothing.
 
 The choice changes the project itself, not only this computer. If you choose "Review
 first" on your second computer, your first computer finds the profiles disabled too. The
-same goes for the absolute paths that were turned off: back on the computer where they
-are right, turn them on again. A project that moves between computers is easier to live
+same goes for the absolute paths: back on the computer where they are right, add the
+shared folders again and enable the SQLite profiles. A project that moves between computers is easier to live
 with when its data is under `project\files\`.
 
 ## Sharing a copy
@@ -257,12 +261,19 @@ Python is optional and off by default, as in the installed app. When you install
 the Scripts page, the app downloads uv and CPython into `project\python\` (about 100 MB).
 
 - **It travels.** uv, CPython and the downloaded packages keep working after the folder
-  moves, and on another computer. The app checks uv's file again before the first run
-  there.
+  is renamed, moved to another drive or zipped and unpacked. In a new place or on
+  another computer the app checks uv's signature again before anything runs. A move to a
+  second computer has not been checked by hand yet.
 - **Packages can travel too.** The packages your scripts have used are in
-  `project\python\cache\`. A script whose packages are there runs after a move without
-  the network. A script that needs a package that is not there downloads it from PyPI,
-  as usual.
+  `project\python\cache\`, and they are not downloaded again after a move. A script
+  that needs a package that is not there downloads it from PyPI, as usual.
+- **Without a network.** When Windows reports no network connection at all, a script
+  whose packages are all in the cache runs. On a network that cannot reach PyPI (a
+  firewall, for example) such a script fails after a few seconds once the cached package
+  lists are more than ten minutes old. Scripts without packages always run.
+- **The sender's folder path travels with Python.** The copied runtime and packages
+  contain the full path of the folder they were installed in, which usually includes
+  the sender's Windows user name.
 - **In a shared copy** you choose: the runtime (about 40 MB in the zip), and separately
   the downloaded packages. Without the runtime, the receiver installs Python from the
   Scripts page if they want it.

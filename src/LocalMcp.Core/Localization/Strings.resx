@@ -519,4 +519,5 @@
   <data name="Portable.NotWrittenTo" xml:space="preserve"><value>The copy could not be written to '{0}': {1}</value></data>
   <data name="Portable.NotMeasured" xml:space="preserve"><value>The size of the copy could not be worked out: {0}</value></data>
   <data name="Python.Moved.SignatureFailed" xml:space="preserve"><value>Python was last used in another folder, on another computer or by another Windows account, and its uv did not pass the signature check here: {0} Scripts do not run with it. Repair installs uv and Python again.</value></data>
+  <data name="Folder.LabelProgram" xml:space="preserve"><value>local-mcp's program folder</value></data>
 </root>

@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Globalization;
+using System.Net.NetworkInformation;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -103,6 +104,7 @@ internal sealed partial class PythonRuntime : IPythonRuntime, IDisposable
     private readonly Func<IPythonHostBridgeFactory> _bridges;
     private readonly IJobProcessRunner _runner;
     private readonly Func<Uri?> _proxy;
+    private readonly Func<bool> _networkAvailable;
     private readonly ILogger<PythonRuntime> _logger;
     private readonly PythonPlace _here;
     private readonly SemaphoreSlim _maintenanceGate = new(1, 1);
@@ -133,7 +135,8 @@ internal sealed partial class PythonRuntime : IPythonRuntime, IDisposable
         IJobProcessRunner runner,
         Func<Uri?> proxy,
         ILogger<PythonRuntime> logger,
-        string? machineId = null)
+        string? machineId = null,
+        Func<bool>? networkAvailable = null)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(paths);
@@ -142,6 +145,7 @@ internal sealed partial class PythonRuntime : IPythonRuntime, IDisposable
         _bridges = bridges;
         _runner = runner;
         _proxy = proxy;
+        _networkAvailable = networkAvailable ?? NetworkInterface.GetIsNetworkAvailable;
         _logger = logger;
         Folders = PythonFolders.For(paths);
         _here = PythonPlace.Of(Folders, machineId ?? MachineIdentity.Current());
@@ -356,7 +360,7 @@ internal sealed partial class PythonRuntime : IPythonRuntime, IDisposable
                     Folders.UvExe,
                     RunArguments(script),
                     runFolder,
-                    PythonEnvironment.Build(Folders, runFolder, _proxy(), allowPythonDownloads: false, bridge),
+                    PythonEnvironment.Build(Folders, runFolder, _proxy(), allowPythonDownloads: false, bridge, offline: !_networkAvailable()),
                     (ulong)settings.MemoryLimitBytes,
                     RunProcessLimit,
                     timeCap,

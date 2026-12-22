@@ -115,7 +115,7 @@ public sealed record FirstUseSummary
     /// <summary>Python is on in the project's settings.</summary>
     public bool PythonOn { get; init; }
 
-    /// <summary>Shared folders with an absolute path: turned off whichever choice is made.</summary>
+    /// <summary>Shared folders with an absolute path: removed whichever choice is made.</summary>
     public IReadOnlyList<string> AbsoluteFolders { get; init; } = [];
 
     /// <summary>SQLite profiles with an absolute database path: disabled whichever choice is made.</summary>

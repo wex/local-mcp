@@ -130,7 +130,7 @@ public static class TunnelHostNames
     }
 }
 
-/// <summary>The stored tunnel settings: a JSON file under <c>AppPaths.SettingsDirectory</c>, like <see cref="IRemoteAccessSettings"/>.</summary>
+/// <summary>The stored tunnel settings: a JSON file under <c>AppPaths.MachineDirectory</c>, like <see cref="IRemoteAccessSettings"/>.</summary>
 public interface ITunnelSettings
 {
     /// <summary>The stored settings, or the defaults (manual) when there are none or the file is unusable.</summary>
@@ -157,7 +157,7 @@ public enum TunnelSecretKind
 }
 
 /// <summary>
-/// Tunnel secrets, DPAPI-protected (current user) under <c>AppPaths.SettingsDirectory</c>. A
+/// Tunnel secrets, DPAPI-protected (current user) under <c>AppPaths.MachineDirectory</c>. A
 /// value never appears in messages, logs, <c>ToString()</c>, files in clear or a command line.
 /// </summary>
 /// <remarks>Every member throws <see cref="PlatformNotSupportedException"/> off Windows.</remarks>

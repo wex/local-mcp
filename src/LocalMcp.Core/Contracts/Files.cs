@@ -17,7 +17,11 @@ public sealed record SharedFolder
     /// </summary>
     public required string Name { get; init; }
 
-    /// <summary>Absolute path of the folder.</summary>
+    /// <summary>
+    /// Absolute path of the folder. In a portable copy a folder inside the project's files
+    /// folder is stored relative to the project instead (<c>files\data</c>, PLAN 7j) and
+    /// resolved at every use, so it survives a move.
+    /// </summary>
     public required string Path { get; init; }
 
     public FolderAccess Access { get; init; } = FolderAccess.ReadOnly;
@@ -60,7 +64,7 @@ public interface ISharedFolders
 
     /// <summary>
     /// Inserts or updates by Id. Fails with <see cref="ErrorCode.Usage"/> for an invalid or
-    /// duplicate name, a non-absolute or missing folder, a folder whose final target is a drive
+    /// duplicate name, a folder that is neither absolute nor (in a portable copy) inside the project's files folder, a missing folder, a folder whose final target is a drive
     /// or share root, a system or profile folder or local-mcp's own folders, and a read-only
     /// folder inside a read-write one.
     /// </summary>

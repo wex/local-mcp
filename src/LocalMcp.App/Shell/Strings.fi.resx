@@ -25,6 +25,10 @@ Käytä sitä siinä istunnossa tai lopeta se siellä (ilmoitusalueen kuvake, Lo
 {0}</value></data>
   <data name="PortableTitle" xml:space="preserve"><value>{0} - local-mcp (siirrettävä)</value></data>
   <data name="PortableLabel" xml:space="preserve"><value>{0} (siirrettävä)</value></data>
+  <data name="ProjectInTemporaryFolder" xml:space="preserve"><value>local-mcp käynnistettiin tilapäiskansiosta:
+{0}
+
+Yleensä tämä tarkoittaa, että se käynnistettiin zip-tiedoston sisältä. Windows tyhjentää tilapäiskansioita, ja siirrettävä kopio pitää kaiken omassa kansiossaan. Pura koko zip omaan kansioosi ja käynnistä local-mcp.exe sieltä.</value></data>
   <data name="ProjectNotWritable" xml:space="preserve"><value>local-mcp ei voi kirjoittaa projektikansioonsa:
 {0}
 

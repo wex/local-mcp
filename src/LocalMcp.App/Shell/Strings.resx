@@ -25,6 +25,10 @@ Use it in that session, or exit it there (tray icon, Exit) and start local-mcp h
 {0}</value></data>
   <data name="PortableTitle" xml:space="preserve"><value>{0} - local-mcp (portable)</value></data>
   <data name="PortableLabel" xml:space="preserve"><value>{0} (portable)</value></data>
+  <data name="ProjectInTemporaryFolder" xml:space="preserve"><value>local-mcp was started from a temporary folder:
+{0}
+
+This usually means that it was started from inside a zip file. Windows empties temporary folders, and a portable copy keeps everything in its own folder. Unpack the whole zip into a folder of your own and start local-mcp.exe there.</value></data>
   <data name="ProjectNotWritable" xml:space="preserve"><value>local-mcp cannot write to its project folder:
 {0}
 
