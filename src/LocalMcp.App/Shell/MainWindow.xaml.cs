@@ -6,7 +6,8 @@ public partial class MainWindow : Window
 {
     public MainWindow(MainWindowViewModel viewModel)
     {
-        InitializeComponent();
+        // Before the markup is loaded, so that the bound title is there from the start.
         DataContext = viewModel;
+        InitializeComponent();
     }
 }

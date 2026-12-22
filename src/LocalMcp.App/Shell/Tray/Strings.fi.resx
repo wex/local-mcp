@@ -13,4 +13,5 @@
   <data name="ToolTipRemoteOn" xml:space="preserve"><value>local-mcp: {0}, etäyhteys päällä</value></data>
   <data name="IconFailed" xml:space="preserve"><value>Ilmoitusalueen kuvaketta ei voitu luoda.</value></data>
   <data name="TunnelLine" xml:space="preserve"><value>Tunneli: {0}</value></data>
+  <data name="ToolTipPortable" xml:space="preserve"><value>{0} (siirrettävä) - {1}</value></data>
 </root>

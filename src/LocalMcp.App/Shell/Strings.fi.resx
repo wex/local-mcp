@@ -23,4 +23,38 @@ Käytä sitä siinä istunnossa tai lopeta se siellä (ilmoitusalueen kuvake, Lo
   <data name="StartFailed" xml:space="preserve"><value>local-mcp ei käynnistynyt.
 
 {0}</value></data>
+  <data name="PortableTitle" xml:space="preserve"><value>{0} - local-mcp (siirrettävä)</value></data>
+  <data name="PortableLabel" xml:space="preserve"><value>{0} (siirrettävä)</value></data>
+  <data name="ProjectNotWritable" xml:space="preserve"><value>local-mcp ei voi kirjoittaa projektikansioonsa:
+{0}
+
+{1}
+
+Siirrettävä kopio pitää kaiken omassa kansiossaan, joten sen on voitava kirjoittaa sinne. Jos käynnistit local-mcp:n zip-tiedoston sisältä, pura zip ensin. Älä pidä kansiota Program Files -kansiossa tai muussa paikassa, johon ei voi kirjoittaa.</value></data>
+  <data name="ProjectLockedBy" xml:space="preserve"><value>Tämä projekti on jo auki: käyttäjä {1} on avannut sen tietokoneessa {2}.
+
+{0}
+
+Projekti voi olla auki vain yhdessä paikassa kerrallaan. Lopeta local-mcp siellä (ilmoitusalueen kuvake, Lopeta) ja käynnistä se sitten täällä uudelleen.</value></data>
+  <data name="ProjectLocked" xml:space="preserve"><value>Tämä projekti on jo auki toisessa tietokoneessa tai toisella Windows-käyttäjällä. Avaajaa ei voitu lukea.
+
+{0}
+
+Projekti voi olla auki vain yhdessä paikassa kerrallaan. Lopeta local-mcp siellä (ilmoitusalueen kuvake, Lopeta) ja käynnistä se sitten täällä uudelleen.</value></data>
+  <data name="ProjectNotOpened" xml:space="preserve"><value>local-mcp ei voinut avata projektia.
+
+{0}</value></data>
+  <data name="ProjectNewerVersion" xml:space="preserve"><value>Projekti ”{0}” on viimeksi avattu local-mcp:n versiolla {1}, joka on uudempi kuin tämä kopio ({2}).
+
+Tämä vanhempi versio ei välttämättä ymmärrä kaikkea, mitä uudempi on tallentanut, ja voi tallentaa asetukset ilman sitä.
+
+Avataanko projekti silti?</value></data>
+  <data name="OtherCopyProject" xml:space="preserve"><value>local-mcp on jo käynnissä: projekti ”{0}” kansiosta
+{1}</value></data>
+  <data name="OtherCopyFolder" xml:space="preserve"><value>local-mcp on jo käynnissä kansiosta
+{0}</value></data>
+  <data name="OtherCopyInstalled" xml:space="preserve"><value>Asennettu local-mcp on jo käynnissä.</value></data>
+  <data name="OtherCopyUnknown" xml:space="preserve"><value>Toinen local-mcp:n kopio on jo käynnissä.</value></data>
+  <data name="OtherCopyExit" xml:space="preserve"><value>Vain yksi kopio voi olla käynnissä kerrallaan. Jos haluat käyttää tätä kopiota, lopeta käynnissä oleva (ilmoitusalueen kuvake, Lopeta) ja käynnistä tämä sitten uudelleen.</value></data>
+  <data name="OtherCopyExitOtherSession" xml:space="preserve"><value>Se on käynnissä tämän käyttäjän toisessa Windows-istunnossa, ja vain yksi kopio voi olla käynnissä kerrallaan. Jos haluat käyttää tätä kopiota, lopeta käynnissä oleva siellä (ilmoitusalueen kuvake, Lopeta) ja käynnistä tämä sitten uudelleen.</value></data>
 </root>

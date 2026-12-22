@@ -123,6 +123,7 @@ public sealed class SingleInstance : IDisposable
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         ArgumentNullException.ThrowIfNull(objects);
+        Name = name;
 
         try
         {
@@ -161,6 +162,9 @@ public sealed class SingleInstance : IDisposable
 
         Role = InstanceRole.Primary;
     }
+
+    /// <summary>The base name the kernel objects were created with; <see cref="InstanceIdentityPipe"/> names its pipe after it.</summary>
+    public string Name { get; }
 
     public InstanceRole Role { get; }
 

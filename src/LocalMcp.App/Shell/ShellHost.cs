@@ -119,6 +119,7 @@ internal sealed partial class ShellHost : IDisposable
         }
     }
 
+    /// <summary>Does nothing in a portable copy, where "Start with Windows" is not offered (PLAN 7j).</summary>
     private void RepairStartupRegistration()
     {
         try

@@ -24,8 +24,8 @@ public sealed record TrayMenuItem(string Text, ICommand? Command, bool IsDefault
 
 /// <summary>
 /// The tray icon's state and menu: Open, Pause/Resume, Remote access with the tunnel's status
-/// (decision 0002, 4), Start with Windows, Exit. The menu is rebuilt each time it opens, so its
-/// labels always match the current state.
+/// (decision 0002, 4), Start with Windows (not in a portable copy), Exit. The menu is rebuilt
+/// each time it opens, so its labels always match the current state.
 /// </summary>
 public sealed class TrayMenuViewModel : IDisposable
 {
@@ -42,6 +42,7 @@ public sealed class TrayMenuViewModel : IDisposable
     private readonly IRemoteAccessPage? _remotePage;
     private readonly IPairingWindow? _pairing;
     private readonly ITunnelService? _tunnel;
+    private readonly ProjectCaption? _project;
     private readonly SynchronizationContext? _context;
 
     /// <param name="shell">Shows the main window and exits.</param>
@@ -51,6 +52,7 @@ public sealed class TrayMenuViewModel : IDisposable
     /// <param name="remotePage">Opens the page where remote access is turned on; without it the main window opens.</param>
     /// <param name="pairing">The OAuth pairing window, closed when remote access is turned off.</param>
     /// <param name="tunnel">The tunnel local-mcp runs (WP 6A); its status is a line of the menu while a provider is set.</param>
+    /// <param name="project">Names a portable copy's project in the tooltip (PLAN 7j).</param>
     public TrayMenuViewModel(
         IShellCommands shell,
         PauseSwitchViewModel pause,
@@ -58,7 +60,8 @@ public sealed class TrayMenuViewModel : IDisposable
         IRemoteAccessSettings? remoteAccess = null,
         IRemoteAccessPage? remotePage = null,
         IPairingWindow? pairing = null,
-        ITunnelService? tunnel = null)
+        ITunnelService? tunnel = null,
+        ProjectCaption? project = null)
     {
         ArgumentNullException.ThrowIfNull(shell);
         ArgumentNullException.ThrowIfNull(pause);
@@ -70,6 +73,7 @@ public sealed class TrayMenuViewModel : IDisposable
         _remotePage = remotePage;
         _pairing = pairing;
         _tunnel = tunnel;
+        _project = project;
 
         // Created on the UI thread in the app; settings changes from other threads are posted there.
         _context = SynchronizationContext.Current;
@@ -87,6 +91,11 @@ public sealed class TrayMenuViewModel : IDisposable
         if (_tunnel is not null)
         {
             _tunnel.StatusChanged += OnRemoteChanged;
+        }
+
+        if (_project is not null)
+        {
+            _project.Changed += OnRemoteChanged;
         }
     }
 
@@ -111,7 +120,15 @@ public sealed class TrayMenuViewModel : IDisposable
 
     public bool IsRemoteAccessOn => _remote?.Current.Enabled == true;
 
-    public string ToolTip => T.Format(IsRemoteAccessOn ? "Tray.ToolTipRemoteOn" : "Tray.ToolTip", _pause.StatusText);
+    /// <summary>"local-mcp: Running"; in a portable copy with the project's name in front, "Sales (portable) - local-mcp: Running".</summary>
+    public string ToolTip
+    {
+        get
+        {
+            var status = T.Format(IsRemoteAccessOn ? "Tray.ToolTipRemoteOn" : "Tray.ToolTip", _pause.StatusText);
+            return _project?.ToolTip(status) ?? status;
+        }
+    }
 
     /// <summary>"Tunnel: Online at ..." while local-mcp runs a tunnel (a provider other than manual), otherwise null.</summary>
     public string? TunnelText => _tunnel?.Status is { } status && status.Provider != TunnelProvider.Manual && status.State != TunnelState.Manual
@@ -121,7 +138,13 @@ public sealed class TrayMenuViewModel : IDisposable
     /// <summary>The menu as it should look right now.</summary>
     public IReadOnlyList<TrayMenuItem> BuildMenu()
     {
-        _startWithWindows.Refresh();
+        // Not offered in a portable copy (PLAN 7j): no item, and the Run key is not even read.
+        var offersStartWithWindows = _startWithWindows.IsOffered;
+        if (offersStartWithWindows)
+        {
+            _startWithWindows.Refresh();
+        }
+
         var items = new List<TrayMenuItem>
         {
             new(T.Get("Tray.Open"), OpenCommand, IsDefault: true),
@@ -141,7 +164,11 @@ public sealed class TrayMenuViewModel : IDisposable
             items.Add(new TrayMenuItem(tunnel, null));
         }
 
-        items.Add(new(T.Get("Tray.StartWithWindows"), _startWithWindows.ToggleCommand, IsChecked: _startWithWindows.IsEnabled));
+        if (offersStartWithWindows)
+        {
+            items.Add(new(T.Get("Tray.StartWithWindows"), _startWithWindows.ToggleCommand, IsChecked: _startWithWindows.IsEnabled));
+        }
+
         items.Add(TrayMenuItem.Separator);
         items.Add(new(T.Get("Tray.Exit"), ExitCommand));
         return items;
@@ -158,6 +185,11 @@ public sealed class TrayMenuViewModel : IDisposable
         if (_tunnel is not null)
         {
             _tunnel.StatusChanged -= OnRemoteChanged;
+        }
+
+        if (_project is not null)
+        {
+            _project.Changed -= OnRemoteChanged;
         }
     }
 

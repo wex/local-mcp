@@ -7,7 +7,7 @@
         xmlns:l="clr-namespace:LocalMcp.App.Localization"
         mc:Ignorable="d"
         d:DataContext="{d:DesignInstance Type=shell:MainWindowViewModel}"
-        Title="{x:Static shell:MainWindowViewModel.AppName}" Width="1000" Height="650" MinWidth="700" MinHeight="400"
+        Title="{Binding Title}" Width="1000" Height="650" MinWidth="700" MinHeight="400"
         WindowStartupLocation="CenterScreen"
         UseLayoutRounding="True">
     <Window.Resources>
@@ -26,7 +26,22 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0" Text="{x:Static shell:MainWindowViewModel.AppName}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="{x:Static shell:MainWindowViewModel.AppName}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <!-- A portable copy names its project (PLAN 7j). -->
+                    <TextBlock Text="{Binding ProjectLabel}" Margin="12,0,0,0" VerticalAlignment="Center"
+                               TextTrimming="CharacterEllipsis" MaxWidth="480" ToolTip="{Binding ProjectLabel}">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ProjectLabel}" Value="{x:Null}">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                     <Ellipse Width="10" Height="10" VerticalAlignment="Center">
                         <Ellipse.Style>
@@ -71,7 +86,9 @@
 
             <Border Grid.Column="0" BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,0,1,0">
                 <DockPanel>
-                    <StackPanel DockPanel.Dock="Bottom" Margin="12,8,12,12">
+                    <!-- Not offered in a portable copy (PLAN 7j). -->
+                    <StackPanel DockPanel.Dock="Bottom" Margin="12,8,12,12"
+                                Visibility="{Binding StartWithWindows.IsOffered, Converter={StaticResource BoolToVisibility}}">
                         <CheckBox IsChecked="{Binding StartWithWindows.IsEnabled}" ToolTip="{l:T Shell.StartWithWindowsTip}"
                                   AutomationProperties.Name="{l:T Shell.StartWithWindows}">
                             <!-- Wraps: the label is longer in Finnish than the navigation is wide. -->
