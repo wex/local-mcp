@@ -17,6 +17,15 @@ public interface IUvDownloader
     /// left behind.
     /// </summary>
     Task DownloadAsync(string uvExePath, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Checks a <c>uv.exe</c> that is already in place with the signature check of the download:
+    /// a valid Authenticode signature by <see cref="PythonPins.UvSigner"/>. The runtime asks
+    /// when its folder turns up in another place or on another computer (PLAN 7j). The pinned
+    /// SHA-256 is the zip's, so it says nothing about <c>uv.exe</c> itself.
+    /// </summary>
+    /// <returns>Null when the file passes, otherwise why not, as a sentence for the user.</returns>
+    string? CheckSigner(string uvExePath);
 }
 
 /// <summary>
@@ -83,6 +92,20 @@ public sealed class UvDownloader : IUvDownloader
         {
             TryDelete(zip);
             TryDelete(exe);
+        }
+    }
+
+    public string? CheckSigner(string uvExePath)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(uvExePath);
+        try
+        {
+            var check = _verifier.Verify(Path.GetFullPath(uvExePath), _signer);
+            return check.IsTrusted ? null : check.Problem ?? CoreText.Message("Signature.SignerUnreadable", uvExePath);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return ex.Message;
         }
     }
 

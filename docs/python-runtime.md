@@ -2,7 +2,7 @@
 
 How local-mcp gets and runs Python, how to move its pinned versions, and what to do when
 it does not work. What Python may do and how agents use it is in SPEC 9.3; the plan and
-its decisions are in PLAN 7h and 7i. The code is in `src/LocalMcp.Scripting/Python/`
+its decisions are in PLAN 7h, 7i and 7j (portable projects). The code is in `src/LocalMcp.Scripting/Python/`
 (runtime) and `src/LocalMcp.Core/Python/` (pins, uv download, settings, PEP 723).
 
 ## How it works
@@ -10,15 +10,16 @@ its decisions are in PLAN 7h and 7i. The code is in `src/LocalMcp.Scripting/Pyth
 Nothing is installed for the user. When Python is installed (the Scripts page's Install
 button), the app downloads uv from its GitHub release, checks the zip's SHA-256 and
 `uv.exe`'s Authenticode signer against `PythonPins`, and lets uv install the pinned CPython.
-Everything lives in the app's data folder (`AppPaths.DataDirectory`), under `python\`:
+Everything lives in the app's data folder (`AppPaths.DataDirectory`: `%LocalAppData%\local-mcp`,
+or `project\` in a portable copy), under `python\`:
 
 | Folder or file | What |
 | --- | --- |
 | `uv\uv.exe` | The pinned uv |
 | `uv-new\` | Only during an update: the new uv, until it has installed the new CPython |
-| `cpython\` | uv's managed CPython installs (`UV_PYTHON_INSTALL_DIR`), such as `cpython-3.14.10-windows-x86_64-none` |
+| `cpython\` | uv's managed CPython installs (`UV_PYTHON_INSTALL_DIR`), such as `cpython-3.14.10-windows-x86_64-none`; no links (see "A moved folder") |
 | `cache\` | uv's package cache (`UV_CACHE_DIR`); also each run's environment, deleted after the run |
-| `install.json` | The installed uv and CPython versions (`{"uv": "0.13.14", "python": "3.14.10"}`) |
+| `install.json` | The installed uv and CPython versions, and where the install was last used: the full path of `python\` (`folder`) and the id of the Windows account and computer (`machine`, `MachineIdentity`) |
 | `runs\<id>\` | One folder per run (the script `main-<id>.py`, also the run's TEMP), deleted afterwards |
 | `tmp\` | TEMP for uv's own commands |
 | `tools\`, `bin\` | Set so uv never uses the user's own folders; stay empty |
@@ -43,6 +44,49 @@ once: it wakes when the cap could first be reached, looks at the waits again and
 again if they moved it (`RunTimeCap`). Whatever the waits, a run ends after its cap plus
 10 minutes of wall-clock time. `TIMEOUT` says which limit ended the run and how much was
 script time and how much approval waiting.
+
+## A moved folder
+
+A portable project's folder (PLAN 7j) is renamed, moved to another drive or computer,
+zipped and handed on, and `python\` goes with it. uv 0.13.14 and CPython 3.14.10 work from
+the new place, with the packages already in the cache. Two things need the runtime's
+help, and it gives it in an installed copy too:
+
+- **No link is left under `cpython\`.** `uv python install` leaves a junction
+  `cpython-3.14-windows-x86_64-none` whose target is the absolute path of the patch
+  version's folder (it makes it again even when the version is already installed). After a
+  move it points nowhere, and copying or zipping the folder then fails on it. Runs name the
+  full version (`--python 3.14.10`) and do not use it, and a run does not make it again. The
+  runtime removes every junction and symbolic link directly under `cpython\` after every
+  install and update, successful or not, and whenever it checks an install (at start and
+  before an install), so installs made by older versions are cleaned too. Only the link
+  itself is deleted, never its target, and nothing that is not a link.
+- **A new place is noticed.** At each check the runtime compares `folder` and `machine` in
+  `install.json` with where it is now. When either differs:
+  1. `cache\environments-v2` is deleted without following links. uv names a script's
+     environment from the script's path, so the old ones could never be used again. The
+     packages themselves (`archive-v0`, `wheels-v8`) stay.
+  2. `uv.exe` must pass the Authenticode check of the download again (a valid signature by
+     `UvSigner`, `IUvDownloader.CheckSigner`). The pinned SHA-256 is the zip's, so it cannot
+     be compared with `uv.exe`.
+  3. If it passes, the new place is written to `install.json` and nothing else changes.
+     If it fails, the state is **Failed** with the reason, no script runs, and that `uv.exe`
+     is not started for anything (clearing the cache deletes the folder instead). Repair,
+     or installing again, downloads uv again; the place is recorded only then, so the check
+     is repeated at every start until it is fixed.
+
+  An `install.json` without `folder` and `machine` (every install made before v0.10.0, and
+  one with no `install.json` at all) counts as "this place": the fields are added and
+  nobody is asked to install again. When the uv in a moved folder is not the pinned
+  version, the signer check is skipped (the pinned signer belongs to the pinned version):
+  the state is **Update needed** as usual, that uv is never started, and the update
+  replaces it with a checked download.
+
+What stays behind after a move and does no harm: `.pyc` files and `cache\interpreter-v6`
+name the old path. Runs work all the same (`RealPythonMovedTests`).
+
+The signer check runs once per move, when the runtime is first used, and includes
+Windows' revocation check, so the first start in a new place can take a moment longer.
 
 ## The pins
 
@@ -93,7 +137,14 @@ and the new versions. An install made before `install.json` existed (v0.8.0) cou
    ```
 
    `An_update_replaces_uv_and_removes_the_older_Python` runs a real update (a new uv over an
-   older install, then `uv python uninstall`).
+   older install, then `uv python uninstall`). `RealPythonMovedTests` (add a second
+   `--filter-class`) makes an install of its own, runs a script with a pure-Python package
+   and one with a compiled module, moves the data folder, and runs it again behind a proxy
+   that refuses every connection (the packages come from the cache that moved; the index
+   pages are still fresh, see "Without a network"); it fails if a link is left under
+   `cpython\`. Run it after
+   every pin move: it is what tells whether a newer uv has come to need the junction the
+   runtime removes, or names more things by absolute path.
 6. Write a release note: "Python: uv X.Y.Z (and CPython A.B.C). Python shows 'Update needed'
    after the update; install it on the Scripts page." Users have to press Install once.
 
@@ -140,6 +191,19 @@ after the update.
   changed on the way (a proxy rewriting it) or the pin is wrong; the file is deleted. A
   signature failure can also be a revocation check that cannot reach the certificate
   authority (an offline machine).
+- **"Python was last used in another folder, on another computer or by another Windows
+  account, and its uv did not pass the signature check here."** The folder moved (see "A
+  moved folder") and `uv.exe` is not the signed file any more, or its signature could not
+  be checked on this computer. Repair downloads uv and CPython again (the package cache
+  stays); it needs the network.
+- **Without a network.** A script without packages runs. A script with packages runs only
+  while uv's copies of PyPI's index pages for them are fresh, which is 10 minutes after
+  uv last fetched them; after that uv asks PyPI again before it builds the run's
+  environment, and without a connection the run fails after about 12 seconds of retries
+  ("Failed to fetch: https://pypi.org/simple/..."), even when every package is in the
+  cache. The app does not set `UV_OFFLINE`, with which uv 0.13.14 runs the same script from
+  the cache (checked by hand, also after a move). So a folder moved to a computer without a
+  network runs scripts with packages only if that changes.
 - **A slow first run.** A virus scanner may check every file of a new CPython or package on
   its first use; later runs are fast (0.2-0.4 s with packages cached).
 - **Clearing the cache** (Scripts page) runs `uv cache clean`; the next run of each package
