@@ -35,4 +35,10 @@
   <data name="StopSharingTitle" xml:space="preserve"><value>Lopeta kansion jakaminen</value></data>
   <data name="StopSharingQuestion" xml:space="preserve"><value>Lopetetaanko kansion '{0}' jakaminen? Agentit eivät voi enää lukea tai kirjoittaa siellä olevia tiedostoja. Kansioon ja sen tiedostoihin ei kosketa.</value></data>
   <data name="PickFolderTitle" xml:space="preserve"><value>Valitse kansio, jonka jaat agenteille</value></data>
+  <data name="ShareProjectFiles" xml:space="preserve"><value>Jaa projektin tiedostot</value></data>
+  <data name="ShareProjectFilesHint" xml:space="preserve"><value>Jakaa tämän siirrettävän projektin kansion 'files'. Se ja sen alikansiot tallennetaan projektin sisäisellä polulla, joten ne kulkevat projektin mukana.</value></data>
+  <data name="TravelsShort" xml:space="preserve"><value>Kulkee projektin mukana</value></data>
+  <data name="TravelsWithProject" xml:space="preserve"><value>Tämä kansio on projektin tiedostokansiossa, ja se tallennetaan projektin sisäisellä polulla. Se kulkee projektin mukana ja toimii myös, kun projektikansio siirretään toiseen paikkaan tai toiselle tietokoneelle.</value></data>
+  <data name="StaysOnThisComputer" xml:space="preserve"><value>Tämä kansio on projektin ulkopuolella, joten se tallennetaan täydellisellä polulla. Se ei kulje projektin mukana ja toimii vain tällä tietokoneella.</value></data>
+  <data name="ProjectFilesNotCreated" xml:space="preserve"><value>Projektin tiedostokansiota ei voitu luoda: {0}</value></data>
 </root>

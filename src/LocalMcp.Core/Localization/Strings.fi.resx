@@ -496,4 +496,11 @@
   <data name="Project.BadName" xml:space="preserve"><value>Projektin nimessä on 1–{0} merkkiä eikä ohjausmerkkejä.</value></data>
   <data name="FirstUse.SourcesNotRemoved" xml:space="preserve"><value>Tallennetun työtilan '{0}' taulujen alkuperätietoa ei voitu poistaa: {1}</value></data>
   <data name="FirstUse.AnswerNotSaved" xml:space="preserve"><value>Vastaustasi ei voitu tallentaa tiedostoon '{0}': {1}</value></data>
+  <data name="Folder.LeavesProjectFiles" xml:space="preserve"><value>Tämä kansio johtaa projektin tiedostokansion ulkopuolelle. Projektin sisäisellä polulla voi jakaa vain kansion 'files' ja kansiot, jotka ovat oikeasti sen sisällä.</value></data>
+  <data name="Folder.UseProjectPath" xml:space="preserve"><value>Tämä kansio on projektin tiedostokansiossa. Jaa se projektin sisäisellä polulla '{0}', niin se kulkee projektin mukana.</value></data>
+  <data name="Folder.BadProjectPath" xml:space="preserve"><value>'{0}' ei ole kelvollinen polku projektin tiedostokansiossa. Käytä kansiota 'files' tai sen alikansiota, esimerkiksi files\data.</value></data>
+  <data name="Folder.NotAbsoluteOrProject" xml:space="preserve"><value>'{0}' ei ole täydellinen kansiopolku. Käytä täydellistä polkua, esimerkiksi C:\Data\Exports, tai projektin tiedostokansion polkua, esimerkiksi files\data.</value></data>
+  <data name="Folder.LabelProject" xml:space="preserve"><value>tämän projektin oma kansio</value></data>
+  <data name="Sqlite.NotAbsoluteOrProject" xml:space="preserve"><value>Profiilin '{0}' SQLite-tietokanta on nimettävä täydellisellä tiedostopolulla tai projektin tiedostokansion polulla, esimerkiksi files\data\shop.db.</value></data>
+  <data name="Sqlite.LeavesProjectFiles" xml:space="preserve"><value>Profiilin '{0}' SQLite-tietokanta on linkin takana, joka johtaa projektin tiedostokansion ulkopuolelle tai jota ei voi seurata. Projektin sisäinen polku voi nimetä vain tiedoston, joka on oikeasti siinä kansiossa.</value></data>
 </root>

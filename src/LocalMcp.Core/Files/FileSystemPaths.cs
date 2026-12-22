@@ -1,5 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
+using LocalMcp.Core.Contracts;
+using LocalMcp.Core.Runtime;
 
 namespace LocalMcp.Core.Files;
 
@@ -98,6 +100,16 @@ internal static class FileSystemPaths
             current = parent;
         }
     }
+
+    /// <summary>
+    /// Where a portable project's files folder really is, or null in an installed copy: the
+    /// final path of the project folder with <c>files</c> appended. A <c>files</c> that is itself
+    /// a link to somewhere else is therefore not the files folder, and what it leads to is
+    /// outside it.
+    /// </summary>
+    public static string? ProjectFilesFolder(AppPaths paths) => paths.ProjectDirectory is { } project
+        ? Path.Join(Canonicalize(project), PortableLayout.FilesFolder)
+        : null;
 
     /// <summary>Whether <paramref name="child"/> is <paramref name="parent"/> or below it.</summary>
     public static bool IsSameOrInside(string child, string parent, StringComparison comparison)

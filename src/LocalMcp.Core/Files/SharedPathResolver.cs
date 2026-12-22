@@ -1,4 +1,5 @@
 using LocalMcp.Core.Contracts;
+using LocalMcp.Core.Runtime;
 
 namespace LocalMcp.Core.Files;
 
@@ -9,7 +10,9 @@ namespace LocalMcp.Core.Files;
 /// <remarks>
 /// <para>The shared folder itself is resolved first (it may be reached through a link) and
 /// re-checked against <see cref="SharedFolderRules.CheckLocation"/>, because a link can be
-/// retargeted after the user added the folder. The path is then built on that final folder
+/// retargeted after the user added the folder. A folder stored relative to a portable
+/// project (PLAN 7j) is first resolved against the project folder of the running copy, so it
+/// follows the project when that moves. The path is then built on that final folder
 /// and resolved by the file system as a whole: the deepest part of it that exists is opened,
 /// every link on the way followed, and its final path must still be inside the final folder.
 /// A part that exists but cannot be followed (a dangling link, a device) fails the same way as
@@ -24,6 +27,13 @@ internal static class SharedPathResolver
     {
         var display = folder.Name + "/" + string.Join('/', path.Segments);
         var root = ResolveRoot(folder, rules);
+
+        // Callers read the folder's path as a full one (to name a file as the agent does, and
+        // to keep it out of messages), so a project-relative folder gets the path it has now.
+        if (ProjectPaths.IsProjectRelative(folder.Path))
+        {
+            folder = folder with { Path = root.FinalPath };
+        }
 
         var segments = path.Segments;
         var n = segments.Count;
@@ -181,12 +191,12 @@ internal static class SharedPathResolver
     /// <summary>The shared folder's own final path, re-checked against the sharing rules.</summary>
     private static FileTarget ResolveRoot(SharedFolder folder, SharedFolderRules rules)
     {
-        if (!FileSystemPaths.TryResolve(folder.Path, out var root) || !root.IsDirectory)
+        if (!rules.TryGetFullPath(folder.Path, out var fullPath) || !FileSystemPaths.TryResolve(fullPath, out var root) || !root.IsDirectory)
         {
             throw Usage($"The shared folder '{folder.Name}' is not available right now: its folder is missing or cannot be opened.");
         }
 
-        if (rules.CheckLocation(root.FinalPath) is not null)
+        if (rules.CheckLocation(root.FinalPath, ProjectPaths.IsProjectRelative(folder.Path)) is not null)
         {
             throw Usage($"The shared folder '{folder.Name}' cannot be used: it now leads to a location that may not be shared. The user can check it in the app.");
         }

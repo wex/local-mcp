@@ -25,6 +25,14 @@ namespace LocalMcp.Core.Files;
 /// like C:\ itself. Two shared folders may nest, except that a read-only folder may not be
 /// the same as or inside a read-write one: agents could write there through the outer folder,
 /// and the read-only marking would mislead the user.</para>
+/// <para><b>Project files.</b> In a portable copy (PLAN 7j) a folder may also be stored as a
+/// path relative to the project folder: <c>files</c> or a folder below it. It is resolved
+/// against the project folder of the running copy every time it is used, so it survives a
+/// move of the whole folder, and then goes through the same checks as any folder. It is the
+/// one part of local-mcp's own folders that can be shared, and only in that form: an absolute
+/// path into <c>project\files</c> is refused like the rest of the project folder. A relative
+/// path is stored as <c>files\...</c> with backslashes; a hand-written file may use either
+/// slash. An installed copy refuses every path that is not absolute.</para>
 /// <para><b>Resolving agent paths.</b> See <see cref="AgentPathParser"/> for the textual rules
 /// and <see cref="SharedPathResolver"/> for how links are followed and containment is checked.</para>
 /// <para><b>Time of check and time of use.</b> The returned path is checked when
@@ -40,12 +48,14 @@ internal sealed class JsonSharedFolders : ISharedFolders, IDisposable
     public const string FileName = "shared-folders.json";
 
     private readonly SemaphoreSlim _gate = new(1, 1);
+    private readonly AppPaths _paths;
     private readonly SharedFolderRules _rules;
     private List<SharedFolder>? _folders;
 
     public JsonSharedFolders(AppPaths paths)
     {
         ArgumentNullException.ThrowIfNull(paths);
+        _paths = paths;
         FilePath = Path.Combine(paths.SettingsDirectory, FileName);
         _rules = new SharedFolderRules(paths);
     }
@@ -87,12 +97,12 @@ internal sealed class JsonSharedFolders : ISharedFolders, IDisposable
 
         var path = NormalizeFolderPath(folder.Path);
         folder = folder with { Path = path };
-        if (!FileSystemPaths.TryResolve(path, out var target) || !target.IsDirectory)
+        if (!_rules.TryGetFullPath(path, out var fullPath) || !FileSystemPaths.TryResolve(fullPath, out var target) || !target.IsDirectory)
         {
             throw Usage(CoreText.Message("Folder.Missing", path));
         }
 
-        if (_rules.CheckLocation(target.FinalPath) is { } reason)
+        if (_rules.CheckLocation(target.FinalPath, ProjectPaths.IsProjectRelative(path)) is { } reason)
         {
             throw Usage(reason);
         }
@@ -220,8 +230,11 @@ internal sealed class JsonSharedFolders : ISharedFolders, IDisposable
             ?? throw Usage($"There is no shared folder named '{name}'. Call list_shared_folders to see the folders the user has shared.");
     }
 
-    /// <summary>A fully qualified, normal (not device or stream) path without a trailing separator.</summary>
-    internal static string NormalizeFolderPath(string? path)
+    /// <summary>
+    /// A fully qualified, normal (not device or stream) path without a trailing separator; or,
+    /// in a portable copy, a path relative to the project folder as <c>files\...</c>.
+    /// </summary>
+    internal string NormalizeFolderPath(string? path)
     {
         if (string.IsNullOrWhiteSpace(path))
         {
@@ -229,6 +242,17 @@ internal sealed class JsonSharedFolders : ISharedFolders, IDisposable
         }
 
         path = path.Trim();
+        if (_paths.IsPortable && ProjectPaths.IsProjectRelative(path))
+        {
+            // Through the full path and back: one spelling of the separators and of "files".
+            if (!ProjectPaths.TryResolve(_paths, path, out var inProject) || !ProjectPaths.TryMakeRelative(_paths, inProject, out var relative))
+            {
+                throw Usage(CoreText.Message("Folder.BadProjectPath", path));
+            }
+
+            return relative;
+        }
+
         if (path.StartsWith(@"\\?\", StringComparison.Ordinal) || path.StartsWith(@"\\.\", StringComparison.Ordinal)
             || path.StartsWith("//?/", StringComparison.Ordinal) || path.StartsWith("//./", StringComparison.Ordinal)
             || path.StartsWith(@"\??\", StringComparison.Ordinal))
@@ -238,7 +262,7 @@ internal sealed class JsonSharedFolders : ISharedFolders, IDisposable
 
         if (!Path.IsPathFullyQualified(path))
         {
-            throw Usage(CoreText.Message("Folder.NotAbsolute", path));
+            throw Usage(CoreText.Message(_paths.IsPortable ? "Folder.NotAbsoluteOrProject" : "Folder.NotAbsolute", path));
         }
 
         if (OperatingSystem.IsWindows() && path.IndexOf(':', 2) >= 0)
@@ -259,12 +283,18 @@ internal sealed class JsonSharedFolders : ISharedFolders, IDisposable
         return Path.TrimEndingDirectorySeparator(full);
     }
 
-    private static void CheckOverlap(SharedFolder folder, string finalPath, List<SharedFolder> others)
+    private void CheckOverlap(SharedFolder folder, string finalPath, List<SharedFolder> others)
     {
         var comparison = FileSystemPaths.PolicyComparison;
         foreach (var other in others)
         {
-            var otherPath = FileSystemPaths.Canonicalize(other.Path);
+            if (!_rules.TryGetFullPath(other.Path, out var otherFull))
+            {
+                // Nothing resolves it here, so no path of an agent reaches it either.
+                continue;
+            }
+
+            var otherPath = FileSystemPaths.Canonicalize(otherFull);
             if (string.Equals(otherPath, finalPath, comparison))
             {
                 throw Usage(CoreText.Message("Folder.AlreadyShared", other.Name));
@@ -364,7 +394,13 @@ internal sealed class JsonSharedFolders : ISharedFolders, IDisposable
 
             try
             {
-                if (!string.Equals(NormalizeFolderPath(folder.Path), folder.Path, StringComparison.Ordinal))
+                var normal = NormalizeFolderPath(folder.Path);
+                if (_paths.IsPortable && ProjectPaths.IsProjectRelative(folder.Path))
+                {
+                    // Written by hand or by another tool with the other slash: the same folder.
+                    folder = folder with { Path = normal };
+                }
+                else if (!string.Equals(normal, folder.Path, StringComparison.Ordinal))
                 {
                     throw Unreadable(CoreText.Message("Folder.EntryNotNormal", index), null);
                 }

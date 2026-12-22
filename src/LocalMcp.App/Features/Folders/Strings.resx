@@ -35,4 +35,10 @@
   <data name="StopSharingTitle" xml:space="preserve"><value>Stop sharing folder</value></data>
   <data name="StopSharingQuestion" xml:space="preserve"><value>Stop sharing '{0}'? Agents will no longer be able to read or write files there. The folder and its files are not touched.</value></data>
   <data name="PickFolderTitle" xml:space="preserve"><value>Choose a folder to share with agents</value></data>
+  <data name="ShareProjectFiles" xml:space="preserve"><value>Share the project's files</value></data>
+  <data name="ShareProjectFilesHint" xml:space="preserve"><value>Shares the 'files' folder of this portable project. It and the folders inside it are stored by their path in the project, so they travel with it.</value></data>
+  <data name="TravelsShort" xml:space="preserve"><value>Travels with the project</value></data>
+  <data name="TravelsWithProject" xml:space="preserve"><value>This folder is in the project's files folder and is stored by its path in the project. It travels with the project and keeps working when the project folder is moved to another place or computer.</value></data>
+  <data name="StaysOnThisComputer" xml:space="preserve"><value>This folder is outside the project, so it is stored by its full path. It does not travel with the project and works only on this computer.</value></data>
+  <data name="ProjectFilesNotCreated" xml:space="preserve"><value>The project's files folder could not be created: {0}</value></data>
 </root>

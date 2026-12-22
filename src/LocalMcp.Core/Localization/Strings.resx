@@ -496,4 +496,11 @@
   <data name="Project.BadName" xml:space="preserve"><value>A project name has 1 to {0} characters and no control characters.</value></data>
   <data name="FirstUse.SourcesNotRemoved" xml:space="preserve"><value>The record of where the saved workspace '{0}' got its tables could not be removed: {1}</value></data>
   <data name="FirstUse.AnswerNotSaved" xml:space="preserve"><value>Your answer could not be saved to '{0}': {1}</value></data>
+  <data name="Folder.LeavesProjectFiles" xml:space="preserve"><value>This folder leads outside the project's files folder. Only 'files' and folders that really are inside it can be shared by a path in the project.</value></data>
+  <data name="Folder.UseProjectPath" xml:space="preserve"><value>This folder is in the project's files folder. Share it by its path in the project, '{0}', so that it travels with the project.</value></data>
+  <data name="Folder.BadProjectPath" xml:space="preserve"><value>'{0}' is not a valid path in the project's files folder. Use 'files' or a folder inside it, such as files\data.</value></data>
+  <data name="Folder.NotAbsoluteOrProject" xml:space="preserve"><value>'{0}' is not an absolute folder path. Use a full path such as C:\Data\Exports, or a path in the project's files folder such as files\data.</value></data>
+  <data name="Folder.LabelProject" xml:space="preserve"><value>this project's own folder</value></data>
+  <data name="Sqlite.NotAbsoluteOrProject" xml:space="preserve"><value>Profile '{0}' must name the SQLite database by an absolute file path, or by a path in the project's files folder such as files\data\shop.db.</value></data>
+  <data name="Sqlite.LeavesProjectFiles" xml:space="preserve"><value>The SQLite database of profile '{0}' is behind a link that leads outside the project's files folder or cannot be followed. A path in the project can only name a file that really is in that folder.</value></data>
 </root>

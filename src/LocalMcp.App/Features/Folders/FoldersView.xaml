@@ -45,6 +45,12 @@
             <TextBlock DockPanel.Dock="Top" Text="{l:T Folders.Title}" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,4" />
             <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}" Margin="0,0,0,8"
                        Text="{l:T Folders.Intro}" />
+            <!-- A portable copy has a files folder of its own, which travels with the project. -->
+            <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0"
+                        Visibility="{Binding IsPortable, Converter={StaticResource BoolToVisibility}}">
+                <Button Content="{l:T Folders.ShareProjectFiles}" Command="{Binding ShareProjectFilesCommand}" Padding="10,3" HorizontalAlignment="Left" />
+                <TextBlock Style="{StaticResource Hint}" Text="{l:T Folders.ShareProjectFilesHint}" />
+            </StackPanel>
             <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,8,0,0">
                 <Button Content="{l:T Folders.ShareFolder}" Command="{Binding AddCommand}" Padding="10,3" />
                 <Button Content="{l:T Folders.StopSharing}" Command="{Binding RemoveCommand}" Padding="10,3" Margin="8,0,0,0" />
@@ -76,6 +82,8 @@
                                 </DockPanel>
                                 <TextBlock Text="{Binding Path}" Foreground="{x:Static SystemColors.GrayTextBrush}"
                                            TextTrimming="CharacterEllipsis" ToolTip="{Binding Path}" />
+                                <TextBlock Text="{l:T Folders.TravelsShort}" Foreground="{x:Static SystemColors.GrayTextBrush}" FontStyle="Italic"
+                                           Visibility="{Binding TravelsWithProject, Converter={StaticResource BoolToVisibility}}" />
                             </StackPanel>
                         </DataTemplate>
                     </ListBox.ItemTemplate>
@@ -120,6 +128,10 @@
                     <Button DockPanel.Dock="Right" Content="{l:T Folders.Browse}" Command="{Binding BrowseCommand}" Padding="10,2" Margin="6,0,0,0" />
                     <TextBox Text="{Binding FolderPath, UpdateSourceTrigger=PropertyChanged}" />
                 </DockPanel>
+                <TextBlock Text="{Binding TravelNote}" TextWrapping="Wrap" Margin="0,2,0,0" Foreground="ForestGreen"
+                           Tag="{Binding TravelNote}" Style="{StaticResource ShownWhenSet}" />
+                <TextBlock Text="{Binding StaysNote}" TextWrapping="Wrap" Margin="0,2,0,0" Foreground="DarkOrange"
+                           Tag="{Binding StaysNote}" Style="{StaticResource ShownWhenSet}" />
                 <TextBlock Style="{StaticResource Hint}"
                            Text="{l:T Folders.FolderHint}" />
 
