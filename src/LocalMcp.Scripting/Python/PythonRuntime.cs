@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Globalization;
+using System.Net.NetworkInformation;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -27,6 +28,15 @@ namespace LocalMcp.Scripting.Python;
 /// active, and runs are refused while they work. The cache size is computed in the background
 /// the first time the status is read after it may have changed; <see cref="StatusChanged"/>
 /// reports it.</para>
+/// <para><b>A moved folder</b> (PLAN 7j). A portable project's folder is renamed, copied to
+/// another computer or handed on. Every check of an install (<see cref="CheckInstall"/>: when
+/// the runtime is created and before an install) removes the links uv left under
+/// <see cref="PythonFolders.CPython"/>, whose targets are absolute paths, and compares the place
+/// in the install record (<see cref="PythonPlace"/>) with this one. In a new place the scripts'
+/// environments in uv's cache are deleted (uv names them by path), and <c>uv.exe</c> must pass
+/// the download's signature check again before it is run; if it does not, the state is Failed
+/// and installing again replaces it. A record without a place (installs from before Wave 12)
+/// counts as this place.</para>
 /// <para><b>Updates.</b> <see cref="InstallAsync"/> on an older install downloads the new uv
 /// into <see cref="PythonFolders.UvStaging"/>, lets it install the new CPython next to the old
 /// one, and only then moves it over the old uv, writes the record and removes the old CPython
@@ -82,6 +92,9 @@ internal sealed partial class PythonRuntime : IPythonRuntime, IDisposable
     /// <summary>Processes a run may have at once (uv, its launcher, Python, helpers).</summary>
     public const uint RunProcessLimit = 32;
 
+    /// <summary>Where uv keeps the scripts' environments in its cache, each named from the script's path.</summary>
+    internal const string EnvironmentsFolder = "environments-v2";
+
     private const int MessageConsoleBytes = 2048;
     private const ulong MaintenanceMemoryBytes = 4UL * 1024 * 1024 * 1024;
     private static readonly TimeSpan MaintenanceTimeout = TimeSpan.FromMinutes(15);
@@ -91,7 +104,9 @@ internal sealed partial class PythonRuntime : IPythonRuntime, IDisposable
     private readonly Func<IPythonHostBridgeFactory> _bridges;
     private readonly IJobProcessRunner _runner;
     private readonly Func<Uri?> _proxy;
+    private readonly Func<bool> _networkAvailable;
     private readonly ILogger<PythonRuntime> _logger;
+    private readonly PythonPlace _here;
     private readonly SemaphoreSlim _maintenanceGate = new(1, 1);
     private readonly Lock _lock = new();
     private CancellationTokenSource _runsStopped = new();
@@ -105,6 +120,13 @@ internal sealed partial class PythonRuntime : IPythonRuntime, IDisposable
     private bool _maintenance;
     private bool _disposed;
 
+    /// <summary>
+    /// The uv in place must not be run: the folder is in a new place and uv either failed the
+    /// signature check or is an older version, which the pinned signer says nothing about. An
+    /// install replaces it. Set by <see cref="CheckInstall"/>, under the maintenance gate.
+    /// </summary>
+    private bool _uvDistrusted;
+
     public PythonRuntime(
         IPythonSettings settings,
         AppPaths paths,
@@ -112,7 +134,9 @@ internal sealed partial class PythonRuntime : IPythonRuntime, IDisposable
         Func<IPythonHostBridgeFactory> bridges,
         IJobProcessRunner runner,
         Func<Uri?> proxy,
-        ILogger<PythonRuntime> logger)
+        ILogger<PythonRuntime> logger,
+        string? machineId = null,
+        Func<bool>? networkAvailable = null)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(paths);
@@ -121,12 +145,14 @@ internal sealed partial class PythonRuntime : IPythonRuntime, IDisposable
         _bridges = bridges;
         _runner = runner;
         _proxy = proxy;
+        _networkAvailable = networkAvailable ?? NetworkInterface.GetIsNetworkAvailable;
         _logger = logger;
         Folders = PythonFolders.For(paths);
+        _here = PythonPlace.Of(Folders, machineId ?? MachineIdentity.Current());
 
         DeleteLeftoverRuns();
         TryDeleteDirectory(Folders.UvStaging);
-        (_state, _pythonVersion, _problem) = Assess(PythonInstallation.Read(Folders));
+        (_state, _pythonVersion, _problem) = Assess(CheckInstall());
         _settings.Changed += OnSettingsChanged;
     }
 
@@ -161,14 +187,14 @@ internal sealed partial class PythonRuntime : IPythonRuntime, IDisposable
         await _maintenanceGate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            var installed = PythonInstallation.Read(Folders);
-            if (installed.IsCurrent)
+            var check = CheckInstall();
+            if (check.Installed.IsCurrent && check.SignerProblem is null)
             {
                 SetState(PythonRuntimeState.Ready, null, PythonPins.PythonVersion);
                 return;
             }
 
-            await InstallCoreAsync(installed, cancellationToken).ConfigureAwait(false);
+            await InstallCoreAsync(check.Installed, cancellationToken, uvFailedCheck: check.SignerProblem is not null).ConfigureAwait(false);
         }
         finally
         {
@@ -194,6 +220,8 @@ internal sealed partial class PythonRuntime : IPythonRuntime, IDisposable
                     {
                         File.Delete(Folders.InstallRecord);
                     }
+
+                    _uvDistrusted = false;
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
                 {
@@ -223,7 +251,7 @@ internal sealed partial class PythonRuntime : IPythonRuntime, IDisposable
             BeginMaintenance();
             try
             {
-                if (File.Exists(Folders.UvExe))
+                if (File.Exists(Folders.UvExe) && !_uvDistrusted)
                 {
                     var outcome = await RunMaintenanceAsync(Folders.UvExe, CacheCleanArguments, allowPythonDownloads: false, cancellationToken).ConfigureAwait(false);
                     if (outcome.ExitCode != 0 || outcome.TimedOut || outcome.MemoryLimitHit)
@@ -332,7 +360,7 @@ internal sealed partial class PythonRuntime : IPythonRuntime, IDisposable
                     Folders.UvExe,
                     RunArguments(script),
                     runFolder,
-                    PythonEnvironment.Build(Folders, runFolder, _proxy(), allowPythonDownloads: false, bridge),
+                    PythonEnvironment.Build(Folders, runFolder, _proxy(), allowPythonDownloads: false, bridge, offline: !_networkAvailable()),
                     (ulong)settings.MemoryLimitBytes,
                     RunProcessLimit,
                     timeCap,
@@ -448,13 +476,16 @@ internal sealed partial class PythonRuntime : IPythonRuntime, IDisposable
     /// A missing uv is downloaded into place. An older uv is replaced only after the new one
     /// (downloaded into <see cref="PythonFolders.UvStaging"/>) has installed the new CPython next
     /// to the old one, so a failure before that leaves the old install as it was. Older CPython
-    /// versions are removed at the end.
+    /// versions are removed at the end. A uv that must not be run (<see cref="_uvDistrusted"/>) is
+    /// replaced the same way, whatever its version. Whatever happens, no link is left under
+    /// <see cref="PythonFolders.CPython"/>.
     /// </summary>
-    private async Task InstallCoreAsync(PythonInstallation installed, CancellationToken cancellationToken)
+    /// <param name="uvFailedCheck">The uv in place failed the signature check, so a failure here does not call the old install intact.</param>
+    private async Task InstallCoreAsync(PythonInstallation installed, CancellationToken cancellationToken, bool uvFailedCheck = false)
     {
         SetState(PythonRuntimeState.Installing, null);
-        var previous = installed.IsInstalled ? installed : null;
-        var replaceUv = installed.HasUv && !string.Equals(installed.UvVersion, PythonPins.UvVersion, StringComparison.Ordinal);
+        var previous = installed.IsInstalled && !uvFailedCheck ? installed : null;
+        var replaceUv = installed.HasUv && (_uvDistrusted || !string.Equals(installed.UvVersion, PythonPins.UvVersion, StringComparison.Ordinal));
         var uv = replaceUv ? Folders.StagedUvExe : Folders.UvExe;
         var uvReplaced = false;
         try
@@ -466,8 +497,8 @@ internal sealed partial class PythonRuntime : IPythonRuntime, IDisposable
                 await _downloader.DownloadAsync(uv, cancellationToken).ConfigureAwait(false);
                 if (!replaceUv)
                 {
-                    // The record always names the uv that is in place.
-                    PythonInstallation.Write(Folders, PythonPins.UvVersion, installed.RecordedPython);
+                    // The record always names the uv that is in place, and it was just checked here.
+                    PythonInstallation.Write(Folders, PythonPins.UvVersion, installed.RecordedPython, _here);
                 }
             }
 
@@ -491,27 +522,31 @@ internal sealed partial class PythonRuntime : IPythonRuntime, IDisposable
                 TryDeleteDirectory(Folders.UvStaging);
             }
 
-            PythonInstallation.Write(Folders, PythonPins.UvVersion, PythonPins.PythonVersion);
+            PythonInstallation.Write(Folders, PythonPins.UvVersion, PythonPins.PythonVersion, _here);
+            _uvDistrusted = false;
             await RemoveOlderPythonsAsync().ConfigureAwait(false);
+            RemoveLinks();
             SetState(PythonRuntimeState.Ready, null, PythonPins.PythonVersion);
             InvalidateCacheSize();
         }
         catch (OperationCanceledException)
         {
             TryDeleteDirectory(Folders.UvStaging);
-            var (state, version, problem) = Assess(PythonInstallation.Read(Folders));
+            var (state, version, problem) = Assess(CheckInstall());
             SetState(state, problem, version);
             throw;
         }
         catch (LocalMcpException ex)
         {
             TryDeleteDirectory(Folders.UvStaging);
+            RemoveLinks();
             throw Fail(ex, previous, uvReplaced);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or Win32Exception)
         {
             LogInstallFailed(ex);
             TryDeleteDirectory(Folders.UvStaging);
+            RemoveLinks();
             throw Fail(CoreText.Error(ErrorCode.Internal, ex, "Python.Install.Failed", ex.Message), previous, uvReplaced);
         }
     }
@@ -567,27 +602,38 @@ internal sealed partial class PythonRuntime : IPythonRuntime, IDisposable
                 TryDeleteDirectory(folder);
             }
         }
-
-        RemoveDanglingLinks();
     }
 
-    /// <summary>Links in the CPython folder whose target is gone (uv's minor-version link to a removed install).</summary>
-    private void RemoveDanglingLinks()
+    /// <summary>
+    /// Removes every link (junction or symbolic link) directly under the CPython folder: the
+    /// link itself, never what it points to. <c>uv python install</c> leaves a minor-version
+    /// junction (<c>cpython-3.14-windows-x86_64-none</c>) whose target is the absolute path of the
+    /// patch version's folder. Runs name the full version and do not use it; after the folder
+    /// moves it points nowhere, and copying or zipping the folder then fails on it (PLAN 7j).
+    /// </summary>
+    private void RemoveLinks()
     {
         try
         {
-            if (!Directory.Exists(Folders.CPython))
+            var root = new DirectoryInfo(Folders.CPython);
+            if (!root.Exists)
             {
                 return;
             }
 
-            foreach (var path in Directory.EnumerateDirectories(Folders.CPython, "cpython-*"))
+            foreach (var entry in root.EnumerateFileSystemInfos())
             {
-                var link = new DirectoryInfo(path);
-                if (link.LinkTarget is not null && link.ResolveLinkTarget(returnFinalTarget: true) is { Exists: false })
+                try
                 {
-                    // Not recursive: removes the link itself, never what it pointed to.
-                    link.Delete();
+                    if (PythonInstallation.IsLink(entry))
+                    {
+                        // Not recursive: on a link this removes the link and leaves its target alone.
+                        entry.Delete();
+                    }
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    LogNotDeleted(ex, entry.FullName);
                 }
             }
         }
@@ -596,6 +642,93 @@ internal sealed partial class PythonRuntime : IPythonRuntime, IDisposable
             LogNotDeleted(ex, Folders.CPython);
         }
     }
+
+    /// <summary>
+    /// Looks at what is installed, as every caller that is about to trust it must: removes the
+    /// links under the CPython folder, and notices a new place (the remarks say what follows).
+    /// Called when the runtime is created and under the maintenance gate.
+    /// </summary>
+    private InstallCheck CheckInstall()
+    {
+        RemoveLinks();
+        var installed = PythonInstallation.Read(Folders);
+        if (installed.Place is not { } recorded)
+        {
+            // A record from before Wave 12, or none: this place. Say so for the next time.
+            _uvDistrusted = false;
+            if (installed.HasUv)
+            {
+                RecordPlace(installed);
+            }
+
+            return new InstallCheck(installed, null);
+        }
+
+        if (recorded.IsSameAs(_here))
+        {
+            _uvDistrusted = false;
+            return new InstallCheck(installed, null);
+        }
+
+        LogNewPlace(recorded.Folder, _here.Folder);
+        bool idle;
+        lock (_lock)
+        {
+            idle = _activeRuns == 0;
+        }
+
+        if (idle)
+        {
+            // uv names a script's environment by the script's path, so the old ones are only left over.
+            TryDeleteDirectory(Path.Combine(Folders.Cache, EnvironmentsFolder));
+        }
+
+        if (!installed.HasUv)
+        {
+            // Nothing to run; an install downloads uv and records this place.
+            _uvDistrusted = false;
+            return new InstallCheck(installed, null);
+        }
+
+        if (!string.Equals(installed.UvVersion, PythonPins.UvVersion, StringComparison.Ordinal))
+        {
+            // The pinned signer is the pinned version's. The update replaces this uv without running it.
+            _uvDistrusted = true;
+            return new InstallCheck(installed, null);
+        }
+
+        if (_downloader.CheckSigner(Folders.UvExe) is { } reason)
+        {
+            _uvDistrusted = true;
+            LogUvFailedCheck(reason);
+            return new InstallCheck(installed, CoreText.Message("Python.Moved.SignatureFailed", reason));
+        }
+
+        _uvDistrusted = false;
+        RecordPlace(installed);
+        return new InstallCheck(installed, null);
+    }
+
+    /// <summary>Writes this place into the install record, keeping its versions. A damaged record is left for the next install.</summary>
+    private void RecordPlace(PythonInstallation installed)
+    {
+        if (installed.UvVersion is not { } uv)
+        {
+            return;
+        }
+
+        try
+        {
+            PythonInstallation.Write(Folders, uv, installed.RecordedPython, _here);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            LogPlaceNotRecorded(ex, Folders.InstallRecord);
+        }
+    }
+
+    /// <summary>What <see cref="CheckInstall"/> found: the install, and why its uv failed the signature check in a new place, or null.</summary>
+    private readonly record struct InstallCheck(PythonInstallation Installed, string? SignerProblem);
 
     private Task<JobProcessOutcome> RunMaintenanceAsync(string uv, IReadOnlyList<string> arguments, bool allowPythonDownloads, CancellationToken cancellationToken)
     {
@@ -611,6 +744,12 @@ internal sealed partial class PythonRuntime : IPythonRuntime, IDisposable
             16 * 1024);
         return _runner.RunAsync(spec, cancellationToken);
     }
+
+    /// <summary>The state, the CPython version to show and the problem for a checked install: Failed while its uv must be replaced.</summary>
+    private static (PythonRuntimeState State, string PythonVersion, string? Problem) Assess(InstallCheck check) =>
+        check.SignerProblem is { } problem
+            ? (PythonRuntimeState.Failed, check.Installed.CurrentPython ?? PythonPins.PythonVersion, problem)
+            : Assess(check.Installed);
 
     /// <summary>The state, the CPython version to show and the problem for what is installed.</summary>
     private static (PythonRuntimeState State, string PythonVersion, string? Problem) Assess(PythonInstallation installed)
@@ -777,7 +916,7 @@ internal sealed partial class PythonRuntime : IPythonRuntime, IDisposable
     /// <summary>Deletes the environments uv made in its cache for the script whose file stem is <paramref name="stem"/>.</summary>
     private void DeleteScriptEnvironments(string stem)
     {
-        var environments = Path.Combine(Folders.Cache, "environments-v2");
+        var environments = Path.Combine(Folders.Cache, EnvironmentsFolder);
         try
         {
             if (!Directory.Exists(environments))
@@ -850,4 +989,13 @@ internal sealed partial class PythonRuntime : IPythonRuntime, IDisposable
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Could not delete {Path}.")]
     private partial void LogNotDeleted(Exception exception, string path);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "The Python folder was last used as {Recorded} and is now {Here}, or the account or computer changed: clearing the scripts' environments and checking uv again.")]
+    private partial void LogNewPlace(string recorded, string here);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "uv failed the signature check in its new place: {Reason}")]
+    private partial void LogUvFailedCheck(string reason);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Could not write {Path}.")]
+    private partial void LogPlaceNotRecorded(Exception exception, string path);
 }

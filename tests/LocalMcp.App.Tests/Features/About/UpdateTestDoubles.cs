@@ -1,5 +1,6 @@
 using LocalMcp.App.Features.About;
 using LocalMcp.App.Shell;
+using LocalMcp.Core.Runtime;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 
@@ -8,11 +9,47 @@ namespace LocalMcp.App.Tests.Features.About;
 /// <summary>An updater without an installation or network: tests set what the feed returns.</summary>
 internal sealed class FakeUpdateClient : IUpdateClient
 {
-    public bool IsInstalled { get; set; } = true;
+    private bool _isInstalled = true;
+    private string? _installedVersion = "1.0.0";
+    private string? _pendingVersion;
+    private int _calls;
 
-    public string? InstalledVersion { get; set; } = "1.0.0";
+    /// <summary>
+    /// How many times anything was asked of the updater: every read of a property and every call
+    /// of a method. A portable copy must leave it at zero (PLAN 7j), because the first question
+    /// makes the real client create Velopack's manager.
+    /// </summary>
+    public int Calls => _calls;
 
-    public string? PendingVersion { get; set; }
+    public bool IsInstalled
+    {
+        get
+        {
+            Interlocked.Increment(ref _calls);
+            return _isInstalled;
+        }
+        set => _isInstalled = value;
+    }
+
+    public string? InstalledVersion
+    {
+        get
+        {
+            Interlocked.Increment(ref _calls);
+            return _installedVersion;
+        }
+        set => _installedVersion = value;
+    }
+
+    public string? PendingVersion
+    {
+        get
+        {
+            Interlocked.Increment(ref _calls);
+            return _pendingVersion;
+        }
+        set => _pendingVersion = value;
+    }
 
     /// <summary>The version the feed offers; null means up to date.</summary>
     public string? FeedVersion { get; set; }
@@ -37,6 +74,7 @@ internal sealed class FakeUpdateClient : IUpdateClient
 
     public async Task<AvailableUpdate?> CheckAsync(CancellationToken cancellationToken)
     {
+        Interlocked.Increment(ref _calls);
         Checks++;
         if (CheckGate is not null)
         {
@@ -53,18 +91,20 @@ internal sealed class FakeUpdateClient : IUpdateClient
 
     public Task DownloadAsync(AvailableUpdate update, CancellationToken cancellationToken)
     {
+        Interlocked.Increment(ref _calls);
         if (DownloadFailure is not null)
         {
             throw DownloadFailure;
         }
 
         Downloads.Add(update.Version);
-        PendingVersion = update.Version;
+        _pendingVersion = update.Version;
         return Task.CompletedTask;
     }
 
     public void ApplyAfterExit()
     {
+        Interlocked.Increment(ref _calls);
         if (ApplyFailure is not null)
         {
             throw ApplyFailure;
@@ -98,6 +138,10 @@ internal static class UpdateTestSupport
 
     public static UpdateService NewService(FakeUpdateClient client, TimeProvider time) =>
         new(client, time, NullLogger<UpdateService>.Instance);
+
+    /// <summary>The updater of a copy whose files are in <paramref name="paths"/> (a portable copy's, for one).</summary>
+    public static UpdateService NewService(FakeUpdateClient client, TimeProvider time, AppPaths paths) =>
+        new(client, time, NullLogger<UpdateService>.Instance, paths);
 
     /// <summary>Waits (in real time) until <paramref name="condition"/> holds; the service runs on the thread pool.</summary>
     public static async Task WaitUntilAsync(Func<bool> condition, string what)

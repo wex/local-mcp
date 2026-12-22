@@ -4,7 +4,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:l="clr-namespace:LocalMcp.App.Localization"
              xmlns:about="clr-namespace:LocalMcp.App.Features.About"
-             xmlns:shell="clr-namespace:LocalMcp.App.Shell">
+             xmlns:shell="clr-namespace:LocalMcp.App.Shell"
+             xmlns:contracts="clr-namespace:LocalMcp.Core.Contracts;assembly=LocalMcp.Core">
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
         <Style x:Key="Hint" TargetType="TextBlock">
@@ -54,6 +55,38 @@
         <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0"
                    Visibility="{Binding IsUpdateReady, Converter={StaticResource BoolToVisibility}}"
                    Text="{l:T About.RestartNote}" />
+        <!-- A portable copy (PLAN 7j) never checks for updates: how to update it by hand. -->
+        <TextBlock Text="{Binding UpdateByHand}" TextWrapping="Wrap" Margin="0,8,0,0"
+                   Tag="{Binding UpdateByHand}" Style="{StaticResource ShownWhenSet}" />
+
+        <!-- The portable copy's project: its name, which can be changed here, and its folder. -->
+        <StackPanel Visibility="{Binding IsPortable, Converter={StaticResource BoolToVisibility}}">
+            <TextBlock Text="{l:T About.Project}" FontSize="14" FontWeight="SemiBold" Margin="0,24,0,0" />
+            <TextBlock Text="{l:T About.ProjectHint}" Style="{StaticResource Hint}" Margin="0,4,0,0" />
+            <DockPanel Margin="0,8,0,0" LastChildFill="False"
+                       Visibility="{Binding HasProject, Converter={StaticResource BoolToVisibility}}">
+                <TextBlock DockPanel.Dock="Left" Text="{l:T About.ProjectNameLabel}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <TextBox DockPanel.Dock="Left" Text="{Binding ProjectNameInput, UpdateSourceTrigger=PropertyChanged}"
+                         Width="280" Margin="8,0,0,0" Padding="2" VerticalAlignment="Center" MaxLength="{x:Static contracts:PortableLayout.MaxNameLength}"
+                         AutomationProperties.Name="{l:T About.ProjectNameField}">
+                    <TextBox.InputBindings>
+                        <KeyBinding Key="Return" Command="{Binding RenameProjectCommand}" />
+                    </TextBox.InputBindings>
+                </TextBox>
+                <Button DockPanel.Dock="Left" Content="{l:T About.ProjectRename}" Command="{Binding RenameProjectCommand}"
+                        Padding="12,3" Margin="8,0,0,0" VerticalAlignment="Center" />
+            </DockPanel>
+            <TextBlock Text="{Binding ProjectMessage}" Foreground="ForestGreen" TextWrapping="Wrap" Margin="0,6,0,0"
+                       Tag="{Binding ProjectMessage}" Style="{StaticResource ShownWhenSet}" />
+            <Border BorderBrush="Firebrick" BorderThickness="1" Background="#FFFDF0F0" Padding="8" Margin="0,8,0,0"
+                    Tag="{Binding ProjectError}" Style="{StaticResource ShownWhenSet}">
+                <TextBlock Text="{Binding ProjectError}" Foreground="Firebrick" TextWrapping="Wrap" />
+            </Border>
+            <TextBlock Margin="0,8,0,0" TextWrapping="Wrap"
+                       Tag="{Binding ProjectFolder}" Style="{StaticResource ShownWhenSet}">
+                <Run Text="{l:T About.ProjectFolderLabel}" FontWeight="SemiBold" /> <Run Text="{Binding ProjectFolder, Mode=OneWay}" FontFamily="Consolas" />
+            </TextBlock>
+        </StackPanel>
 
         <!-- The UI language (PLAN 7d): saved at once, applied at the next start. -->
         <StackPanel DataContext="{Binding Language}" Tag="{Binding}" Style="{StaticResource ShownWhenSet}">

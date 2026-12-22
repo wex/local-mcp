@@ -66,22 +66,43 @@ public sealed class StartupRegistration
         _fileExists = fileExists ?? File.Exists;
     }
 
+    /// <summary>
+    /// False in a portable copy (PLAN 7j): its folder may move, and a registration would be left
+    /// behind in the registry of a computer the folder has left. The switch is then not shown,
+    /// and nothing here writes the Run key: a registration of another copy stays as it is.
+    /// </summary>
+    public bool IsOffered { get; init; } = true;
+
     /// <summary>The command written to the Run key: quoted executable path and the tray switch.</summary>
     public string Command => $"\"{_executablePath}\" {ShellOptions.MinimizedSwitch}";
 
     public bool IsEnabled => !string.IsNullOrWhiteSpace(_runKey.GetValue(ValueName));
 
-    public void Enable() => _runKey.SetValue(ValueName, Command);
+    public void Enable()
+    {
+        if (!IsOffered)
+        {
+            throw new InvalidOperationException("Start with Windows is not offered in a portable copy.");
+        }
+
+        _runKey.SetValue(ValueName, Command);
+    }
 
     public void Disable() => _runKey.DeleteValue(ValueName);
 
     /// <summary>
     /// If the setting is on but the registered executable no longer exists (the app moved),
-    /// points it at this executable. A registration of another existing copy is left alone.
+    /// points it at this executable. A registration of another existing copy is left alone, and
+    /// a copy that does not offer the setting (<see cref="IsOffered"/>) repairs nothing.
     /// </summary>
     /// <returns>True if the value was rewritten.</returns>
     public bool RepairIfStale()
     {
+        if (!IsOffered)
+        {
+            return false;
+        }
+
         var current = _runKey.GetValue(ValueName);
         if (string.IsNullOrWhiteSpace(current))
         {

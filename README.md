@@ -69,8 +69,8 @@ Cloud client ──tunnel (ngrok / Cloudflare), OAuth─────────
 ## Install
 
 Download `LocalMcp-win-Setup.exe` from the
-[latest release](https://github.com/wex/local-mcp/releases/latest) and run it. A
-portable zip is there too.
+[latest release](https://github.com/wex/local-mcp/releases/latest) and run it. To run
+it without installing, see [Portable copy](#portable-copy).
 
 - It installs for the current user, into `%LocalAppData%\LocalMcp`. It needs no
   administrator rights and no .NET install.
@@ -82,6 +82,28 @@ portable zip is there too.
   background. It installs an update only when you click "Restart to update" on the
   About page.
 - Closing the window exits the app. Minimizing it sends it to the tray.
+
+## Portable copy
+
+`LocalMcp-win-Portable.zip` runs without an installer. Unpack the whole zip into a
+folder of your own and start `local-mcp.exe` there. The folder then holds the program
+and one project: its profiles, APIs, scripts, saved workspaces, activity log and files.
+You can move the folder, keep it on a USB drive or zip it for someone else.
+
+- Passwords and keys never travel. They stay with the Windows account and computer where
+  you typed them, so on another computer you type them again.
+- The first time a project is opened on a computer, the app shows what it contains and
+  what in it acts without asking, before anything can connect. You choose "Use as is" or
+  "Review first".
+- Files in `project\files` travel with the project. Shared folders and SQLite databases
+  there are stored with paths relative to the project.
+- "Create a portable copy" on the Sharing page makes a zip with the program and the
+  parts of your setup that you tick, for someone who has no local-mcp.
+- A portable copy does not update itself. Unpack a newer zip and move the `project`
+  folder into it.
+- A received copy contains the sender's program. Open one only from someone you trust.
+
+Details: [docs/portable.md](docs/portable.md).
 
 ## Getting started
 
@@ -127,6 +149,7 @@ Python is on and the client is local. Every tool and its limits are described in
 - The activity log, workspaces and the Python runtime are in `%LocalAppData%\local-mcp`.
   Each session's workspace is deleted when the session ends; saved workspaces stay.
 - Uninstall from Windows Settings, Apps. The data folders are left in place.
+- A portable copy keeps all of this in its own `project` folder instead.
 - What an agent reads goes to the model's provider. For cloud clients, the app says
   so before you turn remote access on.
 
@@ -153,6 +176,7 @@ release; see [docs/release.md](docs/release.md).
   transports, the workspace, scripting and packages.
 - [PLAN.md](PLAN.md): the work plan and the rules for parallel work packages.
 - [docs/release.md](docs/release.md): releases, signing and updates.
+- [docs/portable.md](docs/portable.md): portable copies.
 - [docs/python-runtime.md](docs/python-runtime.md): the Python runtime and moving
   its pins.
 - [docs/read-only-postgresql.md](docs/read-only-postgresql.md) and
@@ -171,3 +195,6 @@ release; see [docs/release.md](docs/release.md).
   Studio are untested.
 - Microsoft Dev Tunnels is hidden in the UI while its licence question is open.
 - Python packages come from PyPI only.
+- Portable copies have been tested on one computer. Moving one between two computers,
+  a network share, FAT32 or exFAT drives and computers where installing is not allowed
+  have not been checked by hand yet.

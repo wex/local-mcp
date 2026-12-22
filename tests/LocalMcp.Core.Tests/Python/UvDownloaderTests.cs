@@ -189,6 +189,47 @@ public sealed class UvDownloaderTests : IDisposable
         Assert.Contains("No such host", ex.Message, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void Checking_the_signer_of_a_uv_in_place_uses_the_pinned_signer_and_changes_nothing()
+    {
+        Directory.CreateDirectory(_directory);
+        File.WriteAllBytes(Target, UvBytes);
+        var downloader = Downloader(new FakeHttpHandler((_, _) => throw new InvalidOperationException("No request is made.")), Sha([]));
+
+        var problem = downloader.CheckSigner(Target);
+
+        Assert.Null(problem);
+        Assert.Equal((Target, "Test Signer"), Assert.Single(_verifier.Checked));
+        Assert.Equal(UvBytes, File.ReadAllBytes(Target));
+    }
+
+    [Fact]
+    public void A_uv_in_place_that_fails_the_signature_check_says_why_and_is_left_for_the_caller()
+    {
+        Directory.CreateDirectory(_directory);
+        File.WriteAllBytes(Target, UvBytes);
+        _verifier.Trusted = false;
+        var downloader = Downloader(new FakeHttpHandler((_, _) => throw new InvalidOperationException("No request is made.")), Sha([]));
+
+        var problem = downloader.CheckSigner(Target);
+
+        Assert.Contains("has no Authenticode signature", problem, StringComparison.Ordinal);
+        Assert.True(File.Exists(Target));
+    }
+
+    [Fact]
+    public void The_real_check_refuses_a_uv_that_is_not_signed()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "WinVerifyTrust is Windows only.");
+        Directory.CreateDirectory(_directory);
+        File.WriteAllBytes(Target, UvBytes);
+
+        var problem = UvDownloader.CreateDefault().CheckSigner(Target);
+
+        Assert.NotNull(problem);
+        Assert.Contains("uv.exe", problem, StringComparison.Ordinal);
+    }
+
     private sealed class NonSeekableStream(byte[] bytes) : MemoryStream(bytes)
     {
         public override bool CanSeek => false;

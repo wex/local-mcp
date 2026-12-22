@@ -14,6 +14,11 @@
     3. Checks the folder, then runs `vpk pack` (the vpk version is pinned in
        .config/dotnet-tools.json) with --icon assets/local-mcp.ico for Setup.exe. Signing
        happens in vpk when -SignParams or -AzureTrustedSignFile is given.
+    4. Adds project/project.json ({"format":1}) to the portable zip, so a copy unpacked from
+       it is a portable project from its first start (PLAN 7j, docs/portable.md): the app
+       turns portable mode on when project\project.json exists next to its current\ folder,
+       and completes the file with an id and a name. Nothing else in the zip changes, and
+       the update feed (releases.win.json) names only the .nupkg packages.
 
     Runtime version: every publish passes RuntimeFrameworkVersion=$RuntimeVersion. That pins
     the .NET runtime shipped inside the app (Microsoft.NETCore.App and
@@ -88,6 +93,101 @@ function Assert-File {
     if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) {
         throw "Release check failed: $What is missing ($Path)."
     }
+}
+
+# The portable zip (PLAN 7j). The names are PortableLayout's in
+# src/LocalMcp.Core/Contracts/Portable.cs; zip entries use forward slashes.
+$portableProjectEntry = 'project/project.json'
+# What ProjectStore completes with an id and a name on first read. UTF-8, no BOM.
+$portableProjectContent = '{"format":1}'
+$portableEntries = @('.portable', 'local-mcp.exe', 'Update.exe', 'current/LocalMcp.exe', $portableProjectEntry)
+# ZipArchive and ZipFile; Windows PowerShell 5.1 does not load them by itself.
+Add-Type -AssemblyName System.IO.Compression
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+
+# The entries of a zip named $Name (zip names are case-sensitive; Windows unpacks them
+# into one file, so the comparison ignores case).
+function Get-ZipEntries {
+    param($Zip, [string] $Name)
+    @($Zip.Entries | Where-Object { $_.FullName.Replace('\', '/') -eq $Name })
+}
+
+# Fails unless the zip holds what a portable copy needs to start as a portable project.
+# Only reads the zip.
+function Assert-PortableZip {
+    param([Parameter(Mandatory = $true)][string] $ZipPath)
+    $expected = [System.Text.Encoding]::UTF8.GetBytes($portableProjectContent)
+    $zip = [System.IO.Compression.ZipFile]::OpenRead($ZipPath)
+    try {
+        foreach ($name in $portableEntries) {
+            $found = @(Get-ZipEntries $zip $name)
+            if ($found.Count -ne 1) {
+                throw "Release check failed: the portable zip holds $($found.Count) entries named '$name', expected one ($ZipPath)."
+            }
+        }
+
+        $entry = @(Get-ZipEntries $zip $portableProjectEntry)[0]
+        $buffer = New-Object byte[] ($expected.Length + 1)
+        $read = 0
+        $stream = $entry.Open()
+        try {
+            while ($read -lt $buffer.Length) {
+                $count = $stream.Read($buffer, $read, $buffer.Length - $read)
+                if ($count -le 0) { break }
+                $read += $count
+            }
+        }
+        finally {
+            $stream.Dispose()
+        }
+        $actual = New-Object byte[] $read
+        [Array]::Copy($buffer, $actual, $read)
+        if ([Convert]::ToBase64String($actual) -ne [Convert]::ToBase64String($expected)) {
+            throw "Release check failed: '$portableProjectEntry' in the portable zip is not $portableProjectContent ($ZipPath)."
+        }
+    }
+    finally {
+        $zip.Dispose()
+    }
+}
+
+# Adds project/project.json to the portable zip that vpk wrote. Looks before it opens the
+# zip for writing, so a zip that already has the entry is refused untouched.
+function Add-PortableProject {
+    param([Parameter(Mandatory = $true)][string] $ZipPath)
+    if (-not (Test-Path -LiteralPath $ZipPath -PathType Leaf)) {
+        throw "Release check failed: the portable zip is missing ($ZipPath)."
+    }
+
+    $zip = [System.IO.Compression.ZipFile]::OpenRead($ZipPath)
+    try {
+        $existing = @(Get-ZipEntries $zip $portableProjectEntry)
+    }
+    finally {
+        $zip.Dispose()
+    }
+    if ($existing.Count -gt 0) {
+        throw "Release check failed: the portable zip already holds '$portableProjectEntry' ($ZipPath). Pack into an empty releases folder, or one that holds only the previous release's packages."
+    }
+
+    $bytes = [System.Text.Encoding]::UTF8.GetBytes($portableProjectContent)
+    # Update mode writes the zip again when it is closed; entries that were not opened keep
+    # their compressed bytes, so the signed files inside are untouched.
+    $zip = [System.IO.Compression.ZipFile]::Open($ZipPath, [System.IO.Compression.ZipArchiveMode]::Update)
+    try {
+        $stream = $zip.CreateEntry($portableProjectEntry).Open()
+        try {
+            $stream.Write($bytes, 0, $bytes.Length)
+        }
+        finally {
+            $stream.Dispose()
+        }
+    }
+    finally {
+        $zip.Dispose()
+    }
+
+    Assert-PortableZip $ZipPath
 }
 
 if ($Version -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z][0-9A-Za-z.-]*)?$') {
@@ -202,7 +302,16 @@ try {
     if (-not $setup) {
         throw "Release check failed: vpk produced no Setup.exe in $releasesDir."
     }
-    Write-Host "Release $Version is in $releasesDir (installer: $($setup.Name))." -ForegroundColor Green
+
+    Write-Host '== Making the portable zip a portable project' -ForegroundColor Cyan
+    $portable = @(Get-ChildItem -Path $releasesDir -Filter '*-Portable.zip' -File)
+    if ($portable.Count -ne 1) {
+        throw "Release check failed: expected one *-Portable.zip in $releasesDir, found $($portable.Count)."
+    }
+    Add-PortableProject $portable[0].FullName
+    Write-Host "   $($portable[0].Name): added $portableProjectEntry ($portableProjectContent)"
+
+    Write-Host "Release $Version is in $releasesDir (installer: $($setup.Name), portable: $($portable[0].Name))." -ForegroundColor Green
 }
 finally {
     Pop-Location

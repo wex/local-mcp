@@ -53,7 +53,7 @@ public sealed record HttpTransportOptions
 
 /// <summary>
 /// The stored HTTP transport settings (Clients page). Implemented in Core/Clients on a JSON
-/// file under <c>AppPaths.SettingsDirectory</c>.
+/// file under <c>AppPaths.MachineDirectory</c>.
 /// </summary>
 public interface IHttpTransportSettings
 {
@@ -106,7 +106,7 @@ public sealed class NewClientToken
 /// <summary>
 /// Per-client bearer tokens for the HTTP transport, created and revoked on the Clients page.
 /// Implemented in Core/Clients: only a hash of each token is kept, in a DPAPI-protected file
-/// (current user) under <c>AppPaths.SettingsDirectory</c>; verification compares in constant
+/// (current user) under <c>AppPaths.MachineDirectory</c>; verification compares in constant
 /// time. A token value never appears in messages, logs or <c>ToString()</c>.
 /// </summary>
 /// <remarks>Every member throws <see cref="PlatformNotSupportedException"/> off Windows.</remarks>
@@ -416,7 +416,7 @@ public sealed record ClientPolicy
 
 /// <summary>
 /// Policies of remote clients, keyed by the principal id (a remote token's id or an OAuth
-/// client's id). Stored as JSON under <c>AppPaths.SettingsDirectory</c>.
+/// client's id). Stored as JSON under <c>AppPaths.MachineDirectory</c>.
 /// </summary>
 public interface IClientPolicyStore
 {

@@ -13,4 +13,5 @@
   <data name="ToolTipRemoteOn" xml:space="preserve"><value>local-mcp: {0}, remote access on</value></data>
   <data name="IconFailed" xml:space="preserve"><value>Could not create the tray icon.</value></data>
   <data name="TunnelLine" xml:space="preserve"><value>Tunnel: {0}</value></data>
+  <data name="ToolTipPortable" xml:space="preserve"><value>{0} (portable) - {1}</value></data>
 </root>

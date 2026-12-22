@@ -9,9 +9,12 @@
   <data name="Description" xml:space="preserve"><value>A local MCP server that gives AI agents guarded access to your databases.</value></data>
   <data name="Version" xml:space="preserve"><value>Version {0}</value></data>
   <data name="VersionDevelopment" xml:space="preserve"><value>Version {0} (development build)</value></data>
+  <data name="VersionPortable" xml:space="preserve"><value>Version {0} (portable copy)</value></data>
   <data name="UnknownVersion" xml:space="preserve"><value>unknown</value></data>
   <data name="Updates" xml:space="preserve"><value>Updates</value></data>
   <data name="NotInstalled" xml:space="preserve"><value>Updates are checked only when local-mcp is installed with its installer. This is a development build.</value></data>
+  <data name="Portable" xml:space="preserve"><value>This is a portable copy of local-mcp. It does not check for updates and never downloads one.</value></data>
+  <data name="UpdateByHand" xml:space="preserve"><value>To update it by hand: exit local-mcp, download the newer {0} from the releases page and unpack it. Then move this copy&apos;s &apos;{1}&apos; folder into the unpacked folder, replacing the empty &apos;{1}&apos; folder there, and start local-mcp from the new folder.</value></data>
   <data name="Idle" xml:space="preserve"><value>Updates are checked at start-up and once a day.</value></data>
   <data name="Checking" xml:space="preserve"><value>Checking for updates...</value></data>
   <data name="UpToDate" xml:space="preserve"><value>local-mcp is up to date. Last checked {0}.</value></data>
@@ -38,4 +41,11 @@
   <data name="ContributionsOne" xml:space="preserve"><value>1 contribution</value></data>
   <data name="ContributionsMany" xml:space="preserve"><value>{0} contributions</value></data>
   <data name="ProfileLink" xml:space="preserve"><value>GitHub profile of {0}</value></data>
+  <data name="Project" xml:space="preserve"><value>Project</value></data>
+  <data name="ProjectHint" xml:space="preserve"><value>This copy keeps its settings, scripts and data in its own folder. Passwords, keys and tokens in it open only for this Windows account on this computer.</value></data>
+  <data name="ProjectNameLabel" xml:space="preserve"><value>Name:</value></data>
+  <data name="ProjectNameField" xml:space="preserve"><value>Project name</value></data>
+  <data name="ProjectRename" xml:space="preserve"><value>Rename</value></data>
+  <data name="ProjectRenamed" xml:space="preserve"><value>The project is now named &apos;{0}&apos;.</value></data>
+  <data name="ProjectFolderLabel" xml:space="preserve"><value>Folder:</value></data>
 </root>

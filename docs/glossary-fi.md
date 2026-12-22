@@ -200,3 +200,13 @@ messages, server instructions) stays English and is not translated.
 | default headers / Include default headers | jokaisen pyynnön otsakkeet / Ota mukaan jokaisen pyynnön otsakkeet | export dialog |
 | tenant id | vuokraajan tunnus | hint text |
 | update needed (Python runtime) | päivitys tarvitaan | |
+| portable copy | siirrettävä kopio | not "kannettava"; "(siirrettävä)" in the window title and the tray |
+| portable project / project | siirrettävä projekti / projekti | not the same as a project package (projektipaketti) |
+| project folder / the project's files folder | projektikansio / projektin tiedostokansio | `project\` and `project\files\` |
+| Create a portable copy | Luo siirrettävä kopio | Sharing page |
+| Ready to use / Needs review | Käyttövalmis / Tarkistettava | start state of a portable copy |
+| Use as is / Review first | Käytä sellaisenaan / Tarkista ensin | first use on a computer |
+| travels with the project | kulkee projektin mukana | relative paths |
+| works only on this computer | toimii vain tällä tietokoneella | absolute paths in a portable copy |
+| temporary folder | tilapäiskansio | |
+| program folder | ohjelmakansio | `current\` |

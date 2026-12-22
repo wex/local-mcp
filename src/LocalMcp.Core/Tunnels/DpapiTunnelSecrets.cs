@@ -11,7 +11,7 @@ namespace LocalMcp.Core.Tunnels;
 /// <summary>
 /// <see cref="ITunnelSecrets"/> on Windows DPAPI, current-user scope, like the profile
 /// passwords: one file per secret in <c>secrets\</c> under
-/// <see cref="AppPaths.SettingsDirectory"/> (<c>tunnel-ngrok.secret</c>,
+/// <see cref="AppPaths.MachineDirectory"/> (<c>tunnel-ngrok.secret</c>,
 /// <c>tunnel-cloudflare.secret</c>), a format byte and the DPAPI blob with app-specific
 /// entropy. Values never appear in messages or <see cref="object.ToString"/>.
 /// </summary>
@@ -27,7 +27,7 @@ internal sealed class DpapiTunnelSecrets : ITunnelSecrets, IDisposable
     public DpapiTunnelSecrets(AppPaths paths)
     {
         ArgumentNullException.ThrowIfNull(paths);
-        SecretsDirectory = Path.Combine(paths.SettingsDirectory, DpapiSecretStore.DirectoryName);
+        SecretsDirectory = Path.Combine(paths.MachineDirectory, DpapiSecretStore.DirectoryName);
     }
 
     public event EventHandler? Changed;

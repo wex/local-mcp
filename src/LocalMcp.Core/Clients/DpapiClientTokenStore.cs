@@ -12,7 +12,7 @@ namespace LocalMcp.Core.Clients;
 
 /// <summary>
 /// <see cref="IClientTokenStore"/> on one file, <c>client-tokens.dat</c> in
-/// <see cref="AppPaths.SettingsDirectory"/>: a format byte and a DPAPI blob (current user,
+/// <see cref="AppPaths.MachineDirectory"/>: a format byte and a DPAPI blob (current user,
 /// app-specific entropy) of a JSON list of tokens. The list holds each token's id, label,
 /// times and the SHA-256 hash of its value; the value itself is never stored.
 /// </summary>
@@ -51,7 +51,7 @@ internal sealed class DpapiClientTokenStore : IClientTokenStore, IDisposable
     {
         ArgumentNullException.ThrowIfNull(paths);
         ArgumentNullException.ThrowIfNull(time);
-        FilePath = Path.Combine(paths.SettingsDirectory, FileName);
+        FilePath = Path.Combine(paths.MachineDirectory, FileName);
         _time = time;
     }
 

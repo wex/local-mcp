@@ -1,0 +1,11 @@
+<Window x:Class="LocalMcp.App.Features.Project.FirstUseWindow"
+        x:ClassModifier="internal"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="clr-namespace:LocalMcp.App.Localization"
+        xmlns:local="clr-namespace:LocalMcp.App.Features.Project"
+        Title="{l:T Project.FirstUseWindowTitle}"
+        Width="640" Height="720" MinWidth="460" MinHeight="420"
+        WindowStartupLocation="CenterScreen" ShowInTaskbar="True" ResizeMode="CanResizeWithGrip">
+    <local:FirstUseView Margin="16" />
+</Window>

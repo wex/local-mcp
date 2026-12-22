@@ -80,4 +80,10 @@
   <data name="StoredPasswordUnreadable" xml:space="preserve"><value>Tallennettua salasanaa ei voitu lukea: {0}</value></data>
   <data name="StoredClientKeyPasswordUnreadable" xml:space="preserve"><value>Tallennettua asiakasvarmenteen avaimen salasanaa ei voitu lukea: {0}</value></data>
   <data name="NameTakenByApi" xml:space="preserve"><value>Rajapinta nimeltä '{0}' on jo olemassa; profiileilla ja rajapinnoilla on yhteiset nimet.</value></data>
+  <data name="BrowseDatabase" xml:space="preserve"><value>Selaa...</value></data>
+  <data name="PickDatabaseTitle" xml:space="preserve"><value>Valitse SQLite-tietokantatiedosto</value></data>
+  <data name="PickDatabaseSqlite" xml:space="preserve"><value>SQLite-tietokannat</value></data>
+  <data name="PickDatabaseAll" xml:space="preserve"><value>Kaikki tiedostot</value></data>
+  <data name="SqliteTravels" xml:space="preserve"><value>Tietokanta on projektin tiedostokansiossa, ja se nimetään projektin sisäisellä polulla. Se kulkee projektin mukana, ja profiili toimii myös, kun projektikansio siirretään toiseen paikkaan tai toiselle tietokoneelle.</value></data>
+  <data name="SqliteStays" xml:space="preserve"><value>Tietokanta on nimetty täydellisellä polulla, joten tämä profiili toimii vain tällä tietokoneella. Projektin tiedostokansiossa oleva tietokanta nimetään projektin sisäisellä polulla, esimerkiksi files\data\shop.db, ja se kulkee projektin mukana.</value></data>
 </root>

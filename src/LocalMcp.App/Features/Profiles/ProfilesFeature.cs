@@ -20,6 +20,7 @@ internal sealed class ProfilesFeature : IFeatureModule
         services.TryAddTransient<ProfilesViewModel>();
         services.TryAddSingleton<IConnectionInputSplitter, CoreConnectionInputSplitter>();
         services.TryAddSingleton<IConfirmationPrompt, MessageBoxConfirmationPrompt>();
+        services.TryAddSingleton<IDatabaseFilePicker, WpfDatabaseFilePicker>();
     }
 
     public FrameworkElement CreateView(IServiceProvider services)

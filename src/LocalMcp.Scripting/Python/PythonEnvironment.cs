@@ -29,7 +29,7 @@ internal static class PythonEnvironment
 {
     public const string DefaultIndex = "https://pypi.org/simple";
 
-    public static Dictionary<string, string> Build(PythonFolders folders, string temp, Uri? proxy, bool allowPythonDownloads, IPythonHostBridge? bridge = null)
+    public static Dictionary<string, string> Build(PythonFolders folders, string temp, Uri? proxy, bool allowPythonDownloads, IPythonHostBridge? bridge = null, bool offline = false)
     {
         ArgumentNullException.ThrowIfNull(folders);
         ArgumentException.ThrowIfNullOrEmpty(temp);
@@ -67,6 +67,14 @@ internal static class PythonEnvironment
             ["PYTHONIOENCODING"] = "utf-8",
             ["PYTHONUNBUFFERED"] = "1",
         };
+
+        if (offline)
+        {
+            // Without this uv asks PyPI again once its copies of the index pages are over ten
+            // minutes old, and a run with every package already in the cache fails after its
+            // retries (PLAN 7j).
+            env["UV_OFFLINE"] = "1";
+        }
 
         if (proxy is not null)
         {

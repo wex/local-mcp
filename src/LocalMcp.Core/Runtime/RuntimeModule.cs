@@ -10,7 +10,8 @@ internal sealed class RuntimeModule : IServiceModule
     public void Register(IServiceCollection services)
     {
         services.TryAddSingleton(TimeProvider.System);
-        services.TryAddSingleton(_ => AppPaths.ForCurrentUser());
+        services.TryAddSingleton(_ => AppPaths.Resolve());
+        services.TryAddSingleton<IProjectStore, ProjectStore>();
         services.TryAddSingleton<IPauseState, PauseState>();
     }
 }

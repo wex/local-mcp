@@ -1,4 +1,5 @@
 using LocalMcp.App.Localization;
+using LocalMcp.Core.Runtime;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
@@ -9,6 +10,12 @@ internal enum UpdateStatus
 {
     /// <summary>Not running from an installation (development build): updates are off.</summary>
     NotInstalled,
+
+    /// <summary>
+    /// A portable copy (PLAN 7j): it never checks and never downloads; the user updates it by
+    /// hand. The updater behind <see cref="IUpdateClient"/> is not even asked.
+    /// </summary>
+    Portable,
 
     /// <summary>Installed; no check has finished yet.</summary>
     Idle,
@@ -38,6 +45,13 @@ internal sealed record UpdateState(UpdateStatus Status, string? NewVersion = nul
 /// version when there is one. It never installs: the user does that with "Restart to update"
 /// (<see cref="AboutViewModel"/>). Errors become <see cref="UpdateStatus.Failed"/>, never
 /// exceptions. Does nothing when the app is not installed.
+/// <para>
+/// A portable copy does nothing at all, and that is decided here from <see cref="AppPaths.IsPortable"/>,
+/// not by the updater: Velopack's <c>Update.exe</c> lies in a portable folder (the stub needs it),
+/// so Velopack would call the copy installed and able to update. In portable mode no member
+/// of <see cref="IUpdateClient"/> is called, so its Velopack manager is never created, no timer
+/// is started and no request is made.
+/// </para>
 /// </summary>
 internal sealed partial class UpdateService : BackgroundService
 {
@@ -50,11 +64,16 @@ internal sealed partial class UpdateService : BackgroundService
     private readonly IUpdateClient _client;
     private readonly TimeProvider _time;
     private readonly ILogger<UpdateService> _logger;
+    private readonly bool _portable;
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly Lock _stateLock = new();
     private UpdateState? _state;
 
-    public UpdateService(IUpdateClient client, TimeProvider time, ILogger<UpdateService> logger)
+    /// <param name="client">The updater. Never called in a portable copy.</param>
+    /// <param name="time">Clock and timers.</param>
+    /// <param name="logger">The app log.</param>
+    /// <param name="paths">Says whether this is a portable copy; without it the copy counts as not portable.</param>
+    public UpdateService(IUpdateClient client, TimeProvider time, ILogger<UpdateService> logger, AppPaths? paths = null)
     {
         ArgumentNullException.ThrowIfNull(client);
         ArgumentNullException.ThrowIfNull(time);
@@ -62,7 +81,11 @@ internal sealed partial class UpdateService : BackgroundService
         _client = client;
         _time = time;
         _logger = logger;
+        _portable = paths?.IsPortable == true;
     }
+
+    /// <summary>Whether this is a portable copy, which never checks for updates.</summary>
+    public bool IsPortable => _portable;
 
     /// <summary>Raised after <see cref="State"/> changes, on whatever thread changed it.</summary>
     public event EventHandler? StateChanged;
@@ -79,16 +102,16 @@ internal sealed partial class UpdateService : BackgroundService
         }
     }
 
-    /// <summary>The installed version, or null for a development build.</summary>
-    public string? InstalledVersion => _client.IsInstalled ? _client.InstalledVersion : null;
+    /// <summary>The installed version, or null for a development build and for a portable copy.</summary>
+    public string? InstalledVersion => !_portable && _client.IsInstalled ? _client.InstalledVersion : null;
 
     /// <summary>
     /// Checks for an update now and downloads it if there is one. Returns at once when the app is
-    /// not installed or a check is already running. Never throws except for cancellation.
+    /// not installed, is a portable copy, or a check is already running. Never throws except for cancellation.
     /// </summary>
     public async Task CheckNowAsync(CancellationToken cancellationToken = default)
     {
-        if (State.Status == UpdateStatus.NotInstalled)
+        if (_portable || State.Status == UpdateStatus.NotInstalled)
         {
             return;
         }
@@ -147,7 +170,7 @@ internal sealed partial class UpdateService : BackgroundService
     /// </summary>
     public string? PrepareRestart()
     {
-        if (State.Status != UpdateStatus.ReadyToRestart)
+        if (_portable || State.Status != UpdateStatus.ReadyToRestart)
         {
             return T.Get("About.NoUpdateReady");
         }
@@ -176,6 +199,12 @@ internal sealed partial class UpdateService : BackgroundService
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        if (_portable)
+        {
+            LogPortable(_logger);
+            return; // no timer, no check: a portable copy is updated by hand
+        }
+
         // Off the start-up path: finding the installation reads files.
         await Task.Yield();
         if (State.Status == UpdateStatus.NotInstalled)
@@ -200,6 +229,11 @@ internal sealed partial class UpdateService : BackgroundService
 
     private UpdateState InitialState()
     {
+        if (_portable)
+        {
+            return new UpdateState(UpdateStatus.Portable);
+        }
+
         try
         {
             if (!_client.IsInstalled)
@@ -235,6 +269,9 @@ internal sealed partial class UpdateService : BackgroundService
         var message = ex.GetBaseException().Message;
         return string.IsNullOrWhiteSpace(message) ? ex.GetType().Name : message;
     }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "This is a portable copy; it does not check for updates.")]
+    private static partial void LogPortable(ILogger logger);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Update {Version} downloaded; it is installed when the user restarts the app.")]
     private static partial void LogDownloaded(ILogger logger, string version);

@@ -23,4 +23,42 @@ Use it in that session, or exit it there (tray icon, Exit) and start local-mcp h
   <data name="StartFailed" xml:space="preserve"><value>local-mcp could not start.
 
 {0}</value></data>
+  <data name="PortableTitle" xml:space="preserve"><value>{0} - local-mcp (portable)</value></data>
+  <data name="PortableLabel" xml:space="preserve"><value>{0} (portable)</value></data>
+  <data name="ProjectInTemporaryFolder" xml:space="preserve"><value>local-mcp was started from a temporary folder:
+{0}
+
+This usually means that it was started from inside a zip file. Windows empties temporary folders, and a portable copy keeps everything in its own folder. Unpack the whole zip into a folder of your own and start local-mcp.exe there.</value></data>
+  <data name="ProjectNotWritable" xml:space="preserve"><value>local-mcp cannot write to its project folder:
+{0}
+
+{1}
+
+A portable copy keeps everything in its own folder, so it must be able to write there. If you started local-mcp from inside a zip file, unpack the zip first. Do not keep the folder under Program Files or in another read-only place.</value></data>
+  <data name="ProjectLockedBy" xml:space="preserve"><value>This project is already open: {1} has it open on the computer {2}.
+
+{0}
+
+A project can be open in one place at a time. Exit local-mcp there (tray icon, Exit) and start it here again.</value></data>
+  <data name="ProjectLocked" xml:space="preserve"><value>This project is already open on another computer or by another Windows user. Who has it open could not be read.
+
+{0}
+
+A project can be open in one place at a time. Exit local-mcp there (tray icon, Exit) and start it here again.</value></data>
+  <data name="ProjectNotOpened" xml:space="preserve"><value>local-mcp could not open the project.
+
+{0}</value></data>
+  <data name="ProjectNewerVersion" xml:space="preserve"><value>The project "{0}" was last opened with local-mcp {1}, which is newer than this copy ({2}).
+
+This older version may not understand everything the newer one saved, and may save the settings without it.
+
+Open the project anyway?</value></data>
+  <data name="OtherCopyProject" xml:space="preserve"><value>local-mcp is already running with the project "{0}" from the folder
+{1}</value></data>
+  <data name="OtherCopyFolder" xml:space="preserve"><value>local-mcp is already running from the folder
+{0}</value></data>
+  <data name="OtherCopyInstalled" xml:space="preserve"><value>The installed copy of local-mcp is already running.</value></data>
+  <data name="OtherCopyUnknown" xml:space="preserve"><value>Another copy of local-mcp is already running.</value></data>
+  <data name="OtherCopyExit" xml:space="preserve"><value>Only one copy can run at a time. To use this copy, exit the running one (tray icon, Exit) and start this one again.</value></data>
+  <data name="OtherCopyExitOtherSession" xml:space="preserve"><value>It is running in another Windows session of this user, and only one copy can run at a time. To use this copy, exit the running one there (tray icon, Exit) and start this one again.</value></data>
 </root>

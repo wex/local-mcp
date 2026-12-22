@@ -1,9 +1,12 @@
 using System.Globalization;
+using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LocalMcp.App.Localization;
 using LocalMcp.Core.Contracts;
+using LocalMcp.Core.Data.Sqlite;
 using LocalMcp.Core.Localization;
+using LocalMcp.Core.Runtime;
 
 namespace LocalMcp.App.Features.Profiles;
 
@@ -23,6 +26,12 @@ internal sealed record WriteModeOption(WriteMode Mode, string Title, string Expl
 /// and, for PostgreSQL and MySQL, the client certificate key password) is ever read back
 /// from the secret store into the editor: an empty password box keeps the stored one.
 /// </summary>
+/// <remarks>
+/// A SQLite database can be picked from disk. In a portable copy (PLAN 7j) a file picked in
+/// the project's files folder is named by its path in the project (<c>files\data\shop.db</c>),
+/// so the profile keeps working when the project folder moves, and the editor says which of
+/// the two kinds of path the profile has.
+/// </remarks>
 internal sealed partial class ProfileEditorViewModel : ObservableObject
 {
     private const long KiB = 1024;
@@ -33,11 +42,15 @@ internal sealed partial class ProfileEditorViewModel : ObservableObject
     private readonly IQueryRunner _runner;
     private readonly IConnectionInputSplitter _splitter;
     private readonly IApiSourceStore? _apis;
+    private readonly AppPaths? _paths;
+    private readonly IDatabaseFilePicker? _picker;
 
     /// <param name="apis">
     /// The API sources, whose names profiles may not take (PLAN 7g: one namespace). The profile
     /// store cannot check them itself (the API source store depends on it), so the editor does.
     /// </param>
+    /// <param name="paths">This copy's paths; without them the editor behaves as in an installed copy.</param>
+    /// <param name="picker">The file dialog for a SQLite database; without it there is no Browse button.</param>
     public ProfileEditorViewModel(
         Profile? existing,
         bool hasStoredSecret,
@@ -46,13 +59,17 @@ internal sealed partial class ProfileEditorViewModel : ObservableObject
         ISecretStore secrets,
         IQueryRunner runner,
         IConnectionInputSplitter splitter,
-        IApiSourceStore? apis = null)
+        IApiSourceStore? apis = null,
+        AppPaths? paths = null,
+        IDatabaseFilePicker? picker = null)
     {
         _profiles = profiles;
         _secrets = secrets;
         _runner = runner;
         _splitter = splitter;
         _apis = apis;
+        _paths = paths is { IsPortable: true } ? paths : null;
+        _picker = picker;
 
         var p = existing ?? new Profile { Name = string.Empty, Kind = DatabaseKind.PostgreSql, ConnectionString = string.Empty };
         Id = p.Id;
@@ -108,6 +125,9 @@ internal sealed partial class ProfileEditorViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(ConnectionStringExample))]
     [NotifyPropertyChangedFor(nameof(SupportsClientKeyPassword))]
     [NotifyPropertyChangedFor(nameof(ClientKeyPasswordHint))]
+    [NotifyPropertyChangedFor(nameof(CanBrowseDatabase))]
+    [NotifyPropertyChangedFor(nameof(DatabaseTravelNote))]
+    [NotifyPropertyChangedFor(nameof(DatabaseStaysNote))]
     public partial DatabaseKind Kind { get; set; }
 
     /// <summary>An example connection string; the keywords are the driver's and stay as they are.</summary>
@@ -115,12 +135,37 @@ internal sealed partial class ProfileEditorViewModel : ObservableObject
     {
         DatabaseKind.PostgreSql => T.Format("Profiles.ConnectionStringExample", "Host=localhost;Port=5432;Database=shop;Username=reader"),
         DatabaseKind.MySql => T.Format("Profiles.ConnectionStringExample", "Server=localhost;Port=3306;Database=shop;User ID=reader"),
+        DatabaseKind.Sqlite when _paths is not null => T.Format("Profiles.ConnectionStringExample", @"Data Source=files\data\shop.db"),
         DatabaseKind.Sqlite => T.Format("Profiles.ConnectionStringExample", @"Data Source=C:\data\shop.db"),
         _ => string.Empty,
     };
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(DatabaseTravelNote))]
+    [NotifyPropertyChangedFor(nameof(DatabaseStaysNote))]
     public partial string ConnectionString { get; set; }
+
+    /// <summary>Whether the database is a file the user can pick: SQLite only.</summary>
+    public bool CanBrowseDatabase => Kind == DatabaseKind.Sqlite && _picker is not null;
+
+    /// <summary>
+    /// Says that the database travels with the project; null unless this is a portable copy and
+    /// the SQLite database is named by a valid path in the project's files folder.
+    /// </summary>
+    public string? DatabaseTravelNote =>
+        _paths is not null && Kind == DatabaseKind.Sqlite && SqliteDatabasePath.IsInProject(_paths, ConnectionString)
+            ? T.Get("Profiles.SqliteTravels")
+            : null;
+
+    /// <summary>
+    /// Says that the profile works on this computer only; null unless this is a portable copy
+    /// and the SQLite database is named by a full path.
+    /// </summary>
+    public string? DatabaseStaysNote =>
+        _paths is not null && Kind == DatabaseKind.Sqlite
+        && SqliteDatabasePath.TryGetDataSource(ConnectionString, out var dataSource) && Path.IsPathFullyQualified(dataSource)
+            ? T.Get("Profiles.SqliteStays")
+            : null;
 
     /// <summary>A new password typed by the user. Empty means "keep the stored one".</summary>
     [ObservableProperty]
@@ -238,6 +283,43 @@ internal sealed partial class ProfileEditorViewModel : ObservableObject
             (false, true) => T.Get("Profiles.MovedClientKeyPassword"),
             _ => InfoMessage,
         };
+    }
+
+    /// <summary>
+    /// Lets the user pick the SQLite database file and names it in the connection string,
+    /// keeping the string's other settings. In a portable copy a file in the project's files
+    /// folder is named by its path in the project.
+    /// </summary>
+    [RelayCommand]
+    private void BrowseDatabase()
+    {
+        if (_picker is null || Kind != DatabaseKind.Sqlite || _picker.PickDatabase(InitialDatabaseFolder()) is not { } picked)
+        {
+            return;
+        }
+
+        var dataSource = _paths is not null && ProjectPaths.TryMakeRelative(_paths, picked, out var relative) ? relative : picked;
+        ConnectionString = SqliteDatabasePath.WithDataSource(ConnectionString, dataSource);
+        ErrorMessage = null;
+    }
+
+    /// <summary>Where the file dialog opens: next to the database named now, or in a portable copy the project's files folder.</summary>
+    private string? InitialDatabaseFolder()
+    {
+        if (SqliteDatabasePath.TryGetDataSource(ConnectionString, out var dataSource))
+        {
+            if (_paths is not null && ProjectPaths.TryResolve(_paths, dataSource, out var inProject))
+            {
+                return Path.GetDirectoryName(inProject);
+            }
+
+            if (Path.IsPathFullyQualified(dataSource))
+            {
+                return Path.GetDirectoryName(dataSource);
+            }
+        }
+
+        return _paths?.ProjectFilesDirectory;
     }
 
     [RelayCommand]

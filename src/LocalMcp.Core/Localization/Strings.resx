@@ -487,4 +487,37 @@
   <data name="Python.Update.Needed" xml:space="preserve"><value>An update is waiting: uv {0} and Python {1} are installed, and this version of local-mcp uses uv {2} and Python {3}. Install the update to run scripts again.</value></data>
   <data name="Python.Update.FailedOldIntact" xml:space="preserve"><value>Updating to uv {0} and Python {1} failed: {2} The previous uv {3} and Python {4} are still installed and intact, so you can try again later; scripts run again once the update is installed.</value></data>
   <data name="Python.Update.FailedOldBroken" xml:space="preserve"><value>Updating to uv {0} and Python {1} failed: {2} The previous install is no longer complete; Repair installs everything again.</value></data>
+  <data name="Project.FileUnreadable" xml:space="preserve"><value>The project file '{0}' cannot be used: {1}. It has been left unchanged.</value></data>
+  <data name="Project.FileNotSaved" xml:space="preserve"><value>The project file '{0}' could not be saved: {1}</value></data>
+  <data name="Project.NewerFormat" xml:space="preserve"><value>The project file '{0}' has format {1}, and this version of local-mcp reads formats up to {2}. Open the project with a newer local-mcp.</value></data>
+  <data name="Project.TooLarge" xml:space="preserve"><value>it is too large to be a project file</value></data>
+  <data name="Project.NotAnObject" xml:space="preserve"><value>it is not a JSON object</value></data>
+  <data name="Project.BadFormat" xml:space="preserve"><value>its format number is not valid</value></data>
+  <data name="Project.BadName" xml:space="preserve"><value>A project name has 1 to {0} characters and no control characters.</value></data>
+  <data name="FirstUse.SourcesNotRemoved" xml:space="preserve"><value>The record of where the saved workspace '{0}' got its tables could not be removed: {1}</value></data>
+  <data name="FirstUse.AnswerNotSaved" xml:space="preserve"><value>Your answer could not be saved to '{0}': {1}</value></data>
+  <data name="Folder.LeavesProjectFiles" xml:space="preserve"><value>This folder leads outside the project's files folder. Only 'files' and folders that really are inside it can be shared by a path in the project.</value></data>
+  <data name="Folder.UseProjectPath" xml:space="preserve"><value>This folder is in the project's files folder. Share it by its path in the project, '{0}', so that it travels with the project.</value></data>
+  <data name="Folder.BadProjectPath" xml:space="preserve"><value>'{0}' is not a valid path in the project's files folder. Use 'files' or a folder inside it, such as files\data.</value></data>
+  <data name="Folder.NotAbsoluteOrProject" xml:space="preserve"><value>'{0}' is not an absolute folder path. Use a full path such as C:\Data\Exports, or a path in the project's files folder such as files\data.</value></data>
+  <data name="Folder.LabelProject" xml:space="preserve"><value>this project's own folder</value></data>
+  <data name="Sqlite.NotAbsoluteOrProject" xml:space="preserve"><value>Profile '{0}' must name the SQLite database by an absolute file path, or by a path in the project's files folder such as files\data\shop.db.</value></data>
+  <data name="Sqlite.LeavesProjectFiles" xml:space="preserve"><value>The SQLite database of profile '{0}' is behind a link that leads outside the project's files folder or cannot be followed. A path in the project can only name a file that really is in that folder.</value></data>
+  <data name="Portable.DevelopmentBuild" xml:space="preserve"><value>A portable copy can be made from an installed or a portable local-mcp. This is a development build: there is no local-mcp.exe and no Update.exe next to its program folder.</value></data>
+  <data name="Portable.NoSharedFolder" xml:space="preserve"><value>There is no shared folder named '{0}'.</value></data>
+  <data name="Portable.FolderNameNotUsable" xml:space="preserve"><value>The shared folder '{0}' cannot go in a copy: Windows does not keep its name as a folder name. Rename it on the Shared folders page first.</value></data>
+  <data name="Portable.FolderMissing" xml:space="preserve"><value>The shared folder '{0}' cannot go in a copy: its folder is missing or cannot be opened.</value></data>
+  <data name="Portable.FolderNotCopied" xml:space="preserve"><value>The shared folder '{0}' cannot go in a copy: {1}</value></data>
+  <data name="Portable.ProfileNotCopied" xml:space="preserve"><value>The profile '{0}' cannot go in a copy: {1}</value></data>
+  <data name="Portable.ApiNotCopied" xml:space="preserve"><value>The API '{0}' cannot go in a copy: {1}</value></data>
+  <data name="Portable.PythonNotInstalled" xml:space="preserve"><value>Python is not installed here, so it cannot go in a copy. Install it on the Scripts page, or leave it out.</value></data>
+  <data name="Portable.TargetExists" xml:space="preserve"><value>'{0}' already exists. Choose another name.</value></data>
+  <data name="Portable.TargetInFolder" xml:space="preserve"><value>The copy cannot be saved inside the shared folder '{0}', because that folder goes into the copy. Choose another place.</value></data>
+  <data name="Portable.TargetInOwnFolder" xml:space="preserve"><value>The copy cannot be saved inside local-mcp's own folders. Choose another place.</value></data>
+  <data name="Portable.FileNotRead" xml:space="preserve"><value>'{0}' could not be read: {1}</value></data>
+  <data name="Portable.NotWritten" xml:space="preserve"><value>The copy could not be written: {0}</value></data>
+  <data name="Portable.NotWrittenTo" xml:space="preserve"><value>The copy could not be written to '{0}': {1}</value></data>
+  <data name="Portable.NotMeasured" xml:space="preserve"><value>The size of the copy could not be worked out: {0}</value></data>
+  <data name="Python.Moved.SignatureFailed" xml:space="preserve"><value>Python was last used in another folder, on another computer or by another Windows account, and its uv did not pass the signature check here: {0} Scripts do not run with it. Repair installs uv and Python again.</value></data>
+  <data name="Folder.LabelProgram" xml:space="preserve"><value>local-mcp's program folder</value></data>
 </root>

@@ -24,8 +24,8 @@ internal static class Program
             .Run();
 
         // The UI language is fixed for the process and must be set before the first window
-        // (or message box) exists (PLAN 7d).
-        UiLanguage.Apply(ShellSettingsStore.ReadLanguage(AppPaths.ForCurrentUser()));
+        // (or message box) exists (PLAN 7d). A portable copy reads it from its project folder.
+        UiLanguage.Apply(ShellSettingsStore.ReadLanguage(AppPaths.Resolve()));
 
         var app = new App();
         app.InitializeComponent();

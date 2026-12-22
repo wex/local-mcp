@@ -20,14 +20,24 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private readonly IServiceProvider _services;
     private readonly ShellSettingsStore _settings;
     private readonly ILogger<MainWindowViewModel> _logger;
+    private readonly ProjectCaption? _project;
+    private readonly SynchronizationContext? _context;
 
+    /// <param name="features">The pages, in order.</param>
+    /// <param name="services">Creates the pages' views.</param>
+    /// <param name="pause">The pause switch.</param>
+    /// <param name="startWithWindows">The Run key switch.</param>
+    /// <param name="settings">Remembers the page shown last.</param>
+    /// <param name="logger">The app log.</param>
+    /// <param name="project">Names a portable copy's project in the title (PLAN 7j); without it the title is the app's name.</param>
     public MainWindowViewModel(
         IReadOnlyList<IFeatureModule> features,
         IServiceProvider services,
         PauseSwitchViewModel pause,
         StartWithWindowsViewModel startWithWindows,
         ShellSettingsStore settings,
-        ILogger<MainWindowViewModel> logger)
+        ILogger<MainWindowViewModel> logger,
+        ProjectCaption? project = null)
     {
         ArgumentNullException.ThrowIfNull(features);
         ArgumentNullException.ThrowIfNull(services);
@@ -42,6 +52,14 @@ public sealed partial class MainWindowViewModel : ObservableObject
         StartWithWindows = startWithWindows;
         _settings = settings;
         _logger = logger;
+        _project = project;
+
+        // Created on the UI thread in the app; a rename from another thread is posted there.
+        _context = SynchronizationContext.Current;
+        if (_project is not null)
+        {
+            _project.Changed += OnProjectChanged;
+        }
 
         SelectedFeature = LastShown(features, settings.Load()) ?? (features.Count > 0 ? features[0] : null);
     }
@@ -51,6 +69,12 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public PauseSwitchViewModel Pause { get; }
 
     public StartWithWindowsViewModel StartWithWindows { get; }
+
+    /// <summary>The window's title: the app's name, and in a portable copy the project's name and that the copy is portable.</summary>
+    public string Title => _project?.WindowTitle ?? AppName;
+
+    /// <summary>Shown next to the app's name in the header of a portable copy: "Sales (portable)"; otherwise null.</summary>
+    public string? ProjectLabel => _project?.HeaderLabel;
 
     /// <summary>The app runs as administrator; the window says that it does not need to.</summary>
     public bool IsElevated { get; init; } = Core.Runtime.ProcessElevation.IsElevated;
@@ -96,6 +120,24 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
         var byType = features.Where(f => string.Equals(f.GetType().FullName, settings.LastPageType, StringComparison.Ordinal)).ToList();
         return byType.Count == 1 ? byType[0] : null;
+    }
+
+    private void OnProjectChanged(object? sender, EventArgs e)
+    {
+        if (_context is null || SynchronizationContext.Current == _context)
+        {
+            RaiseProjectChanged();
+        }
+        else
+        {
+            _context.Post(_ => RaiseProjectChanged(), null);
+        }
+    }
+
+    private void RaiseProjectChanged()
+    {
+        OnPropertyChanged(nameof(Title));
+        OnPropertyChanged(nameof(ProjectLabel));
     }
 
     private FrameworkElement CreateView(IFeatureModule feature)

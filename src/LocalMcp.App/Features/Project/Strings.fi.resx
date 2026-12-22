@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="FirstUseWindowTitle" xml:space="preserve"><value>local-mcp: projektin ensimmäinen käyttö tällä tietokoneella</value></data>
+  <data name="FirstUseTitle" xml:space="preserve"><value>Käytetäänkö projektia ”{0}” tällä tietokoneella?</value></data>
+  <data name="FirstUseIntro" xml:space="preserve"><value>Windows-tilisi ei ole aiemmin käyttänyt tätä projektia tällä tietokoneella. local-mcp ei voi erottaa omaa kansiotasi uudella tietokoneella kansiosta, jonka joku on lähettänyt sinulle, joten se kysyy kerran, ennen kuin yksikään agentti voi yhdistää.</value></data>
+  <data name="ContentsHeading" xml:space="preserve"><value>Projektissa on</value></data>
+  <data name="CountProfiles" xml:space="preserve"><value>Tietokantaprofiileja</value></data>
+  <data name="CountApis" xml:space="preserve"><value>Rajapintoja</value></data>
+  <data name="CountJavaScriptScripts" xml:space="preserve"><value>JavaScript-skriptejä</value></data>
+  <data name="CountPythonScripts" xml:space="preserve"><value>Python-skriptejä</value></data>
+  <data name="CountSavedWorkspaces" xml:space="preserve"><value>Tallennettuja työtiloja</value></data>
+  <data name="CountSharedFolders" xml:space="preserve"><value>Jaettuja kansioita</value></data>
+  <data name="WarningHeading" xml:space="preserve"><value>Asetettu toimimaan kysymättä sinulta</value></data>
+  <data name="WarningWrites" xml:space="preserve"><value>Agentit saavat kirjoittaa näihin profiileihin ja rajapintoihin kysymättä (kirjoitustila Salli): {0}</value></data>
+  <data name="WarningScripts" xml:space="preserve"><value>Nämä tallennetut skriptit on merkitty kirjoittamaan tai ajettavaksi kysymättä: {0}</value></data>
+  <data name="WarningPython" xml:space="preserve"><value>Python on päällä: agentit voivat pyytää Python-koodin ajamista tällä tietokoneella. Koodi toimii ilman hiekkalaatikkoa sinun oikeuksillasi.</value></data>
+  <data name="EitherWayHeading" xml:space="preserve"><value>Valinnastasi riippumatta</value></data>
+  <data name="EitherWayFolders" xml:space="preserve"><value>Projektin ulkopuolelle osoittavat jaetut kansiot poistetaan: {0}</value></data>
+  <data name="EitherWaySqlite" xml:space="preserve"><value>SQLite-profiilit, joiden tietokanta on projektin ulkopuolella, otetaan pois päältä agenteilta: {0}</value></data>
+  <data name="EitherWaySecrets" xml:space="preserve"><value>Profiileja ja rajapintoja, joiden salasana tai avain on kirjoitettava uudelleen tällä tietokoneella: {0}. Salasanat ja avaimet tallennetaan yhdelle Windows-tilille yhdellä tietokoneella, eivätkä ne kulje projektin mukana.</value></data>
+  <data name="EitherWayNothing" xml:space="preserve"><value>Mikään projektissa ei osoita sen kansion ulkopuolelle, eikä mikään siinä tarvitse salasanaa tai avainta.</value></data>
+  <data name="ChoicesHeading" xml:space="preserve"><value>Valintasi</value></data>
+  <data name="UseAsIsExplained" xml:space="preserve"><value>Käytä sellaisenaan: projekti säilyttää asetuksensa. Valitse tämä, kun olet itse tehnyt projektin.</value></data>
+  <data name="ReviewFirstExplained" xml:space="preserve"><value>Tarkista ensin: kaikki jätetään samaan tilaan kuin paketin tuonnin jälkeen. Profiilit ja rajapinnat ovat pois päältä agenteilta kirjoitustilana Ei koskaan, skriptit ovat pois päältä ilman hyväksyntöjä ja odottavat tarkistustasi, Python on pois päältä, ja tallennettujen työtilojen taulujen alkuperä katsotaan tuntemattomaksi. Otat sitten käyttöön sen, mihin luotat. Valitse tämä, jos et ole varma.</value></data>
+  <data name="TrustNotice" xml:space="preserve"><value>Tämä kysymys suojaa sinua projektin asetuksilta, ei muutetulta ohjelmalta. Jos et luota siihen, jolta sait tämän kansion, älä käytä siinä olevaa ohjelmaa: hae local-mcp GitHubista ja pyydä sen sijaan projektipaketti (.lmcp).</value></data>
+  <data name="ClosingExits" xml:space="preserve"><value>Tämän ikkunan sulkeminen lopettaa local-mcp:n eikä muuta mitään.</value></data>
+  <data name="UseAsIs" xml:space="preserve"><value>Käytä sellaisenaan</value></data>
+  <data name="ReviewFirst" xml:space="preserve"><value>Tarkista ensin</value></data>
+  <data name="FirstUseFailed" xml:space="preserve"><value>Projektia ei voitu muuttaa valintasi mukaan, joten local-mcp sulkeutuu nyt ja kysyy uudelleen seuraavalla käynnistyskerralla. Se, mikä ehdittiin ottaa pois päältä, pysyy pois päältä.
+
+{0}</value></data>
+  <data name="FirstUseNotRead" xml:space="preserve"><value>Projektin asetuksia ei voitu lukea, joten local-mcp ei voi tietää, mitä projektissa on, ja sulkeutuu nyt.
+
+{0}</value></data>
+</root>

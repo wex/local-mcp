@@ -3,7 +3,7 @@
 This plan turns [SPEC.md](SPEC.md) into work packages that several agents can
 build at the same time. Section numbers such as "SPEC 7.2" refer to that file.
 
-Status: Waves 0-11 done; v0.9.0 released (signed with a self-signed certificate). Wave 10 (Python, section 7h) is in v0.8.0, Wave 11 (section 7i) in v0.9.0. Wave 12 (portable projects, section 7j) is planned, not started. Wave 7
+Status: Waves 0-11 done; v0.9.0 released (signed with a self-signed certificate). Wave 10 (Python, section 7h) is in v0.8.0, Wave 11 (section 7i) in v0.9.0. Wave 12 (portable projects, section 7j) is built on the branch `wave-12-portable` and waits for review and its hand checks; it is not released. Wave 7
 (section 7e): remote clients can write with a short approval window and an identical
 retry, OAuth lockout and redirect hosts are settings, imported scripts need review, and
 Core's user-facing text is in Finnish. Open hand checks: 5E (real Claude.ai and ChatGPT
@@ -1573,7 +1573,7 @@ All six packages were merged; SPEC 5, 7.4, 8.4, 9.2, 9.3, 9.6 and 12 describe th
 - Integration: the Scripts page and `run_python` handle "update needed"; the Cookie
   header check before the prompt restored; `FakeApiClient` gained the GraphQL check.
 
-## 7j. Wave 12: portable projects (planned)
+## 7j. Wave 12: portable projects (built, not released)
 
 Asked by the user on 2026-12-22: the app must also run without installing, from a folder
 that holds the program and its project, and that folder must be shareable as a zip. Today
@@ -1616,7 +1616,7 @@ Decisions (2026-12-22):
     workspaces\           session workspaces (temporary, cleaned at start)
     files\                the project's own files
     python\               uv, CPython and uv's cache
-    logs\                 the activity log
+    activity.db, logs\    the activity log and the app's own log
     machine\<id>\         bound to one Windows account on one computer
 ```
 
@@ -1680,8 +1680,9 @@ Decisions (2026-12-22):
   absolute path of the patch version's folder. After a move it points nowhere, and tools
   that copy or zip the folder then fail on it. Runs do not use it. The runtime removes it
   after every install and update, in both modes, and the copy export never follows links.
-- When the root or the machine id changes, the runtime checks uv's hash against the pin
-  again before the first run.
+- When the root or the machine id changes, the runtime deletes the cached script
+  environments and checks `uv.exe`'s signer again before anything runs (the pinned hash
+  is the downloaded zip's, so it cannot be compared with the file in place).
 
 ### First use on a computer
 
@@ -1695,8 +1696,8 @@ folder someone else sent, so it always asks.
 - **Use as is** keeps the project's state. **Review first** does what a `.lmcp` import
   does (SPEC 9.6): profiles and APIs disabled with write mode Never, scripts disabled and
   marked for review, pre-approvals cleared, Python off, saved workspaces of unknown origin.
-- Either way: shared folders with absolute paths are turned off and listed, SQLite
-  profiles with absolute paths are disabled and listed, and the dialog says how many
+- Either way: shared folders with absolute paths are removed and listed (a shared folder
+  has no off state), SQLite profiles with absolute paths are disabled and listed, and the dialog says how many
   profiles and APIs need their password or key typed again.
 - Closing the dialog exits the app; nothing is changed.
 
@@ -1728,14 +1729,13 @@ its stub, so the Authenticode signatures stay valid) and a new `project\`.
 
 ### Release
 
-- `build/pack.ps1` adds an empty `project\project.json` to `LocalMcp-win-Portable.zip`
+- `build/pack.ps1` adds `project\project.json` (`{"format":1}`) to `LocalMcp-win-Portable.zip`
   after `vpk pack` (`ZipFile` in update mode), so a copy unpacked from a new zip is
   portable from its first start. The update feed does not name the zip, and
   `build/verify-signatures.ps1` reads its entries by name, so neither changes.
 - Portable copies from v0.9.0 and before have no `project\`. They keep their data in
-  `%AppData%` and keep updating themselves as before. The About page offers them "Make
-  this copy portable", which copies the data into a new `project\` (secrets included, as
-  they stay on the same account) and leaves the old folders in place.
+  `%AppData%` and keep updating themselves as before. To move to a portable project, such
+  a copy (like an installed one) uses "Create a portable copy"; secrets are typed again.
 - `docs/portable.md`: what travels and what does not, updating by hand, sharing, and the
   limits below. README and `docs/release.md` updated.
 
@@ -1754,11 +1754,23 @@ its stub, so the Authenticode signatures stay valid) and a new `project\`.
 
 ### Work packages
 
-**Step 12-0 (serial, coordinator).** Contracts: `AppPaths.ForPortable(root)`, `IsPortable`,
-`ProjectDirectory`, `ProjectFilesDirectory`, `MachineDirectory`; `ProjectInfo` and
-`IProjectStore` (`project.json`); `IFirstUse` (summary, use as is, review first);
-`IPortableCopyExporter` with its request, preview and result; fakes in
-`tests/LocalMcp.Testing/`.
+The user's decision (2026-12-22): the whole wave is one branch, `wave-12-portable`, and
+one pull request, with each work package as one commit. Agents still work in their own
+worktrees on `wp/12x-...` branches made from the step 12-0 commit; the coordinator puts
+each on the wave branch as a single commit (`git merge --squash`).
+
+**Step 12-0 (done, coordinator).** `AppPaths`: `ForPortable(root, machineId)`, `Resolve()`
+(portable when `project\project.json` is next to the program's folder), `IsPortable`,
+`PortableRoot`, `ProjectDirectory`, `ProjectFilesDirectory`, `ProjectFilePath` and
+`MachineDirectory` (the settings folder in an installed copy). `MachineIdentity` (a hash
+of the SID and the computer's name). `ProjectPaths` (paths relative to the project folder,
+Windows' name rules on every system). `Contracts/Portable.cs`: `PortableLayout`,
+`ProjectInfo`, `IProjectStore`, `FirstUseSummary`, `IFirstUse`, `PortableCopyRequest`,
+`PortableCopyEstimate`, `PortableCopyResult`, `IPortableCopyExporter`. `ProjectStore`
+(`project.json`, completed on first read, unknown properties kept, a newer format refused)
+is implemented and registered in `RuntimeModule`, which now resolves `AppPaths` with
+`Resolve()`. `App/Composition/IStartupStep`: steps that run before the host starts.
+Fakes in `tests/LocalMcp.Testing/Wave12Fakes.cs`.
 
 ### Checked before the start (2026-12-22)
 
@@ -1784,13 +1796,13 @@ All in parallel:
 
 | WP | Name | Owned paths |
 | --- | --- | --- |
-| 12A | Start-up and shell | `App/Program.cs` and composition (portable detection, the writable check, `project.lock`, versions), `App/Shell/` (title, tray, the second-launch message, no "Start with Windows"), `Core/Runtime/` project store, tests under the matching folders |
+| 12A | Start-up and shell | `App/Program.cs` and composition (portable detection, the writable check, `project.lock`, versions), `App/App.xaml.cs` (running the start-up steps), `App/Shell/` (title, tray, the second-launch message, no "Start with Windows"), tests under the matching folders |
 | 12B | Machine-bound stores | `Core/Clients/`, `Core/Clients/OAuth/`, `Core/Policy/`, `Core/Tunnels/`, the secret store in `Core/Profiles/`: move to `MachineDirectory`; tests that an installed copy's paths are unchanged and that another machine id sees none of it |
 | 12C | Project files | `Core/Files/` (relative shared folder), `Core/Data/Sqlite/` (the path rule), `App/Features/Folders/`, the SQLite part of `App/Features/Profiles/`, tests |
 | 12D | Python in a moved folder | `Scripting/Python/`, `Core/Python/`, tests under `Scripting.Tests/Python/` (the real move test opt-in, `LOCALMCP_PYTHON_TESTS=1`) |
 | 12E | Portable copy export | `Core/Portable/Export/` (new), `App/Features/Sharing/`, tests |
 | 12F | First use | `Core/Portable/FirstUse/` (new), `App/Features/Project/` (new: the dialog), tests |
-| 12G | Clients and About pages | `App/Features/Clients/` (bridge path check), `App/Features/About/` (no update check, update by hand, "Make this copy portable"), tests |
+| 12G | Clients and About pages | `App/Features/Clients/` (bridge path check), `App/Features/About/` (no update check, update by hand), tests |
 | 12H | Release and docs | `build/pack.ps1`, `.github/workflows/release.yml`, `docs/portable.md`, `docs/release.md` |
 
 Done when: 12A, the app in a folder with `project\` keeps every file inside it, refuses a
@@ -1805,6 +1817,78 @@ stale bridge path is found; 12H, the released zip starts portable and its signat
 verify. Integration 12: merge, SPEC 4.2, 8.1-8.3, 9.3, 9.6 and 10, README, glossary,
 the hand checks (a clean computer without install rights, a move between two computers, a
 network share opened twice, Process Monitor), release as v0.10.0.
+
+### Outcome (2026-12-22)
+
+Built on one branch, `wave-12-portable`, as the user asked: step 12-0, one commit per
+package (12B, 12H, 12G, 12A, 12F, 12C, 12E, 12D, in the order they finished) and one
+integration commit. The build has no warnings and the whole suite passes on Windows.
+SPEC 4.4 (new) and 4.2, 8.1-8.3, 9.3, 9.6 and 10, README, `docs/portable.md` and the
+glossary are updated.
+
+What changed from the plan above:
+
+- **"Make this copy portable" was dropped** at step 12-0. An installed copy or an old
+  portable copy moves to a portable project with "Create a portable copy".
+- **A copy in a temporary folder is refused** (Integration 12). The plan said a start
+  from inside a zip is caught by the writable check; it is not when an archive program
+  unpacks the whole zip to `%TEMP%`, where the folder is writable and is emptied later.
+- **The program folder cannot be shared** in a portable copy (Integration 12): 12C found
+  that `current\` could be shared read-write, which would let an agent change the program
+  the next computer runs.
+- **Python without a network** (Integration 12): 12D measured that the app's runs, which
+  did not set `UV_OFFLINE`, fail without a network once uv's index pages are over ten
+  minutes old, even with every package cached; the check before the start had used
+  `UV_OFFLINE=1`. A run now gets `UV_OFFLINE=1` when Windows reports no network at all.
+  A network that cannot reach PyPI is not covered (see below).
+- **First use removes** shared folders outside `project\files`, since a shared folder has
+  no off state; SQLite profiles outside it are disabled for agents.
+- **The Profiles page has a file picker** for SQLite in both modes, and a
+  project-relative SQLite path behind a link out of `project\files` is refused (12C).
+- **A bridge on a network path** is reported as "another copy" without asking whether
+  the file exists, so a server that is away cannot hang the Clients page (12G).
+
+Verified by tests: installed paths of every machine-bound store are pinned; another
+machine id sees none of them; the lock, the version question and the second-launch
+decision; relative folders and SQLite paths after the root moves, and every escape from
+`files\`; a copy holds what was ticked and nothing from the machine folder, and its
+project is read by the receiving stores and the first-use service
+(`PortableRoundTripTests`); both first-use choices; no call to the update client in a
+portable copy; the zip step of `pack.ps1` on a real pack run (every other entry
+byte-identical). The opt-in real Python test moved an install to a path with a space and
+ran a script with a compiled package behind a dead proxy.
+
+Not verified, and open:
+
+- **Tried by hand on one computer (2026-12-22),** with an unsigned pack of the branch
+  unpacked into a folder, the windows read through UI Automation: the first start (title
+  and header with the project's name, `project.json` completed, `project.lock` held and
+  removed at exit, the machine folder, nothing changed in `%AppData%` or
+  `%LocalAppData%` apart from Velopack's log); the About, Folders, Sharing and Clients
+  pages and the portable copy dialog; "Share the project's files" and an import from it
+  through the copy's own bridge; a second launch from another folder (names the running
+  project and its folder, writes nothing); a start from a temporary folder (refused,
+  writes nothing); a copy of the folder without its machine folder (the first-use
+  dialog, closing it changes nothing, "Review first" opens the project, and the relative
+  shared folder still works).
+- **Still to try by hand:** the Profiles page's SQLite picker, creating a copy through
+  the save dialog, a network share opened from two computers, a clean computer without
+  install rights, a move between two computers (with Python), another Windows account, a
+  FAT32 or exFAT drive, a download through a browser (SmartScreen), and an installed
+  copy updated to this version.
+- **Python on a network without PyPI access** fails with cached packages once the index
+  pages are stale. A probe before the run, or a retry with `UV_OFFLINE`, would cover it;
+  a retry must first be sure that the script did not start.
+- **The signer check after a move** runs once, synchronously, with Windows' revocation
+  check; on a network that drops traffic it may block for some seconds.
+- **An elevated and a normal instance** of two copies: the second launch probably gets the
+  generic "already running" message instead of the project's name (not tried).
+- **Staging space:** an export copies the saved workspaces into a staging folder first,
+  so it needs their size free on the data drive.
+- **The sender's folder path** is inside an exported Python runtime (`install.json`,
+  `.pyc` files, uv's cache). `docs/portable.md` says so.
+- No signed pack run and no run in PowerShell 7 were made for the new `pack.ps1` step;
+  the release workflow does both.
 
 ## 8. Risks that can change the plan
 

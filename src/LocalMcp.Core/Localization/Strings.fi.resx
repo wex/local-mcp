@@ -487,4 +487,37 @@
   <data name="Python.Update.Needed" xml:space="preserve"><value>Päivitys odottaa: asennettuna ovat uv {0} ja Python {1}, ja tämä local-mcp:n versio käyttää versioita uv {2} ja Python {3}. Asenna päivitys, niin skriptit toimivat taas.</value></data>
   <data name="Python.Update.FailedOldIntact" xml:space="preserve"><value>Päivitys versioihin uv {0} ja Python {1} epäonnistui: {2} Aiemmat uv {3} ja Python {4} ovat yhä asennettuina ja ehjinä, joten voit yrittää myöhemmin uudelleen; skriptit toimivat taas, kun päivitys on asennettu.</value></data>
   <data name="Python.Update.FailedOldBroken" xml:space="preserve"><value>Päivitys versioihin uv {0} ja Python {1} epäonnistui: {2} Aiempi asennus ei ole enää ehjä; Korjaa asentaa kaiken uudelleen.</value></data>
+  <data name="Project.FileUnreadable" xml:space="preserve"><value>Projektitiedostoa '{0}' ei voi käyttää: {1}. Tiedostoa ei ole muutettu.</value></data>
+  <data name="Project.FileNotSaved" xml:space="preserve"><value>Projektitiedostoa '{0}' ei voitu tallentaa: {1}</value></data>
+  <data name="Project.NewerFormat" xml:space="preserve"><value>Projektitiedoston '{0}' muoto on {1}, ja tämä local-mcp:n versio lukee muodot {2} asti. Avaa projekti uudemmalla local-mcp:llä.</value></data>
+  <data name="Project.TooLarge" xml:space="preserve"><value>se on liian suuri projektitiedostoksi</value></data>
+  <data name="Project.NotAnObject" xml:space="preserve"><value>se ei ole JSON-objekti</value></data>
+  <data name="Project.BadFormat" xml:space="preserve"><value>sen muotonumero ei kelpaa</value></data>
+  <data name="Project.BadName" xml:space="preserve"><value>Projektin nimessä on 1–{0} merkkiä eikä ohjausmerkkejä.</value></data>
+  <data name="FirstUse.SourcesNotRemoved" xml:space="preserve"><value>Tallennetun työtilan '{0}' taulujen alkuperätietoa ei voitu poistaa: {1}</value></data>
+  <data name="FirstUse.AnswerNotSaved" xml:space="preserve"><value>Vastaustasi ei voitu tallentaa tiedostoon '{0}': {1}</value></data>
+  <data name="Folder.LeavesProjectFiles" xml:space="preserve"><value>Tämä kansio johtaa projektin tiedostokansion ulkopuolelle. Projektin sisäisellä polulla voi jakaa vain kansion 'files' ja kansiot, jotka ovat oikeasti sen sisällä.</value></data>
+  <data name="Folder.UseProjectPath" xml:space="preserve"><value>Tämä kansio on projektin tiedostokansiossa. Jaa se projektin sisäisellä polulla '{0}', niin se kulkee projektin mukana.</value></data>
+  <data name="Folder.BadProjectPath" xml:space="preserve"><value>'{0}' ei ole kelvollinen polku projektin tiedostokansiossa. Käytä kansiota 'files' tai sen alikansiota, esimerkiksi files\data.</value></data>
+  <data name="Folder.NotAbsoluteOrProject" xml:space="preserve"><value>'{0}' ei ole täydellinen kansiopolku. Käytä täydellistä polkua, esimerkiksi C:\Data\Exports, tai projektin tiedostokansion polkua, esimerkiksi files\data.</value></data>
+  <data name="Folder.LabelProject" xml:space="preserve"><value>tämän projektin oma kansio</value></data>
+  <data name="Sqlite.NotAbsoluteOrProject" xml:space="preserve"><value>Profiilin '{0}' SQLite-tietokanta on nimettävä täydellisellä tiedostopolulla tai projektin tiedostokansion polulla, esimerkiksi files\data\shop.db.</value></data>
+  <data name="Sqlite.LeavesProjectFiles" xml:space="preserve"><value>Profiilin '{0}' SQLite-tietokanta on linkin takana, joka johtaa projektin tiedostokansion ulkopuolelle tai jota ei voi seurata. Projektin sisäinen polku voi nimetä vain tiedoston, joka on oikeasti siinä kansiossa.</value></data>
+  <data name="Portable.DevelopmentBuild" xml:space="preserve"><value>Siirrettävän kopion voi tehdä asennetusta tai siirrettävästä local-mcp:stä. Tämä on kehitysversio: sen ohjelmakansion vieressä ei ole tiedostoja local-mcp.exe ja Update.exe.</value></data>
+  <data name="Portable.NoSharedFolder" xml:space="preserve"><value>Jaettua kansiota nimeltä '{0}' ei ole.</value></data>
+  <data name="Portable.FolderNameNotUsable" xml:space="preserve"><value>Jaettua kansiota '{0}' ei voi ottaa kopioon: Windows ei säilytä sen nimeä kansion nimenä. Nimeä se ensin uudelleen Jaetut kansiot -sivulla.</value></data>
+  <data name="Portable.FolderMissing" xml:space="preserve"><value>Jaettua kansiota '{0}' ei voi ottaa kopioon: sen kansio puuttuu tai sitä ei voi avata.</value></data>
+  <data name="Portable.FolderNotCopied" xml:space="preserve"><value>Jaettua kansiota '{0}' ei voi ottaa kopioon: {1}</value></data>
+  <data name="Portable.ProfileNotCopied" xml:space="preserve"><value>Profiilia '{0}' ei voi ottaa kopioon: {1}</value></data>
+  <data name="Portable.ApiNotCopied" xml:space="preserve"><value>Rajapintaa '{0}' ei voi ottaa kopioon: {1}</value></data>
+  <data name="Portable.PythonNotInstalled" xml:space="preserve"><value>Pythonia ei ole asennettu tähän, joten sitä ei voi ottaa kopioon. Asenna se Skriptit-sivulla tai jätä se pois.</value></data>
+  <data name="Portable.TargetExists" xml:space="preserve"><value>'{0}' on jo olemassa. Valitse toinen nimi.</value></data>
+  <data name="Portable.TargetInFolder" xml:space="preserve"><value>Kopiota ei voi tallentaa jaetun kansion '{0}' sisään, koska kansio menee kopioon. Valitse toinen paikka.</value></data>
+  <data name="Portable.TargetInOwnFolder" xml:space="preserve"><value>Kopiota ei voi tallentaa local-mcp:n omiin kansioihin. Valitse toinen paikka.</value></data>
+  <data name="Portable.FileNotRead" xml:space="preserve"><value>Tiedostoa '{0}' ei voitu lukea: {1}</value></data>
+  <data name="Portable.NotWritten" xml:space="preserve"><value>Kopiota ei voitu kirjoittaa: {0}</value></data>
+  <data name="Portable.NotWrittenTo" xml:space="preserve"><value>Kopiota ei voitu kirjoittaa tiedostoon '{0}': {1}</value></data>
+  <data name="Portable.NotMeasured" xml:space="preserve"><value>Kopion kokoa ei voitu laskea: {0}</value></data>
+  <data name="Python.Moved.SignatureFailed" xml:space="preserve"><value>Pythonia on viimeksi käytetty toisessa kansiossa, toisella koneella tai toisella Windows-tilillä, eikä sen uv läpäissyt allekirjoituksen tarkistusta täällä: {0} Skriptejä ei ajeta sillä. Korjaa asentaa uv:n ja Pythonin uudelleen.</value></data>
+  <data name="Folder.LabelProgram" xml:space="preserve"><value>local-mcp:n ohjelmakansio</value></data>
 </root>

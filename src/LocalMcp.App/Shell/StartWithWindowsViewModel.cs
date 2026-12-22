@@ -23,13 +23,16 @@ public sealed partial class StartWithWindowsViewModel : ObservableObject
         Refresh();
     }
 
+    /// <summary>False in a portable copy, where the switch is not shown and never touches the Run key (PLAN 7j).</summary>
+    public bool IsOffered => _registration.IsOffered;
+
     /// <summary>On when the app is registered to start at sign-in. Setting it writes the Run key.</summary>
     public bool IsEnabled
     {
         get => _isEnabled;
         set
         {
-            if (value == _isEnabled)
+            if (value == _isEnabled || !IsOffered)
             {
                 return;
             }
@@ -65,6 +68,11 @@ public sealed partial class StartWithWindowsViewModel : ObservableObject
     /// <summary>Reads the registry again (it may have been changed outside the app).</summary>
     public void Refresh()
     {
+        if (!IsOffered)
+        {
+            return;
+        }
+
         var enabled = _isEnabled;
         if (TryChange(() => enabled = _registration.IsEnabled))
         {

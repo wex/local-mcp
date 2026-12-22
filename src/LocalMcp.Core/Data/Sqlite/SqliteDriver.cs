@@ -2,13 +2,15 @@ using System.Data.Common;
 using System.Globalization;
 using System.Text.Json.Nodes;
 using LocalMcp.Core.Contracts;
+using LocalMcp.Core.Runtime;
 using Microsoft.Data.Sqlite;
 
 namespace LocalMcp.Core.Data.Sqlite;
 
 /// <summary>
 /// SQLite through Microsoft.Data.Sqlite (WP 1B). The profile's connection string names an
-/// absolute file path (or <c>:memory:</c>); no secret is used.
+/// absolute file path (or <c>:memory:</c>) or, in a portable copy, a path in the project's
+/// files folder (<see cref="SqliteDatabasePath"/>); no secret is used.
 /// </summary>
 internal sealed class SqliteDriver : IDatabaseDriver
 {
@@ -35,6 +37,11 @@ internal sealed class SqliteDriver : IDatabaseDriver
 
     private static readonly string[] OffsetTimestampFormats = LocalTimestampFormats.Select(f => f + "zzz").ToArray();
 
+    private readonly AppPaths? _paths;
+
+    /// <param name="paths">This copy's paths. Without them the driver behaves as in an installed copy: only absolute paths.</param>
+    public SqliteDriver(AppPaths? paths = null) => _paths = paths;
+
     public DatabaseKind Kind => DatabaseKind.Sqlite;
 
     public SqlDialect Dialect => SqlDialect.Sqlite;
@@ -53,12 +60,9 @@ internal sealed class SqliteDriver : IDatabaseDriver
             throw new LocalMcpException(ErrorCode.ConnectionFailed, $"The connection string of profile '{profile.Name}' is not a valid SQLite connection string.");
         }
 
-        // An absolute path also rules out URI file names, whose query string could change the open mode.
-        var path = builder.DataSource;
-        if (path != ":memory:" && !Path.IsPathFullyQualified(path))
-        {
-            throw new LocalMcpException(ErrorCode.Usage, $"Profile '{profile.Name}' must name the SQLite database by an absolute file path.");
-        }
+        // An absolute or project-relative path also rules out URI file names, whose query string
+        // could change the open mode. A project-relative one becomes this copy's full path here.
+        builder.DataSource = SqliteDatabasePath.Resolve(_paths, profile.Name, builder.DataSource);
 
         // ReadWrite, not ReadWriteCreate: a profile never creates a database file.
         builder.Mode = mode == AccessMode.ReadOnly ? SqliteOpenMode.ReadOnly : SqliteOpenMode.ReadWrite;

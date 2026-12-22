@@ -14,6 +14,12 @@ internal interface ISharingDialogs
 
     /// <summary>Asks for a package to open; null when cancelled.</summary>
     string? PickOpenFile();
+
+    /// <summary>Asks where to save a portable copy, a zip (the dialog asks before replacing a file); null when cancelled.</summary>
+    string? PickPortableCopyFile(string suggestedName);
+
+    /// <summary>Shows the "Create a portable copy" dialog and returns when it is closed.</summary>
+    void ShowPortableCopy(PortableCopyViewModel dialog);
 }
 
 internal sealed class WpfSharingDialogs : ISharingDialogs
@@ -45,6 +51,34 @@ internal sealed class WpfSharingDialogs : ISharingDialogs
             Multiselect = false,
         };
         return Show(dialog) && File.Exists(dialog.FileName) ? dialog.FileName : null;
+    }
+
+    public string? PickPortableCopyFile(string suggestedName)
+    {
+        var dialog = new SaveFileDialog
+        {
+            Title = T.Get("Sharing.PortableSaveDialogTitle"),
+            Filter = T.Format("Sharing.PortableFileFilter", "*.zip"),
+            DefaultExt = ".zip",
+            AddExtension = true,
+            OverwritePrompt = true,
+            FileName = suggestedName,
+            InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
+        };
+        return Show(dialog) ? dialog.FileName : null;
+    }
+
+    public void ShowPortableCopy(PortableCopyViewModel dialog)
+    {
+        ArgumentNullException.ThrowIfNull(dialog);
+        var window = new PortableCopyWindow(dialog);
+        if (Application.Current?.MainWindow is { IsLoaded: true } owner)
+        {
+            window.Owner = owner;
+            window.WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        }
+
+        window.ShowDialog();
     }
 
     private static bool Show(CommonDialog dialog)

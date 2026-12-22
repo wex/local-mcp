@@ -80,4 +80,10 @@
   <data name="StoredPasswordUnreadable" xml:space="preserve"><value>The stored password could not be read: {0}</value></data>
   <data name="StoredClientKeyPasswordUnreadable" xml:space="preserve"><value>The stored client certificate key password could not be read: {0}</value></data>
   <data name="NameTakenByApi" xml:space="preserve"><value>An API named '{0}' already exists; profiles and APIs share the same names.</value></data>
+  <data name="BrowseDatabase" xml:space="preserve"><value>Browse...</value></data>
+  <data name="PickDatabaseTitle" xml:space="preserve"><value>Choose a SQLite database file</value></data>
+  <data name="PickDatabaseSqlite" xml:space="preserve"><value>SQLite databases</value></data>
+  <data name="PickDatabaseAll" xml:space="preserve"><value>All files</value></data>
+  <data name="SqliteTravels" xml:space="preserve"><value>The database is in the project's files folder and is named by its path in the project. It travels with the project, and the profile keeps working when the project folder is moved to another place or computer.</value></data>
+  <data name="SqliteStays" xml:space="preserve"><value>The database is named by its full path, so this profile works only on this computer. A database in the project's files folder is named by its path in the project, for example files\data\shop.db, and travels with the project.</value></data>
 </root>

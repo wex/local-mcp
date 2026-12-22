@@ -9,7 +9,7 @@ namespace LocalMcp.Core.Tunnels;
 
 /// <summary>
 /// <see cref="ITunnelSettings"/> on a JSON file, <c>tunnel.json</c> in
-/// <see cref="AppPaths.SettingsDirectory"/>. Behaves like the remote access settings: a missing
+/// <see cref="AppPaths.MachineDirectory"/>. Behaves like the remote access settings: a missing
 /// file means the defaults (manual); a file that cannot be read, does not parse, comes from a
 /// newer schema version or holds invalid values is never overwritten, <see cref="Current"/>
 /// falls back to the defaults (so no agent runs) and <see cref="Problem"/> says why.
@@ -26,7 +26,7 @@ internal sealed class JsonTunnelSettings : ITunnelSettings, IDisposable
     public JsonTunnelSettings(AppPaths paths)
     {
         ArgumentNullException.ThrowIfNull(paths);
-        FilePath = Path.Combine(paths.SettingsDirectory, FileName);
+        FilePath = Path.Combine(paths.MachineDirectory, FileName);
     }
 
     public event EventHandler? Changed;

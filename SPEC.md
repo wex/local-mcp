@@ -184,7 +184,7 @@ This is expected to work and is tested before it is documented as supported.
   button; the tray icon (click or "Open local-mcp") brings it back, and so does a second
   launch. The tray icon is there while the app runs. Started by the bridge, the app goes
   straight to the tray (`--minimized`).
-- Optional start with Windows.
+- Optional start with Windows (not in a portable copy, 4.4).
 - The UI is in English and Finnish. It follows Windows' display language unless the user
   picks one on the About page (applied at the next start); dates and numbers follow the
   regional settings. Text that Core builds for the user (settings and store problems,
@@ -213,6 +213,82 @@ This is expected to work and is tested before it is documented as supported.
 | `LocalMcp.Bridge` | The stdio bridge, compiled with Native AOT for fast start |
 
 Everything except `App` is testable without a UI.
+
+### 4.4 Portable copies
+
+local-mcp also runs without an installer: a folder holding the program and one
+**project**, which can be moved, zipped and handed on (user guide: `docs/portable.md`).
+
+```
+<folder>\
+  local-mcp.exe        Velopack's start program; needs Update.exe next to it
+  Update.exe
+  .portable
+  current\            the program
+  project\
+    project.json       format, id, name, the version that last opened it
+    project.lock       held while the project is open
+    settings\         profiles, APIs, scripts, shared folders, Python and workspace settings
+    workspaces-saved\ workspaces\ python\ activity.db
+    files\            the files that travel with the project
+    machine\<id>\    what belongs to one Windows account on one computer
+```
+
+- **Mode.** The app is portable when `project\project.json` exists next to the program's
+  folder; otherwise it is an installed copy and nothing below applies. The release's
+  portable zip contains the file, so unpacking it gives an empty portable project. (A
+  portable zip from before v0.10.0 kept its data in `%AppData%`; unpacking a new zip over
+  such a folder starts an empty project, and deleting `project\` brings the old behaviour
+  back.) `AppPaths` puts the settings folder at `project\settings` and the data folder at
+  `project`. The app keeps nothing of its own in `%AppData%` or `%LocalAppData%`;
+  Velopack's start program writes its log there
+  (`%LocalAppData%\velopack\velopack_LocalMcp.log`).
+- **The machine folder.** `project\machine\<id>\`, where the id is a hash of the Windows
+  account's SID and the computer's name, holds what must not follow the project: secrets
+  (8.2), client tokens, OAuth grants, the local HTTP, remote access and tunnel settings,
+  client policies and the first-use answer. In an installed copy the same files are in the
+  settings folder as before. Another account or computer has another id, so it starts
+  without them: local HTTP and remote access are off there, and passwords and keys are
+  typed again. The DPAPI files of another account cannot be read anyway; the folder makes
+  sure they are not even tried.
+- **Start-up.** Before any listener starts the app refuses a copy in a temporary folder
+  (a program started from inside a zip by an archive program), checks that the project
+  folder is writable, takes `project.lock` (an open handle with read sharing, so a second
+  computer on a network share is refused and told who has the project open; a crash leaves
+  no stale lock), reads `project.json` (an unreadable file or a newer format ends the
+  start and leaves the file alone) and asks before opening a project last opened by a
+  newer version. One copy runs per Windows user: a second launch from another copy's
+  folder names the running project and its folder and exits. The window title and the
+  tray show the project's name; "Start with Windows" is not offered.
+- **First use.** The first time an account opens a project on a computer, before any
+  listener starts, the app shows what the project holds, what in it acts without asking
+  (write mode Allow, scripts that write or run without asking, Python on) and which
+  absolute paths will not work here. "Use as is" keeps the project's state; "Review
+  first" leaves everything as a `.lmcp` import would (9.6): sources off for agents, write
+  mode Never, scripts off and marked for review, Python off. Either way shared folders
+  outside `project\files` are removed and SQLite profiles outside it are turned off for
+  agents. Closing the dialog exits and changes nothing. The answer is in the machine
+  folder and is written last. The dialog protects against a project's settings, not
+  against a changed program: whoever opens a received copy runs the sender's program and
+  must trust the sender.
+- **Files.** A shared folder or a SQLite database inside `project\files` is stored as a
+  path relative to the project folder (`files\data`, `Data Source=files\data\shop.db`)
+  and resolved at every use, so it survives a move (8.1, 8.3).
+- **Creating a copy.** The Sharing page's "Create a portable copy" writes a zip with the
+  running program and a new project built from the ticked profiles, APIs, scripts, saved
+  workspaces and shared folders (copied to `project\files\<name>`), and optionally the
+  Python runtime and its package cache. The sender chooses whether it starts ready to use
+  (ids, enabled states, write modes and approvals kept) or waiting for review (as a
+  `.lmcp` import). Profiles and APIs go through the package templates either way, and
+  nothing from the machine folder, the activity log or the session workspaces goes in.
+  Links are never followed. It is offered only from an installed or portable copy, not
+  from a development build.
+- **Updates.** A portable copy never checks for or downloads updates. To update, unpack
+  a newer portable zip and move the `project` folder into it.
+- **Not covered.** SmartScreen warns about the unpacked program like any download from a
+  self-signed publisher, and AppLocker or WDAC may refuse it. A sync tool that syncs the
+  folder while the app runs can corrupt `activity.db` or a saved workspace; the lock does
+  not stop it. FAT32 and exFAT drives have not been tried.
 
 ## 5. MCP tools
 
@@ -510,12 +586,17 @@ Created and edited only in the app. A profile has:
 - Write mode (7.2) and limit ceilings for query, workspace load and timeout.
 - An "enabled for agents" switch.
 
-Settings are stored under `%AppData%\local-mcp\`. Profiles apply to every connected
-client; per-client permissions are a later phase.
+Settings are stored under `%AppData%\local-mcp\` (in a portable copy under
+`project\settings\`, 4.4). Profiles apply to every connected client; per-client
+permissions are a later phase.
 
 - A SQLite profile names its database by an absolute file path (or `:memory:`); a
   relative path or a `file:` URI fails with `USAGE`. A missing file is never
-  created; it fails with `CONNECTION_FAILED`.
+  created; it fails with `CONNECTION_FAILED`. In a portable copy a database inside
+  `project\files` is named relative to the project folder (`files\data\shop.db`); any
+  other relative path is still `USAGE`, and so is one whose file is behind a link that
+  leads out of `project\files`. The Profiles page has a file picker and stores the
+  relative form for a file picked there.
 - A profiles file that cannot be read is never overwritten: the app shows the error
   and the file stays as it is.
 
@@ -524,6 +605,8 @@ client; per-client permissions are a later phase.
 - Entered in the app and stored encrypted with Windows DPAPI in the current user's
   scope. They never appear in tool arguments, results, the activity log or error
   messages.
+- In a portable copy they are in the machine folder (4.4): they stay on the computer
+  and account where they were typed, and a copy made for someone else never holds them.
 - A connection string or URL that contains a password is split on entry: the
   password goes to the secret store.
 - Two secrets per profile: the database password and, for PostgreSQL and MySQL/MariaDB,
@@ -542,6 +625,12 @@ added in the app, each marked read-only or read-write. Agents name files as
 - Drive and share roots, system folders, the user profile (and AppData, Program
   Files, ProgramData) and local-mcp's own folders cannot be shared. A read-only
   folder cannot sit inside a read-write one.
+- In a portable copy (4.4) `project\files` and the folders inside it are the only part
+  of the copy that can be shared, and only by a path relative to the project folder
+  (`files\data`); the rest of the project folder, the program folder (`current\`) and
+  the copy's own folder are refused, and so is a relative path whose final target is
+  outside `project\files`. The Folders page has "Share the project's files" and stores
+  the relative form for a folder picked there.
 - `list_shared_files` shows only what an agent could use: links leading outside the
   folder or nowhere, files with several hard links, hidden and system entries, and
   names that are not valid path segments are left out without a trace.
@@ -842,6 +931,9 @@ export dialog says that the data inside leaves the computer with the file.
 - A package with a Python script is written as format version 2 and others as version 1,
   so an app from before Python refuses the first kind instead of importing Python as
   JavaScript.
+- A package is data for an installed app; a **portable copy** (4.4), made on the same
+  page, is the program and a project together, for someone who has no local-mcp or may
+  not install one.
 
 ### 9.3 Python
 
@@ -912,6 +1004,16 @@ user, and can read and change the user's files and use the network and devices.
   then the old CPython is removed and the package cache stays. A failed update leaves the
   old install as it was. `docs/python-runtime.md` and `build/update-uv-pin.ps1` describe
   moving the pins.
+- **A moved folder** (4.4): uv leaves a junction with an absolute target under
+  `python\cpython\`; the runtime removes it after every install and at every check, since
+  runs do not need it and it dangles after a move. `install.json` records the folder and
+  the machine id. When either has changed, the cached script environments are deleted and
+  `uv.exe`'s signer is checked again before anything runs; a failed check is the Failed
+  state until Repair. Downloaded packages stay in the cache and are not fetched again.
+- **Without a network:** when Windows reports no network at all, a run gets
+  `UV_OFFLINE=1`, so a script whose packages are all in the cache runs. With a network
+  that cannot reach PyPI the run fails once uv's copies of the index pages are over ten
+  minutes old.
 
 ### 9.4 Alternatives considered
 
@@ -953,6 +1055,12 @@ user, and can read and change the user's files and use the network and devices.
   "Restart to update". The package id is `LocalMcp`, so the install folder
   (`%LocalAppData%\LocalMcp`, removed on uninstall) is not the data folder
   (`%LocalAppData%\local-mcp`); it can never change after the first release.
+- Each release also has a portable zip (4.4). `build/pack.ps1` adds
+  `project/project.json` to it after `vpk pack` and checks its layout; the update feed
+  does not name the zip, and a portable copy does not update itself.
+- A client's configuration names the bridge by its full path. When a portable copy's
+  folder moves, the Clients page shows that a client points at another copy or at a
+  bridge that is gone, and writing the configuration again fixes it.
 - Releases are signed with a self-signed certificate (`CN=local-mcp`, valid until
   2029-12-10) from the repository secrets (`WINDOWS_CERTIFICATE_PFX_BASE64`,
   `WINDOWS_CERTIFICATE_PASSWORD`). The release workflow checks that the installer and

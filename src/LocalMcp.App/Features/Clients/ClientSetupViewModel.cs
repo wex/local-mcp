@@ -68,6 +68,18 @@ internal sealed partial class ClientSetupViewModel : ObservableObject
     [ObservableProperty]
     public partial string StatusText { get; private set; } = string.Empty;
 
+    /// <summary>
+    /// What is wrong with the bridge the client's entry names (PLAN 7j): it points to another copy
+    /// of local-mcp, or to a file that is gone. <see cref="State"/> is then <see cref="ConfigState.Different"/>
+    /// and writing fixes it.
+    /// </summary>
+    [ObservableProperty]
+    public partial BridgeProblem BridgeProblem { get; private set; }
+
+    /// <summary>The bridge path the client's entry names when <see cref="BridgeProblem"/> is set, else null.</summary>
+    [ObservableProperty]
+    public partial string? ConfiguredBridgePath { get; private set; }
+
     /// <summary>Outcome of the last write or copy.</summary>
     [ObservableProperty]
     public partial string? ResultMessage { get; private set; }
@@ -77,15 +89,23 @@ internal sealed partial class ClientSetupViewModel : ObservableObject
 
     public void RefreshStatus()
     {
-        var (state, error) = McpConfigFile.Inspect(ConfigPath, WellKnownNames.ServerName, _client.Entry);
-        State = state;
-        StatusText = state switch
+        // Read-only: the client's file is changed only by Write, on the user's click.
+        var inspection = McpConfigFile.Examine(ConfigPath, WellKnownNames.ServerName, _client.Entry);
+        State = inspection.State;
+        BridgeProblem = inspection.Problem;
+        ConfiguredBridgePath = inspection.ConfiguredBridge;
+        StatusText = inspection.State switch
         {
             ConfigState.NoFile => T.Get("Clients.StatusNoFile"),
             ConfigState.NotConfigured => T.Get("Clients.StatusNotConfigured"),
             ConfigState.Configured => T.Get("Clients.StatusConfigured"),
-            ConfigState.Different => T.Format("Clients.StatusDifferent", WellKnownNames.ServerName),
-            ConfigState.Unreadable => T.Format("Clients.StatusUnreadable", error),
+            ConfigState.Different => inspection.Problem switch
+            {
+                BridgeProblem.OtherCopy => T.Format("Clients.StatusOtherCopy", WellKnownNames.ServerName, inspection.ConfiguredBridge),
+                BridgeProblem.Missing => T.Format("Clients.StatusBridgeGone", WellKnownNames.ServerName, inspection.ConfiguredBridge),
+                _ => T.Format("Clients.StatusDifferent", WellKnownNames.ServerName),
+            },
+            ConfigState.Unreadable => T.Format("Clients.StatusUnreadable", inspection.Error),
             _ => string.Empty,
         };
     }

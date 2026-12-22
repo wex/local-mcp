@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using LocalMcp.App.Localization;
 using LocalMcp.Core.Contracts;
 using LocalMcp.Core.Localization;
+using LocalMcp.Core.Runtime;
 
 namespace LocalMcp.App.Features.Profiles;
 
@@ -16,6 +17,8 @@ internal sealed partial class ProfilesViewModel : ObservableObject
     private readonly IConnectionInputSplitter _splitter;
     private readonly IConfirmationPrompt _confirm;
     private readonly IApiSourceStore? _apis;
+    private readonly AppPaths? _paths;
+    private readonly IDatabaseFilePicker? _picker;
     private bool _suppressOpen;
 
     public ProfilesViewModel(
@@ -24,7 +27,9 @@ internal sealed partial class ProfilesViewModel : ObservableObject
         IQueryRunner runner,
         IConnectionInputSplitter splitter,
         IConfirmationPrompt confirm,
-        IApiSourceStore? apis = null)
+        IApiSourceStore? apis = null,
+        AppPaths? paths = null,
+        IDatabaseFilePicker? picker = null)
     {
         _profiles = profiles;
         _secrets = secrets;
@@ -32,6 +37,8 @@ internal sealed partial class ProfilesViewModel : ObservableObject
         _splitter = splitter;
         _confirm = confirm;
         _apis = apis;
+        _paths = paths;
+        _picker = picker;
     }
 
     public ObservableCollection<Profile> Profiles { get; } = [];
@@ -163,7 +170,7 @@ internal sealed partial class ProfilesViewModel : ObservableObject
     }
 
     private ProfileEditorViewModel CreateEditor(Profile? profile, bool hasStoredSecret, bool hasStoredClientKeyPassword = false) =>
-        new(profile, hasStoredSecret, hasStoredClientKeyPassword, _profiles, _secrets, _runner, _splitter, _apis);
+        new(profile, hasStoredSecret, hasStoredClientKeyPassword, _profiles, _secrets, _runner, _splitter, _apis, _paths, _picker);
 
     private void SetEditor(ProfileEditorViewModel? editor)
     {

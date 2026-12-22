@@ -66,4 +66,50 @@
   <data name="ApiNoHeaders" xml:space="preserve"><value>No default headers</value></data>
   <data name="ImportedApisNeedSecret" xml:space="preserve"><value>Imported APIs are turned off for agents, with write mode Never: set their secret on the APIs page and turn them on there.</value></data>
   <data name="PageUnavailable" xml:space="preserve"><value>The Sharing page is not available: {0}</value></data>
+  <data name="PortableHeading" xml:space="preserve"><value>Portable copy</value></data>
+  <data name="PortableIntro" xml:space="preserve"><value>A zip file that unpacks to a working local-mcp with a project of its own: the program, and the profiles, APIs, saved scripts, saved workspaces and shared folders you choose. It runs from its folder without installing, for example from a USB drive. Passwords, keys and tokens never go into it.</value></data>
+  <data name="PortableOpenButton" xml:space="preserve"><value>Create a portable copy...</value></data>
+  <data name="PortableTitle" xml:space="preserve"><value>Create a portable copy</value></data>
+  <data name="PortableDialogIntro" xml:space="preserve"><value>Choose what goes into the copy. It becomes a zip file: whoever unpacks it starts local-mcp.exe from the folder, and the project opens with what you chose here.</value></data>
+  <data name="PortableLeavesTitle" xml:space="preserve"><value>What you choose leaves this computer with the file.</value></data>
+  <data name="PortableLeaves" xml:space="preserve"><value>Anyone who gets the file can read everything in it: every row of the saved workspaces, every file in the shared folders, the scripts, and the connection details and addresses of the profiles and APIs. Passwords, API keys, tokens, client permissions, remote access settings and the activity log never go into a copy.</value></data>
+  <data name="PortableProgramTitle" xml:space="preserve"><value>The copy holds the program itself.</value></data>
+  <data name="PortableProgram" xml:space="preserve"><value>Whoever starts it runs the program that is in the file, and has to trust the person who sent it. Someone who does not know you well enough for that should get local-mcp from GitHub and ask you for a package (.lmcp) instead.</value></data>
+  <data name="PortableNameLabel" xml:space="preserve"><value>Project name</value></data>
+  <data name="PortableNameHint" xml:space="preserve"><value>Shown in the copy's window title and on its About page.</value></data>
+  <data name="PortableBadName" xml:space="preserve"><value>Give the project a name of 1-{0} characters.</value></data>
+  <data name="PortableDefaultName" xml:space="preserve"><value>Project</value></data>
+  <data name="PortableStartLabel" xml:space="preserve"><value>The copy starts</value></data>
+  <data name="PortableNeedsReview" xml:space="preserve"><value>Needs review</value></data>
+  <data name="PortableNeedsReviewHint" xml:space="preserve"><value>As after importing a package: profiles and APIs are turned off for agents with write mode Never, scripts wait for review without approvals, and Python is off. The right choice when the copy goes to someone else.</value></data>
+  <data name="PortableReadyToUse" xml:space="preserve"><value>Ready to use</value></data>
+  <data name="PortableReadyToUseHint" xml:space="preserve"><value>As it is here: what agents may use, write modes, script approvals and the Python setting stay. For a copy you use yourself. Passwords and keys still have to be entered again.</value></data>
+  <data name="PortableProfilesHint" xml:space="preserve"><value>Kind, server, port, database and a few harmless options. The password never goes in. A SQLite database inside a shared folder you copy moves with the folder.</value></data>
+  <data name="PortableIncludeUsernames" xml:space="preserve"><value>Include user names</value></data>
+  <data name="PortableApisHint" xml:space="preserve"><value>Kind, base URL, authentication kind with its non-secret fields, paths, header names, limits and rate. The key, token or password never goes in.</value></data>
+  <data name="PortableIncludeApiHeadersHint" xml:space="preserve"><value>Default headers are sent with every request and may hold a tenant id, an account number or similar. Untick to leave them out of the copy.</value></data>
+  <data name="PortableScriptsHint" xml:space="preserve"><value>Source, description and parameters.</value></data>
+  <data name="PortableWorkspacesLabel" xml:space="preserve"><value>Saved workspaces</value></data>
+  <data name="PortableWorkspacesHint" xml:space="preserve"><value>Every row of every table of a ticked workspace goes into the copy.</value></data>
+  <data name="PortableFoldersLabel" xml:space="preserve"><value>Shared folders</value></data>
+  <data name="PortableFoldersHint" xml:space="preserve"><value>The files of a ticked folder are copied into the copy's own files folder and shared there under the same name and access. Hidden files and links are left out.</value></data>
+  <data name="PortablePythonLabel" xml:space="preserve"><value>Python</value></data>
+  <data name="PortablePythonHint" xml:space="preserve"><value>With Python in the copy, Python scripts run there without a download.</value></data>
+  <data name="PortableIncludePython" xml:space="preserve"><value>Include the Python runtime</value></data>
+  <data name="PortableIncludePythonPackages" xml:space="preserve"><value>Include downloaded packages</value></data>
+  <data name="PortablePythonDetail" xml:space="preserve"><value>uv {0}, Python {1}</value></data>
+  <data name="PortablePythonPackagesDetail" xml:space="preserve"><value>Now {0} on this computer.</value></data>
+  <data name="PortableSizeWorking" xml:space="preserve"><value>Working out the size...</value></data>
+  <data name="PortableSize" xml:space="preserve"><value>About {0} before compression: program {1}, project {2}, shared folders {3}, Python {4}.</value></data>
+  <data name="PortableSizeFailed" xml:space="preserve"><value>The size is not known: {0}</value></data>
+  <data name="PortablePreparing" xml:space="preserve"><value>Preparing...</value></data>
+  <data name="PortableProgress" xml:space="preserve"><value>{0} of {1}</value></data>
+  <data name="PortableProgressUnknown" xml:space="preserve"><value>{0} written</value></data>
+  <data name="PortableCreateButton" xml:space="preserve"><value>Create...</value></data>
+  <data name="PortableCreated" xml:space="preserve"><value>Saved {0} ({1}): {2} profiles, {3} APIs, {4} scripts, {5} saved workspaces, {6} shared folders.</value></data>
+  <data name="PortableCreatedWithPython" xml:space="preserve"><value>Saved {0} ({1}): {2} profiles, {3} APIs, {4} scripts, {5} saved workspaces, {6} shared folders, and Python.</value></data>
+  <data name="PortableCancelled" xml:space="preserve"><value>Cancelled. Nothing was saved.</value></data>
+  <data name="PortableLoadFailed" xml:space="preserve"><value>The profiles, APIs, scripts, saved workspaces or shared folders could not be read: {0}</value></data>
+  <data name="PortableSaveDialogTitle" xml:space="preserve"><value>Save the portable copy</value></data>
+  <data name="PortableFileFilter" xml:space="preserve"><value>Zip files ({0})|{0}</value></data>
 </root>

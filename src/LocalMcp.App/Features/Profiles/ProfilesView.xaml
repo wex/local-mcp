@@ -106,8 +106,17 @@
                 </ComboBox>
 
                 <TextBlock Style="{StaticResource Label}" Text="{l:T Profiles.ConnectionString}" />
-                <TextBox x:Name="ConnectionStringBox" Text="{Binding ConnectionString, UpdateSourceTrigger=PropertyChanged}"
-                         FontFamily="Consolas" LostFocus="OnConnectionStringLostFocus" />
+                <DockPanel>
+                    <!-- SQLite only: the database is a file. -->
+                    <Button DockPanel.Dock="Right" Content="{l:T Profiles.BrowseDatabase}" Command="{Binding BrowseDatabaseCommand}" Padding="10,2" Margin="6,0,0,0"
+                            Visibility="{Binding CanBrowseDatabase, Converter={StaticResource BoolToVisibility}}" />
+                    <TextBox x:Name="ConnectionStringBox" Text="{Binding ConnectionString, UpdateSourceTrigger=PropertyChanged}"
+                             FontFamily="Consolas" LostFocus="OnConnectionStringLostFocus" />
+                </DockPanel>
+                <TextBlock Text="{Binding DatabaseTravelNote}" Foreground="ForestGreen" TextWrapping="Wrap" Margin="0,2,0,0"
+                           Visibility="{Binding DatabaseTravelNote, Converter={StaticResource NullToCollapsed}}" />
+                <TextBlock Text="{Binding DatabaseStaysNote}" Foreground="DarkOrange" TextWrapping="Wrap" Margin="0,2,0,0"
+                           Visibility="{Binding DatabaseStaysNote, Converter={StaticResource NullToCollapsed}}" />
                 <TextBlock Style="{StaticResource Hint}" Text="{Binding ConnectionStringExample}" FontFamily="Consolas" />
                 <TextBlock Style="{StaticResource Hint}" Text="{l:T Profiles.ConnectionStringHint}" />
 

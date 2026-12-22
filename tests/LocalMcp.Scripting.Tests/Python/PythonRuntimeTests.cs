@@ -13,8 +13,11 @@ using Microsoft.Extensions.Time.Testing;
 
 namespace LocalMcp.Scripting.Tests.Python;
 
-/// <summary>The runtime's own logic, with uv's download and processes replaced by fakes.</summary>
-public sealed class PythonRuntimeTests : IDisposable
+/// <summary>
+/// The runtime's own logic, with uv's download and processes replaced by fakes. The tests of a
+/// moved folder (PLAN 7j) are in <c>PythonRuntimeMovedTests.cs</c>.
+/// </summary>
+public sealed partial class PythonRuntimeTests : IDisposable
 {
     private const string Version = PythonPins.PythonVersion;
 
@@ -24,6 +27,7 @@ public sealed class PythonRuntimeTests : IDisposable
     private readonly FakeRunner _runner = new();
     private readonly FakeBridgeFactory _bridges = new();
     private Uri? _proxy;
+    private readonly string _machine = "0123456789abcdef";
 
     public void Dispose()
     {
@@ -36,8 +40,10 @@ public sealed class PythonRuntimeTests : IDisposable
 
     private PythonFolders Folders => PythonFolders.For(_paths);
 
+    private bool _network = true;
+
     private PythonRuntime Create() =>
-        new(_settings, _paths, _downloader, () => _bridges, _runner, () => _proxy, NullLogger<PythonRuntime>.Instance);
+        new(_settings, _paths, _downloader, () => _bridges, _runner, () => _proxy, NullLogger<PythonRuntime>.Instance, _machine, () => _network);
 
     /// <summary>A runtime with uv and CPython already "installed".</summary>
     private PythonRuntime Ready()
@@ -264,6 +270,27 @@ public sealed class PythonRuntimeTests : IDisposable
     }
 
     // ---- runs ----
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_run_is_offline_only_when_windows_reports_no_network(bool network)
+    {
+        using var runtime = Ready();
+        _runner.OnRun = _ => Outcome(0, string.Empty);
+
+        // Read at every run, not once: a laptop goes on and off the network while the app runs.
+        _network = network;
+        await runtime.RunAsync(Request("print('hello')\n"), new FakeScriptHost(), TestContext.Current.CancellationToken);
+        _network = !network;
+        await runtime.RunAsync(Request("print('hello')\n"), new FakeScriptHost(), TestContext.Current.CancellationToken);
+
+        var specs = _runner.Specs.ToList();
+        Assert.Equal(2, specs.Count);
+        Assert.Equal(!network, specs[0].Environment.ContainsKey("UV_OFFLINE"));
+        Assert.Equal(network, specs[1].Environment.ContainsKey("UV_OFFLINE"));
+        Assert.Equal("1", specs[network ? 1 : 0].Environment["UV_OFFLINE"]);
+    }
 
     [Fact]
     public async Task A_run_writes_the_script_starts_the_bridge_and_runs_uv_in_the_run_folder()
@@ -914,6 +941,17 @@ public sealed class PythonRuntimeTests : IDisposable
         public LocalMcpException? Failure { get; set; }
 
         public Action? OnDownload { get; set; }
+
+        /// <summary>Why <c>uv.exe</c> fails the signature check, or null when it passes.</summary>
+        public string? SignerProblem { get; set; }
+
+        public ConcurrentQueue<string> SignerChecks { get; } = new();
+
+        public string? CheckSigner(string uvExePath)
+        {
+            SignerChecks.Enqueue(uvExePath);
+            return SignerProblem;
+        }
 
         public Task DownloadAsync(string uvExePath, CancellationToken cancellationToken)
         {
