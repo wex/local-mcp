@@ -3,7 +3,7 @@
 This plan turns [SPEC.md](SPEC.md) into work packages that several agents can
 build at the same time. Section numbers such as "SPEC 7.2" refer to that file.
 
-Status: Waves 0-11 done; v0.9.0 released (signed with a self-signed certificate). Wave 10 (Python, section 7h) is in v0.8.0, Wave 11 (section 7i) in v0.9.0. Wave 7
+Status: Waves 0-11 done; v0.9.0 released (signed with a self-signed certificate). Wave 10 (Python, section 7h) is in v0.8.0, Wave 11 (section 7i) in v0.9.0. Wave 12 (portable projects, section 7j) is planned, not started. Wave 7
 (section 7e): remote clients can write with a short approval window and an identical
 retry, OAuth lockout and redirect hosts are settings, imported scripts need review, and
 Core's user-facing text is in Finnish. Open hand checks: 5E (real Claude.ai and ChatGPT
@@ -1572,6 +1572,206 @@ All six packages were merged; SPEC 5, 7.4, 8.4, 9.2, 9.3, 9.6 and 12 describe th
   reporting a timeout; fixed.
 - Integration: the Scripts page and `run_python` handle "update needed"; the Cookie
   header check before the prompt restored; `FakeApiClient` gained the GraphQL check.
+
+## 7j. Wave 12: portable projects (planned)
+
+Asked by the user on 2026-12-22: the app must also run without installing, from a folder
+that holds the program and its project, and that folder must be shareable as a zip. Today
+`LocalMcp-win-Portable.zip` only skips the installer: its data is still in `%AppData%`
+and `%LocalAppData%`, and secrets, tokens and paths are tied to one Windows account.
+
+What it is for (all four, the user's answer): handing a ready project to someone else,
+the user's own use on several computers, computers where nothing may be installed, and
+several separate projects on one computer.
+
+Decisions (2026-12-22):
+
+- **Everything travels except secrets.** Profiles, API sources, scripts, saved
+  workspaces, the project's files and the Python runtime are in the folder. Passwords
+  and API keys are in the folder too, but protected with DPAPI as now, so they open only
+  for the Windows account and computer where they were typed. On another computer the
+  app asks for them again. A shared copy never contains them.
+- **The sender chooses the starting state** of a shared copy: ready to use, or everything
+  waiting for review. The receiver always sees a summary first and may choose review.
+- **One copy runs at a time** per Windows user, installed or portable.
+- **Clients reach whichever copy is running.** The bridge does not care which folder it
+  was started from, so switching projects needs no change in a client's settings.
+- **No update check in a portable copy.** It never contacts GitHub; it is updated by hand.
+- **A project folder for files.** SQLite databases and files for agents can live inside
+  the folder and are named by relative paths, so they survive a move.
+
+### Layout
+
+```
+<root>\
+  local-mcp.exe           Velopack's stub; starts current\LocalMcp.exe (name checked in 12-0)
+  current\                the program (replace it by hand to update)
+  project\                its existence (project.json) turns portable mode on
+    project.json          format version, project id, name, the app version that last opened it
+    project.lock          held open while the app runs
+    settings\             profiles, API sources, scripts, shared folders, workspace and Python settings
+    workspaces-saved\     saved workspaces
+    workspaces\           session workspaces (temporary, cleaned at start)
+    files\                the project's own files
+    python\               uv, CPython and uv's cache
+    logs\                 the activity log
+    machine\<id>\         bound to one Windows account on one computer
+```
+
+- **Portable mode** is on when `..\project\project.json` exists next to the program's
+  folder. Nothing else changes for an installed copy: `AppPaths.ForCurrentUser()` and every
+  file's place stay as they are, with no migration.
+- **`machine\<id>\`** holds everything that must not travel or would not work elsewhere:
+  secrets, local HTTP tokens and the HTTP switch and port, remote access settings, tunnel
+  settings and secrets, OAuth clients and grants, client policies and lockout settings.
+  `<id>` is a hash of the user's SID and the computer's name. On another computer the
+  folder is simply not there, so remote access is off and no token works; back on the
+  first computer everything is as it was. `AppPaths.MachineDirectory` names it; for an
+  installed copy it is the settings folder, as today.
+- **The folder must be writable.** A read-only folder, a start from inside a zip (Explorer
+  unpacks to a temp folder) or a folder under Program Files gets a clear message and the
+  app exits.
+- **`project.lock`** is held open for the life of the process and names the computer and
+  user. A second computer opening the same folder on a network share is refused with
+  that name. (The per-user mutex only covers one computer.)
+- **Versions.** `project.json` has a format version; a newer format is refused. A project
+  last opened by a newer app version gets a warning before it opens.
+
+### Behaviour in portable mode
+
+- The window title, the tray tooltip and the About page show the project's name (the
+  folder's name until the user changes it) and say that the copy is portable.
+- A second launch from another copy does not silently bring the first one forward: it
+  says which project is running, and from which folder.
+- The bridge is unchanged: it connects to the running copy and starts its own copy only
+  when none is running. The Clients page notices when a client's configuration points at
+  a bridge in another folder, or one that no longer exists, and offers to write it again.
+- "Start with Windows" is not offered (the folder may move, and it would leave a registry
+  entry behind).
+- No update check and no download. The About page says so and explains the update by
+  hand: unpack the newer portable zip and move `project\` into it.
+- The app writes nothing outside its folder, except a client's configuration file when
+  the user clicks to write it. Checked by hand with Process Monitor at integration.
+
+### Project files
+
+- `project\files\` can be shared like any folder (read-only or read-write) and is stored
+  as a relative path. It is the one exception to "local-mcp's own folders cannot be
+  shared"; `project\` itself and its other subfolders stay refused. Path resolution
+  (SPEC 8.3) is unchanged and starts from the resolved root.
+- A SQLite profile may name a database under `project\files\` by a relative path. Anything
+  that leaves `files\` is refused with `USAGE`. Absolute paths work as before, on the
+  computer they belong to.
+
+### Python
+
+- uv, CPython and uv's cache are under `project\python\`. Step 12-0 checks that the
+  uv-managed CPython and the cache still work after the folder moves (a different path, a
+  different drive, another user). If uv's cache holds absolute paths, the runtime clears
+  the parts that do when it sees a new root, and keeps the downloaded packages.
+- When the root or the machine id changes, the runtime checks uv's hash against the pin
+  again before the first run.
+
+### First use on a computer
+
+When a project has no `machine\<id>\` for this account, the app shows a dialog before any
+agent can connect. It cannot tell the user's own folder on a second computer from a
+folder someone else sent, so it always asks.
+
+- It shows the project's name, counts (profiles, APIs, JavaScript and Python scripts,
+  saved workspaces, shared folders), and in a warning whatever acts without asking: write
+  modes set to allow, scripts marked to run or write without asking, and Python being on.
+- **Use as is** keeps the project's state. **Review first** does what a `.lmcp` import
+  does (SPEC 9.6): profiles and APIs disabled with write mode Never, scripts disabled and
+  marked for review, pre-approvals cleared, Python off, saved workspaces of unknown origin.
+- Either way: shared folders with absolute paths are turned off and listed, SQLite
+  profiles with absolute paths are disabled and listed, and the dialog says how many
+  profiles and APIs need their password or key typed again.
+- Closing the dialog exits the app; nothing is changed.
+
+### Sharing a copy
+
+The Sharing page gets "Create a portable copy", in an installed copy and in a portable
+one. It writes a zip with the program (copied from the running copy's own `current\` and
+its stub, so the Authenticode signatures stay valid) and a new `project\`.
+
+- The user ticks what goes in, as in the `.lmcp` export: profiles (user names only if
+  ticked), APIs (default headers unless unticked), scripts, saved workspaces, shared
+  folders, the Python runtime and, separately, the packages uv has downloaded. The dialog
+  shows the size before writing.
+- A ticked shared folder is copied to `files\<name>\` and shared under the same name and
+  access. A SQLite profile whose database is inside a copied folder gets the relative
+  path. Any other shared folder is left out.
+- **Starting state:** "Ready to use" writes the project as it is; "Needs review" writes it
+  as a `.lmcp` import would leave it.
+- Never in a copy: `machine\` (secrets, tokens, grants, tunnel and remote settings,
+  policies), the activity log, session workspaces, `project.lock`. A test builds a copy
+  from a project with known secrets and searches the zip for them.
+- The dialog says that the data leaves the computer with the file, and that the copy
+  holds the program itself: someone who does not trust the sender should take local-mcp
+  from GitHub and ask for a `.lmcp` package instead. The first-use dialog protects against
+  a project's settings, not against a changed program.
+- Moving the user's own project to another computer needs none of this: copy or zip the
+  whole folder. Its `machine\` folders go along but open only where they were made.
+
+### Release
+
+- `build/pack.ps1` adds an empty `project\project.json` to `LocalMcp-win-Portable.zip`
+  after `vpk pack`, so a copy unpacked from a new zip is portable from its first start.
+  The signature check runs on the final zip.
+- Portable copies from v0.9.0 and before have no `project\`. They keep their data in
+  `%AppData%` and keep updating themselves as before. The About page offers them "Make
+  this copy portable", which copies the data into a new `project\` (secrets included, as
+  they stay on the same account) and leaves the old folders in place.
+- `docs/portable.md`: what travels and what does not, updating by hand, sharing, and the
+  limits below. README and `docs/release.md` updated.
+
+### Known limits (accepted)
+
+- SmartScreen warns about a downloaded zip's program, as for the installer. A computer
+  that blocks unsigned or self-signed programs (AppLocker, WDAC) blocks a portable copy
+  too.
+- A folder inside OneDrive, Dropbox or another sync tool may be changed by the tool while
+  DuckDB has files open. `docs/portable.md` says to pause syncing or keep the folder
+  elsewhere.
+- A USB stick is slow for session workspaces and uv's cache.
+- Two copies cannot run at once for one Windows user.
+
+### Work packages
+
+**Step 12-0 (serial, coordinator).** Contracts: `AppPaths.ForPortable(root)`, `IsPortable`,
+`ProjectDirectory`, `ProjectFilesDirectory`, `MachineDirectory`; `ProjectInfo` and
+`IProjectStore` (`project.json`); `IFirstUse` (summary, use as is, review first);
+`IPortableCopyExporter` with its request, preview and result; fakes in
+`tests/LocalMcp.Testing/`. Spikes: Velopack's portable layout and marker (stub, `.portable`,
+whether `Update.exe` is needed when nothing updates) and adding a file to the zip after
+`vpk pack`; uv and CPython after a move.
+
+All in parallel:
+
+| WP | Name | Owned paths |
+| --- | --- | --- |
+| 12A | Start-up and shell | `App/Program.cs` and composition (portable detection, the writable check, `project.lock`, versions), `App/Shell/` (title, tray, the second-launch message, no "Start with Windows"), `Core/Runtime/` project store, tests under the matching folders |
+| 12B | Machine-bound stores | `Core/Clients/`, `Core/Clients/OAuth/`, `Core/Policy/`, `Core/Tunnels/`, the secret store in `Core/Profiles/`: move to `MachineDirectory`; tests that an installed copy's paths are unchanged and that another machine id sees none of it |
+| 12C | Project files | `Core/Files/` (relative shared folder), `Core/Data/Sqlite/` (the path rule), `App/Features/Folders/`, the SQLite part of `App/Features/Profiles/`, tests |
+| 12D | Python in a moved folder | `Scripting/Python/`, `Core/Python/`, tests under `Scripting.Tests/Python/` (the real move test opt-in, `LOCALMCP_PYTHON_TESTS=1`) |
+| 12E | Portable copy export | `Core/Portable/Export/` (new), `App/Features/Sharing/`, tests |
+| 12F | First use | `Core/Portable/FirstUse/` (new), `App/Features/Project/` (new: the dialog), tests |
+| 12G | Clients and About pages | `App/Features/Clients/` (bridge path check), `App/Features/About/` (no update check, update by hand, "Make this copy portable"), tests |
+| 12H | Release and docs | `build/pack.ps1`, `.github/workflows/release.yml`, `docs/portable.md`, `docs/release.md` |
+
+Done when: 12A, the app in a folder with `project\` keeps every file inside it, refuses a
+read-only folder and a second computer, and an installed copy behaves exactly as before;
+12B, nothing machine-bound is read from or written to another place, with the installed
+paths pinned by tests; 12C, the relative folder and SQLite path work after the root moves
+and nothing escapes `files\`; 12D, a script with a package runs after a move, without
+the network when the cache came along; 12E, a copy holds what was ticked and none of the
+secrets, and unpacks to a copy that starts; 12F, both choices leave the described state
+and closing changes nothing; 12G, a portable copy makes no request to GitHub and the
+stale bridge path is found; 12H, the released zip starts portable and its signatures
+verify. Integration 12: merge, SPEC 4.2, 8.1-8.3, 9.3, 9.6 and 10, README, glossary,
+the hand checks (a clean computer without install rights, a move between two computers, a
+network share opened twice, Process Monitor), release as v0.10.0.
 
 ## 8. Risks that can change the plan
 
