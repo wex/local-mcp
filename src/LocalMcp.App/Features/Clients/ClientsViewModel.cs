@@ -4,12 +4,14 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LocalMcp.App.Localization;
 using LocalMcp.Core.Contracts;
+using LocalMcp.Core.Runtime;
 
 namespace LocalMcp.App.Features.Clients;
 
 /// <summary>
 /// The "Connect a client" page (SPEC 10): shows, for each supported client, the
-/// configuration that launches the bridge, and writes it only when the user clicks.
+/// configuration that launches the bridge, and writes it only when the user clicks. Each card
+/// says when the client's entry points to another copy's bridge or to one that is gone (PLAN 7j).
 /// </summary>
 internal sealed partial class ClientsViewModel : ObservableObject
 {
@@ -18,11 +20,16 @@ internal sealed partial class ClientsViewModel : ObservableObject
     public const string CopilotLabel = "copilot";
     public const string VsCodeLabel = "vscode";
 
-    public ClientsViewModel(IClientConfigLocations locations, IClipboardService clipboard, TimeProvider time)
+    /// <param name="locations">Where the bridge and the clients' files are.</param>
+    /// <param name="clipboard">For the copy buttons.</param>
+    /// <param name="time">Names the backup made before a write.</param>
+    /// <param name="paths">Says whether this is a portable copy; without it the copy counts as installed.</param>
+    public ClientsViewModel(IClientConfigLocations locations, IClipboardService clipboard, TimeProvider time, AppPaths? paths = null)
     {
         ArgumentNullException.ThrowIfNull(locations);
         BridgePath = locations.BridgePath;
         BridgeExists = File.Exists(BridgePath);
+        IsPortable = paths?.IsPortable == true;
         Clients =
         [
             new ClientSetupViewModel(ClaudeCode(locations), clipboard, time),
@@ -34,6 +41,16 @@ internal sealed partial class ClientsViewModel : ObservableObject
     public string BridgePath { get; }
 
     public bool BridgeExists { get; }
+
+    /// <summary>Whether this is a portable copy, whose bridge moves with its folder.</summary>
+    public bool IsPortable { get; }
+
+    /// <summary>
+    /// In a portable copy: the bridge's path, and so every configuration and command on the page,
+    /// changes when the folder is moved, and each client then needs writing again. Null in an
+    /// installed copy.
+    /// </summary>
+    public string? PortableNote => IsPortable ? T.Get("Clients.PortableBridgeNote") : null;
 
     public IReadOnlyList<ClientSetupViewModel> Clients { get; }
 

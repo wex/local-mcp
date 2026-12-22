@@ -10,6 +10,7 @@
   <data name="Intro" xml:space="preserve"><value>A client starts the bridge, which connects it to this app. Nothing is written to a client&apos;s settings until you click its Write button.</value></data>
   <data name="BridgeLabel" xml:space="preserve"><value>Bridge:</value></data>
   <data name="BridgeMissing" xml:space="preserve"><value>The bridge executable was not found at this path. The configuration below will not work until it is installed there.</value></data>
+  <data name="PortableBridgeNote" xml:space="preserve"><value>This is a portable copy: the bridge&apos;s path changes when the folder is moved or renamed. Write each client&apos;s configuration again after that. This page says which clients still point to the old place.</value></data>
   <data name="FileLabel" xml:space="preserve"><value>File:</value></data>
   <data name="Configuration" xml:space="preserve"><value>Configuration</value></data>
   <data name="OrRunInTerminal" xml:space="preserve"><value>Or run this in a terminal</value></data>
@@ -26,6 +27,8 @@
   <data name="StatusNotConfigured" xml:space="preserve"><value>Not configured.</value></data>
   <data name="StatusConfigured" xml:space="preserve"><value>Configured. Restart the client if it was running when the entry was added.</value></data>
   <data name="StatusDifferent" xml:space="preserve"><value>An entry named &apos;{0}&apos; exists but launches something else. Writing replaces it.</value></data>
+  <data name="StatusOtherCopy" xml:space="preserve"><value>The &apos;{0}&apos; entry points to another copy of local-mcp: {1}. When no local-mcp is running, the client starts that copy. Writing makes it point to this copy.</value></data>
+  <data name="StatusBridgeGone" xml:space="preserve"><value>The bridge the &apos;{0}&apos; entry names is missing: {1}. The client cannot start local-mcp until the configuration is written again.</value></data>
   <data name="StatusUnreadable" xml:space="preserve"><value>The file could not be read: {0}</value></data>
   <data name="AlreadyConfigured" xml:space="preserve"><value>Already configured; the file was not changed.</value></data>
   <data name="CreatedFile" xml:space="preserve"><value>Created {0}. Restart {1} to connect.</value></data>

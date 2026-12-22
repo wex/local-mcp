@@ -10,6 +10,7 @@
   <data name="Intro" xml:space="preserve"><value>Asiakas käynnistää sillan, joka yhdistää sen tähän sovellukseen. Asiakkaan asetuksiin ei kirjoiteta mitään ennen kuin valitset sen Kirjoita määritys -painikkeen.</value></data>
   <data name="BridgeLabel" xml:space="preserve"><value>Silta:</value></data>
   <data name="BridgeMissing" xml:space="preserve"><value>Siltaohjelmaa ei löytynyt tästä polusta. Alla oleva määritys ei toimi ennen kuin silta on asennettu sinne.</value></data>
+  <data name="PortableBridgeNote" xml:space="preserve"><value>Tämä on siirrettävä kopio: sillan polku muuttuu, kun kansio siirretään tai nimetään uudelleen. Kirjoita sen jälkeen jokaisen asiakkaan määritys uudelleen. Tämä sivu kertoo, mitkä asiakkaat osoittavat vielä vanhaan paikkaan.</value></data>
   <data name="FileLabel" xml:space="preserve"><value>Tiedosto:</value></data>
   <data name="Configuration" xml:space="preserve"><value>Määritys</value></data>
   <data name="OrRunInTerminal" xml:space="preserve"><value>Tai suorita tämä päätteessä</value></data>
@@ -26,6 +27,8 @@
   <data name="StatusNotConfigured" xml:space="preserve"><value>Ei määritetty.</value></data>
   <data name="StatusConfigured" xml:space="preserve"><value>Määritetty. Käynnistä asiakas uudelleen, jos se oli käynnissä, kun merkintä lisättiin.</value></data>
   <data name="StatusDifferent" xml:space="preserve"><value>Merkintä nimeltä &apos;{0}&apos; on jo olemassa, mutta se käynnistää jotain muuta. Kirjoittaminen korvaa sen.</value></data>
+  <data name="StatusOtherCopy" xml:space="preserve"><value>Merkintä &apos;{0}&apos; osoittaa toiseen local-mcp:n kopioon: {1}. Kun local-mcp ei ole käynnissä, asiakas käynnistää sen kopion. Kirjoittaminen vaihtaa merkinnän osoittamaan tähän kopioon.</value></data>
+  <data name="StatusBridgeGone" xml:space="preserve"><value>Merkinnän &apos;{0}&apos; nimeämää siltaa ei ole: {1}. Asiakas ei voi käynnistää local-mcp:tä ennen kuin määritys kirjoitetaan uudelleen.</value></data>
   <data name="StatusUnreadable" xml:space="preserve"><value>Tiedostoa ei voitu lukea: {0}</value></data>
   <data name="AlreadyConfigured" xml:space="preserve"><value>Jo määritetty; tiedostoa ei muutettu.</value></data>
   <data name="CreatedFile" xml:space="preserve"><value>Luotiin {0}. Käynnistä {1} uudelleen, niin se yhdistää.</value></data>

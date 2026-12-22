@@ -10,7 +10,9 @@ namespace LocalMcp.App.Features.About;
 
 /// <summary>
 /// The About page: version and updates (WP 3B), links and contributors (WP 8B). Also registers the updater, which checks the
-/// GitHub releases at start-up and daily when the app is installed (docs/release.md).
+/// GitHub releases at start-up and daily when the app is installed (docs/release.md). A portable
+/// copy (PLAN 7j) never checks: the updater and the page take that from <c>AppPaths.IsPortable</c>,
+/// and the page shows the project and how to update by hand instead.
 /// </summary>
 internal sealed class AboutFeature : IFeatureModule
 {

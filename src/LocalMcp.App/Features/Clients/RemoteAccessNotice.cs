@@ -15,7 +15,12 @@ internal interface IRemoteAccessNotice
     void Acknowledge();
 }
 
-/// <summary>Keeps the confirmation in <c>remote-access-ui.json</c> in the settings directory. A missing or unreadable file means "not yet".</summary>
+/// <summary>
+/// Keeps the confirmation in <c>remote-access-ui.json</c> in <see cref="AppPaths.MachineDirectory"/>:
+/// it is an answer given by one Windows account on one computer, so a portable folder opened
+/// elsewhere asks again (PLAN 7j). In an installed copy that is the settings directory, where the
+/// file has always been. A missing or unreadable file means "not yet".
+/// </summary>
 internal sealed class FileRemoteAccessNotice : IRemoteAccessNotice
 {
     public const string FileName = "remote-access-ui.json";
@@ -27,7 +32,7 @@ internal sealed class FileRemoteAccessNotice : IRemoteAccessNotice
     public FileRemoteAccessNotice(AppPaths paths)
     {
         ArgumentNullException.ThrowIfNull(paths);
-        _path = Path.Combine(paths.SettingsDirectory, FileName);
+        _path = Path.Combine(paths.MachineDirectory, FileName);
     }
 
     public bool IsAcknowledged
