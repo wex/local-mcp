@@ -1860,13 +1860,22 @@ ran a script with a compiled package behind a dead proxy.
 
 Not verified, and open:
 
-- **The app was never started as a portable copy.** The start-up glue in `App.xaml.cs`,
-  the first-use window and the new pages are compiled and unit tested only. Hand checks:
-  a first start from the release zip, the first-use dialog, the Folders, Profiles,
-  Sharing, Clients and About pages in a portable copy, a second launch from another
-  folder, a network share opened from two computers, a clean computer without install
-  rights, a move between two computers (with Python), another Windows account, a FAT32
-  or exFAT drive, and Process Monitor for writes outside the folder.
+- **Tried by hand on one computer (2026-12-22),** with an unsigned pack of the branch
+  unpacked into a folder, the windows read through UI Automation: the first start (title
+  and header with the project's name, `project.json` completed, `project.lock` held and
+  removed at exit, the machine folder, nothing changed in `%AppData%` or
+  `%LocalAppData%` apart from Velopack's log); the About, Folders, Sharing and Clients
+  pages and the portable copy dialog; "Share the project's files" and an import from it
+  through the copy's own bridge; a second launch from another folder (names the running
+  project and its folder, writes nothing); a start from a temporary folder (refused,
+  writes nothing); a copy of the folder without its machine folder (the first-use
+  dialog, closing it changes nothing, "Review first" opens the project, and the relative
+  shared folder still works).
+- **Still to try by hand:** the Profiles page's SQLite picker, creating a copy through
+  the save dialog, a network share opened from two computers, a clean computer without
+  install rights, a move between two computers (with Python), another Windows account, a
+  FAT32 or exFAT drive, a download through a browser (SmartScreen), and an installed
+  copy updated to this version.
 - **Python on a network without PyPI access** fails with cached packages once the index
   pages are stale. A probe before the run, or a retry with `UV_OFFLINE`, would cover it;
   a retry must first be sure that the script did not start.
